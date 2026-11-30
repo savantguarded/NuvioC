@@ -116,8 +116,7 @@ internal fun aspectModeNeedsVideoAspect(mode: AspectMode): Boolean {
         AspectMode.ORIGINAL,
         AspectMode.SLIGHT_ZOOM,
         AspectMode.CINEMA_ZOOM,
-        AspectMode.FIT_TOP -> false
-        AspectMode.FILL_TOP -> false
+        AspectMode.FIT_TOP, AspectMode.FILL_TOP -> true // [fork] round 69b: re-applied until the video size is known (mpv sets its properties then too)
     }
 }
 
@@ -210,9 +209,31 @@ internal fun applyExoAspectMode(playerView: PlayerView, mode: AspectMode) {
     contentFrame?.let(::resetAspectTransform)
     surfaceView?.let(::resetAspectTransform)
 
+    nuvioCAnchorTop(contentFrame, mode.nuvioCTop()) // [fork] round 69b: top modes anchor the frame by layout gravity
     applyAspectScale(targetView, mode, viewAspect, videoAspect)
+    if (mode.nuvioCTop() && contentFrame != null && targetView === contentFrame) {
+        // [fork] round 69b: the frame already sits at the top (gravity); zoom from its top edge, no translation
+        if (targetView.width > 0) targetView.pivotX = targetView.width / 2f
+        targetView.pivotY = 0f
+        android.util.Log.d("NuvioCAspect", "top mode=$mode frame=${targetView.width}x${targetView.height} player=${playerView.width}x${playerView.height} scale=${targetView.scaleY}")
+        return
+    }
     centerTargetInPlayer(playerView, targetView)
-    if (mode.nuvioCTop()) moveTargetToTop(playerView, targetView) // [fork] round 69 ASPECT_TOP
+    if (mode.nuvioCTop()) moveTargetToTop(playerView, targetView) // [fork] round 69 ASPECT_TOP (fallback: no content frame)
+}
+
+/**
+ * [fork] round 69b: moving the content frame with translationY didn't move the picture on the TV (ExoPlayer, no
+ * tunnelling). The frame is a FrameLayout child of PlayerView sized to the video; set its gravity to the top for the
+ * Top modes and back to centre otherwise. Only touches the layout when the gravity actually changes.
+ */
+private fun nuvioCAnchorTop(frame: View?, top: Boolean) {
+    val lp = frame?.layoutParams as? android.widget.FrameLayout.LayoutParams ?: return
+    val want = if (top) android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL else android.view.Gravity.CENTER
+    if (lp.gravity != want) {
+        lp.gravity = want
+        frame.layoutParams = lp
+    }
 }
 
 /** [fork] round 69: after centring, lift the (scaled) picture so its top edge meets the screen's top. */

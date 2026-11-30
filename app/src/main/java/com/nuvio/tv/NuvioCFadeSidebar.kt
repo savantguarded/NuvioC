@@ -60,7 +60,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -242,7 +241,7 @@ internal fun NuvioCFadeSidebar(
 @Composable
 private fun FadeIcon(item: DrawerItem) {
     when {
-        item.iconRes != null -> Icon(painterResource(item.iconRes), contentDescription = null, modifier = Modifier.size(FADE_ICON))
+        item.iconRes != null -> Icon(com.nuvio.tv.ui.util.rememberRawSvgPainter(item.iconRes), contentDescription = null, modifier = Modifier.size(FADE_ICON)) // raw SVGs, like the Modern panel (painterResource crashed on them)
         item.icon != null -> Icon(item.icon, contentDescription = null, modifier = Modifier.size(FADE_ICON))
         else -> Spacer(Modifier.size(FADE_ICON))
     }
