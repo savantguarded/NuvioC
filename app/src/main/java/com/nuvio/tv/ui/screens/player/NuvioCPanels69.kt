@@ -1,0 +1,47 @@
+package com.nuvio.tv.ui.screens.player
+
+// [fork] Nuvio C round 69 OSD_PANELS_V69 (boards 10, P1-P10): one card for every Modern player panel. Floating, 20 dp
+// from the screen edges, 18 dp corners, rgba(14,15,19,.78), a 1 dp 10% white edge, no blur and no full-screen dark
+// layer. Two widths: 298 dp (Subtitles, Audio, More and its choices, Chapters, Watch Party) and 400 dp (Sources,
+// Episodes, Details). Each panel its own graphics layer. Only the OUTER card changes here: every list, tab, row and
+// focus modifier inside a panel keeps its current code.
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+internal object NuvioCPanels69 {
+    val NARROW = 298.dp
+    val WIDE = 400.dp
+    val EDGE = 20.dp
+    val RADIUS = 18.dp
+    val FILL = Color(0xC70E0F13) // rgba(14,15,19,.78)
+    val BORDER = Color.White.copy(alpha = 0.10f)
+    val SHAPE = RoundedCornerShape(RADIUS)
+
+    /** The round 69 card applies: switch on and the Modern player style. */
+    val active: Boolean get() = com.nuvio.tv.NuvioCFeatures.OSD_PANELS_V69 && NuvioCOsdStyle.style.value == NuvioCOsdStyle.CLEAN
+
+    /** Alpha of a panel's full-screen dark layer: none with the round 69 card. */
+    fun scrim(default: Float): Float = if (active) 0f else default
+}
+
+/** A side panel's outer card (Sources, Episodes, Chapters, Party, Details): full height inside the 20 dp edge. */
+internal fun Modifier.nuvioCSidePanel69(width: Dp, fullHeight: Boolean = true, maxHeight: Dp = Dp.Unspecified): Modifier = this
+    .padding(NuvioCPanels69.EDGE)
+    .then(if (fullHeight) Modifier.fillMaxHeight() else if (maxHeight != Dp.Unspecified) Modifier.heightIn(max = maxHeight) else Modifier)
+    .width(width)
+    .graphicsLayer { } // its own layer
+    .clip(NuvioCPanels69.SHAPE)
+    .background(NuvioCPanels69.FILL)
+    .border(1.dp, NuvioCPanels69.BORDER, NuvioCPanels69.SHAPE)

@@ -181,7 +181,8 @@ internal fun AudioSelectionOverlay(
         onDismiss = onDismiss,
         modifier = modifier,
         captureKeys = false,
-        contentPadding = PaddingValues(start = 44.dp, end = 44.dp, top = 28.dp, bottom = 64.dp)
+        contentPadding = PaddingValues(start = 44.dp, end = 44.dp, top = 28.dp, bottom = 64.dp),
+        nuvioCNoShade = NuvioCPanels69.active && NuvioCPanelLook.v3 // [fork] round 69
     ) {
         if (com.nuvio.tv.NuvioCFeatures.TRACK_PANELS_V2 && nuvioCModernPanels()) { // [fork] round 54: new panels in Modern only
             // [fork] round 52 track_panels_v2: one card on the left with Tracks / Sound tabs

@@ -13,8 +13,12 @@ class NuvioCRound52TagsTest {
     private val zone = ZoneId.of("Africa/Lagos")
     private fun tag(f: NuvioCTagFacts) = NuvioCFeaturedTagRules.tag(f, today, zone, Locale.ENGLISH)
 
+    // Round 69 TAG_NO_TIME_LEFT: the time-left line is gone, the next true line shows.
     @Test fun filmUpNextFirst() =
-        assertEquals("UP NEXT · 42 MIN LEFT", tag(NuvioCTagFacts(false, resumeMinutesLeft = 42, digitalDate = today.minusDays(3))))
+        assertEquals(
+            if (com.nuvio.tv.NuvioCFeatures.TAG_NO_TIME_LEFT) "NEW ON DIGITAL · 3 DAYS AGO" else "UP NEXT · 42 MIN LEFT",
+            tag(NuvioCTagFacts(false, resumeMinutesLeft = 42, digitalDate = today.minusDays(3)))
+        )
 
     @Test fun filmDigital() {
         assertEquals("NEW ON DIGITAL · 3 DAYS AGO", tag(NuvioCTagFacts(false, digitalDate = today.minusDays(3))))

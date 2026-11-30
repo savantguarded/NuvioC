@@ -439,4 +439,17 @@
         <item quantity="other">%d seasons</item>
     </plurals>
     <string name="nuvio_c_customize_ass_desc">Apply your subtitle size, colours and outline to styled ASS/SSA subtitles too</string>
+    <!-- [fork] round 69 -->
+    <string name="nuvio_c_aspect_fit_top">Fit (Top)</string>
+    <string name="nuvio_c_aspect_fill_top">Fill (Top)</string>
+    <string name="nuvio_c_sub_sync_pill">Show sync status</string>
+    <string name="nuvio_c_sub_sync_pill_desc">A small note in the corner while subtitles sync, and when they\'re done</string>
+    <string name="nuvio_c_sub_syncing">Syncing subtitles…</string>
+    <string name="nuvio_c_sub_synced">Subtitles synced</string>
+    <string name="nuvio_c_sub_sync_failed">Couldn\'t sync subtitles</string>
+    <string name="nuvio_c_sidebar_style">Sidebar style</string>
+    <string name="nuvio_c_sidebar_style_sub">Classic, Modern, or Fade (a dark fade from the left, no box)</string>
+    <string name="nuvio_c_sidebar_classic">Classic</string>
+    <string name="nuvio_c_sidebar_modern">Modern</string>
+    <string name="nuvio_c_sidebar_fade">Fade</string>
 </resources>

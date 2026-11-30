@@ -89,6 +89,61 @@ internal fun nuvioCSteadySections(sampled: List<NuvioCStatsSection>, isMpv: Bool
         })
     }
 
+/**
+ * [fork] round 69 HUD_V69 (board 3): one column of 18 lines. Related values share a line (the first label names it,
+ * the rest follow its value with " · "), Paging / Thermal show only when they warn. Severity of a line is its worst
+ * part. Pure, for tests.
+ */
+internal data class NuvioCHudMerge(val label: String, val parts: List<Pair<String, String?>>) // part label to suffix word (null = value only)
+
+internal val NUVIO_C_HUD_MERGES: Map<String, List<NuvioCHudMerge>> = mapOf(
+    "PLAYBACK" to listOf(NuvioCHudMerge("Position", listOf("Position" to null, "Rebuffers" to "rebuffers"))),
+    "SOURCE" to listOf(
+        NuvioCHudMerge("Engine", listOf("Engine" to null, "Add-on" to null)),
+        NuvioCHudMerge("Server", listOf("Server" to null)),
+        NuvioCHudMerge("File", listOf("File" to null)),
+        NuvioCHudMerge("Container", listOf("Container" to null, "Size" to null, "File bitrate" to null))
+    ),
+    "VIDEO" to listOf(
+        NuvioCHudMerge("Video", listOf("Video" to null)),
+        NuvioCHudMerge("Picture", listOf("Picture" to null, "HDR" to null)),
+        NuvioCHudMerge("Decoder", listOf("Decoder" to null)),
+        NuvioCHudMerge("Display", listOf("Display" to null, "Frame lead" to "lead")),
+        NuvioCHudMerge("Bitrate", listOf("Bitrate" to null, "Dropped" to "dropped"))
+    ),
+    "AUDIO" to listOf(
+        NuvioCHudMerge("Audio", listOf("Audio" to null)),
+        NuvioCHudMerge("Route", listOf("Route" to null, "Underruns" to "underruns")),
+        NuvioCHudMerge("Output", listOf("Output" to null)),
+        NuvioCHudMerge("Decoder", listOf("Decoder" to null))
+    ),
+    "NETWORK" to listOf(
+        NuvioCHudMerge("Buffer", listOf("Buffer" to null, "Speed" to null)),
+        NuvioCHudMerge("Cache", listOf("Cache" to null)),
+        NuvioCHudMerge("Loaded", listOf("Loaded" to null, "Last request" to "last request", "Load errors" to "errors"))
+    ),
+    "SYSTEM" to listOf(
+        NuvioCHudMerge("CPU", listOf("CPU" to null, "CPU clock" to null, "Memory" to "memory")),
+        NuvioCHudMerge("Throttle", listOf("Throttle" to null)),
+        NuvioCHudMerge("Paging", listOf("Paging" to null)),
+        NuvioCHudMerge("Thermal", listOf("Thermal" to null))
+    )
+)
+
+internal fun nuvioCHudLines69(sections: List<NuvioCStatsSection>): List<NuvioCStatsSection> = sections.map { section ->
+    val byLabel = section.rows.associateBy { it.label }
+    val merges = NUVIO_C_HUD_MERGES[section.header] ?: return@map section
+    NuvioCStatsSection(section.header, merges.mapNotNull { m ->
+        val got = m.parts.mapNotNull { (label, suffix) -> byLabel[label]?.let { it to suffix } }
+        if (got.isEmpty()) return@mapNotNull null
+        if ((m.label == "Paging" || m.label == "Thermal") && got.all { it.first.severity == DebugStatSeverity.NORMAL }) return@mapNotNull null
+        val known = got.filter { it.first.value != "—" && it.first.value.isNotBlank() }
+        val value = if (known.isEmpty()) "—" else known.joinToString(" · ") { (row, suffix) -> if (suffix == null) row.value else "${row.value} $suffix" }
+        val severity = got.map { it.first.severity }.maxByOrNull { it.ordinal } ?: DebugStatSeverity.NORMAL
+        NuvioCStatsRow(m.label, value, severity, marquee = got.any { it.first.marquee })
+    })
+}.filter { it.rows.isNotEmpty() }
+
 @OptIn(UnstableApi::class)
 @Composable
 internal fun NuvioCStatsPanel(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
@@ -232,6 +287,7 @@ internal fun NuvioCStatsPanel(viewModel: PlayerViewModel, modifier: Modifier = M
     }
 
     if (sections.isEmpty()) return
+    if (com.nuvio.tv.NuvioCFeatures.HUD_V69) { NuvioCHud69(sections, modifier); return } // [fork] round 69
     // [fork] round 35 hud_fit: tighter rows, and the whole panel shrinks to fit when it's still taller than the
     // screen space left, so it always ends with SYSTEM on screen (it used to run off the bottom).
     val fit = com.nuvio.tv.NuvioCFeatures.HUD_FIT
@@ -326,4 +382,63 @@ private fun containerName(mime: String): String = when (mime) {
     "application/x-mpegURL", "application/vnd.apple.mpegurl" -> "HLS"
     "application/dash+xml" -> "DASH"
     else -> mime.substringAfter('/')
+}
+
+/**
+ * [fork] round 69 HUD_V69 (board 3): one 440 dp column, 13 sp at real size (no scale-to-fit), section names as thin
+ * accent divider lines, labels at 68% white, values #F5F5F5, box 86% black. The filename keeps its marquee.
+ */
+@Composable
+private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) {
+    val lines = remember(sections) { nuvioCHudLines69(sections) }
+    val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusRing
+    val textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum")
+    Column(
+        modifier = modifier
+            .width(440.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.Black.copy(alpha = 0.86f))
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        lines.forEachIndexed { i, section ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else 6.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = section.header,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold),
+                    color = accent.copy(alpha = 0.9f),
+                    maxLines = 1
+                )
+                Box(Modifier.weight(1f).height(1.dp).background(accent.copy(alpha = 0.35f)))
+            }
+            section.rows.forEach { row ->
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        text = row.label,
+                        style = textStyle.copy(fontWeight = FontWeight.Medium),
+                        color = Color.White.copy(alpha = 0.68f),
+                        maxLines = 1,
+                        modifier = Modifier.width(104.dp)
+                    )
+                    Text(
+                        text = row.value,
+                        style = textStyle,
+                        color = when (row.severity) {
+                            DebugStatSeverity.DANGER -> Color(0xFFF44336)
+                            DebugStatSeverity.WARNING -> Color(0xFFFFB300)
+                            DebugStatSeverity.NORMAL -> Color(0xFFF5F5F5)
+                        },
+                        fontWeight = if (row.severity == DebugStatSeverity.NORMAL) FontWeight.Normal else FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = if (row.marquee) TextOverflow.Clip else TextOverflow.Ellipsis,
+                        modifier = if (row.marquee) Modifier.weight(1f).basicMarquee(iterations = 3, velocity = 20.dp, initialDelayMillis = 2000) else Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
 }

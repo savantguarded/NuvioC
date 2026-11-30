@@ -14,12 +14,12 @@ class NuvioCRound64OsdTest {
     }
 
     @Test fun resolutionInCapitalsAndSoundLogos() {
-        assertEquals(listOf("1080P", "WEB-DL", "[dolby_digital_plus]"), show(NuvioCOsdBadges.order64("1080p", "WEB-DL", "SDR", "DD+ 5.1", false, null)))
-        assertEquals(listOf("720P", "[dolby_digital]"), show(NuvioCOsdBadges.order64("720p", null, null, "DD 2.0", false, null)))
+        assertEquals(listOfNotNull("1080P", "WEB-DL", "SDR".takeIf { com.nuvio.tv.NuvioCFeatures.BADGES_V69 }, "[dolby_digital_plus]"), show(NuvioCOsdBadges.order64("1080p", "WEB-DL", "SDR", "DD+ 5.1", false, null)))
+        assertEquals(listOfNotNull("720P", "SDR".takeIf { com.nuvio.tv.NuvioCFeatures.BADGES_V69 }, "[dolby_digital]"), show(NuvioCOsdBadges.order64("720p", null, null, "DD 2.0", false, null)))
         assertEquals(listOf("1080P", "BLURAY", "HDR10", "[dtsHD MA]"), show(NuvioCOsdBadges.order64("1080p", "BLURAY", "HDR10", "DTS-HD MA 7.1", false, null)))
         assertEquals(listOf("4K", "[dts:X]", "[dolby_vision]"), show(NuvioCOsdBadges.order64("4K", null, "DV", "DTS:X 7.1", false, null)))
         assertEquals(listOf("4K", "BLURAY", "TRUEHD", "[dolby_vision]"), show(NuvioCOsdBadges.order64("4K", "BLURAY", "DV", "TRUEHD 7.1", false, null)))
-        assertEquals(listOf("1080P", "AAC"), show(NuvioCOsdBadges.order64("1080p", null, null, "AAC 2.0", false, null)))
+        assertEquals(listOfNotNull("1080P", "SDR".takeIf { com.nuvio.tv.NuvioCFeatures.BADGES_V69 }, "AAC"), show(NuvioCOsdBadges.order64("1080p", null, null, "AAC 2.0", false, null)))
     }
 
     @Test fun ddpAtmosFromReleaseName() {

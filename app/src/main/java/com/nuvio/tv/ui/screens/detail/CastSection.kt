@@ -157,10 +157,50 @@ fun CastSection(
     // Only react to restoreFocusToken changes (triggered on ON_RESUME).
     // restorePersonId/cast lists are read inside but not used as keys to avoid
     // triggering scroll at the moment of click (before navigation happens).
+    val nuvioCDensity = androidx.compose.ui.platform.LocalDensity.current // [fork] round 69
+    val nuvioCGap = NuvioTheme.spacing.sm
     LaunchedEffect(restoreFocusToken) {
         if (restoreFocusToken <= 0 || restorePersonId == null) {
             restorePending = false
             holdRestoreScrollSuppress = false
+            return@LaunchedEffect
+        }
+        if (com.nuvio.tv.NuvioCFeatures.FOCUS_RETURN_V69) {
+            // [fork] round 69 focus_return_v69: scroll the lazy row to the person first (anyone past the first few cards
+            // isn't built yet, so one request silently failed), retry on a time budget, then hold while the row settles.
+            // Person gone from the list: the first cast card, never a random spot.
+            val fromCast = com.nuvio.tv.NuvioCFeatures.DIRECTOR_IN_CAST && lastFocusedPersonKey?.startsWith("cast:$restorePersonId:") == true
+            val leadingIndex = if (fromCast) -1 else leadingCast.indexOfFirst { it.tmdbId == restorePersonId }
+            val castIndex = cast.indexOfFirst { it.tmdbId == restorePersonId }
+            val target = com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.castRestoreTarget(leadingIndex, castIndex, leadingCast.size, cast.size)
+            if (target == null) { restorePending = false; holdRestoreScrollSuppress = false; onRestoreFocusHandled(); return@LaunchedEffect }
+            val requester = when {
+                target.lazyIndex == 0 -> firstItemFocusRequester
+                target.leading -> leadingCast[target.listIndex].let { m -> itemFocusRequesters.getOrPut("leading:${m.tmdbId ?: m.name}:${m.character.orEmpty()}") { FocusRequester() } }
+                else -> cast[target.listIndex].let { m -> itemFocusRequesters.getOrPut("cast:${m.tmdbId ?: m.name}:${m.character.orEmpty()}") { FocusRequester() } }
+            }
+            restoreTargetRequester = requester
+            restorePending = true
+            holdRestoreScrollSuppress = true
+            try {
+                val offsetPx = with(nuvioCDensity) { (150.dp * 2f / 3f - nuvioCGap).roundToPx() } // cast card width 150 dp
+                runCatching { listState.scrollToItem(target.lazyIndex, scrollOffset = if (target.lazyIndex == 0) 0 else -offsetPx) }
+                val started = System.currentTimeMillis()
+                var ok = false
+                while (!ok && com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.keepTrying(started, System.currentTimeMillis())) {
+                    ok = requester.requestFocusAfterFrames(frames = 1)
+                    if (!ok) withFrameNanos { }
+                }
+                NuvioCFocusLog.i("cast restore v69 index=${target.lazyIndex} ok=$ok")
+                if (ok && com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_GUARD) {
+                    holdRestoreScrollSuppress = false
+                    NuvioCDetailReturnGuard.arm()
+                    NuvioCDetailReturnGuard.hold { requester }
+                }
+            } finally {
+                holdRestoreScrollSuppress = false
+                onRestoreFocusHandled()
+            }
             return@LaunchedEffect
         }
         val nuvioCFromCast = com.nuvio.tv.NuvioCFeatures.DIRECTOR_IN_CAST && // [fork] same person in crew and cast: return to the card that was opened

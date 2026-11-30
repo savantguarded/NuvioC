@@ -460,7 +460,7 @@ internal fun NuvioCOsdCastPanel(
         val shown = remember { MutableTransitionState(false).apply { targetState = true } }
         Box(Modifier.fillMaxSize()) {
             AnimatedVisibility(visibleState = shown, enter = fadeIn(tween(120))) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = NuvioCPanels69.scrim(0.45f)))) // [fork] round 69
             }
             AnimatedVisibility(
                 visibleState = shown,
@@ -468,7 +468,8 @@ internal fun NuvioCOsdCastPanel(
                 modifier = Modifier.align(Alignment.CenterEnd)
             ) {
                 Box(
-                    Modifier
+                    if (NuvioCPanels69.active) Modifier.nuvioCHdrDim(hdrDim, isolated = true).nuvioCSidePanel69(NuvioCPanels69.WIDE) // [fork] round 69: the Modern card
+                    else Modifier
                         .fillMaxHeight()
                         .width(460.dp)
                         .nuvioCHdrDim(hdrDim, isolated = true)
@@ -476,17 +477,20 @@ internal fun NuvioCOsdCastPanel(
                         .background(NuvioTheme.colors.BackgroundElevated)
                 ) {
                     val selected = ui.selected
-                    val hasCast = ui.regulars.isNotEmpty() || ui.guests.isNotEmpty() || ui.crew.isNotEmpty()
+                    val crewTab = NuvioCFeatures.OSD_PANELS_V69 && NuvioCFeatures.OSD_CREW && ui.crew.isNotEmpty() // [fork] round 69: Crew is its own tab
+                    val hasCast = ui.regulars.isNotEmpty() || ui.guests.isNotEmpty() || (!crewTab && ui.crew.isNotEmpty())
                     if (selected != null) {
                         PersonView(selected, ui.bio, ui.bioLoading, bioExpanded) { bioExpanded = it }
                     } else if (about != null && NuvioCFeatures.OSD_ABOUT_TAB) {
                         // [fork] round 31 osd_about_tab: About | Cast tabs over the same panel
                         NuvioCAboutCastTabs(
-                            tab = if (hasCast) ui.tab else 0,
+                            tab = when { ui.tab == 2 && crewTab -> 2; ui.tab == 1 && hasCast -> 1; else -> 0 },
                             hasCast = hasCast,
                             onTab = viewModel::setTab,
                             about = about,
-                            castContent = { tabRequester -> CastList(ui, showHeader = false, upRequester = tabRequester) { person, key -> viewModel.select(person, key) } }
+                            castContent = { tabRequester -> CastList(ui, showHeader = false, upRequester = tabRequester, mode = if (crewTab) CAST_LIST_CAST_ONLY else CAST_LIST_ALL) { person, key -> viewModel.select(person, key) } },
+                            hasCrew = crewTab,
+                            crewContent = { tabRequester -> CastList(ui, showHeader = false, upRequester = tabRequester, mode = CAST_LIST_CREW_ONLY) { person, key -> viewModel.select(person, key) } }
                         )
                     } else {
                         CastList(ui) { person, key -> viewModel.select(person, key) }
@@ -497,20 +501,29 @@ internal fun NuvioCOsdCastPanel(
     }
 }
 
+private const val CAST_LIST_ALL = 0
+private const val CAST_LIST_CAST_ONLY = 1
+private const val CAST_LIST_CREW_ONLY = 2
+
 @Composable
 private fun CastList(
     ui: NuvioCOsdCastUi,
     showHeader: Boolean = true,
     upRequester: FocusRequester? = null,
+    mode: Int = CAST_LIST_ALL, // [fork] round 69: the Cast tab without crew, or the Crew tab alone
     onSelect: (NuvioCCastPerson, String) -> Unit
 ) {
     val listState = rememberLazyListState()
     // [fork] round 46 osd_crew: one flat list (headers + people) so focus restore works with any mix of groups.
     // Films: Crew (director, writers), then Cast. Shows: This episode (its director and writers, then guest stars),
     // then Regulars.
-    val entries = buildList<Pair<String, NuvioCCastPerson?>> {
-        val crew = if (NuvioCFeatures.OSD_CREW) ui.crew else emptyList()
-        if (ui.guests.isNotEmpty()) {
+    val entries = if (mode == CAST_LIST_CREW_ONLY) ui.crew.mapIndexed { i, p -> "c$i${p.name}" to p } else buildList<Pair<String, NuvioCCastPerson?>> {
+        val crew = if (NuvioCFeatures.OSD_CREW && mode != CAST_LIST_CAST_ONLY) ui.crew else emptyList()
+        if (mode == CAST_LIST_CAST_ONLY && ui.guests.isNotEmpty()) {
+            add("h_guests" to null)
+            ui.guests.forEachIndexed { i, p -> add("g$i${p.name}" to p) }
+            add("h_regulars" to null)
+        } else if (ui.guests.isNotEmpty()) {
             add("h_guests" to null)
             crew.forEachIndexed { i, p -> add("c$i${p.name}" to p) }
             ui.guests.forEachIndexed { i, p -> add("g$i${p.name}" to p) }

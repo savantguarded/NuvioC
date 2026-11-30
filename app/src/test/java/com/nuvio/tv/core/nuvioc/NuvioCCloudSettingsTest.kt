@@ -30,6 +30,6 @@ class NuvioCCloudSettingsTest {
     fun defaultsCoverEveryTravellingSetting() {
         val keys = NuvioCCloudSettings.decode(NuvioCCloudSettings.DEFAULTS)!!.keys
         // 14 settings + version (round 30: calendar_tmdb_soon), + 6 (round 51 cloud_settings_all), + 8 (round 52 cloud_settings_more)
-        assertEquals(29, keys.size)
+        assertEquals(if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE) 30 else 29, keys.size) // round 69: + sidebar_fade
     }
 }

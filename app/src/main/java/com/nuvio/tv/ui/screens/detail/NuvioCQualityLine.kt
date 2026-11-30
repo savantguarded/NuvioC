@@ -273,9 +273,10 @@ internal fun nuvioCLabels64(labels: List<String>): List<String> {
     val source = rest.firstOrNull { it in sources }?.let { if (it == "REMUX") "BLURAY" else it }
     val range = rest.firstOrNull { it in ranges }
     val sound = rest.firstOrNull { it !in sources && it !in ranges }
+    val visual = range?.takeIf { it != "DOLBY VISION" } ?: if (NuvioCFeatures.BADGES_V69 && range == null && nuvioCIsResolutionLabel(res)) "SDR" else null // [fork] round 69: SDR when no HDR / DV
     return listOfNotNull(
         res, source,
-        range?.takeIf { it != "DOLBY VISION" }, sound?.takeIf { it != "ATMOS" },
+        visual, sound?.takeIf { it != "ATMOS" },
         range?.takeIf { it == "DOLBY VISION" }, sound?.takeIf { it == "ATMOS" }
     )
 }
@@ -355,10 +356,11 @@ internal fun NuvioCQualityLine(meta: Meta, modifier: Modifier = Modifier, lead: 
                     // hairline: 0 here, it leaves with the last edition; first edition 4, second 5
                     val edRanks = if (editions.isEmpty()) emptyList() else listOf(0) + listOf(4, 5).take(editions.size)
                     DropRow(ranks + edRanks) {
-                        quality.forEach { label -> Badge61(label, textStyle, color, logoHeight) }
+                        val v69 = NuvioCFeatures.BADGES_V69 // [fork] round 69: one badge look everywhere (12 dp, outlined, 4K filled)
+                        quality.forEach { label -> if (v69) com.nuvio.tv.ui.components.NuvioCBadge69(label, color) else Badge61(label, textStyle, color, logoHeight) }
                         if (editions.isNotEmpty()) {
                             Box(Modifier.graphicsLayer { alpha = edFade.value }.padding(horizontal = 1.dp).width(1.dp).height(QL_SEP_HEIGHT).background(color.copy(alpha = QL_SEP_ALPHA)))
-                            editions.forEach { e -> Box(Modifier.graphicsLayer { alpha = edFade.value }) { Pill(e, textStyle, color, QL_HEIGHT) } }
+                            editions.forEach { e -> Box(Modifier.graphicsLayer { alpha = edFade.value }) { if (v69) com.nuvio.tv.ui.components.NuvioCBadge69(e, color, logo = null, suffix = null) else Pill(e, textStyle, color, QL_HEIGHT) } }
                         }
                     }
                 } else BadgeRow { quality.forEach { label -> if (big) Badge61(label, textStyle, color, logoHeight) else Pill(label, textStyle, color, lineHeight) } }
@@ -517,7 +519,8 @@ internal fun NuvioCQualityLineStatic(lead: String?, labels: List<String>, modifi
             }
             Row(horizontalArrangement = Arrangement.spacedBy(if (compact) QL_GAP_66D else QL_GAP_63), verticalAlignment = Alignment.CenterVertically) {
                 if (ratingText != null) Pill(ratingText, textStyle, color, QL_HEIGHT)
-                if (compact) quality.forEach { label -> CompactBadge66d(label, textStyle, color) }
+                if (NuvioCFeatures.BADGES_V69) quality.forEach { label -> com.nuvio.tv.ui.components.NuvioCBadge69(label, color) } // [fork] round 69
+                else if (compact) quality.forEach { label -> CompactBadge66d(label, textStyle, color) }
                 else quality.forEach { label ->
                     // [fork] round 66c: on the carousel, word badges are solid light tiles like the Modern player's size badge
                     if (filled && !nuvioCIsLogoLabel(label)) FilledTile66c(label, textStyle)

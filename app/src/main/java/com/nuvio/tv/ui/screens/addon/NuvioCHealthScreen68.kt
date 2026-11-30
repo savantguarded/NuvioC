@@ -60,7 +60,7 @@ import kotlinx.coroutines.delay
 
 internal object NuvioCHealth68 {
     val nameStyle = TextStyle(fontSize = 16.sp, lineHeight = 22.sp)
-    val hostStyle = TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
+    val hostStyle = if (com.nuvio.tv.NuvioCFeatures.HEALTH_V69) TextStyle(fontSize = 11.sp, lineHeight = 15.sp) else TextStyle(fontSize = 12.sp, lineHeight = 16.sp) // [fork] round 69: 11 sp
     val bottomMargin = 24.dp
 }
 
@@ -111,9 +111,14 @@ internal fun NuvioCHealthScreen68(onBack: () -> Unit, onOpenSources: () -> Unit,
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (com.nuvio.tv.NuvioCFeatures.HEALTH_V69) { // [fork] round 69: "N Down · N Working", nothing else
+                Counter68(s.down, stringResource(R.string.nuvio_c_health_down_v68), HealthTone.RED, status)
+                Counter68(s.working, stringResource(R.string.nuvio_c_health_working_v68), HealthTone.GREEN, status)
+            } else {
             Counter68(s.working, stringResource(R.string.nuvio_c_health_working_v68), HealthTone.GREEN, status)
             Counter68(s.problems, stringResource(if (s.problems == 1) R.string.nuvio_c_health_problem_v68 else R.string.nuvio_c_health_problems_v68), HealthTone.AMBER, status)
             Counter68(s.down, stringResource(R.string.nuvio_c_health_down_v68), HealthTone.RED, status)
+            }
         }
         // weight(1f): the columns take everything left down to the bottom margin, whatever the list length
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {

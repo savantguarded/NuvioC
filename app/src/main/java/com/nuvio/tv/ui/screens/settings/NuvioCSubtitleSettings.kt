@@ -76,3 +76,21 @@ internal fun NuvioCSubtitleFontRow(enabled: Boolean) {
         )
     }
 }
+
+/** [fork] round 69 SUB_SYNC_PILL: "Show sync status", the small pill bottom-left while subtitles sync. */
+@Composable
+internal fun NuvioCSubSyncPillRow(enabled: Boolean) {
+    if (!NuvioCFeatures.SUB_SYNC_PILL) return
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(NuvioCPrefs.subSyncPill(context)) }
+    SettingsToggleRow(
+        title = stringResource(R.string.nuvio_c_sub_sync_pill),
+        subtitle = stringResource(R.string.nuvio_c_sub_sync_pill_desc),
+        checked = on,
+        onToggle = {
+            on = !on
+            NuvioCPrefs.setSubSyncPill(context, on)
+        },
+        enabled = enabled
+    )
+}

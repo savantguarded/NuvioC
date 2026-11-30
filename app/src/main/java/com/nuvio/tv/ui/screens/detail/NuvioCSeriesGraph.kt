@@ -459,7 +459,12 @@ private fun SeasonBars(seasons: List<NuvioCGraphSeason>, firstVisible: Int, focu
             }
         }
     }
-    if (v66 && !few) { // [fork] round 66: tick labels in their own row, centred under their bar, never cut to one bar's width
+    if (v66 && !few && com.nuvio.tv.NuvioCFeatures.BAR_TICKS_V69) { // [fork] round 69: exact bar centres, 8 sp, thinned so neighbours never touch
+        com.nuvio.tv.ui.components.NuvioCBarTicks(
+            labels = seasons.map { "${it.number}" }, gap = 2.dp, color = Color(0xFF8A8A92),
+            highlight = focusedSeason, modifier = Modifier.fillMaxWidth().height(12.dp)
+        )
+    } else if (v66 && !few) { // [fork] round 66: tick labels in their own row, centred under their bar, never cut to one bar's width
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(12.dp)) {
             val n = seasons.size
             val slot = (maxWidth + 2.dp) / n

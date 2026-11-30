@@ -16,6 +16,10 @@ object NuvioCPrefs {
     /** Player: prefer the SDH version of an embedded subtitle in your language. Off by default. */
     fun preferSdh(context: Context): Boolean = prefs(context).getBoolean(KEY_PREFER_SDH, false)
 
+    /** [fork] round 69 SUB_SYNC_PILL: Settings › Subtitles "Show sync status" (on by default). */
+    fun subSyncPill(context: Context): Boolean = prefs(context).getBoolean("sub_sync_pill", true)
+    fun setSubSyncPill(context: Context, value: Boolean) { prefs(context).edit { putBoolean("sub_sync_pill", value) } }
+
     fun setPreferSdh(context: Context, value: Boolean) {
         prefs(context).edit { putBoolean(KEY_PREFER_SDH, value) }
     }

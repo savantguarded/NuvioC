@@ -97,7 +97,8 @@ internal fun NuvioCOsdButtonsRow() {
         onClick = { open = true }
     )
     if (open) {
-        if (clean) NuvioCCleanButtonsDialog(onDismiss = { open = false })
+        if (NuvioCFeatures.OSD_BUTTONS_V69) NuvioCButtonsEditor69Dialog(modern = clean, onDismiss = { open = false }) // [fork] round 69: the real row at 1:1
+        else if (clean) NuvioCCleanButtonsDialog(onDismiss = { open = false })
         else NuvioCOsdButtonsDialog(onDismiss = { open = false })
     }
 }

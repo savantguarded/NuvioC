@@ -278,7 +278,7 @@ internal fun StreamSourcesSidePanel(
     }
 
     Box(
-        modifier = modifier
+        modifier = if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(NuvioCPanels69.WIDE) else modifier // [fork] round 69: the Modern panel card
             .fillMaxHeight()
             .width(520.dp)
             .clip(RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))

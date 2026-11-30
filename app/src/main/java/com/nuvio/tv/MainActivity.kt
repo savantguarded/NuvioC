@@ -1367,8 +1367,12 @@ open class MainActivity : ComponentActivity() {
                             } else Modifier
                         )) {
                             CompositionLocalProvider(LocalNavViewModelStoreOwner provides navViewModelStoreOwner) {
+                                val nuvioCFadeSidebar by com.nuvio.tv.ui.components.NuvioCSidebarStyle.fade.collectAsState() // [fork] round 69
+                                val nuvioCStyleContext = androidx.compose.ui.platform.LocalContext.current
+                                LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCStyleContext) }
                                 if (modernSidebarEnabled) {
                                     ModernSidebarScaffold(
+                                        nuvioCFade = com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar,
                                         longPressBackHeld = longPressBackHeld,
                                         navController = navController,
                                         startDestination = startDestination,
@@ -1379,7 +1383,7 @@ open class MainActivity : ComponentActivity() {
                                         selectedDrawerItem = selectedDrawerItem,
                                         sidebarCollapsed = sidebarCollapsed,
                                         modernSidebarBlurEnabled = modernSidebarBlurEnabled,
-                                        hideBuiltInHeaders = hideBuiltInHeadersForFloatingPill,
+                                        hideBuiltInHeaders = hideBuiltInHeadersForFloatingPill && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar), // [fork] round 69: no floating pill with Fade
                                         activeProfileName = activeProfile?.name ?: "",
                                         activeProfileColorHex = activeProfile?.avatarColorHex ?: "#1E88E5",
                                         activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,
@@ -2251,6 +2255,7 @@ private fun LegacySidebarButton(
 
 @Composable
 private fun ModernSidebarScaffold(
+    nuvioCFade: Boolean = false, // [fork] round 69 SIDEBAR_FADE: Fade style (Modern's keys and focus, NuvioCFadeSidebar's look)
     longPressBackHeld: MutableState<Boolean>,
     navController: NavHostController,
     startDestination: String,
@@ -2559,19 +2564,19 @@ private fun ModernSidebarScaffold(
 
         // [fork] round 31 sidebar_dim: a dark layer behind the open Modern sidebar, following its open / close curve.
         // One plain draw, no blur, so it costs next to nothing; drawn under the panel and over the page.
-        if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_DIM && showSidebar && sidebarShowExpandedPanel) {
+        if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_DIM && showSidebar && sidebarShowExpandedPanel && !nuvioCFade) { // round 69: Fade draws its own layer
             Box(
                 Modifier
                     .fillMaxSize()
                     .drawBehind { drawRect(Color.Black.copy(alpha = 0.45f * sidebarExpandProgress.coerceIn(0f, 1f))) }
             )
         }
-        if (showSidebar && (sidebarVisible || sidebarShowExpandedPanel)) {
+        if (showSidebar && (nuvioCFade || sidebarVisible || sidebarShowExpandedPanel)) { // round 69: Fade stays built while hidden
             val panelShape = RoundedCornerShape(sidebarTokens.panelRadius)
             val showExpandedPanel = isSidebarExpanded || sidebarShowExpandedPanel
 
             Box(
-                modifier = Modifier
+                modifier = (if (nuvioCFade) Modifier.fillMaxSize() else Modifier // [fork] round 69: the fade covers the left of the page
                     .align(Alignment.TopStart)
                     .width(openSidebarWidth)
                     .padding(start = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, top = NuvioTheme.spacing.lg, bottom = NuvioTheme.spacing.md, end = NuvioTheme.spacing.sm)
@@ -2583,7 +2588,7 @@ private fun ModernSidebarScaffold(
                         scaleX = s
                         scaleY = s
                         transformOrigin = TransformOrigin(0f, 0f)
-                    }
+                    })
                     .selectableGroup()
                     .onFocusChanged { sidebarHasFocus = it.hasFocus }
                     .onPreviewKeyEvent { keyEvent ->
@@ -2652,7 +2657,32 @@ private fun ModernSidebarScaffold(
                         }
                     }
             ) {
-                if (showExpandedPanel) {
+                if (nuvioCFade) {
+                    NuvioCFadeSidebar(
+                        open = isSidebarExpanded && !sidebarCollapsePending,
+                        focusEnabled = keepSidebarFocusDuringCollapse,
+                        drawerItems = drawerItems,
+                        selectedDrawerRoute = selectedDrawerRoute,
+                        drawerItemFocusRequesters = drawerItemFocusRequesters,
+                        onDrawerItemFocused = { focusedDrawerIndex = it },
+                        profileFocusRequester = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_UP_PROFILE) sidebarProfileFocusRequester else null,
+                        onDrawerItemClick = { targetRoute ->
+                            keyboardController?.hide()
+                            onNavigate(targetRoute)
+                            if (currentRoute != targetRoute) com.nuvio.tv.ui.components.NuvioCSidebarSettle.markDrawerNavigation()
+                            navigateToDrawerRoute(navController = navController, currentRoute = currentRoute, targetRoute = targetRoute)
+                            pendingSidebarFocusRequest = false
+                            isSidebarExpanded = false
+                            sidebarCollapsePending = false
+                            pendingContentFocusTransfer = currentRoute == targetRoute
+                        },
+                        activeProfileName = activeProfileName,
+                        activeProfileColorHex = activeProfileColorHex,
+                        activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,
+                        showProfileSelector = showProfileSelector,
+                        onSwitchProfile = onSwitchProfile
+                    )
+                } else if (showExpandedPanel) {
                     ModernSidebarBlurPanel(
                         drawerItems = drawerItems,
                         selectedDrawerRoute = selectedDrawerRoute,
@@ -2692,6 +2722,7 @@ private fun ModernSidebarScaffold(
             }
 
             if (
+                !nuvioCFade && // [fork] round 69: closed Fade = nothing on screen
                 !sidebarCollapsed &&
                 sidebarShowCollapsedPill &&
                 selectedDrawerRoute != Screen.Search.route

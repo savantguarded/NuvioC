@@ -24,7 +24,11 @@ data class CachedQuality(val kind: CachedKind, val quality: TitleQuality?, val f
     companion object {
         private const val EDITIONS_V65 = "e65"
         /** [fork] round 66: new edition rules, older entries are read again once. */
-        private val EDITIONS_MARK get() = if (com.nuvio.tv.NuvioCFeatures.EDITIONS_V66) "e66" else EDITIONS_V65
+        private val EDITIONS_MARK get() = when {
+            com.nuvio.tv.NuvioCFeatures.BADGES_V69 -> "e69" // [fork] round 69: series pick order changed, older entries read again once
+            com.nuvio.tv.NuvioCFeatures.EDITIONS_V66 -> "e66"
+            else -> EDITIONS_V65
+        }
         const val STALE_GRACE_MS = 30L * 24 * 60 * 60_000L
 
         fun decode(raw: String?): CachedQuality? = runCatching {

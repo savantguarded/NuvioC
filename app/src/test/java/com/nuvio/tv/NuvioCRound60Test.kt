@@ -102,7 +102,7 @@ class NuvioCRound60Test {
             QualityEpisode(2, 1, "2026-11-01"), QualityEpisode(2, 2, "2026-12-01"), QualityEpisode(0, 1, "2026-11-20")
         )
         val show = TitleQualityPlanner.plan(QualityTitle("tt99", null, true, null, eps), today) as QualityPlan.Lookup
-        assertEquals(listOf(QualityTarget("tt99", 2, 1), QualityTarget("tt99", 1, 2)), show.targets) // latest aired, then the one before
+        assertEquals(listOf(QualityTarget("tt99", 2, 1), QualityTarget("tt99", 1, 2)).let { if (com.nuvio.tv.NuvioCFeatures.BADGES_V69) it.reversed() else it }, show.targets) // round 69: the one before the latest first
         assertEquals(QualityPlan.NotYetReleased, TitleQualityPlanner.plan(QualityTitle("tt98", null, true, null, listOf(QualityEpisode(1, 1, "2027-01-01"))), today))
     }
 

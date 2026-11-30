@@ -12,6 +12,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,7 +79,9 @@ fun PartyPanel(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier
+        modifier = if (com.nuvio.tv.ui.screens.player.NuvioCPanels69.active) with(com.nuvio.tv.ui.screens.player.NuvioCPanels69) { // [fork] round 69: the Modern card
+            modifier.padding(EDGE).width(NARROW).clip(SHAPE).background(FILL).border(1.dp, BORDER, SHAPE)
+        } else modifier
             .fillMaxHeight()
             .width(520.dp)
             .clip(RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))

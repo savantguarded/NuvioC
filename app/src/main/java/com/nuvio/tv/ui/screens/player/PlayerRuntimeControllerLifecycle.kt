@@ -116,7 +116,20 @@ internal fun PlayerRuntimeController.releasePlayer(
         // [fork] round 64c player_exit_fast: on Back out of the player, ExoPlayer.release() blocked the key press while
         // the decoders shut down (~190 ms traced, longer for Dolby Vision). The player is already stopped and cut off
         // from the screen here, so the release itself waits until the details page has opened.
-        if (com.nuvio.tv.NuvioCFeatures.PLAYER_EXIT_FAST && nuvioCExiting) {
+        if (com.nuvio.tv.NuvioCFeatures.PLAYER_EXIT_FAST && nuvioCExiting && com.nuvio.tv.NuvioCFeatures.FOCUS_RETURN_V69) {
+            // [fork] round 69: wait until the details page's focus restore has landed, or 1.5 s, whichever is first
+            val handler = android.os.Handler(android.os.Looper.getMainLooper())
+            val exitAt = System.currentTimeMillis()
+            val tick = object : Runnable {
+                override fun run() {
+                    val now = System.currentTimeMillis()
+                    if (com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.releaseNow(exitAt, now, com.nuvio.tv.ui.screens.detail.NuvioCFocusReturn69.landedSince(exitAt))) {
+                        com.nuvio.tv.core.NuvioCPerf.section("player release (late)") { runCatching { player.release() } }
+                    } else handler.postDelayed(this, 100L)
+                }
+            }
+            handler.postDelayed(tick, 100L)
+        } else if (com.nuvio.tv.NuvioCFeatures.PLAYER_EXIT_FAST && nuvioCExiting) {
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 com.nuvio.tv.core.NuvioCPerf.section("player release (late)") { runCatching { player.release() } }
             }, NUVIO_C_LATE_RELEASE_MS)

@@ -81,7 +81,15 @@ class NuvioCCloudSettings @Inject constructor(
             runCatching {
                 profiles.activeProfileId.flatMapLatest { profile ->
                     combine(
-                        factory.get(profile, LAYOUT).data.map { it[ENTRY] },
+                        factory.get(profile, LAYOUT).data.map { it[ENTRY] }.let { entry -> // [fork] round 69 shuffle_sync: + this profile's episode shuffle choices
+                            if (!NuvioCFeatures.SHUFFLE_SYNC) entry
+                            else combine(entry, factory.get(profile, SHUFFLE_STORE).data) { e, shuffle ->
+                                shuffleEncoded = NuvioCRound69Rules.encodeShuffle(
+                                    com.nuvio.tv.data.local.readShuffleSettings(shuffle).mapValues { (_, v) -> v.enabled to v.includeWatched }
+                                )
+                                e
+                            }
+                        },
                         calendar.settings,
                         prefsTicks(prefs),
                         prefsTicks(viewPrefs),
@@ -188,7 +196,8 @@ class NuvioCCloudSettings @Inject constructor(
         "calendar_coming_up_row" to JsonPrimitive(cal.comingUpRow),
         "calendar_mdblist" to JsonPrimitive(cal.useMdbListCalendar),
         "calendar_tmdb_soon" to JsonPrimitive(cal.useTmdbSoonCalendar)
-    ) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) extraLocal() else emptyMap())
+    ) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) extraLocal() else emptyMap()) +
+        (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, false))) else emptyMap()) // [fork] round 69
 
     /** [fork] round 51 cloud_settings_all: controls style and button orders, night mode switches, the TheTVDB key. Never the passthrough switches (this TV only). */
     private fun extraLocal(): Map<String, JsonPrimitive> = mapOf(
@@ -225,7 +234,9 @@ class NuvioCCloudSettings @Inject constructor(
             "roulette_menu" to JsonPrimitive(shufflePrefs.getBoolean(rk("menu"), true)),
             "roulette_catalogs" to JsonPrimitive(encodeRouletteCatalogs(shufflePrefs.getStringSet(rk("catalogs"), null))),
             "roulette_weights" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCShuffleSource.entries.joinToString(",") { "${it.key}=${shufflePrefs.getInt(rk("w_${it.key}"), it.defaultWeight)}" })
-        ) + (if (NuvioCFeatures.ADDON_HEALTH) mapOf( // [fork] round 67: status source addresses and on / off only
+        ) + (if (NuvioCFeatures.SHUFFLE_SYNC) mapOf( // [fork] round 69: per-show episode shuffle on / off and include watched
+            "episode_shuffle" to JsonPrimitive(shuffleEncoded)
+        ) else emptyMap()) + (if (NuvioCFeatures.ADDON_HEALTH) mapOf( // [fork] round 67: status source addresses and on / off only
             "health_sources" to JsonPrimitive(com.nuvio.tv.core.nuvioc.health.NuvioCHealthSources.encoded(context, p))
         ) else emptyMap())
     }
@@ -233,8 +244,25 @@ class NuvioCCloudSettings @Inject constructor(
     // [fork] round 67 addon_health: Service health status sources (per profile)
     private val healthPrefs: SharedPreferences by lazy { context.getSharedPreferences(com.nuvio.tv.core.nuvioc.health.NuvioCHealthSources.PREFS, Context.MODE_PRIVATE) }
 
-    private fun applySynced65(v: Map<String, JsonPrimitive>) {
+    // [fork] round 69 shuffle_sync: the active profile's episode shuffle choices, encoded (kept fresh by start()'s flow)
+    @Volatile private var shuffleEncoded: String = ""
+
+    private suspend fun applyShuffle(profile: Int, raw: String) {
+        if (raw == shuffleEncoded) return
+        val wanted = NuvioCRound69Rules.decodeShuffle(raw)
+        factory.get(profile, SHUFFLE_STORE).edit { prefs ->
+            prefs.asMap().keys.filter { it.name.startsWith("enabled:") || it.name.startsWith("watched:") }.forEach { prefs.remove(it) }
+            wanted.forEach { (id, v) ->
+                prefs[androidx.datastore.preferences.core.booleanPreferencesKey("enabled:$id")] = v.first
+                prefs[androidx.datastore.preferences.core.booleanPreferencesKey("watched:$id")] = v.second
+            }
+        }
+        shuffleEncoded = raw
+    }
+
+    private suspend fun applySynced65(v: Map<String, JsonPrimitive>) {
         val p = profiles.activeProfileId.value
+        if (NuvioCFeatures.SHUFFLE_SYNC) v["episode_shuffle"]?.contentOrNull?.let { applyShuffle(p, it) } // [fork] round 69
         if (NuvioCFeatures.ADDON_HEALTH) v["health_sources"]?.contentOrNull?.let { com.nuvio.tv.core.nuvioc.health.NuvioCHealthSources.applyEncoded(context, p, it) } // [fork] round 67
         com.nuvio.tv.ui.components.NuvioCTrendingBg.applySynced(
             context, p,
@@ -261,7 +289,9 @@ class NuvioCCloudSettings @Inject constructor(
             v["prefer_imdb_trailers"]?.booleanOrNull?.let { putBoolean("prefer_imdb_trailers", it) }
             v["prefer_sdh_subtitles"]?.booleanOrNull?.let { putBoolean("prefer_sdh_subtitles", it) }
             v["subtitle_font"]?.contentOrNull?.let { putString("subtitle_font", it) }
+            if (NuvioCFeatures.SIDEBAR_FADE) v["sidebar_fade"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, it) } // [fork] round 69
         }
+        if (NuvioCFeatures.SIDEBAR_FADE) com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(context)
         v["calendar_start"]?.contentOrNull
             ?.let { runCatching { NuvioCCalendarStart.valueOf(it) }.getOrNull() }
             ?.let { if (it != calendarView.start.value) calendarView.setStart(it) }
@@ -312,6 +342,7 @@ class NuvioCCloudSettings @Inject constructor(
         private const val VIEW_PREFS = "nuvio_c_calendar_view"
         private const val LAYOUT = "layout_settings"
         private val ENTRY = stringPreferencesKey("nuvio_c_settings")
+        private const val SHUFFLE_STORE = "episode_shuffle" // [fork] round 69: EpisodeShuffleStore's per-profile store
         private const val MIGRATED = "per_profile_migrated" // [fork] round 56
 
         /** [fork] round 65: Roulette catalogs: "auto" (Automatic) or "set:" + keys one per line (keys hold "|"). Pure, for tests. */
@@ -358,7 +389,7 @@ class NuvioCCloudSettings @Inject constructor(
                 "calendar_coming_up_row" to JsonPrimitive(CalendarSettings().comingUpRow),
                 "calendar_mdblist" to JsonPrimitive(CalendarSettings().useMdbListCalendar),
                 "calendar_tmdb_soon" to JsonPrimitive(CalendarSettings().useTmdbSoonCalendar)
-            ) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) mapOf(
+            ) + (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(false)) else emptyMap()) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) mapOf(
                 "osd_style" to JsonPrimitive("nuvio_c"),
                 "osd_order" to JsonPrimitive(""),
                 "clean_order" to JsonPrimitive(""),

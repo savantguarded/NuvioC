@@ -161,7 +161,7 @@ internal object NuvioCFeaturedTagRules {
      * nothing special gets none (the logo moves up as before).
      */
     internal fun filmTagV2(f: NuvioCTagFacts, today: LocalDate, locale: Locale): String? {
-        f.resumeMinutesLeft?.takeIf { it > 0 }?.let { return "UP NEXT · $it MIN LEFT" }
+        if (!com.nuvio.tv.NuvioCFeatures.TAG_NO_TIME_LEFT) f.resumeMinutesLeft?.takeIf { it > 0 }?.let { return "UP NEXT · $it MIN LEFT" } // [fork] round 69: the Play pill says it
         val digital = f.digitalDate
         if (digital != null) {
             val ago = ChronoUnit.DAYS.between(digital, today)

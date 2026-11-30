@@ -39,6 +39,7 @@ internal fun PlayerOverlayScaffold(
     overlayTint: Color = Color.Black.copy(alpha = 0.34f),
     contentPadding: PaddingValues = PaddingValues(),
     topEndContent: (@Composable () -> Unit)? = null,
+    nuvioCNoShade: Boolean = false, // [fork] round 69 OSD_PANELS_V69: no full-screen dark layer behind the Modern card
     content: @Composable BoxScope.() -> Unit
 ) {
     AnimatedVisibility(
@@ -121,6 +122,7 @@ internal fun PlayerOverlayScaffold(
                             )
                         )
                         onDrawBehind {
+                            if (nuvioCNoShade) return@onDrawBehind
                             drawRect(brush = horizontalGradient)
                             if (overlayTint.alpha > 0f) {
                                 drawRect(color = overlayTint)

@@ -212,6 +212,15 @@ private const val BADGE_CAP_HEIGHT_EM = 0.72f // cap height of the UI fonts, as 
 
 @Composable
 private fun NuvioCBadgeView(part: NuvioCBadge) {
+    if (NuvioCFeatures.BADGES_V69 && part.kind != NuvioCBadgeKind.PLAIN) { // [fork] round 69: the shared badge look
+        val white = nuvioCOsd(Color.White)
+        when (part.kind) {
+            NuvioCBadgeKind.LOGO -> com.nuvio.tv.ui.components.NuvioCBadge69(part.logo ?: "", white, logo = part.logo ?: "dts", suffix = part.text)
+            NuvioCBadgeKind.FILLED -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null, softFill = true, softFillAlpha = 0.24f) // file size: soft fill, never like 4K
+            else -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null)
+        }
+        return
+    }
     val textStyle = MaterialTheme.typography.labelMedium.copy(
         fontSize = 9.5.sp,
         lineHeight = 12.sp,
@@ -641,6 +650,7 @@ internal object NuvioCOsdBadges {
             resolution?.let { add(NuvioCBadge(it.uppercase(Locale.ROOT))) }
             source?.let { add(NuvioCBadge(it)) }
             if (visual != null && visual != "SDR" && visual != "DV") add(NuvioCBadge(visual))
+            else if (NuvioCFeatures.BADGES_V69 && (visual == null || visual == "SDR")) add(NuvioCBadge("SDR")) // [fork] round 69: SDR in the visual slot
             soundBadge?.let { add(it) }
             if (visual == "DV") add(NuvioCBadge("", NuvioCBadgeKind.LOGO, "dolby_vision"))
             if (sound == "ATMOS") add(NuvioCBadge("", NuvioCBadgeKind.LOGO, "dolby_atmos"))
@@ -788,8 +798,9 @@ private fun PlayerView.nuvioCApplySubtitleLift(
  * but always takes 6 dp of room, so focusing it no longer shifts the title, badges and subtitles.
  */
 internal fun Modifier.nuvioCSeekBarHeight(focused: Boolean): Modifier = layout { measurable, constraints ->
-    val reserved = 6.dp.roundToPx()
-    val h = (if (focused) 6.dp else 4.dp).roundToPx()
+    val flat = NuvioCFeatures.SEEK_BAR_FLAT // [fork] round 69: 4 dp always, 4 dp reserved; focus shows only as the knob
+    val reserved = (if (flat) 4.dp else 6.dp).roundToPx()
+    val h = (if (focused && !flat) 6.dp else 4.dp).roundToPx()
     val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
     layout(placeable.width, reserved) { placeable.place(0, (reserved - h) / 2) }
 }

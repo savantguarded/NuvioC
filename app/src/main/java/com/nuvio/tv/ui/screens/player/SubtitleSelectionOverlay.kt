@@ -416,7 +416,8 @@ internal fun SubtitleSelectionOverlay(
         onDismiss = onDismiss,
         modifier = modifier,
         captureKeys = false,
-        contentPadding = PaddingValues(start = 52.dp, end = 52.dp, top = 36.dp, bottom = 76.dp)
+        contentPadding = PaddingValues(start = 52.dp, end = 52.dp, top = 36.dp, bottom = 76.dp),
+        nuvioCNoShade = NuvioCPanels69.active && NuvioCPanelLook.v3 // [fork] round 69
     ) {
         LaunchedEffect(visible) {
             if (!visible) return@LaunchedEffect
@@ -2740,7 +2741,7 @@ internal object NuvioCPanelLook {
     val width: Dp get() = if (v3) (if (com.nuvio.tv.NuvioCFeatures.PANEL_NARROWER) 298.dp else 372.dp) else 560.dp
     val maxHeight: Dp get() = if (v3) 430.dp else 640.dp
     val listMax: Dp get() = if (v3) 318.dp else 470.dp
-    val background: Color get() = if (v3) Color(0x8C0E0F13) else Color(0xF2141519)
+    val background: Color get() = if (v3 && com.nuvio.tv.NuvioCFeatures.OSD_PANELS_V69) Color(0xC70E0F13) else if (v3) Color(0x8C0E0F13) else Color(0xF2141519) // [fork] round 69: rgba(14,15,19,.78)
     val radius: Dp get() = if (v3) 18.dp else 24.dp
     val padH: Dp get() = if (v3) 14.dp else 22.dp
     val padV: Dp get() = if (v3) 14.dp else 20.dp
@@ -2750,6 +2751,7 @@ internal object NuvioCPanelLook {
 
 /** The panel's card: a thin border and a lighter fill in v3 so the video shows through. */
 internal fun Modifier.nuvioCPanelCard(): Modifier = this
+    .then(if (NuvioCPanels69.active) Modifier.graphicsLayer { } else Modifier) // [fork] round 69: its own layer
     .width(NuvioCPanelLook.width)
     .heightIn(max = NuvioCPanelLook.maxHeight)
     .background(NuvioCPanelLook.background, RoundedCornerShape(NuvioCPanelLook.radius))

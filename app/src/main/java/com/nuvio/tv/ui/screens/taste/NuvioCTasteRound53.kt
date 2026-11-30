@@ -538,8 +538,23 @@ private fun Overview53(o: NuvioCTasteOverview, accent: Color, firstRow: FocusReq
                 val rightFirst = remember { FocusRequester() }
                 Rows57(Modifier.weight(1f).fillMaxHeight(), "Recently finished", "Films & shows", o.recentFinished, "Nothing finished yet", C_TEAL, accent,
                     first = if (o.recentFinished.isNotEmpty()) firstRow else null, up = if (com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) null else tab, rightOut = rightFirst.takeIf { o.binges.isNotEmpty() }, onOpen = onOpen) { l -> l.sub + " · " + day53(l.date) }
+                val otd = o.onThisDay // [fork] round 69: third card, On this day
+                val otdFirst = remember { FocusRequester() }
                 Rows57(Modifier.weight(1f).fillMaxHeight(), "Binges", "Most eps in a day", o.binges, "No binge days yet", C_AMBER, accent,
-                    first = if (o.recentFinished.isEmpty()) firstRow else rightFirst, up = if (com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) null else tab, lastColumn = true, onOpen = onOpen) { l -> l.sub + " · " + day53(l.date) }
+                    first = if (o.recentFinished.isEmpty()) firstRow else rightFirst, up = if (com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) null else tab,
+                    rightOut = otdFirst.takeIf { otd != null && otd.lines.isNotEmpty() }, lastColumn = otd == null, onOpen = onOpen) { l -> l.sub + " · " + day53(l.date) }
+                if (otd != null) {
+                    Rows57(Modifier.weight(1f).fillMaxHeight(), "On this day", when (otd.kind) {
+                        com.nuvio.tv.data.nuvioc.NuvioCTasteOnThisDayKind.YEAR_AGO -> "A year ago today"
+                        com.nuvio.tv.data.nuvioc.NuvioCTasteOnThisDayKind.WEEK_YEAR_AGO -> "That week, a year ago"
+                        com.nuvio.tv.data.nuvioc.NuvioCTasteOnThisDayKind.TWO_YEARS_AGO -> "Two years ago today"
+                        com.nuvio.tv.data.nuvioc.NuvioCTasteOnThisDayKind.NOTHING -> null
+                    }, otd.lines, "Nothing watched a year ago", C_VIOLET, accent,
+                        first = if (o.recentFinished.isEmpty() && o.binges.isEmpty()) firstRow else otdFirst, up = if (com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) null else tab,
+                        lastColumn = true, onOpen = onOpen) { l ->
+                        if (otd.kind == com.nuvio.tv.data.nuvioc.NuvioCTasteOnThisDayKind.WEEK_YEAR_AGO) l.sub + " · " + day53(l.date) + " " + l.date.year else l.sub
+                    }
+                }
             } else {
             List53(Modifier.weight(1f).fillMaxHeight(), "Recently finished", "Films & shows", o.recentFinished, "Nothing finished yet", accent)
             List53(Modifier.weight(1f).fillMaxHeight(), "Binges", "Most eps in a day", o.binges, "No binge days yet", C_AMBER)
@@ -784,7 +799,10 @@ private fun Title53(title: String, color: Color, line: String?) {
 @Composable
 private fun Bars53(counts: List<Int>, highlight: Int?, labels: List<String>?, modifier: Modifier, color: Color, values: Boolean = false) {
     val max = counts.maxOrNull()?.coerceAtLeast(1) ?: 1
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(if (counts.size > 12) 3.dp else 5.dp), verticalAlignment = Alignment.Bottom) {
+    val ticks69 = com.nuvio.tv.NuvioCFeatures.BAR_TICKS_V69 && labels != null // [fork] round 69: labels in their own row, centred on their bars
+    val barGap = if (counts.size > 12) 3.dp else 5.dp
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(barGap), verticalAlignment = Alignment.Bottom) {
         counts.forEachIndexed { i, c ->
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                 // [fork] round 59: a reserved line on top so the tallest bar's number is never clipped
@@ -794,9 +812,11 @@ private fun Bars53(counts: List<Int>, highlight: Int?, labels: List<String>?, mo
                 if (values && c > 0) Text(if (c >= 1000) "${c / 1000}k" else "$c", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Normal, color = C_MUTE, maxLines = 1, softWrap = false, fontSize = 9.sp)
                 Box(Modifier.fillMaxWidth().weight((c.toFloat() / max).coerceAtLeast(0.02f), fill = true)
                     .background(if (i == highlight) color else color.copy(alpha = 0.32f), RoundedCornerShape(3.dp)))
-                if (labels != null) Text(labels[i], style = MaterialTheme.typography.labelSmall, color = C_MUTE, maxLines = 1, softWrap = false, fontSize = 10.sp)
+                if (labels != null && !ticks69) Text(labels[i], style = MaterialTheme.typography.labelSmall, color = C_MUTE, maxLines = 1, softWrap = false, fontSize = 10.sp)
             }
         }
+    }
+    if (ticks69) com.nuvio.tv.ui.components.NuvioCBarTicks(labels = labels!!, gap = barGap, color = C_MUTE, modifier = Modifier.fillMaxWidth())
     }
 }
 

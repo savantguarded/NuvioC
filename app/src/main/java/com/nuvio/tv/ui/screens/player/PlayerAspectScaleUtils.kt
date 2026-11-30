@@ -18,8 +18,18 @@ enum class AspectMode(@StringRes val labelResId: Int) {
     SLIGHT_ZOOM(R.string.player_aspect_mode_slight_zoom),
     CINEMA_ZOOM(R.string.player_aspect_mode_cinema_zoom),
     VERTICAL_STRETCH(R.string.player_aspect_fit_height),
-    HORIZONTAL_STRETCH(R.string.player_aspect_fit_width)
+    HORIZONTAL_STRETCH(R.string.player_aspect_fit_width),
+    FIT_TOP(R.string.nuvio_c_aspect_fit_top), // [fork] round 69 ASPECT_TOP: Fit with the picture at the top
+    FILL_TOP(R.string.nuvio_c_aspect_fill_top) // [fork] round 69 ASPECT_TOP: Slight zoom with the picture at the top
 }
+
+/** [fork] round 69: the modes offered (cycle and More list); the two Top modes only with ASPECT_TOP. */
+internal fun nuvioCAspectModes(): List<AspectMode> =
+    if (com.nuvio.tv.NuvioCFeatures.ASPECT_TOP) AspectMode.entries
+    else AspectMode.entries.filter { it != AspectMode.FIT_TOP && it != AspectMode.FILL_TOP }
+
+/** [fork] round 69: modes whose picture sits at the top of the screen. */
+internal fun AspectMode.nuvioCTop(): Boolean = this == AspectMode.FIT_TOP || this == AspectMode.FILL_TOP
 
 internal fun aspectModeAppliedToExoSurface(
     tunnelingEnabled: Boolean,
@@ -29,7 +39,7 @@ internal fun aspectModeAppliedToExoSurface(
 }
 
 internal fun nextAspectMode(current: AspectMode): AspectMode {
-    val modes = AspectMode.entries
+    val modes = nuvioCAspectModes() // [fork] round 69: was AspectMode.entries
     val nextIndex = (modes.indexOf(current) + 1) % modes.size
     return modes[nextIndex]
 }
@@ -105,7 +115,9 @@ internal fun aspectModeNeedsVideoAspect(mode: AspectMode): Boolean {
 
         AspectMode.ORIGINAL,
         AspectMode.SLIGHT_ZOOM,
-        AspectMode.CINEMA_ZOOM -> false
+        AspectMode.CINEMA_ZOOM,
+        AspectMode.FIT_TOP -> false
+        AspectMode.FILL_TOP -> false
     }
 }
 
@@ -158,6 +170,9 @@ internal fun resolveAspectScale(mode: AspectMode, viewAspect: Float, videoAspect
 
         AspectMode.SLIGHT_ZOOM -> AspectScale(scaleX = 1.15f, scaleY = 1.15f)
 
+        AspectMode.FIT_TOP -> AspectScale(scaleX = 1.0f, scaleY = 1.0f) // [fork] round 69: Fit's scale, moved to the top
+        AspectMode.FILL_TOP -> AspectScale(scaleX = 1.15f, scaleY = 1.15f) // [fork] round 69: Slight zoom's scale, moved to the top
+
         AspectMode.CINEMA_ZOOM -> AspectScale(scaleX = 1.33f, scaleY = 1.33f)
 
         AspectMode.VERTICAL_STRETCH -> {
@@ -197,6 +212,13 @@ internal fun applyExoAspectMode(playerView: PlayerView, mode: AspectMode) {
 
     applyAspectScale(targetView, mode, viewAspect, videoAspect)
     centerTargetInPlayer(playerView, targetView)
+    if (mode.nuvioCTop()) moveTargetToTop(playerView, targetView) // [fork] round 69 ASPECT_TOP
+}
+
+/** [fork] round 69: after centring, lift the (scaled) picture so its top edge meets the screen's top. */
+private fun moveTargetToTop(playerView: PlayerView, targetView: View) {
+    if (targetView === playerView || playerView.height <= 0 || targetView.height <= 0) return
+    targetView.translationY -= com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.topShift(playerView.height.toFloat(), targetView.height * targetView.scaleY)
 }
 
 internal fun applyAspectMode(playerView: PlayerView, mode: AspectMode) {

@@ -73,6 +73,7 @@ internal fun PlaybackSubtitlesSection(
         enabled = enabled
     )
     NuvioCPreferSdhRow(enabled = enabled, stripSdh = style.stripSdh) // [fork]
+    NuvioCSubSyncPillRow(enabled = enabled) // [fork] round 69
     // [fork] round 44: Nuvio C fonts now live in official's Subtitle Appearance > Font list
     SettingsToggleRow(
         title = stringResource(R.string.sub_show_only_preferred_languages),

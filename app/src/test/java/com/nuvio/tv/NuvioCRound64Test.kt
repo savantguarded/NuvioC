@@ -26,7 +26,7 @@ class NuvioCRound64Test {
         assertEquals(listOf("4K", "BLURAY", "DOLBY VISION", "ATMOS"), nuvioCLabels64(listOf("4K", "DOLBY VISION", "ATMOS", "REMUX")))
         assertEquals(listOf("4K", "BLURAY", "TRUEHD", "DOLBY VISION"), nuvioCLabels64(listOf("4K", "DOLBY VISION", "TRUEHD", "BLURAY")))
         assertEquals(listOf("1080P", "BLURAY", "HDR10", "DTS"), nuvioCLabels64(listOf("1080P", "HDR10", "DTS", "BLURAY")))
-        assertEquals(listOf("1080P", "WEB-DL", "DOLBY DIGITAL PLUS"), nuvioCLabels64(listOf("1080P", "DOLBY DIGITAL PLUS", "WEB-DL")))
+        assertEquals(listOfNotNull("1080P", "WEB-DL", "SDR".takeIf { com.nuvio.tv.NuvioCFeatures.BADGES_V69 }, "DOLBY DIGITAL PLUS"), nuvioCLabels64(listOf("1080P", "DOLBY DIGITAL PLUS", "WEB-DL")))
         assertEquals(listOf("1080P", "BLURAY", "HDR10+", "ATMOS"), nuvioCLabels64(listOf("1080P", "HDR10+", "ATMOS", "BLURAY")))
     }
 

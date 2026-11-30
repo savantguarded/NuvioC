@@ -2,37 +2,38 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-11-28 (round 68)
+Updated: 2026-11-30 (round 69)
 
 ## Where things stand
-- Branch `nuvio-c` = round 68 on official `1.2.0-beta.4`. No newer official release (checked 2026-11-28).
-- Round 68 (plan: project doc claude/round68-build-plan.md, canvas "Nuvio C: Round 68"): Service Health copy / hold / check order (`HEALTH_V68`, `HEALTH_HOLD_5MIN`, `HEALTH_CHAIN_V68`), OSD About (`OSD_ABOUT_V68`), reel and Roulette halo (`REEL_GLOW_V68`), Taste faces and 12-hour axis (`TASTE_V68`), Calendar List view (`CALENDAR_V68`). Details in FORK_CHANGES.md.
-- Built: forced GitHub build of 2026-11-28 compiled and released `1.2.0-beta.4+nuvioc`; no optional patch dropped.
-- Not yet run: `NuvioC*` / `Calendar*` unit tests. Maven Central answered 429 all session, so the local compile never got its dependencies; the owner chose to push and let GitHub compile. New `NuvioCRound68Test` and the updated `NuvioCRound67bTest` must be run in the next session before anything else.
-- OSD About: only the safe parts were built (loaded flag, per-title lookup cache, trace slice); no perfetto trace yet, so no before / after frame times.
-- A status source switched, moved, added or removed checks at once, past the 5-minute hold (the hold only stops page opens and Check Again).
-- Choices left for the owner: Editions share (Apocalypse Now Final Cut, 14.2% under the 15% rule; one constant in TitleQualityParser.kt).
-- Local builds: one Gradle run at a time; `-Xmx4g` is enough; Maven Central 429s can last a whole session.
+- Branch `nuvio-c` = round 69 on official `1.2.0-beta.4`. No newer official release (checked 2026-11-30).
+- Round 69 (plan: project doc claude/round69-build-plan.md, canvas "Nuvio C: Round 69"): every approved item built in one build (17 no change, 19 Incognito paused), plus two owner asks: pause screen after 8 s (`PAUSE_IDLE_8S`) and never over the HUD (`PAUSE_IDLE_NOT_OVER_HUD`). Details in FORK_CHANGES.md.
+- Local: `compileFullDebugKotlin` clean; `NuvioC*` + `Calendar*` tests all pass (688, new `NuvioCRound69Test` 18). Seven older tests updated for intended round 69 changes (SDR badge, TorBox row without plan, sidebar_fade synced key, series episode order, calendar lines read via `synopsisLines68`, featured tag test).
+- Maven Central answered 429 for the first ~40 minutes of the session; retries got through.
 
-## Requests audit (round 68, item 3)
-- Service Health: no background runs; page open (after the hold) or Check Again only; with 2 sources on a run is 2 source GETs + TorBox account + TV checks for leftovers only (debug log line `NuvioCHealth run:`); a 429 from a source ends it for that run.
-- TMDB background callers: Taste enrichment one details call (credits appended) per new title, 4 at a time, up to 1,500 per build, 60-day cache (a first build on a big history is the only burst that could near ~50/s); Calendar TMDB Coming soon up to 10 discover pages + 70 / 300 detail checks one at a time, 24 h check cache; Roulette pool 3 at a time, 12 h pool, totals cached 24 h; profile background pool once a day; digital gate one release-dates call per recent film, 12 h; Featured quality checks start 4 s after open, one at a time. No repeat-without-cache found; nothing changed.
+## Not verified here (check on the TV / next session)
+- IMDb review call (caching.graphql.imdb.com) could not be reached from the build session (proxy 403); schema written from IMDb's web client. A failure only drops the IMDb tab. TMDB reviews untested live too (key is a build secret).
+- Sidebar Fade frame times on the TCL C655 and onn 4K Pro: not measured (no adb here). Perfetto slices "NuvioC sidebar open" / "close" are in place.
+- Focus fixes (item 5) changed from code reading only; `DETAIL_FOCUS_LOG` (off) stays the fallback for one adb session.
+- "OSD idle" read as the pause screen (the controls already hide after 8 s). If the owner meant the after-seek hide (3 s), that is `NuvioCOsdTimeout`.
 
 ## Still to check on the TV
-- Round 68: Add-ons row shield, no dots, "Checked … ago"; Service Health capitals, Uptime Tracker header, hosts under names with the dot on the name line, columns to the bottom, Check Again greyed with "Available in N min", reopening within 5 min doesn't re-check; Status Sources: two on, Move Up / Down, This TV last, missing item handed to source 2, bad source skipped; OSD About no gap without ratings, no jump with them; reel ring and halo through the spin and YOUR PICK (halo not cut top / bottom), Movies / Shows cards halo; Taste 12-hour axis, no "Titles together", face list (one-title face too), Back to row then face; Calendar rows without bell, Right / Left with the side card, side card sizes, no rating, no clipping at the top or bottom of the list or card.
-- Round 67b and earlier: see git history of this file (67b Service health columns, 67 profile shade, Roulette blur, carousel Play texts, digital gate, episode ratings timing, collection meta order).
+- Calendar Open Film / Open Show visible without scrolling; profile screen no hard left edge, no Add Profile at start-up; HUD one column above the seek bar; pause screen 8 s and not while the HUD shows.
+- Service Health Working / Down only, TorBox address only (status page decides), TVmaze Working.
+- Focus: closing playback lands on the episode (also after auto Next, far-right episode); back from a filmography lands on the person (far right too).
+- Roulette Refine pill, full reel both sides, 2.8 s spin, halo not cut; hero without status word; Featured without UP NEXT tag.
+- Details: no empty gap on new titles; badges 12 dp outlined, 4K filled, OSD size soft-filled, SDR, series from the episode before the latest.
+- Player: logo while seeking, thin seek bar on focus, sync pill quiet; all Modern panels in the new card with focus exactly as before (checklist per panel), Crew tab; Fit (Top) / Fill (Top) on ExoPlayer and mpv.
+- Taste On this day and fallbacks; bar labels under their bars; Comments tabs / sort / paging / spoilers / focus; player buttons editor both styles; Sidebar Fade smooth and readable over bright posters; shuffle setting on the other TV.
 
 ## Open ideas (not approved for building)
-- Optional focus prefetch for the quality line (spec: ship off; not built).
-- Seek thumbnails on the device, no external API. Investigating only.
-- On-the-fly episode ordering per show (Miami Vice S1, Kengan Ashura) with correct scrobbling.
-- MDBList API call growth during playback (raised 2026-10-31).
+- Play in Incognito (round 69 item 19, paused; board 12 keeps the thinking).
+- Optional focus prefetch for the quality line; seek thumbnails on the device; per-show episode ordering; MDBList call growth during playback.
 - Watchly C lives in its own repo, not here.
 
 ## Start of every build session
 1. Read `docs/ARCHITECTURE.md`, `docs/FORK_CHANGES.md` and this file.
 2. Upstream check: `git ls-remote --tags https://github.com/NuvioMedia/NuvioTV`. Newer than `1.2.0-beta.4`? Scan it for new servers / hosts / secrets, then merge it first. Every conflict goes to the owner before anything is kept or dropped.
-3. Environment and commands: `docs/ARCHITECTURE.md` section 7. Attach the repo with push access, clone `nuvio-c`. Tests and compile need `--max-workers=1` and `-Xmx4g`. Maven Central often answers 429 on a cold cache: wait a few minutes and retry.
+3. Environment and commands: `docs/ARCHITECTURE.md` section 7. Attach the repo with push access, clone `nuvio-c`. Tests and compile need `--max-workers=1`. Maven Central often answers 429 on a cold cache: wait and retry.
 
 ## End of every build session
 1. Compile, run `NuvioC*` and `Calendar*` tests, forced GitHub build.

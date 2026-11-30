@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -220,13 +221,46 @@ internal fun LayoutSidebarSection(
     uiState: LayoutSettingsUiState,
     onEvent: (LayoutSettingsEvent) -> Unit
 ) {
+    // [fork] round 69 SIDEBAR_FADE: one "Sidebar style" choice (Classic / Modern / Fade) instead of the Modern switch
+    val nuvioCContext = androidx.compose.ui.platform.LocalContext.current
+    val nuvioCFade by com.nuvio.tv.ui.components.NuvioCSidebarStyle.fade.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCContext) }
+    if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE) {
+        var showStyles by remember { mutableStateOf(false) }
+        val current = com.nuvio.tv.ui.components.NuvioCSidebarStyle.choice(uiState.modernSidebarEnabled, nuvioCFade)
+        val labels = mapOf(
+            com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.CLASSIC to stringResource(R.string.nuvio_c_sidebar_classic),
+            com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.MODERN to stringResource(R.string.nuvio_c_sidebar_modern),
+            com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.FADE to stringResource(R.string.nuvio_c_sidebar_fade)
+        )
+        SettingsActionRow(
+            title = stringResource(R.string.nuvio_c_sidebar_style),
+            subtitle = stringResource(R.string.nuvio_c_sidebar_style_sub),
+            value = labels.getValue(current),
+            onClick = { showStyles = true }
+        )
+        if (showStyles) {
+            SettingsSingleChoiceDialog(
+                title = stringResource(R.string.nuvio_c_sidebar_style),
+                options = com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.entries.map { SettingsPickerOption(value = it.name, title = labels.getValue(it)) },
+                selectedValue = current.name,
+                onOptionSelected = { name ->
+                    val (modern, fade) = com.nuvio.tv.ui.components.NuvioCSidebarStyle.store(com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.valueOf(name))
+                    com.nuvio.tv.ui.components.NuvioCSidebarStyle.setFade(nuvioCContext, fade)
+                    if (modern != uiState.modernSidebarEnabled) onEvent(LayoutSettingsEvent.SetModernSidebarEnabled(modern))
+                    showStyles = false
+                },
+                onDismiss = { showStyles = false }
+            )
+        }
+    } else
     SettingsToggleRow(
         title = stringResource(R.string.layout_modern_sidebar),
         subtitle = stringResource(R.string.layout_modern_sidebar_sub),
         checked = uiState.modernSidebarEnabled,
         onToggle = { onEvent(LayoutSettingsEvent.SetModernSidebarEnabled(!uiState.modernSidebarEnabled)) }
     )
-    if (uiState.modernSidebarEnabled) {
+    if (uiState.modernSidebarEnabled && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFade)) { // round 69: Fade has no options of its own
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             SettingsToggleRow(
                 title = stringResource(R.string.layout_modern_sidebar_blur),

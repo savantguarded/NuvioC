@@ -92,7 +92,7 @@ class NuvioCRound67bTest {
         val s = NuvioCHealthCombine.combine(start, used, tv, null, TorBoxHealth(true, "Pro", 23, 150))
         assertEquals(listOf(HealthVerdict.CANT_REACH, HealthVerdict.WORKING, HealthVerdict.OFF), s.addons.map { it.verdict })
         assertEquals(listOf(HealthVerdict.WORKING, HealthVerdict.WORKING, HealthVerdict.WORKING), s.services.map { it.verdict })
-        assertEquals("Pro · 23 days left", s.services.first { it.key == "torbox" }.sub)
+        assertEquals(if (com.nuvio.tv.NuvioCFeatures.HEALTH_V69) null else "Pro · 23 days left", s.services.first { it.key == "torbox" }.sub)
         assertEquals(4, s.working); assertEquals(1, s.problems); assertEquals(0, s.down)
         assertNull(s.sourceName)
     }

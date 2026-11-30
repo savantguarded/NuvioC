@@ -1694,6 +1694,17 @@ fun PlayerScreen(
             label = "skipButtonBottomPadding"
         )
 
+        // [fork] round 69 SUB_SYNC_PILL: quiet subtitle sync status, bottom-left, hidden while anything covers the corner
+        NuvioCSubSyncPill(
+            allowed = !uiState.showControls && !uiState.showPauseOverlay && !uiState.showLoadingOverlay &&
+                !uiState.showSubtitleOverlay && !uiState.showAudioOverlay && !uiState.showMoreDialog &&
+                !uiState.showEpisodesPanel && !uiState.showSourcesPanel && !uiState.showChaptersPanel &&
+                !uiState.showSubtitleDelayOverlay && !uiState.showSubtitleStylePanel && !uiState.showPartyPanel &&
+                uiState.error == null,
+            lift = if (uiState.activeSkipInterval != null && !uiState.skipIntervalDismissed) 64.dp else 0.dp,
+            modifier = Modifier.zIndex(2.5f)
+        )
+
         // Skip Intro button (bottom-left, lifted when controls are visible)
         val skipIntroCanFocus = isSkipIntroCanFocus(
             subtitleOverlayVisible = uiState.showSubtitleOverlay,
@@ -2074,6 +2085,18 @@ fun PlayerScreen(
             )
         }
 
+        if (com.nuvio.tv.NuvioCFeatures.SEEK_LOGO && com.nuvio.tv.NuvioCFeatures.OSD_LOGO) { // [fork] round 69: clearlogo while seeking, fades with the seek overlay
+            AnimatedVisibility(
+                visible = seekOverlayVisible,
+                enter = fadeIn(animationSpec = tween(150)),
+                exit = fadeOut(animationSpec = tween(150)),
+                modifier = Modifier.fillMaxSize().nuvioCOsdLayer()
+            ) {
+                CompositionLocalProvider(LocalNuvioCHdrDim provides nuvioCHdr) {
+                    NuvioCSeekLogo(logo = uiState.logo, contentDescription = uiState.contentName ?: uiState.title)
+                }
+            }
+        }
         AnimatedVisibility(
             visible = seekOverlayVisible,
             enter = fadeIn(animationSpec = tween(150)),
@@ -2101,7 +2124,7 @@ fun PlayerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = NuvioCPanels69.scrim(0.45f))) // [fork] round 69: no dark layer behind the Modern card
             )
         }
         AnimatedVisibility(
@@ -2163,7 +2186,7 @@ fun PlayerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = NuvioCPanels69.scrim(0.45f))) // [fork] round 69: no dark layer behind the Modern card
             )
         }
 
@@ -2217,7 +2240,7 @@ fun PlayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = NuvioCPanels69.scrim(0.45f))) // [fork] round 69: no dark layer behind the Modern card
             )
         }
 
@@ -2265,7 +2288,7 @@ fun PlayerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = NuvioCPanels69.scrim(0.45f))) // [fork] round 69: no dark layer behind the Modern card
             )
         }
 
@@ -2316,7 +2339,7 @@ fun PlayerScreen(
                         viewModel.onEvent(PlayerEvent.OnDismissPartyPanel)
                     },
                     onClose = { viewModel.onEvent(PlayerEvent.OnDismissPartyPanel) },
-                    modifier = Modifier.align(Alignment.CenterEnd).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork] HDR dim (watch party panel)
+                    modifier = Modifier.align(if (NuvioCPanels69.active) Alignment.BottomEnd else Alignment.CenterEnd).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork] HDR dim (watch party panel); round 69: short card from the bottom
                 )
                 } // [fork]
             }
@@ -4132,7 +4155,7 @@ private fun NuvioCCleanControlsV2(
             if (uiState.tunnelingEnabled) add(NuvioCMoreItem.Action("aspect", labels.getValue(NuvioCOsdButton.ASPECT), secPlayback, aspectText, onToggleAspectRatio))
             else add(NuvioCMoreItem.Choice(
                 "aspect", labels.getValue(NuvioCOsdButton.ASPECT), secPlayback, aspectText,
-                AspectMode.entries.map { m -> NuvioCMoreOption(aspectLabels.getValue(m), m == uiState.aspectMode) { viewModel.onEvent(PlayerEvent.OnNuvioCSetAspectMode(m)) } }
+                nuvioCAspectModes().map { m -> NuvioCMoreOption(aspectLabels.getValue(m), m == uiState.aspectMode) { viewModel.onEvent(PlayerEvent.OnNuvioCSetAspectMode(m)) } }
             ))
         }
         if (com.nuvio.tv.NuvioCFeatures.NIGHT_MODE && nightActive && !com.nuvio.tv.NuvioCFeatures.CLEAN_MORE_NO_NIGHT) add(NuvioCMoreItem.Choice( // [fork] round 49: Audio panel only
@@ -4798,7 +4821,7 @@ private fun ProgressBar(
                 }
                 .clip(RoundedCornerShape(3.dp))
                 .background(
-                    if (com.nuvio.tv.NuvioCFeatures.SEEK_BAR_STYLE) nuvioCOsd(if (isFocused) Color.White.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.35f)) // [fork] + HDR dim
+                    if (com.nuvio.tv.NuvioCFeatures.SEEK_BAR_STYLE) nuvioCOsd(if (isFocused && !com.nuvio.tv.NuvioCFeatures.SEEK_BAR_FLAT) Color.White.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.35f)) // [fork] + HDR dim; round 69: same track when focused
                     else if (isFocused) Color.White.copy(alpha = 0.45f)
                     else Color.White.copy(alpha = 0.3f)
                 )
@@ -5168,8 +5191,9 @@ private fun SubtitleDelayOverlay(
     Column(
         modifier = Modifier
             .fillMaxWidth(0.6f)
-            .clip(RoundedCornerShape(26.dp))
-            .background(Color(0xCC0F0F0F))
+            .then(if (NuvioCPanels69.active) Modifier // [fork] round 69: the Modern panel card, centred
+                .clip(NuvioCPanels69.SHAPE).background(NuvioCPanels69.FILL).border(1.dp, NuvioCPanels69.BORDER, NuvioCPanels69.SHAPE)
+            else Modifier.clip(RoundedCornerShape(26.dp)).background(Color(0xCC0F0F0F)))
             .padding(horizontal = 26.dp, vertical = 20.dp)
     ) {
         Row(

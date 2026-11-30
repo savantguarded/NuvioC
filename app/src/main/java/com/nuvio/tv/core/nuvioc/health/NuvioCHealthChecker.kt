@@ -109,13 +109,21 @@ class NuvioCHealthChecker @Inject constructor(
         }
         _state.update { it.copy(running = true, addons = start, services = usedServices.map { u -> ServiceHealth(u.key, u.group, u.name, host = NuvioCHealthCombine.hostOf(u)) }) }
         val key = runCatching { debrid.settings.first().torboxApiKey }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+        val v69 = com.nuvio.tv.NuvioCFeatures.HEALTH_V69
+        val usesTorBox = usedServices.any { it.key == "torbox" }
+        var torBoxPage: SourceState? = null
         val (readings, account) = kotlinx.coroutines.coroutineScope {
             val src = on.map { s -> async { readSource(s.address) } }
-            val acc = async { key?.let { torBoxAccount(it) } }
-            src.awaitAll() to acc.await()
+            // [fork] round 69: no account call (the row shows no plan / days); TorBox's own status page decides instead
+            val acc = async { if (v69) null else key?.let { torBoxAccount(it) } }
+            val page = async { if (v69 && usesTorBox) torBoxStatusPage() else null }
+            val r = src.awaitAll() to acc.await()
+            torBoxPage = page.await()
+            r
         }
         val usable = readings.filter { NuvioCHealthRules.usable(it) }
-        val (addonsLeft, servicesLeft) = NuvioCHealthCombine.leftovers(start, usedServices, usable)
+        val (addonsLeft, servicesLeftAll) = NuvioCHealthCombine.leftovers(start, usedServices, usable)
+        val servicesLeft = if (torBoxPage != null) servicesLeftAll.filter { it.key != "torbox" } else servicesLeftAll
         val gate = Semaphore(NuvioCHealthRules.PARALLEL)
         val tv = kotlinx.coroutines.coroutineScope {
             (addonsLeft.map { a -> async { gate.withPermit { a.baseUrl to tvCheck(a.baseUrl) } } } +
@@ -123,8 +131,10 @@ class NuvioCHealthChecker @Inject constructor(
         }
         if (profile != p) { _state.update { it.copy(running = false) }; return }
         val at = System.currentTimeMillis()
-        _state.value = withContext(Dispatchers.Default) { NuvioCHealthCombine.combineChain(start, usedServices, readings, tv, account) }
-            .copy(running = false, checkedAtMs = at)
+        _state.value = withContext(Dispatchers.Default) {
+            val merged = NuvioCHealthCombine.combineChain(start, usedServices, readings, tv, account, torBoxPage)
+            if (v69) NuvioCHealth69.binary(merged) else merged // [fork] round 69: Working / Down only
+        }.copy(running = false, checkedAtMs = at)
         hold(p, at)
         android.util.Log.d("NuvioCHealth", "run: ${on.size} sources (${usable.size} usable), ${calls.get()} GETs, TV checked ${addonsLeft.size} add-ons + ${servicesLeft.count { it.probe != null }} services")
     }
@@ -162,7 +172,7 @@ class NuvioCHealthChecker @Inject constructor(
     /** [fork] round 67b: what this profile uses besides add-ons: TorBox (key saved), signed-in trackers and sync, the sites the app calls. */
     private suspend fun usedServices(): List<UsedService> = buildList {
         val tb = runCatching { debrid.settings.first().torboxApiKey }.getOrNull()?.isNotBlank() == true
-        if (tb) add(UsedService("torbox", ServiceGroup.DEBRID, "TorBox", null, listOf("torbox.app")))
+        if (tb) add(UsedService("torbox", ServiceGroup.DEBRID, "TorBox", if (com.nuvio.tv.NuvioCFeatures.HEALTH_V69) NuvioCHealth69.TORBOX_API_PROBE else null, listOf("torbox.app"))) // [fork] round 69: This TV checks the API when the status page can't be read
         if (runCatching { trakt.isAuthenticated.first() }.getOrDefault(false))
             add(UsedService("trakt", ServiceGroup.TRACKING, "Trakt", "https://api.trakt.tv/", listOf("trakt.tv")))
         if (runCatching { simkl.state.value.isAuthenticated }.getOrDefault(false))
@@ -175,7 +185,7 @@ class NuvioCHealthChecker @Inject constructor(
         }
         add(UsedService("tmdb", ServiceGroup.WEBSITE, "TMDB", "https://api.themoviedb.org/3/", listOf("themoviedb.org", "tmdb")))
         if (com.nuvio.tv.NuvioCFeatures.LIBRARY_CALENDAR)
-            add(UsedService("tvmaze", ServiceGroup.WEBSITE, "TVmaze", "https://api.tvmaze.com/", listOf("tvmaze.com")))
+            add(UsedService("tvmaze", ServiceGroup.WEBSITE, "TVmaze", if (com.nuvio.tv.NuvioCFeatures.HEALTH_V69) NuvioCHealth69.TVMAZE_PROBE else "https://api.tvmaze.com/", listOf("tvmaze.com"))) // [fork] round 69: a real path (the root redirects off the host)
     }
 
     private suspend fun serviceCheck(url: String): Triple<TvCheck, Int?, String?> = withContext(Dispatchers.IO) {
@@ -257,6 +267,15 @@ class NuvioCHealthChecker @Inject constructor(
     }
 
     // ---- TorBox --------------------------------------------------------------------------------------------------
+    /** [fork] round 69: TorBox's state from status.torbox.app (Better Stack); null when it can't be read. */
+    private suspend fun torBoxStatusPage(): SourceState? = withContext(Dispatchers.IO) {
+        val r = get(NuvioCHealth69.TORBOX_STATUS_URL)
+        val body = r.body?.takeIf { r.code in 200..299 } ?: return@withContext null
+        val overall = NuvioCHealthParsers.betterStackOverall(body, java.time.Instant.now().toString())?.first
+        val resources = NuvioCHealthParsers.parseBetterStack(body)?.services.orEmpty()
+        NuvioCHealth69.torBoxState(overall, resources)
+    }
+
     private suspend fun torBoxAccount(key: String): TorBoxHealth = withContext(Dispatchers.IO) {
         val r = get(NuvioCHealthRules.TORBOX_ME_URL, bearer = key)
         val parsed = r.body?.takeIf { r.code in 200..299 }?.let { NuvioCHealthParsers.parseTorBoxMe(it) }
@@ -292,7 +311,7 @@ object NuvioCHealthCombine {
                 val c = tv["svc:" + u.key]
                 NuvioCHealthRules.verdictFromTv(c?.first ?: TvCheck.RUNNING) to c?.third
             }
-            val sub = if (u.key == "torbox") account?.let { a -> listOfNotNull(a.plan, a.daysLeft?.let { if (it == 1) "1 day left" else "$it days left" }).joinToString(" · ").ifBlank { null } } else null
+            val sub = if (u.key == "torbox" && !com.nuvio.tv.NuvioCFeatures.HEALTH_V69) account?.let { a -> listOfNotNull(a.plan, a.daysLeft?.let { if (it == 1) "1 day left" else "$it days left" }).joinToString(" · ").ifBlank { null } } else null
             ServiceHealth(u.key, u.group, u.name, sub, verdict, reason)
         }
         torBoxTrouble = usedHealth.any { it.key == "torbox" && NuvioCHealthRules.tone(it.verdict).let { t -> t == HealthTone.AMBER || t == HealthTone.RED } }
@@ -341,12 +360,16 @@ object NuvioCHealthCombine {
     /** The merge of a chained run, pure, for tests. Unusable readings ([NuvioCHealthRules.usable]) decide nothing. */
     fun combineChain(
         start: List<AddonHealth>, used: List<UsedService>, readings: List<SourceReading>,
-        tv: Map<String, Triple<TvCheck, Int?, String?>>, account: TorBoxHealth?
+        tv: Map<String, Triple<TvCheck, Int?, String?>>, account: TorBoxHealth?,
+        torBoxPage: SourceState? = null // [fork] round 69: TorBox's own status page, decides TorBox when readable
     ): HealthState {
         val usable = readings.filter { NuvioCHealthRules.usable(it) }
         val usedHealth = used.map { u ->
             val picked = pickUsed(u, usable)
             val (verdict, reason) = when {
+                u.key == "torbox" && torBoxPage != null -> NuvioCHealthRules.verdictFromSource(torBoxPage) to null
+                u.key == "torbox" && com.nuvio.tv.NuvioCFeatures.HEALTH_V69 && picked == null ->
+                    tv["svc:torbox"].let { c -> NuvioCHealthRules.verdictFromTv(c?.first ?: TvCheck.RUNNING) to c?.third }
                 picked != null -> NuvioCHealthRules.verdictFromSource(picked.first.state) to null
                 u.key == "torbox" -> when {
                     account == null -> HealthVerdict.NOT_TRACKED to null
@@ -356,7 +379,7 @@ object NuvioCHealthCombine {
                 }
                 else -> tv["svc:" + u.key].let { c -> NuvioCHealthRules.verdictFromTv(c?.first ?: TvCheck.RUNNING) to c?.third }
             }
-            val sub = if (u.key == "torbox") account?.let { a -> listOfNotNull(a.plan, a.daysLeft?.let { if (it == 1) "1 day left" else "$it days left" }).joinToString(" · ").ifBlank { null } } else null
+            val sub = if (u.key == "torbox" && !com.nuvio.tv.NuvioCFeatures.HEALTH_V69) account?.let { a -> listOfNotNull(a.plan, a.daysLeft?.let { if (it == 1) "1 day left" else "$it days left" }).joinToString(" · ").ifBlank { null } } else null
             ServiceHealth(u.key, u.group, u.name, sub, verdict, reason, host = hostOf(u), decidedBy = picked?.second?.name)
         }
         val torBoxTrouble = usedHealth.any { it.key == "torbox" && NuvioCHealthRules.tone(it.verdict).let { t -> t == HealthTone.AMBER || t == HealthTone.RED } }

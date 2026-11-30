@@ -1825,9 +1825,10 @@ private fun MetaDetailsContent(
         val nuvioCHero = com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_FOCUS && pendingRestoreType == RestoreTarget.HERO
         val nuvioCInstant = com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_FOCUS &&
             (pendingRestoreType == RestoreTarget.HERO || pendingRestoreType == RestoreTarget.EPISODE)
-        if (com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_GUARD && (pendingRestoreType == RestoreTarget.HERO || pendingRestoreType == RestoreTarget.EPISODE)) NuvioCDetailReturnGuard.arm()
+        if (com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_GUARD && (pendingRestoreType == RestoreTarget.HERO || (pendingRestoreType == RestoreTarget.EPISODE && !com.nuvio.tv.NuvioCFeatures.FOCUS_RETURN_V69))) NuvioCDetailReturnGuard.arm() // [fork] round 69: episodes arm when the card has focus
         if (com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_GUARD && nuvioCHero) coroutineScope.launch {
             heroPlayButtonFocusRequester.requestFocusAfterFrames(1)
+            NuvioCFocusReturn69.landed() // [fork] round 69: the late player release may run now
             NuvioCDetailReturnGuard.hold { heroPlayButtonFocusRequester } // [fork] round 57b: a row rebuild can't take it away
         }
         coroutineScope.launch {
@@ -2711,6 +2712,7 @@ private fun MetaDetailsContent(
                                 name == "collection_section" -> collectionSectionFocusRequester
                                 name == "nuvio_c_more_like_row" && com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH -> moreLikeSectionFocusRequester // [fork] round 65
                                 name == "trakt_comments" -> when {
+                                    com.nuvio.tv.NuvioCFeatures.COMMENTS_V69 -> commentsRowEntryFocusRequester // [fork] round 69: the selected tab
                                     comments.isNotEmpty() -> commentsRowEntryFocusRequester
                                     canToggleEpisodeComments -> commentsSelectedModeFocusRequester
                                     else -> commentsRowEntryFocusRequester
@@ -3271,6 +3273,15 @@ private fun MetaDetailsContent(
             }
             if (shouldShowCommentsSection) {
                 item(key = "trakt_comments", contentType = "horizontal_row") {
+                    if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69) NuvioCComments69Row( // [fork] round 69: Trakt + IMDb + TMDB
+                        meta = meta,
+                        commentsMode = commentsMode,
+                        episode = commentsEpisodeTarget,
+                        canToggleEpisodeComments = canToggleEpisodeComments,
+                        onCommentsModeSelected = onCommentsModeSelected,
+                        upFocusRequester = commentsUpFocusRequester,
+                        rowEntryFocusRequester = commentsRowEntryFocusRequester
+                    ) else
                     CommentsSection(
                         comments = comments,
                         commentsMode = commentsMode,

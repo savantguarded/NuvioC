@@ -1621,7 +1621,8 @@ internal fun PlayerRuntimeController.schedulePauseOverlay() {
             s.showSpeedDialog || s.showMoreDialog || s.showDiscTitlesDialog || s.showEpisodesPanel ||
             s.showSourcesPanel || s.showChaptersPanel || s.showAudioOverlay || s.showStreamInfoOverlay ||
             s.showSubtitleTimingDialog || s.showSubtitleDelayOverlay || s.showPartyPanel || castPanelOpen
-        if (!s.isPlaying && s.pauseOverlayEnabled && s.error == null && !anyPanelOpen) {
+        val nuvioCHudUp = com.nuvio.tv.NuvioCFeatures.PAUSE_IDLE_NOT_OVER_HUD && s.playerStatsHudEnabled && s.playerStatsHudButtonAvailable // [fork] round 69
+        if (!s.isPlaying && s.pauseOverlayEnabled && s.error == null && !anyPanelOpen && !nuvioCHudUp) {
             _uiState.update { it.copy(showPauseOverlay = true, showControls = false) }
         }
     }

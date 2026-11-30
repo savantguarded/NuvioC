@@ -80,15 +80,15 @@ private val CHIP_HEIGHT = 32.dp
 /** A chip that is on or off. On: tick + accent; off: plain. Focus is white either way, the tick stays. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-internal fun RouletteToggleChip(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, leadingTune: Boolean = false) {
+internal fun RouletteToggleChip(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, leadingTune: Boolean = false, offLikeDropdown: Boolean = false) {
     Surface(
         onClick = onClick,
         modifier = modifier.height(CHIP_HEIGHT),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (on) NuvioTheme.colors.Secondary else Color.White.copy(alpha = 0.07f),
-            contentColor = if (on) NuvioTheme.colors.OnSecondary else NuvioTheme.colors.TextSecondary,
+            containerColor = if (on) NuvioTheme.colors.Secondary else Color.White.copy(alpha = if (offLikeDropdown) 0.16f else 0.07f), // [fork] round 69: Refine off = dropdown pills
+            contentColor = if (on) NuvioTheme.colors.OnSecondary else if (offLikeDropdown) Color.White else NuvioTheme.colors.TextSecondary,
             focusedContainerColor = Color.White,
             focusedContentColor = Color.Black
         )
@@ -210,7 +210,8 @@ internal fun RouletteRefineChip(refine: NuvioCRouletteRefine, onClick: () -> Uni
         on = n > 0,
         onClick = onClick,
         modifier = modifier,
-        leadingTune = true
+        leadingTune = true,
+        offLikeDropdown = com.nuvio.tv.NuvioCFeatures.ROULETTE_V69
     )
 }
 

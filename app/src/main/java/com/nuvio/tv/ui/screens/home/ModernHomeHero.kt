@@ -556,7 +556,7 @@ private fun HeroTitleContent(
 
         val secondaryHighlightText = secondaryMeta.highlightText
         val ageRatingBadge = secondaryMeta.ageRating
-        val statusBadge = secondaryMeta.status
+        val statusBadge = secondaryMeta.status.takeUnless { com.nuvio.tv.NuvioCFeatures.HERO_NO_STATUS } // [fork] round 69: no status word beside the age rating
         val secondaryDetails = secondaryMeta.details
         val hasSecondaryBadge = ageRatingBadge != null || statusBadge != null
         val hasImdbRatingForLayout = !preview.imdbText.isNullOrBlank()

@@ -318,7 +318,7 @@ class MetaDetailsViewModel @Inject constructor(
                     traktAuthenticated = authenticated
 
                     val meta = _uiState.value.meta
-                    val shouldShow = enabled && authenticated && supportsComments(meta)
+                    val shouldShow = (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69 || (enabled && authenticated)) && supportsComments(meta) // [fork] round 69: IMDb / TMDB need no Trakt
                     if (!shouldShow) {
                         cancelCommentsRequests()
                     }
@@ -1130,7 +1130,7 @@ class MetaDetailsViewModel @Inject constructor(
                 nextToWatch = effectiveNextToWatch,
                 error = null,
                 commentsEpisodeTarget = null,
-                shouldShowCommentsSection = traktCommentsEnabled && traktAuthenticated && supportsComments(meta)
+                shouldShowCommentsSection = (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69 || (traktCommentsEnabled && traktAuthenticated)) && supportsComments(meta) // [fork] round 69
             )
         }
 
@@ -1216,6 +1216,11 @@ class MetaDetailsViewModel @Inject constructor(
     }
 
     private fun loadComments(meta: Meta, forceRefresh: Boolean = false) {
+        if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69) { // [fork] round 69: the Comments row loads its own sources (Trakt, IMDb, TMDB)
+            cancelCommentsRequests()
+            _uiState.update { it.copy(shouldShowCommentsSection = supportsComments(meta), isCommentsLoading = false) }
+            return
+        }
         if (!traktCommentsEnabled || !traktAuthenticated || !supportsComments(meta)) {
             cancelCommentsRequests()
             _uiState.update { state ->
@@ -1986,7 +1991,7 @@ class MetaDetailsViewModel @Inject constructor(
                 selectedComment = null
             )
         }
-        if (traktCommentsEnabled && traktAuthenticated && supportsComments(meta)) {
+        if ((com.nuvio.tv.NuvioCFeatures.COMMENTS_V69 || (traktCommentsEnabled && traktAuthenticated)) && supportsComments(meta)) {
             loadComments(meta, forceRefresh = true)
         }
     }
@@ -2003,7 +2008,7 @@ class MetaDetailsViewModel @Inject constructor(
                 selectedComment = null
             )
         }
-        if (traktCommentsEnabled && traktAuthenticated && supportsComments(meta)) {
+        if ((com.nuvio.tv.NuvioCFeatures.COMMENTS_V69 || (traktCommentsEnabled && traktAuthenticated)) && supportsComments(meta)) {
             loadComments(meta, forceRefresh = true)
         }
     }

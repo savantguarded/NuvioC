@@ -31,7 +31,7 @@ internal object NuvioCCalendar68 {
     val whenSize = 13.sp
     val titleSize = 20.sp
     val metaSize = 13.sp
-    val synopsisSize = 14.sp
+    val synopsisSize = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_V69) 13.sp else 14.sp // round 69: 13 sp
     val nextHeaderSize = 12.sp
     val nextTitleSize = 14.sp
     val nextLineSize = 12.sp
@@ -39,7 +39,14 @@ internal object NuvioCCalendar68 {
     val focusRoom = 10.dp
 
     /** Synopsis lines: 6 with a "Next from" list under it, 9 without. */
-    fun synopsisLines(hasNext: Boolean): Int = if (hasNext) 6 else 9
+    fun synopsisLines(hasNext: Boolean): Int =
+        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_V69) synopsisLines69(hasNext) else synopsisLines68(hasNext)
+
+    /** Round 68 rule. */
+    fun synopsisLines68(hasNext: Boolean): Int = if (hasNext) 6 else 9
+
+    /** Round 69 (board 1): 3 with a "Next from" list, 5 without, so Open Film / Open Show shows without scrolling on a 540 dp screen. */
+    fun synopsisLines69(hasNext: Boolean): Int = if (hasNext) 3 else 5
 }
 
 /**

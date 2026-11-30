@@ -249,16 +249,20 @@ internal fun NuvioCOsdMoreSheet(
         }
         val shown = remember { MutableTransitionState(false).apply { targetState = true } }
         Box(Modifier.fillMaxSize()) {
-            AnimatedVisibility(visibleState = shown, enter = fadeIn(tween(120))) {
+            if (!NuvioCPanels69.active) AnimatedVisibility(visibleState = shown, enter = fadeIn(tween(120))) { // [fork] round 69: no dark layer
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
             }
             AnimatedVisibility(
                 visibleState = shown,
                 enter = slideInHorizontally(tween(200)) { it / 3 } + fadeIn(tween(160)),
-                modifier = Modifier.align(Alignment.CenterEnd)
+                modifier = Modifier.align(if (NuvioCPanels69.active) Alignment.BottomEnd else Alignment.CenterEnd)
             ) {
                 Column(
-                    Modifier
+                    if (NuvioCPanels69.active) Modifier // [fork] round 69: the Modern card, content height from the bottom
+                        .nuvioCHdrDim(hdrDim, isolated = true)
+                        .nuvioCSidePanel69(NuvioCPanels69.NARROW, fullHeight = false)
+                        .padding(vertical = 14.dp)
+                    else Modifier
                         .fillMaxHeight()
                         .width(420.dp)
                         .padding(vertical = 20.dp)

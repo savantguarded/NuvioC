@@ -596,6 +596,36 @@ fun EpisodesRow(
             val offsetPx = with(density) { (cardMetrics.cardWidth * 2f / 3f - cardMetrics.itemSpacing).roundToPx() }
             lazyListState.scrollToItem(index, scrollOffset = -offsetPx)
         }
+        if (com.nuvio.tv.NuvioCFeatures.FOCUS_RETURN_V69) {
+            // [fork] round 69 focus_return_v69: a time budget, not a frame count. Coming back from the player the row
+            // is still rebuilding (watched marks, progress) and frames stall, so 24 single frames (~0.4 s) ran out.
+            val started = System.currentTimeMillis()
+            var attempt = 0
+            while (com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.keepTrying(started, System.currentTimeMillis())) {
+                val requester = episodeFocusRequesters[restoreEpisodeId]
+                val ok = requester != null && requester.requestFocusAfterFrames(frames = 1)
+                NuvioCFocusLog.i("episode restore v69 attempt=${attempt++} requester=${requester != null} ok=$ok")
+                if (ok) {
+                    val id = restoreEpisodeId
+                    NuvioCFocusReturn69.landed()
+                    if (com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_GUARD) {
+                        NuvioCDetailReturnGuard.arm() // armed once the card has focus, not at resume
+                        NuvioCDetailReturnGuard.hold { episodeFocusRequesters[id] }
+                    }
+                    delay(EPISODE_RESTORE_FALLBACK_MS)
+                    onRestoreFocusHandled()
+                    return@LaunchedEffect
+                }
+                withFrameNanos { }
+            }
+            // budget spent: the nearest card on screen takes focus instead of whatever Compose picks
+            NuvioCFocusReturn69.landed()
+            onRestoreFocusHandled()
+            val visible = lazyListState.layoutInfo.visibleItemsInfo.map { it.index }
+            val pick = com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.nearestVisible(index, visible)
+            dedupedEpisodes.getOrNull(pick ?: -1)?.let { ep -> episodeFocusRequesters[ep.id]?.requestFocusAfterFrames(frames = 1) }
+            return@LaunchedEffect
+        }
         repeat(EPISODE_RESTORE_FOCUS_ATTEMPTS) { attempt ->
             val requester = episodeFocusRequesters[restoreEpisodeId]
             val ok = requester != null && requester.requestFocusAfterFrames(frames = 1)

@@ -512,7 +512,7 @@ fun HeroContentSection(
                         }
                     }
 
-                    if (com.nuvio.tv.NuvioCFeatures.HERO_FACTS_ABOVE) { // [fork] round 43 hero_facts_above
+                    if (com.nuvio.tv.NuvioCFeatures.HERO_FACTS_ABOVE && !(com.nuvio.tv.NuvioCFeatures.DETAIL_EMPTY_FACTS && nuvioCHeroFactsEmpty(meta))) { // [fork] round 43 hero_facts_above; round 69: no line (or gap) with nothing to show
                         Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
                         Box(modifier = Modifier.nuvioCFade { nuvioCTextAlpha.value }) {
                             NuvioCHeroFacts(meta = meta, hideImdbRating = hideMetaInfoImdb, tmdbRating = tmdbRating)
@@ -1239,6 +1239,17 @@ private fun Modifier.nuvioCDetailFocusLabel(focused: Boolean, label: String): Mo
  * The IMDb / TMDB scores official put in the old line come along only when the ratings row above doesn't carry them
  * (no MDBList, e.g. a Nuvio-sync-only profile). Status, countries and language live in the Information block.
  */
+/** [fork] round 69 DETAIL_EMPTY_FACTS: true when the round 61 facts line would draw nothing (no age rating, no genres, no seasons). */
+internal fun nuvioCHeroFactsEmpty(meta: Meta): Boolean {
+    if (!com.nuvio.tv.NuvioCFeatures.HERO_LINES_V61) return false // older lines carry year / runtime
+    val isSeries = meta.type == ContentType.SERIES || meta.type == ContentType.TV
+    return com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.factsEmpty(
+        ageRating = meta.ageRating,
+        genreCount = meta.genres.size,
+        seasonCount = if (isSeries) meta.videos.mapNotNull { it.season }.filter { it > 0 }.distinct().size else 0
+    )
+}
+
 @Composable
 private fun NuvioCHeroFacts(meta: Meta, hideImdbRating: Boolean, tmdbRating: Float?) {
     val context = LocalContext.current

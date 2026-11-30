@@ -443,7 +443,7 @@ fun ProfileSelectionScreen(
                         !createOverlayVisibility.targetState && profileToEdit == null,
                     profiles = profiles,
                     activeProfileId = activeProfileId,
-                    canAddProfile = viewModel.canAddProfile,
+                    canAddProfile = viewModel.canAddProfile && (isManagementMode || !com.nuvio.tv.NuvioCFeatures.PROFILE_NO_ADD_START || profiles.isEmpty()), // [fork] round 69: no Add Profile at start-up (Settings › Profiles keeps it)
                     profilePinEnabled = profilePinEnabled,
                     avatarImageUrlsById = avatarImageUrlsById,
                     brandWordmarkRes = focusedBrandWordmarkRes,
@@ -904,18 +904,24 @@ private fun ProfileSelectionBackground(
         label = "profileBackground"
     ) { background ->
         when (background) {
-            is ProfileBackgroundArtwork.Catalog -> ProfileBackgroundImage(
-                background = background.background,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize()
-            )
-            is ProfileBackgroundArtwork.Custom -> CustomProfileBackgroundImage(
-                imageUrl = background.url,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize()
-            )
+            is ProfileBackgroundArtwork.Catalog -> Box(Modifier.fillMaxSize()) { // [fork] round 69: box so the shade can sit on top
+                ProfileBackgroundImage(
+                    background = background.background,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (com.nuvio.tv.NuvioCFeatures.PROFILE_SHADE_ALL && nuvioCWhole) NuvioCProfileShade() // [fork] round 69: catalog pictures get the shade too
+            }
+            is ProfileBackgroundArtwork.Custom -> Box(Modifier.fillMaxSize()) { // [fork] round 69
+                CustomProfileBackgroundImage(
+                    imageUrl = background.url,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (com.nuvio.tv.NuvioCFeatures.PROFILE_SHADE_ALL && nuvioCWhole) NuvioCProfileShade() // [fork] round 69: custom pictures get the shade too
+            }
             is ProfileBackgroundArtwork.Trending -> NuvioCTrendingBackground(background.entry) // [fork] round 52 profile_bg_builtin
-            null -> if (nuvioCWhole && com.nuvio.tv.NuvioCFeatures.PROFILE_BG_V66) NuvioCProfileNoPicture(animatedAvatarColor) else { // [fork] round 66: page colour, no grey
+            null -> if (nuvioCWhole && com.nuvio.tv.NuvioCFeatures.PROFILE_BG_V66) Box(Modifier.fillMaxSize()) { NuvioCProfileNoPicture(animatedAvatarColor); if (com.nuvio.tv.NuvioCFeatures.PROFILE_SHADE_ALL) NuvioCProfileShade() } else { // [fork] round 66: page colour, no grey; round 69: shaded like every kind // [fork] round 66: page colour, no grey
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

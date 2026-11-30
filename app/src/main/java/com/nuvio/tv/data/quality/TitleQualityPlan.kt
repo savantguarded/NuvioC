@@ -80,7 +80,8 @@ object TitleQualityPlanner {
         val latest = aired.first()
         return QualityPlan.Lookup(
             "s:$imdb:${latest.season}:${latest.episode}",
-            aired.take(2).map { QualityTarget(imdb, it.season, it.episode) },
+            aired.take(2).let { if (com.nuvio.tv.NuvioCFeatures.BADGES_V69) it.reversed() else it } // [fork] round 69: the episode before the latest first (it has more releases), then the latest
+                .map { QualityTarget(imdb, it.season, it.episode) },
             null,
             date(latest.released)
         )

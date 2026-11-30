@@ -1,0 +1,302 @@
+package com.nuvio.tv
+
+// [fork] Nuvio C round 69 SIDEBAR_FADE (board 14c, design A "fade from the left"). The third Sidebar style.
+// - Closed: nothing on screen. Open: a dark fade over the page from the left edge (page colour #08080A at 94% at 0%,
+//   88% at 18%, 62% at 30%, 25% at 40%, clear by 48%), drawn once per size with drawWithCache and a dithered paint.
+//   No blur, no box; the page never moves or resizes.
+// - One vertical cluster centred on the screen height: profile, the pages, then Settings 18 dp further down. Rows 40 dp,
+//   icon 22 dp, name 14 sp SemiBold, cluster 160 dp wide, 30 dp from the left edge. Unfocused names 62% white with a
+//   soft text shadow; the focused name dark on one shared white pill.
+// - Open: layer 0 -> 1 in 200 ms (cubic 0.2, 0.8, 0.2, 1); each item slides 16 dp -> 0 and fades in over 200 ms, 15 ms
+//   apart. Close: items 120 ms ease-in (no stagger), the layer 150 ms ease-in 40 ms later.
+// - The pill moves with graphicsLayer.translationY on a light spring; a held Up / Down (key repeat) snaps it.
+// - Smoothness: only graphicsLayer alpha / translation change during motion, ModulateAlpha for fades, the cluster is
+//   composed once (after Home settles) and kept built while hidden (alpha 0, not focusable).
+// Keys and focus are the Modern scaffold's own (MainActivity.ModernSidebarScaffold): this file only draws.
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Icon
+import androidx.tv.material3.Text
+import com.nuvio.tv.core.nuvioc.NuvioCRound69Rules
+import com.nuvio.tv.ui.components.ProfileAvatarCircle
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private val FADE_ROW = 40.dp
+private val FADE_SETTINGS_GAP = 18.dp
+private val FADE_WIDTH = 160.dp
+private val FADE_START = 30.dp
+private val FADE_ICON = 22.dp
+private val FADE_SLIDE = 16.dp
+private val FADE_PAGE = Color(0xFF08080A)
+private val FadeOpenEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+
+@Composable
+internal fun NuvioCFadeSidebar(
+    open: Boolean,
+    focusEnabled: Boolean,
+    drawerItems: List<DrawerItem>,
+    selectedDrawerRoute: String?,
+    drawerItemFocusRequesters: Map<String, FocusRequester>,
+    onDrawerItemFocused: (Int) -> Unit,
+    profileFocusRequester: FocusRequester?,
+    onDrawerItemClick: (String) -> Unit,
+    activeProfileName: String,
+    activeProfileColorHex: String,
+    activeProfileAvatarImageUrl: String?,
+    showProfileSelector: Boolean,
+    onSwitchProfile: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // composed once Home has settled (or at once when opened before that), then kept built while hidden
+    var built by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(1_200); built = true }
+    if (open) built = true
+    if (!built) return
+
+    val density = LocalDensity.current
+    val layer = remember { Animatable(0f) }
+    val openClock = remember { Animatable(0f) } // ms since the open began (stagger timeline)
+    val closeP = remember { Animatable(0f) } // 0..1 while closing
+    val settings = drawerItems.lastOrNull()?.takeIf { it.route == com.nuvio.tv.ui.navigation.Screen.Settings.route && drawerItems.size > 1 }
+    val pages = if (settings != null) drawerItems.dropLast(1) else drawerItems
+    val hasProfile = showProfileSelector && activeProfileName.isNotEmpty()
+    val slots = (if (hasProfile) 1 else 0) + pages.size + (if (settings != null) 1 else 0)
+    val openTotal = NuvioCRound69Rules.fadeOpenTotalMs(slots)
+
+    LaunchedEffect(open) {
+        if (open) {
+            traceBegin("NuvioC sidebar open")
+            closeP.snapTo(0f)
+            coroutineScope {
+                launch { layer.animateTo(1f, tween(NuvioCRound69Rules.FADE_LAYER_IN_MS, easing = FadeOpenEasing)) }
+                launch { openClock.snapTo(0f); openClock.animateTo(openTotal.toFloat(), tween(openTotal, easing = LinearEasing)) }
+            }
+            traceEnd("NuvioC sidebar open")
+        } else if (layer.value > 0f || openClock.value > 0f) {
+            traceBegin("NuvioC sidebar close")
+            coroutineScope {
+                launch { closeP.animateTo(1f, tween(NuvioCRound69Rules.FADE_ITEMS_OUT_MS, easing = FastOutLinearInEasing)) }
+                launch {
+                    delay(NuvioCRound69Rules.FADE_LAYER_OUT_DELAY_MS)
+                    layer.animateTo(0f, tween(NuvioCRound69Rules.FADE_LAYER_OUT_MS, easing = FastOutLinearInEasing))
+                }
+            }
+            openClock.snapTo(0f)
+            traceEnd("NuvioC sidebar close")
+        }
+    }
+
+    Box(modifier.fillMaxSize()) {
+        // the fade layer: built once per size, dithered, alpha only
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = layer.value; compositingStrategy = CompositingStrategy.ModulateAlpha }
+                .drawWithCache {
+                    val stops = NuvioCRound69Rules.FADE_STOPS
+                    val r = (FADE_PAGE.red * 255f).toInt(); val g = (FADE_PAGE.green * 255f).toInt(); val b = (FADE_PAGE.blue * 255f).toInt()
+                    val paint = android.graphics.Paint().apply {
+                        isDither = true
+                        shader = android.graphics.LinearGradient(
+                            0f, 0f, size.width, 0f,
+                            stops.map { android.graphics.Color.argb((it.second * 255f + 0.5f).toInt(), r, g, b) }.toIntArray(),
+                            stops.map { it.first }.toFloatArray(),
+                            android.graphics.Shader.TileMode.CLAMP
+                        )
+                    }
+                    val w = size.width * stops.last().first
+                    onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, w, size.height, paint) } }
+                }
+        )
+
+        var focusedSlot by remember { mutableIntStateOf(-1) }
+        var repeating by remember { mutableStateOf(false) }
+        val pillY = remember { Animatable(0f) }
+        val rowPx = with(density) { FADE_ROW.toPx() }
+        val gapPx = with(density) { FADE_SETTINGS_GAP.toPx() }
+        val settingsSlot = if (settings != null) slots - 1 else -1
+        LaunchedEffect(focusedSlot) {
+            if (focusedSlot < 0) return@LaunchedEffect
+            val target = NuvioCRound69Rules.fadeSlotY(focusedSlot, settingsSlot, rowPx, gapPx)
+            if (repeating || pillY.value == 0f && focusedSlot != 0) pillY.snapTo(target)
+            else pillY.animateTo(target, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
+        }
+        val slideMax = with(density) { FADE_SLIDE.toPx() }
+
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = FADE_START)
+                .width(FADE_WIDTH)
+                .onPreviewKeyEvent { e -> repeating = e.nativeKeyEvent.repeatCount > 0; false }
+        ) {
+            // the one shared highlight pill
+            Box(
+                Modifier
+                    .width(FADE_WIDTH)
+                    .height(FADE_ROW)
+                    .graphicsLayer {
+                        translationY = pillY.value
+                        alpha = (if (focusedSlot >= 0) 1f else 0f) * layer.value
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                    .background(Color.White, RoundedCornerShape(50))
+            )
+            Column {
+                var slot = 0
+                if (hasProfile) {
+                    val s = slot++
+                    FadeRow(
+                        index = s, focused = focusedSlot == s, focusEnabled = focusEnabled, openClock = openClock, closeP = closeP, slideMax = slideMax,
+                        label = activeProfileName,
+                        leading = {
+                            ProfileAvatarCircle(name = activeProfileName, colorHex = activeProfileColorHex, size = FADE_ICON, avatarImageUrl = activeProfileAvatarImageUrl, imageCrossfade = false)
+                        },
+                        requester = profileFocusRequester,
+                        onFocused = { focusedSlot = s; onDrawerItemFocused(drawerItems.size) },
+                        onBlur = { if (focusedSlot == s) focusedSlot = -1 },
+                        onClick = onSwitchProfile
+                    )
+                }
+                pages.forEachIndexed { i, item ->
+                    val s = slot++
+                    FadeRow(
+                        index = s, focused = focusedSlot == s, focusEnabled = focusEnabled, openClock = openClock, closeP = closeP, slideMax = slideMax,
+                        label = item.label, leading = { FadeIcon(item) },
+                        requester = drawerItemFocusRequesters[item.route],
+                        onFocused = { focusedSlot = s; onDrawerItemFocused(i) },
+                        onBlur = { if (focusedSlot == s) focusedSlot = -1 },
+                        onClick = { onDrawerItemClick(item.route) }
+                    )
+                }
+                if (settings != null) {
+                    Spacer(Modifier.height(FADE_SETTINGS_GAP))
+                    val s = slot
+                    FadeRow(
+                        index = s, focused = focusedSlot == s, focusEnabled = focusEnabled, openClock = openClock, closeP = closeP, slideMax = slideMax,
+                        label = settings.label, leading = { FadeIcon(settings) },
+                        requester = drawerItemFocusRequesters[settings.route],
+                        onFocused = { focusedSlot = s; onDrawerItemFocused(drawerItems.lastIndex) },
+                        onBlur = { if (focusedSlot == s) focusedSlot = -1 },
+                        onClick = { onDrawerItemClick(settings.route) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FadeIcon(item: DrawerItem) {
+    when {
+        item.iconRes != null -> Icon(painterResource(item.iconRes), contentDescription = null, modifier = Modifier.size(FADE_ICON))
+        item.icon != null -> Icon(item.icon, contentDescription = null, modifier = Modifier.size(FADE_ICON))
+        else -> Spacer(Modifier.size(FADE_ICON))
+    }
+}
+
+@Composable
+private fun FadeRow(
+    index: Int,
+    focused: Boolean,
+    focusEnabled: Boolean,
+    openClock: Animatable<Float, *>,
+    closeP: Animatable<Float, *>,
+    slideMax: Float,
+    label: String,
+    leading: @Composable () -> Unit,
+    requester: FocusRequester?,
+    onFocused: () -> Unit,
+    onBlur: () -> Unit,
+    onClick: () -> Unit
+) {
+    val nameColor by animateColorAsState(
+        if (focused) Color(0xFF111114) else Color.White.copy(alpha = 0.62f), tween(120), label = "fadeName"
+    )
+    val style = TextStyle(
+        fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
+        shadow = if (focused) null else Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 6f)
+    )
+    Row(
+        Modifier
+            .width(FADE_WIDTH)
+            .height(FADE_ROW)
+            .graphicsLayer {
+                val p = NuvioCRound69Rules.fadeItemProgress(index, openClock.value, closeP.value)
+                alpha = p
+                translationX = (1f - p) * slideMax
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+            .focusProperties { canFocus = focusEnabled }
+            .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
+            .onFocusChanged { if (it.isFocused) onFocused() else onBlur() }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides nameColor) { leading() }
+        Text(label, style = style, color = nameColor, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+private fun traceBegin(name: String) {
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) runCatching { android.os.Trace.beginAsyncSection(name, 69) }
+}
+
+private fun traceEnd(name: String) {
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) runCatching { android.os.Trace.endAsyncSection(name, 69) }
+}

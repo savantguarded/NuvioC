@@ -112,19 +112,27 @@ internal fun NuvioCAboutCastTabs(
     hasCast: Boolean,
     onTab: (Int) -> Unit,
     about: NuvioCAboutInfo,
-    castContent: @Composable (FocusRequester) -> Unit
+    castContent: @Composable (FocusRequester) -> Unit,
+    hasCrew: Boolean = false, // [fork] round 69: a third tab, Crew (index 2)
+    crewContent: (@Composable (FocusRequester) -> Unit)? = null
 ) {
     val aboutTab = remember { FocusRequester() }
     val castTab = remember { FocusRequester() }
+    val crewTab = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (tab == 0) aboutTab.requestFocusAfterFrames() }
     Column(Modifier.fillMaxSize().padding(NuvioTheme.spacing.xl)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             NuvioCTabPill(stringResource(R.string.nuvio_c_osd_about), tab == 0, aboutTab) { onTab(0) }
             if (hasCast) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_cast), tab == 1, castTab) { onTab(1) }
+            if (hasCrew && crewContent != null) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_crew), tab == 2, crewTab) { onTab(2) }
         }
         Spacer(Modifier.height(NuvioTheme.spacing.md))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (tab == 0 || !hasCast) NuvioCAboutContent(about) else castContent(castTab)
+            when {
+                tab == 2 && hasCrew && crewContent != null -> crewContent(crewTab)
+                tab == 0 || !hasCast -> NuvioCAboutContent(about)
+                else -> castContent(castTab)
+            }
         }
     }
 }

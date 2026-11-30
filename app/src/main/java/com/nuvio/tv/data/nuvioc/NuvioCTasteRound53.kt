@@ -45,7 +45,9 @@ data class NuvioCTasteOverview(
     val freshPercent: Int?,
     val oldest: Pair<String, Int>?,
     val recentFinished: List<NuvioCTasteLine>,
-    val binges: List<NuvioCTasteLine>
+    val binges: List<NuvioCTasteLine>,
+    /** [fork] round 69 TASTE_ON_THIS_DAY: what this profile watched on this date a year ago (or its fallbacks). */
+    val onThisDay: NuvioCTasteOnThisDay? = null
 ) {
     val empty: Boolean get() = titles == 0
 }
@@ -229,8 +231,44 @@ internal fun computeTasteOverview(
         freshPercent = fresh,
         oldest = oldest,
         recentFinished = finishedLines.sortedByDescending { it.date }.take(5),
-        binges = binges
+        binges = binges,
+        onThisDay = if (com.nuvio.tv.NuvioCFeatures.TASTE_ON_THIS_DAY) tasteOnThisDay(all, titles, today, zone) else null
     )
+}
+
+// ---- [fork] round 69 TASTE_ON_THIS_DAY (board 11) ---------------------------------------------------------------
+/** Which look-back found something: this date a year ago, that week a year ago, this date two years ago, or nothing. */
+enum class NuvioCTasteOnThisDayKind { YEAR_AGO, WEEK_YEAR_AGO, TWO_YEARS_AGO, NOTHING }
+
+data class NuvioCTasteOnThisDay(val kind: NuvioCTasteOnThisDayKind, val lines: List<NuvioCTasteLine>)
+
+/**
+ * What this profile watched on [today]'s date a year ago; else in the week around it (3 days either side); else on the
+ * date two years ago; else nothing. From the profile's own history only (works with Nuvio Sync alone). One line per
+ * title (shows: the episodes that day), most recent first. Pure, for tests.
+ */
+internal fun tasteOnThisDay(history: List<WatchedItem>, titles: Map<String, NuvioCTasteTitle>, today: LocalDate, zone: ZoneId): NuvioCTasteOnThisDay {
+    val usable = history.filter(::usable53)
+    fun day(w: WatchedItem) = Instant.ofEpochMilli(w.watchedAt).atZone(zone).toLocalDate()
+    fun linesFor(days: ClosedRange<LocalDate>): List<NuvioCTasteLine> =
+        usable.filter { day(it) in days }.groupBy(::tasteKeyOf).map { (_, l) ->
+            val last = l.maxBy { it.watchedAt }
+            val sub = if (isShow53(last)) {
+                val eps = l.filter { it.season != null && it.episode != null }.sortedWith(compareBy({ it.season }, { it.episode }))
+                when {
+                    eps.size == 1 -> "S${eps[0].season} E${eps[0].episode}"
+                    eps.size > 1 -> "${eps.size} eps"
+                    else -> "Show"
+                }
+            } else titles[tasteKeyOf(last)]?.year?.let { "Film · $it" } ?: "Film"
+            NuvioCTasteLine(name53(last, titles), sub, day(last), poster53(last, titles), id53(last), type53(last)) to last.watchedAt
+        }.sortedByDescending { it.second }.map { it.first }
+    val yearAgo = today.minusYears(1)
+    linesFor(yearAgo..yearAgo).takeIf { it.isNotEmpty() }?.let { return NuvioCTasteOnThisDay(NuvioCTasteOnThisDayKind.YEAR_AGO, it) }
+    linesFor(yearAgo.minusDays(3)..yearAgo.plusDays(3)).takeIf { it.isNotEmpty() }?.let { return NuvioCTasteOnThisDay(NuvioCTasteOnThisDayKind.WEEK_YEAR_AGO, it) }
+    val twoAgo = today.minusYears(2)
+    linesFor(twoAgo..twoAgo).takeIf { it.isNotEmpty() }?.let { return NuvioCTasteOnThisDay(NuvioCTasteOnThisDayKind.TWO_YEARS_AGO, it) }
+    return NuvioCTasteOnThisDay(NuvioCTasteOnThisDayKind.NOTHING, emptyList())
 }
 
 private val LANG_NAMES = mapOf(

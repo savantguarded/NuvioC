@@ -1194,4 +1194,54 @@ object NuvioCFeatures {
     const val TASTE_V68 = true
     /** Calendar List view: no bell / tick slot on rows (watched rows stay at 60%), Right from a row goes to the side card's buttons; side card with a 170 dp picture, no rating on the meta line, synopsis up to 6 / 9 lines, even 6 dp line gaps, scrolls for long content. Off = round 67 layout. */
     const val CALENDAR_V68 = true
+
+    // ---- Round 69 ----
+    /** Pause screen ("idle" screen) appears 8 s after a manual pause (was official's 5 s). Off = 5 s. */
+    const val PAUSE_IDLE_8S = true
+    /** No pause screen while the stream info HUD is on screen (it would cover the HUD); it appears once the HUD is turned off and the pause lasts. Off = pause screen over the HUD. */
+    const val PAUSE_IDLE_NOT_OVER_HUD = true
+    /** Calendar List side card (board 1): synopsis 13 sp (was 14), 3 lines with a Next from list / 5 without (was 6 / 9), so Open Film / Open Show shows without scrolling. Off = round 68 sizes. */
+    const val CALENDAR_V69 = true
+    /** Profile screen: the round 67 shade is drawn over Catalog, Custom and no-picture backgrounds too (it was only drawn over the built-in TMDB picture, so the box's left edge showed as a hard line at 14.6% of the width). Splash already used the shade. Off = trending only. */
+    const val PROFILE_SHADE_ALL = true
+    /** Start-up profile screen has no Add Profile button (Settings › Profiles keeps it; shown anyway if there are no profiles). Off = shown at start-up. */
+    const val PROFILE_NO_ADD_START = true
+    /** Modern Home hero: no status word (Released / Ended / Continuing…) beside the age rating. Off = shown. */
+    const val HERO_NO_STATUS = true
+    /** Featured carousel films: no "UP NEXT · N MIN LEFT" context line (the Play pill already says it); the next true line shows instead. Off = shown. */
+    const val TAG_NO_TIME_LEFT = true
+    /** Details: the facts line under the buttons (age rating • genres • seasons) and its top gap are skipped when there is nothing to show (brand-new titles), like the ratings row. Off = an empty 22 dp line. */
+    const val DETAIL_EMPTY_FACTS = true
+    /** Clearlogo top-left (the OSD's box and place, over the OSD top shade) while the seek overlay shows during fast-forward / rewind with the controls hidden; fades with it; reuses the cached logo. Off = no logo while seeking. */
+    const val SEEK_LOGO = true
+    /** Seek bar (needs SEEK_BAR_STYLE): 4 dp focused and unfocused with 4 dp reserved, same track colour; focus shows only as the knob. Off = 4 / 6 dp with 6 dp reserved. */
+    const val SEEK_BAR_FLAT = true
+    /** Per-show episode shuffle (on / off and include watched) travels with the profile in the fork's synced settings entry (needs CLOUD_SETTINGS_65); official sync payloads untouched. Off = this TV only. */
+    const val SHUFFLE_SYNC = true
+    /** Bar chart labels (Taste bar pages and charts, Series graph season ticks): 8 sp, in their own row, each centred exactly on its bar's centre, may be wider than the bar, thinned to every Nth bar so neighbours never touch, the ends never pushed inwards. Off = labels inside each bar's column. */
+    const val BAR_TICKS_V69 = true
+    /** Two more aspect modes, Fit (Top) and Fill (Top): Fit's / Slight zoom's scale with the picture at the top of the screen (ExoPlayer moves the surface; mpv video-align-y=-1 plus video-zoom for Fill), so bottom subtitles sit in the free space below. Like every aspect mode, not applied while tunnelled playback is on. Off = modes hidden. */
+    const val ASPECT_TOP = true
+    /** Stream info HUD (board 3): one 440 dp column, 13 sp at real size with no scale-to-fit, related values merged on one line (Position · rebuffers, Container · Size · File bitrate, Display · lead, Bitrate · dropped, Route · underruns, Buffer · Speed, Loaded · last request · errors, CPU · clock · memory…), section names as thin accent divider lines, labels 68% white, values #F5F5F5, box 86% black, Paging / Thermal only when warning, filename marquee kept. Off = round 65 HUD. */
+    const val HUD_V69 = true
+    /** Service Health (board 4, needs HEALTH_CHAIN_V68): only Working (green) or Down (red); rate-limited counts as Working, trouble / maintenance / can't reach / blocked as Down; counters "N Down · N Working"; host line 11 sp; TorBox row shows just its address (no plan / days, no account call) and its state comes from TorBox's own status page (status.torbox.app, Better Stack: API / Torrent / Usenet / WebDAV, else the page's overall state), falling back to This TV's check of api.torbox.app; TVmaze probed at /shows/1 (its root redirects off the host). Off = round 68. */
+    const val HEALTH_V69 = true
+    /** Focus returns (needs DETAIL_RETURN_GUARD for the hold): closing playback lands on the episode card (restore retried every frame for up to 3 s instead of 24 frames; the return guard armed once the card has focus, not at resume; the stopped player's late release waits until the restore lands or 1.5 s); Back from a filmography lands on that person (the cast row scrolled to them first, same retry and guard; gone from the list = first cast card). Off = round 68 restores. */
+    const val FOCUS_RETURN_V69 = true
+    /** Roulette (board 5): Refine pill off-state like the dropdown pills (16% white fill, white text); the reel stays full of posters to the screen edge after the pick (Roulette and Library Random pick); landing ~2.8 s (was 1.8), full spin 20 steps (was 12), same easing; nearer posters brighter; 4% bump with one frame / halo pulse on landing. Off = round 68. */
+    const val ROULETTE_V69 = true
+    /** Subtitle sync status pill (board 9): small text pill bottom-left, 40 dp in, 22 dp tall, 11 sp, 85% white on 45% black, 12 dp icon. "Syncing subtitles…" only if still running after 1.5 s, "Subtitles synced" 2.5 s (also when not needed), "Couldn't sync subtitles" 3 s; once per subtitle (re-checks quiet unless over 5 s); hidden while the controls or a panel cover the corner (a waiting result keeps its time); lifts above Skip Intro. Settings › Subtitles "Show sync status", on by default. Off = no pill. */
+    const val SUB_SYNC_PILL = true
+    /** Taste Overview: a third bottom card "On this day": what this profile watched on this date a year ago (else that week a year ago, then this date two years ago, else "Nothing watched a year ago"), from the profile's own history (Nuvio Sync alone is enough); rows open the title, Back returns to the row. Off = two bottom cards. */
+    const val TASTE_ON_THIS_DAY = true
+    /** Quality badges (board 7): one look in details, the Featured carousel and the OSD: 12 dp tall, outlined 1 dp at 55% for everything, only 4K filled (white 90%, dark text); the OSD file size keeps a soft see-through fill (never like 4K); 9 sp bold caps; Dolby / DTS logos 8 dp in their box; SDR in the visual slot when the release names no HDR / DV / HLG; series badges from the episode before the latest, then the latest (cache entries marked e69, older ones read again once). Off = round 66e / 64 badges. */
+    const val BADGES_V69 = true
+    /** Sidebar style "Fade" (board 14c, design A): Settings › Layout "Sidebar style" = Classic / Modern / Fade (official's Modern switch plus one fork value, synced per profile). Closed = nothing on screen; open = a dark dithered fade from the left (page colour 94% / 88% / 62% / 25% / clear at 0 / 18 / 30 / 40 / 48% of the width), no blur, no box; one centred cluster (profile, pages, Settings 18 dp lower), rows 40 dp, icon 22 dp, 14 sp SemiBold, 160 dp wide, 30 dp in; unfocused names 62% white with a soft shadow, the focused one dark on one shared white pill moved by translationY (spring; snaps on key repeat); open 200 ms with items staggered 15 ms, close 120 ms items then the layer 150 ms 40 ms later; graphicsLayer alpha / translation only, built once and kept while hidden; perfetto slices "NuvioC sidebar open" / "close". Keys and focus are Modern's. Off = two styles (Modern switch). */
+    const val SIDEBAR_FADE = true
+    /** Modern player panels (boards 10, P1-P10, Modern style only): one floating card for every panel, 20 dp from the edges, 18 dp corners, rgba(14,15,19,.78), 1 dp 10% white edge, no blur, no full-screen dark layer (More had 35%, the others 45%); 298 dp (Subtitles, Audio, More, Chapters, Watch Party) or 400 dp (Sources, Episodes, Details); long lists full height, More and Watch Party content height from the bottom; Subtitle delay in the same card, centred; each card its own layer. Only the outer card changes: lists, tabs, rows and every focus modifier inside keep their code. Details gets a Crew tab (0 About, 1 Cast, 2 Crew; crew leaves the Cast tab). Off = round 68 panels. */
+    const val OSD_PANELS_V69 = true
+    /** Details "Comments" row (boards 8a, 8b): Trakt comments, IMDb user reviews (IMDb's GraphQL, by helpfulness, 25 a page) and TMDB reviews (20 a page, films and shows); tabs All / Trakt / IMDb / TMDB with each source's full count only for sources that answered (one source = no tabs, its mark by the title; none = no row), then a Most liked / Newest pill; paging per source, no caps (next page within 5 cards of the end); All = turns between sources (Most liked) or one list by date (Newest); cards with source mark, bold likes, IMDb title, rating chip, blurred spoilers with an amber chip; Down from the row above lands on the selected tab, Down from tabs to that tab's last card, Up from a card to the selected tab. Works without Trakt (the official Trakt-only loader stays idle). Off = official Trakt comments. */
+    const val COMMENTS_V69 = true
+    /** Player buttons setting (boards 13a, 13b): the picked style's real bottom row at 1:1 (Modern: Left 358 dp, fixed centre, Right 358 dp, More tray; Default: its row and the More tray), "room for N" per group, OK lifts (dashed outline), Left / Right inside the group, Up / Down to the other allowed groups, OK drops and saves, Back cancels; a full group pushes its last button into More; nothing scrolls or clips. Off = round 47 list dialogs. */
+    const val OSD_BUTTONS_V69 = true
 }

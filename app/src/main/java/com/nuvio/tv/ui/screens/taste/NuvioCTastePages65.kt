@@ -370,8 +370,11 @@ private fun Timeline65(p: NuvioCTasteCardPage, onOpen: (String, String, String) 
     val max = p.bars.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PanelCard(Modifier.fillMaxWidth().height(190.dp), p.barsTitle, teal, aside = if (com.nuvio.tv.NuvioCFeatures.TASTE_V66) null else "Left / Right walks the bars · Down lists the titles", horizontal = 16) {
+            val ticks69 = com.nuvio.tv.NuvioCFeatures.BAR_TICKS_V69 // [fork] round 69: labels in their own row, centred on their bars
+            val barGap = if (p.bars.size > 24) 3.dp else 4.dp
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
-                Modifier.fillMaxSize()
+                Modifier.fillMaxWidth().weight(1f)
                     .focusRequester(chartReq)
                     .onFocusChanged { chartFocused = it.isFocused }
                     .focusable()
@@ -383,7 +386,7 @@ private fun Timeline65(p: NuvioCTasteCardPage, onOpen: (String, String, String) 
                             else -> false
                         }
                     },
-                horizontalArrangement = Arrangement.spacedBy(if (p.bars.size > 24) 3.dp else 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(barGap),
                 verticalAlignment = Alignment.Bottom
             ) {
                 p.bars.forEachIndexed { i, b ->
@@ -395,10 +398,15 @@ private fun Timeline65(p: NuvioCTasteCardPage, onOpen: (String, String, String) 
                                 .background(if (b.minutes == 0) Color(0xFF2A2B33) else if (on) teal else teal.copy(alpha = 0.55f))
                                 .then(if (on && chartFocused) Modifier.border(2.dp, accent, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)) else Modifier)
                         )
-                        Text(b.tick, fontSize = 9.sp, lineHeight = 11.sp, color = if (on) Color.White else Color.White.copy(alpha = 0.5f), maxLines = 1,
+                        if (!ticks69) Text(b.tick, fontSize = 9.sp, lineHeight = 11.sp, color = if (on) Color.White else Color.White.copy(alpha = 0.5f), maxLines = 1,
                             textAlign = TextAlign.Center, style = TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.fillMaxWidth())
                     }
                 }
+            }
+            if (ticks69) com.nuvio.tv.ui.components.NuvioCBarTicks(
+                labels = p.bars.map { it.tick }, gap = barGap, color = Color.White.copy(alpha = 0.5f),
+                highlight = focus, modifier = Modifier.fillMaxWidth()
+            )
             }
         }
         val bar: NuvioCTasteBar? = p.bars.getOrNull(focus)
