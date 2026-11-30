@@ -8,6 +8,7 @@ Updated: 2026-11-30 (round 69)
 - Branch `nuvio-c` = round 69 on official `1.2.0-beta.4`. No newer official release (checked 2026-11-30).
 - Round 69 (plan: project doc claude/round69-build-plan.md, canvas "Nuvio C: Round 69"): every approved item built in one build (17 no change, 19 Incognito paused), plus two owner asks: pause screen after 8 s (`PAUSE_IDLE_8S`) and never over the HUD (`PAUSE_IDLE_NOT_OVER_HUD`). Details in FORK_CHANGES.md.
 - Local: `compileFullDebugKotlin` clean; `NuvioC*` + `Calendar*` tests all pass (688, new `NuvioCRound69Test` 18). Seven older tests updated for intended round 69 changes (SDR badge, TorBox row without plan, sidebar_fade synced key, series episode order, calendar lines read via `synopsisLines68`, featured tag test).
+- Built: forced GitHub build of 2026-11-30 (run 46530151728) compiled and released `1.2.0-beta.4+nuvioc` with all three optional patches.
 - Maven Central answered 429 for the first ~40 minutes of the session; retries got through.
 
 ## Not verified here (check on the TV / next session)
