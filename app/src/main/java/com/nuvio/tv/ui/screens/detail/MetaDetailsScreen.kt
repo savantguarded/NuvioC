@@ -1523,6 +1523,7 @@ private fun MetaDetailsContent(
     val commentsTitleModeFocusRequester = remember { FocusRequester() }
     val commentsEpisodeModeFocusRequester = remember { FocusRequester() }
     val commentsRowEntryFocusRequester = remember { FocusRequester() }
+    val commentsCardsFocusRequester = remember { FocusRequester() } // [fork] round 69b: the Comments row's last focused card (Up from the row below)
     val networkSectionFocusRequester = remember { FocusRequester() }
     val productionSectionFocusRequester = remember { FocusRequester() }
     var pendingRestoreType by rememberSaveable { mutableStateOf<RestoreTarget?>(null) }
@@ -2712,7 +2713,7 @@ private fun MetaDetailsContent(
                                 name == "collection_section" -> collectionSectionFocusRequester
                                 name == "nuvio_c_more_like_row" && com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH -> moreLikeSectionFocusRequester // [fork] round 65
                                 name == "trakt_comments" -> when {
-                                    com.nuvio.tv.NuvioCFeatures.COMMENTS_V69 -> commentsRowEntryFocusRequester // [fork] round 69: the selected tab
+                                    com.nuvio.tv.NuvioCFeatures.COMMENTS_V69 -> if (sign < 0 && com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) commentsCardsFocusRequester else commentsRowEntryFocusRequester // [fork] round 69: the selected tab; 69b: Up from below lands on the cards
                                     comments.isNotEmpty() -> commentsRowEntryFocusRequester
                                     canToggleEpisodeComments -> commentsSelectedModeFocusRequester
                                     else -> commentsRowEntryFocusRequester
@@ -3280,7 +3281,9 @@ private fun MetaDetailsContent(
                         canToggleEpisodeComments = canToggleEpisodeComments,
                         onCommentsModeSelected = onCommentsModeSelected,
                         upFocusRequester = commentsUpFocusRequester,
-                        rowEntryFocusRequester = commentsRowEntryFocusRequester
+                        rowEntryFocusRequester = commentsRowEntryFocusRequester,
+                        cardsFocusRequester = commentsCardsFocusRequester,
+                        onCommentsEpisodeSelected = onCommentsEpisodeSelected
                     ) else
                     CommentsSection(
                         comments = comments,

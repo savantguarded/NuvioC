@@ -980,8 +980,9 @@ private fun ProfileSelectionMainContent(
             .padding(
                 horizontal = ProfileSelectionSpacing.ScreenPaddingHorizontal,
                 vertical = if (nuvioCLeft) 0.dp else ProfileSelectionSpacing.ScreenPaddingVertical // [fork]
-            ),
-        verticalArrangement = if (nuvioCClean) Arrangement.Center else Arrangement.Top, // [fork]
+            )
+            .then(if (nuvioCLeft && com.nuvio.tv.NuvioCFeatures.PROFILE_TOP_V69B) Modifier.padding(top = NUVIO_C_PROFILE_TOP_69B) else Modifier), // [fork] round 69b: anchored to the top
+        verticalArrangement = if (nuvioCClean && !(nuvioCLeft && com.nuvio.tv.NuvioCFeatures.PROFILE_TOP_V69B)) Arrangement.Center else Arrangement.Top, // [fork]
         horizontalAlignment = if (nuvioCClean && nuvioCProfileLeft()) Alignment.Start else Alignment.CenterHorizontally // [fork] profile_left
     ) {
         if (!nuvioCClean) { // [fork] 2026-10-12: no Nuvio wordmark on the clean screen (splash keeps it)

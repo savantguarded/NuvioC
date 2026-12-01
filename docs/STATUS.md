@@ -2,10 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-11-30 (round 69)
+Updated: 2026-12-01 (round 69b)
 
 ## Where things stand
 - Branch `nuvio-c` = round 69 on official `1.2.0-beta.4`. No newer official release (checked 2026-11-30).
+- Round 69b (2026-12-01, owner feedback after installing 69; built without mockups this once, by request): Fade sidebar crash, Fit (Top) on ExoPlayer, panel scale / Details keys / Known For, sync pill over the seek bar, player buttons editor rework, Comments fixes + Comments sources setting, profile column at the top. Details in FORK_CHANGES.md. Tests: 688 + `NuvioCRound69bTest` all pass.
 - Round 69 (plan: project doc claude/round69-build-plan.md, canvas "Nuvio C: Round 69"): every approved item built in one build (17 no change, 19 Incognito paused), plus two owner asks: pause screen after 8 s (`PAUSE_IDLE_8S`) and never over the HUD (`PAUSE_IDLE_NOT_OVER_HUD`). Details in FORK_CHANGES.md.
 - Local: `compileFullDebugKotlin` clean; `NuvioC*` + `Calendar*` tests all pass (688, new `NuvioCRound69Test` 18). Seven older tests updated for intended round 69 changes (SDR badge, TorBox row without plan, sidebar_fade synced key, series episode order, calendar lines read via `synopsisLines68`, featured tag test).
 - Built: forced GitHub build of 2026-11-30 (run 46530151728) compiled and released `1.2.0-beta.4+nuvioc` with all three optional patches.
@@ -18,6 +19,7 @@ Updated: 2026-11-30 (round 69)
 - "OSD idle" read as the pause screen (the controls already hide after 8 s). If the owner meant the after-seek hide (3 s), that is `NuvioCOsdTimeout`.
 
 ## Still to check on the TV
+- Round 69b: Fade sidebar opens without crashing; Fit (Top) / Fill (Top) on ExoPlayer (log tag NuvioCAspect if not); panel text smaller and the same in all five; Right from About to the tabs; See More then one Back to the list; Known For whole; sync pill above the seek bar; editor row matches the player; Comments: sources appear one by one, logos, episode picker, sort dropdown, Up from Info onto the cards, Comments sources setting; profile circles from the top.
 - Calendar Open Film / Open Show visible without scrolling; profile screen no hard left edge, no Add Profile at start-up; HUD one column above the seek bar; pause screen 8 s and not while the HUD shows.
 - Service Health Working / Down only, TorBox address only (status page decides), TVmaze Working.
 - Focus: closing playback lands on the episode (also after auto Next, far-right episode); back from a filmography lands on the person (far right too).

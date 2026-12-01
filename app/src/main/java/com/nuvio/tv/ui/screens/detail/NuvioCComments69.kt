@@ -98,6 +98,7 @@ data class NuvioCComments69State(val key: String = "", val loading: Boolean = tr
 
 @HiltViewModel
 class NuvioCComments69ViewModel @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     private val trakt: TraktCommentsService,
     private val traktSettings: TraktSettingsDataStore,
     private val traktAuth: TraktAuthDataStore,
@@ -117,16 +118,26 @@ class NuvioCComments69ViewModel @Inject constructor(
         if (_state.value.key == key) return
         meta = m; episode = ep
         job?.cancel()
-        _state.update { it.copy(key = key, loading = true) } // keep what's shown until the new answer (focus stays on the pills)
+        _state.update { it.copy(key = key, loading = true) } // keep what's shown until the new answer starts (focus stays on the pills)
         job = viewModelScope.launch {
             if (first) { delay(1_200); first = false } // the existing deferred batch: the page settles first
-            val traktOn = runCatching { traktSettings.showMetaComments.first() && traktAuth.isAuthenticated.first() }.getOrDefault(false)
-            val t = async { if (traktOn) traktPage(m, ep, 1) else null }
-            val i = async { imdbIdOf(m, ep)?.let { sources.imdb(it, null) } }
-            val d = async { if (ep == null) sources.tmdb(m.id.takeIf { !it.startsWith("tt") } ?: (m.imdbId ?: m.id), isShow(m), null) else null }
-            val got = mapOf(NuvioCCommentRules.TRAKT to t.await(), NuvioCCommentRules.IMDB to i.await(), NuvioCCommentRules.TMDB to d.await())
-            if (_state.value.key != key) return@launch
-            _state.value = NuvioCComments69State(key, false, got.mapNotNull { (s, p) -> p?.takeIf { it.items.isNotEmpty() }?.let { s to NuvioCCommentSourceState(it.items, maxOf(it.total, it.items.size), it.next) } }.toMap())
+            val picked = if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.load(appContext) else NuvioCCommentRules.let { setOf(it.TRAKT, it.IMDB, it.TMDB) }
+            val traktOn = NuvioCCommentRules.TRAKT in picked && runCatching { traktSettings.showMetaComments.first() && traktAuth.isAuthenticated.first() }.getOrDefault(false)
+            // [fork] round 69b: each source joins as soon as it answers (fastest first), no waiting for the slowest
+            var fresh = true // the first answer replaces what was shown before; the rest join it
+            val jobs = listOf(
+                NuvioCCommentRules.TRAKT to async { if (traktOn) traktPage(m, ep, 1) else null },
+                NuvioCCommentRules.IMDB to async { if (NuvioCCommentRules.IMDB in picked) imdbIdOf(m, ep)?.let { sources.imdb(it, null) } else null },
+                NuvioCCommentRules.TMDB to async { if (NuvioCCommentRules.TMDB in picked && ep == null) sources.tmdb(m.id.takeIf { !it.startsWith("tt") } ?: (m.imdbId ?: m.id), isShow(m), null) else null }
+            )
+            jobs.map { (s, j) -> launch {
+                val p = j.await()?.takeIf { it.items.isNotEmpty() } ?: return@launch
+                if (_state.value.key != key) return@launch
+                val add = s to NuvioCCommentSourceState(p.items, maxOf(p.total, p.items.size), p.next)
+                _state.update { it.copy(sources = if (fresh) mapOf(add) else it.sources + add) }
+                fresh = false
+            } }.forEach { it.join() }
+            if (_state.value.key == key) _state.update { it.copy(loading = false, sources = if (fresh) emptyMap() else it.sources) }
         }
     }
 
@@ -176,7 +187,9 @@ internal fun NuvioCComments69Row(
     canToggleEpisodeComments: Boolean,
     onCommentsModeSelected: (CommentsMode) -> Unit,
     upFocusRequester: FocusRequester?,
-    rowEntryFocusRequester: FocusRequester?
+    rowEntryFocusRequester: FocusRequester?,
+    cardsFocusRequester: FocusRequester? = null, // [fork] round 69b: Up from the row below lands on the last focused card
+    onCommentsEpisodeSelected: (Video) -> Unit = {}
 ) {
     val vm: NuvioCComments69ViewModel = hiltViewModel()
     val target = if (commentsMode == CommentsMode.EPISODE) episode else null
@@ -208,6 +221,10 @@ internal fun NuvioCComments69Row(
     val scope = rememberCoroutineScope()
     var focusedIndex by remember { mutableIntStateOf(-1) }
     var reader by remember { mutableStateOf<Int?>(null) }
+    var sortOpen by remember { mutableStateOf(false) }
+    var showPicker by remember { mutableStateOf(false) }
+    var pickerSeason by remember { mutableStateOf<Int?>(null) }
+    val allEpisodes = remember(meta.videos) { meta.videos.filter { it.season != null && it.episode != null && (it.season ?: 0) > 0 } }
     var readerDir by remember { mutableIntStateOf(0) }
 
     // load more: within 5 cards of the end of a source's loaded part (the All tab asks each source in turn)
@@ -252,7 +269,11 @@ internal fun NuvioCComments69Row(
             if (canToggleEpisodeComments) {
                 val entryOnMode = tabs.isEmpty() // no tabs: the row is entered on the selected Show / Episode pill
                 Pill("Show", commentsMode == CommentsMode.TITLE, listOfNotNull(showReq, rowEntryFocusRequester.takeIf { entryOnMode && commentsMode == CommentsMode.TITLE })) { onCommentsModeSelected(CommentsMode.TITLE) }
-                Pill(episode?.let { "Episode · S${it.season} E${it.episode}" } ?: "Episode", commentsMode == CommentsMode.EPISODE, listOfNotNull(episodeReq, rowEntryFocusRequester.takeIf { entryOnMode && commentsMode == CommentsMode.EPISODE })) { onCommentsModeSelected(CommentsMode.EPISODE) }
+                Pill(episode?.let { "Episode · S${it.season} E${it.episode}" + if (commentsMode == CommentsMode.EPISODE && com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) "  ▾" else "" } ?: "Episode", commentsMode == CommentsMode.EPISODE, listOfNotNull(episodeReq, rowEntryFocusRequester.takeIf { entryOnMode && commentsMode == CommentsMode.EPISODE })) {
+                    // [fork] round 69b: in Episode mode the pill opens the episode picker, like official
+                    if (commentsMode == CommentsMode.EPISODE && com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B && allEpisodes.isNotEmpty()) { pickerSeason = episode?.season ?: allEpisodes.first().season; showPicker = true }
+                    else onCommentsModeSelected(CommentsMode.EPISODE)
+                }
                 if (tabs.isNotEmpty()) Box(Modifier.width(1.dp).height(18.dp).background(Color.White.copy(alpha = 0.2f)))
             }
             tabs.forEach { t ->
@@ -260,10 +281,16 @@ internal fun NuvioCComments69Row(
                 val count = if (t == "all") counts.values.sum() else counts[t] ?: 0
                 Pill("$label  ${"%,d".format(count)}", t == tab, listOfNotNull(tabReq(t), rowEntryFocusRequester.takeIf { t == tab })) { tab = t }
             }
-            if (list.isNotEmpty() || !canToggleEpisodeComments) Pill(if (newest) "Newest" else "Most liked", false, listOfNotNull(sortReq, rowEntryFocusRequester.takeIf { tabs.isEmpty() && !canToggleEpisodeComments }), outlined = true) { newest = !newest }
+            if (list.isNotEmpty() || !canToggleEpisodeComments) Box {
+                Pill((if (newest) "Newest" else "Most liked") + if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) "  ▾" else "", false, listOfNotNull(sortReq, rowEntryFocusRequester.takeIf { tabs.isEmpty() && !canToggleEpisodeComments }), outlined = true) {
+                    if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) sortOpen = true else newest = !newest
+                }
+                if (sortOpen) SortDropdown(newest, onPick = { newest = it; sortOpen = false; runCatching { sortReq.requestFocus() } }, onDismiss = { sortOpen = false; runCatching { sortReq.requestFocus() } })
+            }
         }
         Spacer(Modifier.height(10.dp))
         if (list.isEmpty()) {
+            if (cardsFocusRequester != null) Box(Modifier.size(1.dp).focusRequester(cardsFocusRequester).focusProperties { canFocus = false })
             Text(if (st.loading) "Loading…" else "No comments yet", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary,
                 modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin))
             return@Column
@@ -275,9 +302,11 @@ internal fun NuvioCComments69Row(
         ) {
             itemsIndexed(list, key = { _, r -> r.id }) { i, r ->
                 val req = cardReqs.getOrPut(r.id) { FocusRequester() }
+                val entryId = lastFocused[tab]?.takeIf { want -> list.any { it.id == want } } ?: list.first().id
                 CommentCard69(
                     review = r,
                     modifier = Modifier
+                        .then(if (cardsFocusRequester != null && r.id == entryId) Modifier.focusRequester(cardsFocusRequester) else Modifier)
                         .focusRequester(req)
                         .focusProperties { up = selectedControl }
                         .onFocusChanged { if (it.isFocused) { focusedIndex = i; lastFocused[tab] = r.id } },
@@ -285,6 +314,19 @@ internal fun NuvioCComments69Row(
                 )
             }
         }
+    }
+
+    if (showPicker) {
+        val season = pickerSeason ?: allEpisodes.firstOrNull()?.season
+        EpisodeCommentPickerDialog(
+            seasons = allEpisodes.mapNotNull { it.season }.distinct().sorted(),
+            episodes = allEpisodes.filter { it.season == season }.sortedBy { it.episode },
+            season = season,
+            selectedEpisodeId = episode?.id,
+            onDismiss = { showPicker = false },
+            onSeasonSelected = { pickerSeason = it },
+            onEpisodeSelected = { showPicker = false; onCommentsEpisodeSelected(it) }
+        )
     }
 
     reader?.let { idx ->
@@ -329,9 +371,18 @@ private fun Pill(label: String, selected: Boolean, requesters: List<FocusRequest
     }
 }
 
-/** The source mark: Trakt red round, IMDb yellow, TMDB teal. */
+/** The source mark: the ratings row's own logos (round 69b); round 69 drew coloured stand-ins. */
 @Composable
 private fun SourceMark(source: String) {
+    if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) {
+        val res = when (source) {
+            NuvioCCommentRules.IMDB -> com.nuvio.tv.R.raw.imdb_logo_2016
+            NuvioCCommentRules.TMDB -> com.nuvio.tv.R.raw.mdblist_tmdb
+            else -> com.nuvio.tv.R.raw.trakt_tv_favicon
+        }
+        androidx.compose.foundation.Image(com.nuvio.tv.ui.util.rememberRawSvgPainter(res, 48.dp), contentDescription = source, modifier = Modifier.height(16.dp))
+        return
+    }
     when (source) {
         NuvioCCommentRules.IMDB -> Box(Modifier.background(Color(0xFFF5C518), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp, vertical = 1.dp)) {
             Text("IMDb", fontSize = 10.sp, fontWeight = FontWeight.Black, color = Color.Black)
@@ -384,6 +435,41 @@ private fun CommentCard69(review: TraktCommentReview, modifier: Modifier, onClic
                 review.rating?.let { r ->
                     Box(Modifier.background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp)) {
                         Text("★ $r/10", fontSize = 12.sp, color = NuvioTheme.colors.TextPrimary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** [fork] round 69b: the sort pill's dropdown (Most liked / Newest), opened under the pill. */
+@Composable
+private fun SortDropdown(newest: Boolean, onPick: (Boolean) -> Unit, onDismiss: () -> Unit) {
+    val first = remember { FocusRequester() }
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.TopStart,
+        offset = androidx.compose.ui.unit.IntOffset(0, with(androidx.compose.ui.platform.LocalDensity.current) { 38.dp.roundToPx() }),
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.PopupProperties(focusable = true)
+    ) {
+        LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+        Column(
+            Modifier.width(180.dp).background(Color(0xF2141519), RoundedCornerShape(14.dp)).padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            listOf(false to "Most liked", true to "Newest").forEach { (value, label) ->
+                Surface(
+                    onClick = { onPick(value) },
+                    modifier = Modifier.fillMaxWidth().height(36.dp).then(if (value == newest) Modifier.focusRequester(first) else Modifier),
+                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
+                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = if (value == newest) Color.White.copy(alpha = 0.14f) else Color.Transparent,
+                        contentColor = Color.White, focusedContainerColor = Color.White, focusedContentColor = Color.Black
+                    )
+                ) {
+                    Box(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                        Text((if (value == newest) "✓  " else "    ") + label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }
                 }
             }

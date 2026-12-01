@@ -639,7 +639,7 @@ private fun CommentChip(text: String) {
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun EpisodeCommentPickerDialog(
+internal fun EpisodeCommentPickerDialog( // [fork] round 69b: also opened by the round 69 Comments row
     seasons: List<Int>,
     episodes: List<Video>,
     season: Int?,
@@ -880,7 +880,13 @@ fun CommentOverlay(
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
             ) {
-                Image(
+                if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B && review.source != "trakt") { // [fork] round 69b: the review's own source logo
+                    Image(
+                        painter = com.nuvio.tv.ui.util.rememberRawSvgPainter(if (review.source == "imdb") R.raw.imdb_logo_2016 else R.raw.mdblist_tmdb, 96.dp),
+                        contentDescription = review.source,
+                        modifier = Modifier.height(36.dp)
+                    )
+                } else Image(
                     painter = painterResource(id = R.drawable.trakt_logo_wordmark),
                     contentDescription = stringResource(R.string.cd_trakt_logo),
                     modifier = Modifier.width(168.dp),

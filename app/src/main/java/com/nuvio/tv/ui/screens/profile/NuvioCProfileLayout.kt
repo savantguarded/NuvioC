@@ -62,6 +62,11 @@ internal val LocalNuvioCProfileClean = androidx.compose.runtime.staticCompositio
 internal fun nuvioCProfileClean(isManagementMode: Boolean): Boolean =
     NuvioCFeatures.PROFILE_CLEAN && !isManagementMode
 
+/** [fork] round 69b PROFILE_TOP_V69B: the left column starts this far from the top (heading, then the circles). */
+internal val NUVIO_C_PROFILE_TOP_69B = 64.dp
+/** [fork] round 69b: space between profile circles in the left column. */
+internal val NUVIO_C_PROFILE_GAP_69B = 14.dp
+
 /** Gap between "Select a profile to continue" and the profiles. */
 internal val NUVIO_C_SUBTITLE_TO_PROFILES = 44.dp
 
@@ -135,7 +140,7 @@ internal fun NuvioCProfileLeftColumn(itemCount: Int, content: @Composable () -> 
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 12.dp), // room for the 1.04 focus zoom at the ends
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(if (NuvioCFeatures.PROFILE_TOP_V69B) NUVIO_C_PROFILE_GAP_69B else 4.dp) // [fork] round 69b: room between circles
         ) { content() }
     }
 }
@@ -183,7 +188,7 @@ internal fun NuvioCProfileHeading(subtitle: String) {
         modifier = Modifier.padding(
             start = 12.dp,
             // round 34 profile_block_centred: 2 dp + the list's 12 dp zoom room = 14 dp to the first ring
-            bottom = if (NuvioCFeatures.PROFILE_BLOCK_CENTRED) 2.dp else if (NuvioCFeatures.PROFILE_HEADING_TIGHT) 10.dp else 22.dp,
+            bottom = if (NuvioCFeatures.PROFILE_TOP_V69B) 14.dp else if (NuvioCFeatures.PROFILE_BLOCK_CENTRED) 2.dp else if (NuvioCFeatures.PROFILE_HEADING_TIGHT) 10.dp else 22.dp,
             top = if (NuvioCFeatures.PROFILE_HEADING_DROP && !NuvioCFeatures.PROFILE_BLOCK_CENTRED) 40.dp else 0.dp
         ) // [fork] round 32, round 33 profile_heading_tight
     ) {

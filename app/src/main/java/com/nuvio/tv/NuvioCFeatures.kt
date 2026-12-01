@@ -1250,4 +1250,8 @@ object NuvioCFeatures {
     const val PANELS_V69B = true
     /** Subtitle sync pill also shows while the controls are up, centred just above the seek bar (title block left, time right). Off = hidden while the controls show. */
     const val SUB_PILL_OVER_BAR = true
+    /** Comments row fixes (needs COMMENTS_V69): each source joins as soon as it answers; the reader and the cards use the ratings row's real Trakt / IMDb / TMDB logos (the reader showed Trakt for every source); the Episode pill opens the episode picker in Episode mode; Most liked / Newest is a dropdown; Up from the row below lands on the last focused card; Settings › Tracking › Sources › "Comments sources" (Trakt, IMDb, TMDB; synced per profile). Off = round 69 row. */
+    const val COMMENTS_V69B = true
+    /** Profile screen (left column): heading and profile circles anchored to the top (64 dp in), 14 dp between circles, 14 dp under the heading. Off = centred block. */
+    const val PROFILE_TOP_V69B = true
 }

@@ -4,7 +4,7 @@ How Nuvio C differs from official NuvioTV, grouped by area: what you see, the sw
 Per-switch detail: every switch in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` has a one-line comment. This file is the overview, not a copy of that list.
 Paths below are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.4` (`77cc0bb5`, merged round 66; every conflict decided by the owner, list in the merge commit). Fork footprint (round 59 vs beta.3): 404 files added, 175 official files edited, about 62,800 lines added; rounds 60-65 add 19 files, round 66 adds 2 Kotlin files, round 67 adds 11 (Service health, digital gate, collection order), round 68 adds 4 (Calendar sizes, accent halo, two Service Health pages). 548 switches, 1 off. Round 69 adds 13 Kotlin files (rules, Fade sidebar, comments, panels, badges, editor, sync pill).
+Base: official `1.2.0-beta.4` (`77cc0bb5`, merged round 66; every conflict decided by the owner, list in the merge commit). Fork footprint (round 59 vs beta.3): 404 files added, 175 official files edited, about 62,800 lines added; rounds 60-65 add 19 files, round 66 adds 2 Kotlin files, round 67 adds 11 (Service health, digital gate, collection order), round 68 adds 4 (Calendar sizes, accent halo, two Service Health pages). 552 switches, 1 off. Round 69 adds 13 Kotlin files (rules, Fade sidebar, comments, panels, badges, editor, sync pill); 69b adds 1 (Comments sources setting).
 Check: `git diff --stat 77cc0bb5 HEAD` (swap in the new tag after each upstream merge).
 
 ## Build and distribution
@@ -130,6 +130,11 @@ Check: `git diff --stat 77cc0bb5 HEAD` (swap in the new tag after each upstream 
 - Service Health: Working / Down only, "N Down · N Working", 11 sp hosts, TorBox from status.torbox.app (falls back to api.torbox.app), TVmaze /shows/1 (`HEALTH_V69`, `core/nuvioc/health/NuvioCHealth69.kt`).
 - Roulette: Refine pill like the dropdowns, reel full to both edges, 2.8 s landing, nearer posters brighter, landing bump (`ROULETTE_V69`). Taste "On this day" card (`TASTE_ON_THIS_DAY`); bar labels in their own row on exact bar centres (`BAR_TICKS_V69`, `ui/components/NuvioCBarTicks.kt`).
 - Sidebar style Classic / Modern / Fade (`SIDEBAR_FADE`, `NuvioCFadeSidebar.kt`, `ui/components/NuvioCSidebarStyle.kt`; synced per profile). Episode shuffle choices sync with the profile (`SHUFFLE_SYNC`).
+## Round 69b (owner feedback on the TV, 2026-12-01; no mockups this once, by request)
+- Fixes: Fade sidebar crashed on open (SVG icons through painterResource; now `rememberRawSvgPainter`); Fit (Top) / Fill (Top) did nothing on ExoPlayer (translationY didn't move the picture): the content frame is now anchored by layout gravity and zoomed from its top edge (`PlayerAspectScaleUtils.kt`).
+- Panels (`PANELS_V69B`): More, Details, Episodes, Chapters and Sources content at one shared 85% scale (`NuvioCPanelContent`), Chapters 400 dp; Details: Left / Right to the tabs, one Back closes See more and the next returns to the list, person view scrolls (Known For never cut). Sync pill centred over the seek bar while the controls show (`SUB_PILL_OVER_BAR`).
+- Player buttons editor reworked to the real row (left text pills, centre and right icon buttons, More tray with icon + name, focused name shown, nothing overlaps).
+- Comments (`COMMENTS_V69B`): sources join as they answer, real logos (cards and reader), episode picker, sort dropdown, Up from below lands on cards; Settings › Tracking › Sources › Comments sources (`ui/screens/settings/NuvioCCommentSourcesSettings.kt`, synced). Profile column anchored to the top with room between circles (`PROFILE_TOP_V69B`).
 ## Switched off (reverted, code still present: cleanup candidates)
 - `DETAIL_FOCUS_LOG`: diagnostics only ("NuvioCFocus" log lines for the details focus restore). Off since round 58 once the restore was confirmed; turn on to trace a focus bug over adb.
 ## Keeping this file true

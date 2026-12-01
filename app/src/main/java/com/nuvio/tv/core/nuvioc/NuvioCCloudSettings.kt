@@ -197,7 +197,8 @@ class NuvioCCloudSettings @Inject constructor(
         "calendar_mdblist" to JsonPrimitive(cal.useMdbListCalendar),
         "calendar_tmdb_soon" to JsonPrimitive(cal.useTmdbSoonCalendar)
     ) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) extraLocal() else emptyMap()) +
-        (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, false))) else emptyMap()) // [fork] round 69
+        (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, false))) else emptyMap()) + // [fork] round 69
+        (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive(prefs.getString(com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.KEY, null) ?: "trakt,imdb,tmdb")) else emptyMap()) // [fork] round 69b
 
     /** [fork] round 51 cloud_settings_all: controls style and button orders, night mode switches, the TheTVDB key. Never the passthrough switches (this TV only). */
     private fun extraLocal(): Map<String, JsonPrimitive> = mapOf(
@@ -290,6 +291,7 @@ class NuvioCCloudSettings @Inject constructor(
             v["prefer_sdh_subtitles"]?.booleanOrNull?.let { putBoolean("prefer_sdh_subtitles", it) }
             v["subtitle_font"]?.contentOrNull?.let { putString("subtitle_font", it) }
             if (NuvioCFeatures.SIDEBAR_FADE) v["sidebar_fade"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, it) } // [fork] round 69
+            if (NuvioCFeatures.COMMENTS_V69B) v["comment_sources"]?.contentOrNull?.let { putString(com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.KEY, it) } // [fork] round 69b
         }
         if (NuvioCFeatures.SIDEBAR_FADE) com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(context)
         v["calendar_start"]?.contentOrNull
@@ -389,7 +391,7 @@ class NuvioCCloudSettings @Inject constructor(
                 "calendar_coming_up_row" to JsonPrimitive(CalendarSettings().comingUpRow),
                 "calendar_mdblist" to JsonPrimitive(CalendarSettings().useMdbListCalendar),
                 "calendar_tmdb_soon" to JsonPrimitive(CalendarSettings().useTmdbSoonCalendar)
-            ) + (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(false)) else emptyMap()) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) mapOf(
+            ) + (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(false)) else emptyMap()) + (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive("trakt,imdb,tmdb")) else emptyMap()) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) mapOf(
                 "osd_style" to JsonPrimitive("nuvio_c"),
                 "osd_order" to JsonPrimitive(""),
                 "clean_order" to JsonPrimitive(""),
