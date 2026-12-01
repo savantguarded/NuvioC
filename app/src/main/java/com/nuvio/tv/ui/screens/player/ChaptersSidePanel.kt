@@ -73,7 +73,7 @@ internal fun ChaptersSidePanel(
     }
 
     Box(
-        modifier = if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(NuvioCPanels69.NARROW) else modifier // [fork] round 69: the Modern panel card
+        modifier = if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(if (com.nuvio.tv.NuvioCFeatures.PANELS_V69B) NuvioCPanels69.WIDE else NuvioCPanels69.NARROW) else modifier // [fork] round 69: the Modern panel card; 69b wider
             .fillMaxHeight()
             .width(520.dp)
             .clip(RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))

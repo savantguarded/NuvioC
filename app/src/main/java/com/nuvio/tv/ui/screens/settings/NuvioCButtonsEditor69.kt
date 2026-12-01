@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -128,6 +130,30 @@ internal object NuvioCButtonsEditor69 {
 
 private val CHIP_H = 32.dp
 private val ACCENT = Color(0xFF4AA3FF)
+private const val LOOK_ICON = 0 // round icon button (centre, right, Default row)
+private const val LOOK_TEXT = 1 // text pill (Modern left side)
+private const val LOOK_BOTH = 2 // icon and name (More tray)
+
+/** The Modern player's own icon for a button (the editor shows the row as it looks); null = drawn as text. */
+private fun NuvioCOsdButton.icon69(): Int? = when (this) {
+    NuvioCOsdButton.SUBTITLES -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_subtitles
+    NuvioCOsdButton.AUDIO -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_audio
+    NuvioCOsdButton.SOURCES -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_sources
+    NuvioCOsdButton.EPISODES -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_episodes
+    NuvioCOsdButton.START_OVER -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_start_over
+    NuvioCOsdButton.NEXT -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_next
+    NuvioCOsdButton.CAST -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_details
+    NuvioCOsdButton.INFO -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_stream_info
+    NuvioCOsdButton.CHAPTERS -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_chapters
+    NuvioCOsdButton.SPEED -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_speed
+    NuvioCOsdButton.ASPECT -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_aspect
+    NuvioCOsdButton.ENGINE -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_engine
+    NuvioCOsdButton.EXTERNAL -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_external
+    NuvioCOsdButton.AUTO_SKIP -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_auto_skip
+    NuvioCOsdButton.PARTY -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_party
+    NuvioCOsdButton.PLAY -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_play
+    else -> null
+}
 
 @Composable
 internal fun NuvioCButtonsEditor69Dialog(modern: Boolean, onDismiss: () -> Unit) {
@@ -138,6 +164,7 @@ internal fun NuvioCButtonsEditor69Dialog(modern: Boolean, onDismiss: () -> Unit)
     var cleanSlots by remember { mutableStateOf(clean.slots.value) }
     var defSlots by remember { mutableStateOf(def.slots.value) }
     var lifted by remember { mutableStateOf<NuvioCOsdButton?>(null) }
+    var focused by remember { mutableStateOf<NuvioCOsdButton?>(null) }
     var snapshotClean by remember { mutableStateOf(cleanSlots) }
     var snapshotDef by remember { mutableStateOf(defSlots) }
     val requesters = remember { HashMap<NuvioCOsdButton, FocusRequester>() }
@@ -150,7 +177,7 @@ internal fun NuvioCButtonsEditor69Dialog(modern: Boolean, onDismiss: () -> Unit)
         focusAfter = null
     }
     LaunchedEffect(Unit) {
-        val first = if (modern) cleanSlots.firstOrNull()?.button else defSlots.firstOrNull()?.button
+        val first = if (modern) cleanSlots.firstOrNull()?.button else defSlots.firstOrNull { !it.button.mainOnly }?.button
         first?.let { focusAfter = it }
     }
 
@@ -177,38 +204,80 @@ internal fun NuvioCButtonsEditor69Dialog(modern: Boolean, onDismiss: () -> Unit)
             }
         } else when (key) {
             Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                if (!(modern && b == NuvioCOsdButton.PLAY) && !(!modern && b.mainOnly)) {
-                    snapshotClean = cleanSlots; snapshotDef = defSlots; lifted = b
-                }
+                if (!b.mainOnly) { snapshotClean = cleanSlots; snapshotDef = defSlots; lifted = b }
                 true
             }
             else -> false
         }
     }
+    val chip: @Composable (NuvioCOsdButton, Int) -> Unit = { b, look ->
+        EditorButton(b, look, lifted == b, req(b), keys(b)) { if (it) focused = b }
+    }
 
     Dialog(onDismissRequest = { if (lifted == null) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color(0xF00B0B0E))) {
-            Column(Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 40.dp, end = 48.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(com.nuvio.tv.R.string.nuvio_c_osd_buttons), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                Text(if (modern) "Modern controls, real size. OK lifts a button, Left / Right move it in its group, Up / Down to another group, OK drops it, Back cancels."
-                    else "Default controls, real size. OK lifts a button, Left / Right move it, Down into More, Up back, OK drops it, Back cancels.",
-                    fontSize = 13.sp, color = Color.White.copy(alpha = 0.65f))
+        Box(Modifier.fillMaxSize().background(Color(0xF20B0B0E))) {
+            Column(Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 36.dp, end = 48.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(com.nuvio.tv.R.string.nuvio_c_osd_buttons), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                Text(if (modern) "Modern controls at real size. OK lifts a button · Left / Right move it in its group · Up / Down to another group · OK drops it · Back cancels."
+                    else "Default controls at real size. OK lifts a button · Left / Right move it · Down into More, Up back · OK drops it · Back cancels.",
+                    fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
             }
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 48.dp, vertical = 40.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // what the focused button is, and where it sits (the row itself shows icons, as in the player)
+            val where = focused?.let { b ->
+                val zone = if (modern) cleanSlots.firstOrNull { it.button == b }?.zone?.name?.lowercase()?.replaceFirstChar { it.uppercase() }
+                else if (defSlots.firstOrNull { it.button == b }?.inMore == true) "More" else "Row"
+                stringResource(b.nuvioCLabel()) + (zone?.let { " · $it" } ?: "") + if (lifted == b) " · moving" else ""
+            }
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 48.dp, vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(where ?: " ", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = if (lifted != null) ACCENT else Color.White, modifier = Modifier.align(Alignment.CenterHorizontally))
                 if (modern) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                        Group("Left", NuvioCCleanZone.LEFT, cleanSlots, Modifier.width(358.dp), lifted, ::req, ::keys)
-                        Spacer(Modifier.weight(1f))
-                        Group("Centre", NuvioCCleanZone.CENTRE, cleanSlots, Modifier, lifted, ::req, ::keys, play = true)
-                        Spacer(Modifier.weight(1f))
-                        Group("Right", NuvioCCleanZone.RIGHT, cleanSlots, Modifier.width(358.dp), lifted, ::req, ::keys, end = true)
+                    val cap = { z: NuvioCCleanZone -> (NuvioCButtonsEditor69.capacity(z) - cleanSlots.count { it.zone == z }).coerceAtLeast(0) }
+                    // the real row: Left 358 dp from the left edge, the centre exactly in the middle, Right 358 dp from the right edge
+                    Box(Modifier.fillMaxWidth().height(74.dp)) {
+                        Column(Modifier.align(Alignment.BottomStart).width(358.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            GroupLabel("Left", cap(NuvioCCleanZone.LEFT))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(40.dp)) {
+                                cleanSlots.filter { it.zone == NuvioCCleanZone.LEFT }.forEach { chip(it.button, LOOK_TEXT) }
+                                if (cleanSlots.none { it.zone == NuvioCCleanZone.LEFT }) EmptySlot()
+                            }
+                        }
+                        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            GroupLabel("Centre", cap(NuvioCCleanZone.CENTRE))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(40.dp)) {
+                                val centre = cleanSlots.filter { it.zone == NuvioCCleanZone.CENTRE }.map { it.button }
+                                centre.filter { it == NuvioCOsdButton.START_OVER }.forEach { chip(it, LOOK_ICON) }
+                                PlayStatic()
+                                centre.filter { it != NuvioCOsdButton.START_OVER }.forEach { chip(it, LOOK_ICON) }
+                            }
+                        }
+                        Column(Modifier.align(Alignment.BottomEnd).width(358.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            GroupLabel("Right", cap(NuvioCCleanZone.RIGHT))
+                            Row(
+                                Modifier.height(40.dp).background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(50)).padding(horizontal = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                cleanSlots.filter { it.zone == NuvioCCleanZone.RIGHT }.forEach { chip(it.button, LOOK_ICON) }
+                                Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { // More, fixed last
+                                    androidx.tv.material3.Icon(androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.nuvio_c_ic_clean_more), null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(23.dp))
+                                }
+                            }
+                        }
                     }
-                    Group("More", NuvioCCleanZone.MORE, cleanSlots, Modifier.fillMaxWidth(), lifted, ::req, ::keys, wrap = true)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GroupLabel("More", null)
+                        FlowChips(cleanSlots.filter { it.zone == NuvioCCleanZone.MORE }.map { it.button }) { chip(it, LOOK_BOTH) }
+                    }
                 } else {
-                    Labeled("Row", "room for ${(NuvioCButtonsEditor69.DEFAULT_ROW_CAPACITY - defSlots.count { !it.inMore }).coerceAtLeast(0)}") {
-                        FlowChips(defSlots.filter { !it.inMore }.map { it.button }, lifted, ::req, ::keys, height = 48.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GroupLabel("Row", (NuvioCButtonsEditor69.DEFAULT_ROW_CAPACITY - defSlots.count { !it.inMore }).coerceAtLeast(0))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(52.dp)) {
+                            defSlots.filter { !it.inMore }.forEach { s -> if (s.button.mainOnly) PlayStatic(48.dp) else chip(s.button, LOOK_ICON) }
+                        }
                     }
-                    Labeled("More", null) { FlowChips(defSlots.filter { it.inMore }.map { it.button }, lifted, ::req, ::keys) }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GroupLabel("More", null)
+                        FlowChips(defSlots.filter { it.inMore }.map { it.button }) { chip(it, LOOK_BOTH) }
+                    }
                 }
             }
         }
@@ -216,73 +285,61 @@ internal fun NuvioCButtonsEditor69Dialog(modern: Boolean, onDismiss: () -> Unit)
 }
 
 @Composable
-private fun Labeled(title: String, room: String?, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title.uppercase(), fontSize = 10.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.55f))
-            room?.let { Text(it, fontSize = 10.sp, color = Color.White.copy(alpha = 0.4f)) }
-        }
-        content()
+private fun GroupLabel(title: String, room: Int?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title.uppercase(), fontSize = 10.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.55f))
+        room?.let { Text("room for $it", fontSize = 10.sp, color = Color.White.copy(alpha = 0.4f)) }
     }
 }
 
 @Composable
-private fun Group(
-    title: String, zone: NuvioCCleanZone, slots: List<NuvioCCleanSlot>, modifier: Modifier, lifted: NuvioCOsdButton?,
-    req: (NuvioCOsdButton) -> FocusRequester, keys: (NuvioCOsdButton) -> (Key) -> Boolean,
-    play: Boolean = false, end: Boolean = false, wrap: Boolean = false
-) {
-    val buttons = slots.filter { it.zone == zone }.map { it.button }
-    val cap = NuvioCButtonsEditor69.capacity(zone)
-    Column(modifier, horizontalAlignment = if (end) Alignment.End else if (play) Alignment.CenterHorizontally else Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title.uppercase(), fontSize = 10.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.55f))
-            if (cap != Int.MAX_VALUE) Text("room for ${(cap - buttons.size).coerceAtLeast(0)}", fontSize = 10.sp, color = Color.White.copy(alpha = 0.4f))
-        }
-        if (wrap) FlowChips(buttons, lifted, req, keys)
-        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (play) {
-                buttons.firstOrNull { it == NuvioCOsdButton.START_OVER }?.let { Chip(it, lifted == it, req(it), keys(it)) }
-                Box(Modifier.height(44.dp).widthIn(min = 44.dp).background(Color.White, RoundedCornerShape(50)).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                    Text("Play", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.Black)
-                }
-                buttons.filter { it != NuvioCOsdButton.START_OVER }.forEach { Chip(it, lifted == it, req(it), keys(it)) }
-            } else buttons.forEach { Chip(it, lifted == it, req(it), keys(it)) }
-            if (buttons.isEmpty() && !play) Box(Modifier.height(CHIP_H).width(80.dp).dashed(Color.White.copy(alpha = 0.2f)))
-        }
+private fun PlayStatic(size: Dp = 40.dp) {
+    Box(Modifier.size(size).background(Color.White.copy(alpha = 0.92f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+        androidx.tv.material3.Icon(androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.nuvio_c_ic_clean_play), null, tint = Color.Black, modifier = Modifier.size(size * 0.5f))
     }
 }
 
-/** A wrapping row (More tray, Default row): chips flow onto a second line instead of scrolling or being cut. */
 @Composable
-private fun FlowChips(buttons: List<NuvioCOsdButton>, lifted: NuvioCOsdButton?, req: (NuvioCOsdButton) -> FocusRequester, keys: (NuvioCOsdButton) -> (Key) -> Boolean, height: Dp = CHIP_H) {
+private fun EmptySlot() = Box(Modifier.height(CHIP_H).width(80.dp).dashed(Color.White.copy(alpha = 0.2f)))
+
+/** The More tray: chips wrap onto a second line rather than scrolling or being cut. */
+@Composable
+private fun FlowChips(buttons: List<NuvioCOsdButton>, chip: @Composable (NuvioCOsdButton) -> Unit) {
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(min = height)) {
-        buttons.forEach { Chip(it, lifted == it, req(it), keys(it), height) }
-        if (buttons.isEmpty()) Box(Modifier.height(height).width(80.dp).dashed(Color.White.copy(alpha = 0.2f)))
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(min = CHIP_H)) {
+        buttons.forEach { chip(it) }
+        if (buttons.isEmpty()) EmptySlot()
     }
 }
 
+/**
+ * One button as the player draws it: a text pill (Modern left side, More tray: icon + name) or a 32 dp round icon
+ * button (centre, right, Default row). Lifted = dashed accent outline, raised 4 dp.
+ */
 @Composable
-private fun Chip(b: NuvioCOsdButton, isLifted: Boolean, requester: FocusRequester, onKey: (Key) -> Boolean, height: Dp = CHIP_H) {
+private fun EditorButton(b: NuvioCOsdButton, look: Int, isLifted: Boolean, requester: FocusRequester, onKey: (Key) -> Boolean, onFocus: (Boolean) -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    val icon = b.icon69()
+    val text = look != LOOK_ICON
+    val shape = RoundedCornerShape(50)
+    val fg = if (focused && !isLifted) Color.Black else Color.White
     Box(
         Modifier
-            .height(height)
+            .graphicsLayer { translationY = if (isLifted) -4.dp.toPx() else 0f }
+            .then(if (text || icon == null) Modifier.height(CHIP_H).widthIn(min = 80.dp) else Modifier.size(32.dp))
             .focusRequester(requester)
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
             .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown) onKey(e.key) else (isLifted || e.key == Key.DirectionCenter || e.key == Key.Enter) }
             .focusable()
-            .background(
-                when { isLifted -> ACCENT.copy(alpha = 0.25f); focused -> Color.White; else -> Color.White.copy(alpha = 0.12f) },
-                RoundedCornerShape(50)
-            )
-            .then(if (isLifted) Modifier.dashed(ACCENT) else if (focused) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(50)))
-            .padding(horizontal = 14.dp),
+            .background(when { isLifted -> ACCENT.copy(alpha = 0.28f); focused -> Color.White; text -> Color.White.copy(alpha = 0.14f); else -> Color.Transparent }, shape)
+            .then(if (isLifted) Modifier.dashed(ACCENT) else Modifier)
+            .padding(horizontal = if (text || icon == null) 12.dp else 0.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(stringResource(b.nuvioCLabel()), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-            color = if (focused && !isLifted) Color.Black else Color.White)
+        if (text || icon == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (icon != null && look == LOOK_BOTH) androidx.tv.material3.Icon(androidx.compose.ui.res.painterResource(icon), null, tint = fg, modifier = Modifier.size(16.dp))
+            Text(stringResource(b.nuvioCLabel()), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, color = fg)
+        } else androidx.tv.material3.Icon(androidx.compose.ui.res.painterResource(icon), stringResource(b.nuvioCLabel()), tint = fg, modifier = Modifier.size(23.dp))
     }
 }
 

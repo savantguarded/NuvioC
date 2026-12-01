@@ -127,7 +127,15 @@ internal fun NuvioCAboutCastTabs(
             if (hasCrew && crewContent != null) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_crew), tab == 2, crewTab) { onTab(2) }
         }
         Spacer(Modifier.height(NuvioTheme.spacing.md))
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        val currentTab = when { tab == 2 && hasCrew && crewContent != null -> crewTab; tab == 0 || !hasCast -> aboutTab; else -> castTab }
+        Box(Modifier.weight(1f).fillMaxWidth().then(
+            // [fork] round 69b: Left or Right from the About text, the Cast list or the Crew list goes to the tabs
+            if (com.nuvio.tv.NuvioCFeatures.PANELS_V69B) Modifier.onPreviewKeyEvent { e ->
+                if (e.key != Key.DirectionLeft && e.key != Key.DirectionRight) return@onPreviewKeyEvent false
+                if (e.type == KeyEventType.KeyDown) runCatching { currentTab.requestFocus() }
+                true
+            } else Modifier
+        )) {
             when {
                 tab == 2 && hasCrew && crewContent != null -> crewContent(crewTab)
                 tab == 0 || !hasCast -> NuvioCAboutContent(about)

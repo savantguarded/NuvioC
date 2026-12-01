@@ -18,7 +18,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 
 internal object NuvioCPanels69 {
     val NARROW = 298.dp
@@ -32,16 +36,30 @@ internal object NuvioCPanels69 {
     /** The round 69 card applies: switch on and the Modern player style. */
     val active: Boolean get() = com.nuvio.tv.NuvioCFeatures.OSD_PANELS_V69 && NuvioCOsdStyle.style.value == NuvioCOsdStyle.CLEAN
 
+    /** [fork] round 69b PANELS_V69B: More, Details, Episodes, Chapters and Sources draw their content at this scale (smaller type and rows, more text fits), the same for all five. */
+    const val CONTENT_SCALE = 0.85f
+    val scaled: Boolean get() = active && com.nuvio.tv.NuvioCFeatures.PANELS_V69B
+    /** A size given in real dp, for use inside [NuvioCPanelContent] (undoes its scale). */
+    fun real(d: Dp): Dp = if (scaled) d / CONTENT_SCALE else d
+
     /** Alpha of a panel's full-screen dark layer: none with the round 69 card. */
     fun scrim(default: Float): Float = if (active) 0f else default
 }
 
 /** A side panel's outer card (Sources, Episodes, Chapters, Party, Details): full height inside the 20 dp edge. */
 internal fun Modifier.nuvioCSidePanel69(width: Dp, fullHeight: Boolean = true, maxHeight: Dp = Dp.Unspecified): Modifier = this
-    .padding(NuvioCPanels69.EDGE)
+    .padding(NuvioCPanels69.real(NuvioCPanels69.EDGE))
     .then(if (fullHeight) Modifier.fillMaxHeight() else if (maxHeight != Dp.Unspecified) Modifier.heightIn(max = maxHeight) else Modifier)
-    .width(width)
+    .width(NuvioCPanels69.real(width))
     .graphicsLayer { } // its own layer
-    .clip(NuvioCPanels69.SHAPE)
+    .clip(RoundedCornerShape(NuvioCPanels69.real(NuvioCPanels69.RADIUS)))
     .background(NuvioCPanels69.FILL)
-    .border(1.dp, NuvioCPanels69.BORDER, NuvioCPanels69.SHAPE)
+    .border(NuvioCPanels69.real(1.dp), NuvioCPanels69.BORDER, RoundedCornerShape(NuvioCPanels69.real(NuvioCPanels69.RADIUS)))
+
+/** [fork] round 69b: the panel's content at [NuvioCPanels69.CONTENT_SCALE] (sizes inside are scaled; use [NuvioCPanels69.real] for real ones). */
+@Composable
+internal fun NuvioCPanelContent(content: @Composable () -> Unit) {
+    if (!NuvioCPanels69.scaled) { content(); return }
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density * NuvioCPanels69.CONTENT_SCALE, d.fontScale)) { content() }
+}

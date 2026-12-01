@@ -1244,4 +1244,10 @@ object NuvioCFeatures {
     const val COMMENTS_V69 = true
     /** Player buttons setting (boards 13a, 13b): the picked style's real bottom row at 1:1 (Modern: Left 358 dp, fixed centre, Right 358 dp, More tray; Default: its row and the More tray), "room for N" per group, OK lifts (dashed outline), Left / Right inside the group, Up / Down to the other allowed groups, OK drops and saves, Back cancels; a full group pushes its last button into More; nothing scrolls or clips. Off = round 47 list dialogs. */
     const val OSD_BUTTONS_V69 = true
+
+    // ---- Round 69b ----
+    /** Modern panels: More, Details, Episodes, Chapters and Sources draw their content at one shared 85% scale (smaller type and rows, more text fits; card sizes on screen unchanged), Chapters in the 400 dp card, More capped to the screen; Details: Left or Right from About / Cast / Crew goes to the tabs, one Back closes See more and the next returns to the list (focus kept), the person view scrolls so Known For is never cut. Off = round 69 panels. */
+    const val PANELS_V69B = true
+    /** Subtitle sync pill also shows while the controls are up, centred just above the seek bar (title block left, time right). Off = hidden while the controls show. */
+    const val SUB_PILL_OVER_BAR = true
 }

@@ -67,7 +67,7 @@ private fun AutoSyncState.phase(): SubSyncPhase = when (this) {
  * [allowed] = the corner is free (no controls, no panel). [lift] = extra bottom room while Skip Intro shows.
  */
 @Composable
-internal fun NuvioCSubSyncPill(allowed: Boolean, lift: Dp, modifier: Modifier = Modifier) {
+internal fun NuvioCSubSyncPill(allowed: Boolean, lift: Dp, modifier: Modifier = Modifier, overBar: Boolean = false, barBottom: Dp = 0.dp) {
     if (!com.nuvio.tv.NuvioCFeatures.SUB_SYNC_PILL) return
     val context = LocalContext.current
     if (!remember { com.nuvio.tv.core.nuvioc.NuvioCPrefs.subSyncPill(context) }) return
@@ -105,7 +105,8 @@ internal fun NuvioCSubSyncPill(allowed: Boolean, lift: Dp, modifier: Modifier = 
             visible = shown != null && allowed,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(300)),
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = 40.dp + lift)
+            modifier = if (overBar) Modifier.align(Alignment.BottomCenter).padding(bottom = barBottom + 6.dp) // [fork] round 69b: centred just above the seek bar (title left, time right)
+                else Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = 40.dp + lift)
         ) {
             val phase = shown ?: SubSyncPhase.SYNCED
             Row(

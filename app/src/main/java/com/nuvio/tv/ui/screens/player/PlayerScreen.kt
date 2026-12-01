@@ -1695,14 +1695,18 @@ fun PlayerScreen(
         )
 
         // [fork] round 69 SUB_SYNC_PILL: quiet subtitle sync status, bottom-left, hidden while anything covers the corner
+        val nuvioCPillOverBar = com.nuvio.tv.NuvioCFeatures.SUB_PILL_OVER_BAR && uiState.showControls // [fork] round 69b: over the seek bar while the controls show
+        val nuvioCPillBarBottom = nuvioCAboveSeekBar(nuvioCOsdAnchor, true, 122.dp, leftSide = true)
         NuvioCSubSyncPill(
-            allowed = !uiState.showControls && !uiState.showPauseOverlay && !uiState.showLoadingOverlay &&
+            overBar = nuvioCPillOverBar,
+            barBottom = nuvioCPillBarBottom,
+            allowed = (nuvioCPillOverBar || !uiState.showControls) && !uiState.showPauseOverlay && !uiState.showLoadingOverlay &&
                 !uiState.showSubtitleOverlay && !uiState.showAudioOverlay && !uiState.showMoreDialog &&
                 !uiState.showEpisodesPanel && !uiState.showSourcesPanel && !uiState.showChaptersPanel &&
                 !uiState.showSubtitleDelayOverlay && !uiState.showSubtitleStylePanel && !uiState.showPartyPanel &&
                 uiState.error == null,
             lift = if (uiState.activeSkipInterval != null && !uiState.skipIntervalDismissed) 64.dp else 0.dp,
-            modifier = Modifier.zIndex(2.5f)
+            modifier = Modifier.zIndex(if (nuvioCPillOverBar) 3.1f else 2.5f)
         )
 
         // Skip Intro button (bottom-left, lifted when controls are visible)
@@ -2135,6 +2139,7 @@ fun PlayerScreen(
         ) {
             val chaptersTimeline by viewModel.playbackTimeline.collectAsState()
             Box(modifier = Modifier.fillMaxSize()) {
+                NuvioCPanelContent { // [fork] round 69b: shared panel scale
                 ChaptersSidePanel(
                     chapters = uiState.chapters,
                     positionMs = chaptersTimeline.currentPosition,
@@ -2144,6 +2149,7 @@ fun PlayerScreen(
                     onClose = { viewModel.onEvent(PlayerEvent.OnDismissChaptersPanel) },
                     modifier = Modifier.align(Alignment.CenterEnd).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork] HDR dim like the other panels
                 )
+                }
             }
         }
 
@@ -2212,6 +2218,7 @@ fun PlayerScreen(
                     val nuvioCEpRatings by nuvioCInfo.state.collectAsState()
                     LaunchedEffect(nuvioCEpRatings.allEpisodeRatings) { NuvioCEpisodeRatingsHolder.map = nuvioCEpRatings.allEpisodeRatings }
                 }
+                NuvioCPanelContent { // [fork] round 69b: shared panel scale
                 EpisodesSidePanel(
                     uiState = uiState,
                     episodesFocusRequester = episodesFocusRequester,
@@ -2228,6 +2235,7 @@ fun PlayerScreen(
                     onStreamSelected = { viewModel.onEvent(PlayerEvent.OnEpisodeStreamSelected(it)) },
                     modifier = Modifier.align(Alignment.CenterEnd).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork]
                 )
+                }
             }
         }
 
@@ -2258,6 +2266,7 @@ fun PlayerScreen(
             modifier = playerControlsDim
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
+                NuvioCPanelContent { // [fork] round 69b: shared panel scale
                 StreamSourcesSidePanel(
                     uiState = uiState,
                     currentFilename = viewModel.playerStreamFilename(),
@@ -2277,6 +2286,7 @@ fun PlayerScreen(
                     onExpandStreams = { viewModel.controller.expandSourceFilteredStreamsIfNeeded() },
                     modifier = Modifier.align(Alignment.CenterEnd).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork]
                 )
+                }
             }
         }
 

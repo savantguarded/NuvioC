@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -257,11 +258,13 @@ internal fun NuvioCOsdMoreSheet(
                 enter = slideInHorizontally(tween(200)) { it / 3 } + fadeIn(tween(160)),
                 modifier = Modifier.align(if (NuvioCPanels69.active) Alignment.BottomEnd else Alignment.CenterEnd)
             ) {
+                NuvioCPanelContent { // [fork] round 69b: shared panel scale
                 Column(
                     if (NuvioCPanels69.active) Modifier // [fork] round 69: the Modern card, content height from the bottom
                         .nuvioCHdrDim(hdrDim, isolated = true)
                         .nuvioCSidePanel69(NuvioCPanels69.NARROW, fullHeight = false)
                         .padding(vertical = 14.dp)
+                        .heightIn(max = NuvioCPanels69.real(500.dp)) // round 69b: never taller than the screen
                     else Modifier
                         .fillMaxHeight()
                         .width(420.dp)
@@ -275,6 +278,7 @@ internal fun NuvioCOsdMoreSheet(
                     val choice = state.page?.let { k -> items.firstOrNull { it.key == k } as? NuvioCMoreItem.Choice }
                     if (choice != null) NuvioCMoreSubList(state, title, choice)
                     else NuvioCMoreMainList(state, title, items)
+                }
                 }
             }
         }

@@ -43,6 +43,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.LaunchedEffect
@@ -467,6 +468,7 @@ internal fun NuvioCOsdCastPanel(
                 enter = slideInHorizontally(tween(220)) { it },
                 modifier = Modifier.align(Alignment.CenterEnd)
             ) {
+                NuvioCPanelContent { // [fork] round 69b: shared panel scale
                 Box(
                     if (NuvioCPanels69.active) Modifier.nuvioCHdrDim(hdrDim, isolated = true).nuvioCSidePanel69(NuvioCPanels69.WIDE) // [fork] round 69: the Modern card
                     else Modifier
@@ -480,7 +482,9 @@ internal fun NuvioCOsdCastPanel(
                     val crewTab = NuvioCFeatures.OSD_PANELS_V69 && NuvioCFeatures.OSD_CREW && ui.crew.isNotEmpty() // [fork] round 69: Crew is its own tab
                     val hasCast = ui.regulars.isNotEmpty() || ui.guests.isNotEmpty() || (!crewTab && ui.crew.isNotEmpty())
                     if (selected != null) {
-                        PersonView(selected, ui.bio, ui.bioLoading, bioExpanded) { bioExpanded = it }
+                        PersonView(selected, ui.bio, ui.bioLoading, bioExpanded,
+                            onBack = if (NuvioCFeatures.PANELS_V69B) ({ if (bioExpanded) bioExpanded = false else viewModel.back() }) else null // [fork] round 69b
+                        ) { bioExpanded = it }
                     } else if (about != null && NuvioCFeatures.OSD_ABOUT_TAB) {
                         // [fork] round 31 osd_about_tab: About | Cast tabs over the same panel
                         NuvioCAboutCastTabs(
@@ -496,6 +500,7 @@ internal fun NuvioCOsdCastPanel(
                         CastList(ui) { person, key -> viewModel.select(person, key) }
                     }
                 }
+                } // NuvioCPanelContent
             }
         }
     }
@@ -641,7 +646,7 @@ private fun Face(url: String?, name: String, sizeDp: Int) {
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun PersonView(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: Boolean, expanded: Boolean, onExpandedChange: (Boolean) -> Unit) {
+private fun PersonView(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: Boolean, expanded: Boolean, onBack: (() -> Unit)? = null, onExpandedChange: (Boolean) -> Unit) {
     val holder = remember { FocusRequester() }
     val seeMore = remember { FocusRequester() }
     val context = LocalContext.current
@@ -652,10 +657,18 @@ private fun PersonView(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: B
     val hasBio = text != null
     // "See more" takes focus when the bio is cut off; otherwise the view holds focus itself so keys stay in the panel.
     LaunchedEffect(truncated) { if (truncated) seeMore.requestFocusAfterFrames() else holder.requestFocusAfterFrames() }
+    // [fork] round 69b: one Back closes See more (focus back on it), the next one Back returns to the list
+    LaunchedEffect(expanded) { if (!expanded && onBack != null) runCatching { if (truncated) seeMore.requestFocus() else holder.requestFocus() } }
     Column(
         Modifier
             .fillMaxSize()
             .padding(NuvioTheme.spacing.xl)
+            .then(if (onBack != null) Modifier.onPreviewKeyEvent { e ->
+                if (e.key != Key.Back && e.key != Key.Escape) return@onPreviewKeyEvent false
+                if (e.type == KeyEventType.KeyUp) onBack()
+                true // the down is eaten too, so the dialog never sees this Back
+            } else Modifier)
+            .then(if (onBack != null) Modifier.verticalScroll(rememberScrollState()) else Modifier) // round 69b: Known For never cut at the bottom
             .focusRequester(holder)
             .focusable(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -677,7 +690,7 @@ private fun PersonView(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: B
         }
         if (expanded) {
             // The whole bio scrolls (Up / Down while "See less" is focused); the button stays put below it.
-            Box(Modifier.weight(1f, fill = false)) {
+            Box(if (onBack != null) Modifier.heightIn(max = 330.dp) else Modifier.weight(1f, fill = false)) {
                 Column(Modifier.verticalScroll(scroll)) {
                     Text(bodyText, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
                 }
@@ -687,7 +700,7 @@ private fun PersonView(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: B
                 text = bodyText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = NuvioTheme.colors.TextSecondary,
-                maxLines = 9,
+                maxLines = if (onBack != null) 7 else 9,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { truncated = it.hasVisualOverflow }
             )
