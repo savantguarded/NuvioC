@@ -2640,8 +2640,8 @@ internal fun NuvioCPanelTab(
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
             containerColor = if (selected) (if (NuvioCPanelLook.accent) NuvioTheme.colors.Secondary else Color.White.copy(alpha = 0.92f)) else Color.White.copy(alpha = 0.08f),
             contentColor = if (selected) (if (NuvioCPanelLook.accent) NuvioTheme.colors.OnSecondary else Color.Black) else Color.White,
-            focusedContainerColor = Color.White,
-            focusedContentColor = Color.Black
+            focusedContainerColor = if (NuvioCPanels70.on) NuvioCPanels70.focusFill else Color.White, // [fork] round 71: accent focus
+            focusedContentColor = if (NuvioCPanels70.on) NuvioCPanels70.ink else Color.Black
         ),
         border = androidx.tv.material3.ClickableSurfaceDefaults.border(
             focusedBorder = Border(border = NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(50))

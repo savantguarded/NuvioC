@@ -3343,7 +3343,7 @@ private fun MetaDetailsContent(
                             onRestoreFocusHandled = { clearPendingRestore() },
                             onCompanyFocused = { overflow -> onCompanyRowFocused(overflow) },
                             upFocusRequester = if (shouldShowCommentsSection) {
-                                commentsRowEntryFocusRequester
+                                (if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V71) commentsCardsFocusRequester else commentsRowEntryFocusRequester) /* [fork] round 71: Up lands on the last card */
                             } else {
                                 commentsUpFocusRequester
                             },
@@ -3373,7 +3373,7 @@ private fun MetaDetailsContent(
                             onRestoreFocusHandled = { clearPendingRestore() },
                             onCompanyFocused = { overflow -> onCompanyRowFocused(overflow) },
                             upFocusRequester = when {
-                                shouldShowCommentsSection && meta.networks.isEmpty() -> commentsRowEntryFocusRequester
+                                shouldShowCommentsSection && meta.networks.isEmpty() -> (if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V71) commentsCardsFocusRequester else commentsRowEntryFocusRequester) /* [fork] round 71: Up lands on the last card */
                                 meta.networks.isEmpty() -> commentsUpFocusRequester
                                 else -> null
                             },
@@ -3403,7 +3403,7 @@ private fun MetaDetailsContent(
                             onRestoreFocusHandled = { clearPendingRestore() },
                             onCompanyFocused = { overflow -> onCompanyRowFocused(overflow) },
                             upFocusRequester = if (shouldShowCommentsSection) {
-                                commentsRowEntryFocusRequester
+                                (if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V71) commentsCardsFocusRequester else commentsRowEntryFocusRequester) /* [fork] round 71: Up lands on the last card */
                             } else {
                                 commentsUpFocusRequester
                             },
@@ -3433,7 +3433,7 @@ private fun MetaDetailsContent(
                             onRestoreFocusHandled = { clearPendingRestore() },
                             onCompanyFocused = { overflow -> onCompanyRowFocused(overflow) },
                             upFocusRequester = when {
-                                shouldShowCommentsSection && meta.productionCompanies.isEmpty() -> commentsRowEntryFocusRequester
+                                shouldShowCommentsSection && meta.productionCompanies.isEmpty() -> (if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V71) commentsCardsFocusRequester else commentsRowEntryFocusRequester) /* [fork] round 71: Up lands on the last card */
                                 meta.productionCompanies.isEmpty() -> commentsUpFocusRequester
                                 else -> null
                             },

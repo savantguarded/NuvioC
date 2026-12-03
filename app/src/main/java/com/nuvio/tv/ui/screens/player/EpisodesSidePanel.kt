@@ -763,12 +763,12 @@ private fun EpisodesSeasonTabs(
                 shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.spacing.xl)),
                 colors = if (NuvioCPanels70.on) CardDefaults.colors( // [fork] round 70: panel pills
                     containerColor = if (isSelected) Color.White.copy(alpha = 0.24f) else NuvioCPanels70.TILE,
-                    focusedContainerColor = Color.White
+                    focusedContainerColor = NuvioCPanels70.focusFill // [fork] round 71: accent focus
                 ) else CardDefaults.colors(
                     containerColor = if (isSelected) NuvioPrimitives.neutral100 else NuvioTheme.colors.BackgroundCard,
                     focusedContainerColor = if (isSelected) Color.White else NuvioTheme.colors.Secondary
                 ),
-                border = if (NuvioCPanels70.on) CardDefaults.border(border = Border.None, focusedBorder = Border.None) else CardDefaults.border(
+                border = if (NuvioCPanels70.on) CardDefaults.border(border = Border.None, focusedBorder = NuvioCPanels70.focusBorder(RoundedCornerShape(NuvioTheme.spacing.xl))) else CardDefaults.border(
                     border = Border(
                         border = BorderStroke(NuvioTheme.spacing.hairline, if (isSelected) Color.Transparent else NuvioTheme.colors.Border),
                         shape = RoundedCornerShape(NuvioTheme.spacing.xl)
@@ -784,7 +784,7 @@ private fun EpisodesSeasonTabs(
                     text = if (season == 0) stringResource(R.string.episodes_specials) else stringResource(R.string.episodes_season, season),
                     style = MaterialTheme.typography.labelLarge,
                     color = when {
-                        NuvioCPanels70.on -> if (isFocused) Color(0xFF0D0D0D) else Color.White // [fork] round 70
+                        NuvioCPanels70.on -> if (isFocused) NuvioCPanels70.ink else Color.White // [fork] round 70
                         isSelected -> Color.Black
                         isFocused -> NuvioTheme.colors.OnSecondary
                         else -> NuvioTheme.extendedColors.textSecondary
@@ -815,7 +815,7 @@ private fun EpisodeItem(
     val shouldBlur = blurUnwatched && !isWatched
     var isFocused by remember { mutableStateOf(false) }
     val p70 = NuvioCPanels70.on // [fork] round 70: tile look, 120 x 68 still
-    val fg70 = if (p70 && isFocused) Color(0xFF0D0D0D) else null
+    val fg70 = if (p70 && isFocused) NuvioCPanels70.ink else null
     val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val context = LocalContext.current
     val episodeTitle = episode.title.localizeEpisodeTitle(context).ifBlank { context.getString(R.string.episodes_episode) }
@@ -835,7 +835,7 @@ private fun EpisodeItem(
     Card(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = Modifier
+        modifier = Modifier.padding(horizontal = if (NuvioCPanels70.on && NuvioCPanels70.accent) NuvioCPanels70.ROOM else 0.dp) // [fork] round 71: room for the ring
             .fillMaxWidth()
             .then(if (requestInitialFocus) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { isFocused = it.isFocused }
@@ -879,11 +879,11 @@ private fun EpisodeItem(
                 }
                 false
             },
-        colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White) else CardDefaults.colors(
+        colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = NuvioCPanels70.focusFill) else CardDefaults.colors(
             containerColor = NuvioTheme.colors.BackgroundCard,
             focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
-        border = if (p70) CardDefaults.border(border = Border.None, focusedBorder = Border.None) else CardDefaults.border(
+        border = if (p70) CardDefaults.border(border = Border.None, focusedBorder = NuvioCPanels70.focusBorder()) else CardDefaults.border(
             focusedBorder = Border(
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
                 shape = RoundedCornerShape(NuvioTheme.radii.xl)

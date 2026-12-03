@@ -1306,12 +1306,46 @@ object NuvioCFeatures {
     const val MANAGE_PROFILES_V70 = true
     /** Roulette leaves out shorts: films under 40 minutes or tagged Short. Off = included. */
     const val ROULETTE_NO_SHORTS = true
-    /** Modern Search (board 6): Home's Modern hero, rows and cards; the hero follows the focused result after Home's pause (trailer if Home trailers are on), one cached meta call per result rested on, Home's catalog settings (hidden, types, order, names), each row remembers its position and Back returns there. Off = official Search. */
-    const val SEARCH_MODERN = true
     /** Calendar Month view day cells (board 7): up to three small posters (26 x 39 dp) fanned from the bottom right, "+N" for the rest, never touching the date; shrinking to fit, then two, then one with "+N"; decoded at their size. Day number, arrows, day panel, focus and scroll unchanged. Off = backdrop mosaic. */
     const val CALENDAR_MONTH_POSTERS = true
     /** Calendar List side card synopsis 12 sp (was 13). Off = 13 sp. */
     const val CALENDAR_SYNOPSIS_12 = true
     /** Calendar drops re-releases: every film date compared with the film's real first release from TMDB (one cached lookup per film), dates more than a year later dropped; belled films keep every date. Off = round 68 rule. */
     const val CALENDAR_NO_RERELEASES = true
+
+    // ---- Round 71 ----
+    /** Search is upstream PR #4981 (Search part only): Modern / Classic / Grid results (hero scene, trailer, enrichment, row memory) and Settings > Layout "Search layout" (Follow Home layout by default). Discover keeps today's code. Off = the Search layout section is hidden and Search follows Home's layout. */
+    const val SEARCH_PR4981 = true
+    /** Modern panels in one frame: every panel except Stream info and More is the same height with the same top and bottom lines; Subtitles, Audio, Sources left, the rest right. Off = round 70 sizes. */
+    const val PANEL_FRAME_71 = true
+    /** Panel rows focus with the theme accent: 2 dp accent ring on a lighter tile, accent tick; list keeps room so the grow and ring are never clipped. Off = white focus. */
+    const val PANEL_ACCENT_FOCUS = true
+    /** Skip Intro is hidden while any player panel is open (it comes back when the panel closes, if the intro still runs). Off = it can show over a panel. */
+    const val SKIP_INTRO_PANEL_HIDE = true
+    /** Sources panel cards use official's content again (badges on top, Playing pill, description, add-on logo); only the container follows the panels. Off = round 70 tiles. */
+    const val SOURCES_OFFICIAL_CARD = true
+    /** Watch Party panel 420 dp wide, 13 sp rows. Off = round 70. */
+    const val PARTY_WIDE = true
+    /** Stream info box 360 dp wide (was 300). Off = 300 dp. */
+    const val HUD_WIDE_71 = true
+    /** Badge size back to round 69 (12 dp, 8 sp) everywhere; round 70's larger logos inside the box stay. Off = round 70's 14 dp badges. */
+    const val BADGES_SIZE_69 = true
+    /** Home carousel line (year, runtime / seasons, dots, outlined badges) in the synopsis colour. Off = brighter line. */
+    const val CAROUSEL_LINE_COLOUR = true
+    /** Fade sidebar: no separator lines, closed = icons only; focus behaviour of the Classic sidebar (focus tint, white text, grow; current page in accent). Off = round 70 look. */
+    const val SIDEBAR_FADE_V71 = true
+    /** Compact sidebar: Classic focus behaviour, and the rail hides on every page once focus moves into the content. Off = round 70 (Home only). */
+    const val SIDEBAR_COMPACT_V71 = true
+    /** Reviews: official TMDB logo; Down lands on the open tab; Up from Information lands on the last card; empty episode reviews get a focusable card. Off = round 70. */
+    const val REVIEWS_V71 = true
+    /** Where to watch without the "US · JustWatch" credit. Off = credit shown. */
+    const val WATCH_NO_CREDIT = true
+    /** Roulette start page: no glow around the big Movies / Shows cards. Off = glow. */
+    const val ROULETTE_NO_GLOW = true
+    /** Profile background shade drawn as one dithered fade (no banding). Off = round 70 shade and mask. */
+    const val PROFILE_SHADE_DITHER = true
+    /** Focus back on the episode card after playback: keeps asking until the card has focus, Play can't take it meanwhile. Off = round 70. */
+    const val EPISODE_FOCUS_V71 = true
+    /** Calendar Month view day cells like upstream PR #4945: up to 3 posters 16 x 24 dp at the bottom left, 11 dp apart, "+N" as text after them. Off = round 70 stack. */
+    const val CALENDAR_MONTH_PR4945 = true
 }

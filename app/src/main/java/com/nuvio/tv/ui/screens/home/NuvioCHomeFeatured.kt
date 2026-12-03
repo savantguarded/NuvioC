@@ -2094,7 +2094,7 @@ private fun NuvioCFeaturedTextV66b(item: MetaPreview, info: com.nuvio.tv.core.di
         val lineRating = if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) null else rating
         if (lead != null || labels.isNotEmpty() || lineRating != null) {
             Spacer(Modifier.height(8.dp))
-            com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = lead, labels = labels, max = 4, rating = lineRating, filled = com.nuvio.tv.NuvioCFeatures.FEATURED_V66C, compact = com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D)
+            com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = lead, labels = labels, max = 4, rating = lineRating, filled = com.nuvio.tv.NuvioCFeatures.FEATURED_V66C, compact = com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D, lineColor = if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LINE_COLOUR) NuvioTheme.colors.TextPrimary.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D) 0.64f else NuvioCHeroSpec.DETAIL_SYNOPSIS_ALPHA) else null) // [fork] round 71: the synopsis colour
         }
         val synopsis = item.description?.let { NuvioCHeroSpec.homeSynopsis(it) }
         if (!synopsis.isNullOrBlank()) {
@@ -2206,7 +2206,7 @@ private fun NuvioCFeaturedTextV66e(
         }
         if (lead != null || labels.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = lead, labels = labels, max = 4, compact = true)
+            com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = lead, labels = labels, max = 4, compact = true, lineColor = if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LINE_COLOUR) NuvioTheme.colors.TextPrimary.copy(alpha = 0.64f) else null) // [fork] round 71: the synopsis colour
         }
     }
 }

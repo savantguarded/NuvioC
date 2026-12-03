@@ -30,7 +30,7 @@ internal const val MODERN_HERO_TEXT_WIDTH_FRACTION = 0.42f
 internal const val MODERN_HERO_MEDIA_WIDTH_FRACTION = 0.72f
 internal const val MODERN_TRAILER_OVERSCAN_ZOOM = 1.35f
 internal const val MODERN_HERO_FOCUS_DEBOUNCE_MS = 450L
-internal val MODERN_ROW_HEADER_FOCUS_INSET = 40.dp
+internal val MODERN_ROW_HEADER_FOCUS_INSET = 40.dp // [fork] kept for the fork's card-size inset (PR #4981 measures it instead)
 internal const val MODERN_CONTINUE_WATCHING_ROW_KEY = "continue_watching"
 internal const val MODERN_UPCOMING_ROW_KEY = "upcoming_section"
 internal val MODERN_LANDSCAPE_LOGO_GRADIENT = Brush.verticalGradient(
@@ -739,7 +739,3 @@ internal fun ContinueWatchingItem.episode(): Int? {
     }
 }
 
-
-/** [fork] round 70 SEARCH_MODERN: Search builds Home's hero preview with these. */
-fun nuvioCYearOrRange(releaseInfo: String?): String? = extractYearOrRange(releaseInfo)
-fun nuvioCStable(list: List<String>): StableList<String> = list.asStable()

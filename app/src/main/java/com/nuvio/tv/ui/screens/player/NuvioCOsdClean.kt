@@ -267,7 +267,7 @@ internal fun NuvioCOsdMoreSheet(
                     if (p70) Modifier
                         .padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE))
                         .nuvioCHdrDim(hdrDim, isolated = true)
-                        .nuvioCPanel70(w70)
+                        .nuvioCPanel70(w70, frame = false) // [fork] round 71: More keeps its own height
                         .heightIn(max = NuvioCPanels69.real(420.dp))
                     else if (NuvioCPanels69.active) Modifier // [fork] round 69: the Modern card, content height from the bottom
                         .nuvioCHdrDim(hdrDim, isolated = true)
@@ -433,7 +433,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NuvioCMoreSubList(sta
             state = subState,
             contentPadding = PaddingValues(vertical = NuvioCPanels70.LIST_PAD),
             verticalArrangement = Arrangement.spacedBy(NuvioCPanels70.GAP),
-            modifier = Modifier.fillMaxWidth().nuvioCListCap70(subState, 36.dp, rows = if (choice.options.size <= 6) choice.options.size.toFloat() else 5.5f)
+            modifier = Modifier.fillMaxWidth().nuvioCListCap70(subState, 36.dp, rows = if (choice.options.size <= 6) choice.options.size.toFloat() else 5.5f, frame = false)
         ) {
             items(choice.options.size, key = { "${choice.key}:$it" }) { i ->
                 val option = choice.options[i]
@@ -474,15 +474,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.NuvioCMoreSubList(sta
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = Color.Transparent,
                     contentColor = NuvioTheme.colors.TextPrimary,
-                    focusedContainerColor = Color.White,
-                    focusedContentColor = Color.Black
+                    focusedContainerColor = NuvioCPanels70.focusFill, // [fork] round 71: accent focus
+                    focusedContentColor = NuvioCPanels70.ink
                 )
             ) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(option.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (option.selected) Icon(
                         androidx.compose.material.icons.Icons.Filled.Check, contentDescription = null,
-                        tint = if (focused) Color.Black else NuvioTheme.colors.Secondary, modifier = Modifier.size(20.dp)
+                        tint = if (focused && !NuvioCPanels70.accent) Color.Black else NuvioTheme.colors.Secondary, modifier = Modifier.size(20.dp)
                     )
                 }
             }

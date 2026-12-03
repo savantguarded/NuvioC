@@ -77,7 +77,7 @@ object NuvioCBadge69Spec {
 @Composable
 fun NuvioCBadge69(label: String, color: Color = Color.White, logo: String? = NuvioCBadge69Spec.logo(label), suffix: String? = NuvioCBadge69Spec.dtsSuffix(label), softFill: Boolean = false, softFillAlpha: Float = 0.17f, large: Boolean = false, dim: Float = 1f) {
     val s = NuvioCBadge69Spec
-    val big = large && com.nuvio.tv.NuvioCFeatures.BADGES_V70
+    val big = large && com.nuvio.tv.NuvioCFeatures.BADGES_V70 && !com.nuvio.tv.NuvioCFeatures.BADGES_SIZE_69 // [fork] round 71: back to 12 dp
     val height = if (big) 14.dp else s.HEIGHT
     val textSp = if (big) 10f else s.TEXT_SP
     val style = TextStyle(fontSize = textSp.sp, lineHeight = (textSp * 1.15f).sp, fontWeight = if (big) FontWeight.SemiBold else FontWeight.Bold, letterSpacing = 0.3.sp)

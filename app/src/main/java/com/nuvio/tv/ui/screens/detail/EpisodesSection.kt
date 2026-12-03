@@ -606,6 +606,18 @@ fun EpisodesRow(
                 // [fork] round 70 EPISODE_FOCUS_V70: asked at once in the first frames (no frame wait), while Play is held off
                 val ok = requester != null && (if (NuvioCEpisodeReturn70.holding) runCatching { requester.requestFocus() }.getOrDefault(false) else requester.requestFocusAfterFrames(frames = 1))
                 NuvioCFocusLog.i("episode restore v69 attempt=${attempt++} requester=${requester != null} ok=$ok")
+                if (ok && com.nuvio.tv.NuvioCFeatures.EPISODE_FOCUS_V71) {
+                    // [fork] round 71: a request isn't proof. Wait for the card to report focus and keep it for ~0.5 s
+                    // (re-asking if something takes it), with Play held off the whole time.
+                    var steady = 0
+                    val until = System.currentTimeMillis() + 2_500L
+                    while (System.currentTimeMillis() < until && steady < 30) {
+                        withFrameNanos { }
+                        if (NuvioCEpisodeReturn70.focusedEpisodeId == restoreEpisodeId) steady++
+                        else { steady = 0; episodeFocusRequesters[restoreEpisodeId]?.let { r -> runCatching { r.requestFocus() } } }
+                    }
+                    NuvioCFocusLog.i("episode restore v71 steady=$steady")
+                }
                 if (ok) {
                     val id = restoreEpisodeId
                     NuvioCEpisodeReturn70.end()
@@ -1044,6 +1056,8 @@ private fun EpisodeCard(
             .focusRequester(focusRequester)
             .onFocusChanged {
                 isFocused = it.isFocused
+                if (it.isFocused) NuvioCEpisodeReturn70.focusedEpisodeId = episode.id // [fork] round 71: proof the card has focus
+                else if (NuvioCEpisodeReturn70.focusedEpisodeId == episode.id) NuvioCEpisodeReturn70.focusedEpisodeId = null
                 if (it.isFocused) {
                     onFocused?.invoke()
                     onFocusRestored?.invoke()

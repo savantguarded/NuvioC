@@ -35,6 +35,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -64,6 +66,20 @@ internal object NuvioCPanels70 {
     val LIST_PAD = 8.dp
     /** Distance of a bottom-anchored panel from the screen's bottom: just above the seek bar and the pills. */
     val BOTTOM = 112.dp
+    /** [fork] round 71 PANEL_FRAME_71: every panel (not Stream info, not More) is this tall, same top and bottom lines. */
+    val FRAME_H = 320.dp
+    val frame: Boolean get() = on && com.nuvio.tv.NuvioCFeatures.PANEL_FRAME_71
+    /** [fork] round 71 PANEL_ACCENT_FOCUS: focused rows keep a light tile with an accent ring; text stays white. */
+    val accent: Boolean get() = com.nuvio.tv.NuvioCFeatures.PANEL_ACCENT_FOCUS
+    val focusFill: Color get() = if (accent) Color.White.copy(alpha = 0.16f) else Color.White
+    /** Text and icons on a focused row. */
+    val ink: Color get() = if (accent) Color.White else Color(0xFF0D0D0D)
+    /** Room around a row so the focus grow and ring are never cut by the list's edge. */
+    val ROOM = 6.dp
+    @androidx.compose.runtime.Composable
+    fun focusBorder(shape: androidx.compose.ui.graphics.Shape = TILE_SHAPE): androidx.tv.material3.Border =
+        if (accent) androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, com.nuvio.tv.ui.theme.NuvioTheme.focusRing.solidColor), shape = shape)
+        else androidx.tv.material3.Border.None
     val TITLE_SP = 13.sp
     val DETAIL_SP = 10.sp
     val HEADING_SP = 10.sp
@@ -99,10 +115,11 @@ internal fun rememberNuvioCPanelWidth70(kind: NuvioCPanelKind, labels: List<Stri
 }
 
 /** The round 70 outer card: [width] wide (inside its kind's range), at most [maxHeight] tall, padding above the grow. */
-internal fun Modifier.nuvioCPanel70(width: Dp, maxHeight: Dp = Dp.Unspecified): Modifier = this
+internal fun Modifier.nuvioCPanel70(width: Dp, maxHeight: Dp = Dp.Unspecified, frame: Boolean = true): Modifier = this
     .padding(NuvioCPanels69.real(NuvioCPanels69.EDGE))
     .width(NuvioCPanels69.real(width))
-    .then(if (maxHeight != Dp.Unspecified) Modifier.heightIn(max = maxHeight) else Modifier)
+    .then(if (frame && NuvioCPanels70.frame) Modifier.height(NuvioCPanels69.real(NuvioCPanels70.FRAME_H)) // [fork] round 71: one frame for every panel
+        else if (maxHeight != Dp.Unspecified) Modifier.heightIn(max = maxHeight) else Modifier)
     .graphicsLayer { } // its own layer
     .clip(NuvioCPanels69.SHAPE)
     .background(NuvioCPanels69.FILL)
@@ -117,14 +134,13 @@ internal fun Modifier.nuvioCPanelWidthIn70(kind: NuvioCPanelKind): Modifier = th
  * height once laid out ([nominalRow] before that), plus the list padding; the bottom fades while more is below.
  */
 @Composable
-internal fun Modifier.nuvioCListCap70(state: LazyListState, nominalRow: Dp, gap: Dp = NuvioCPanels70.GAP, rows: Float = 3.5f): Modifier {
+internal fun Modifier.nuvioCListCap70(state: LazyListState, nominalRow: Dp, gap: Dp = NuvioCPanels70.GAP, rows: Float = 3.5f, frame: Boolean = true): Modifier {
     val density = LocalDensity.current
     val rowPx by remember(state) { derivedStateOf { state.layoutInfo.visibleItemsInfo.take(4).maxOfOrNull { it.size } ?: 0 } }
     val row = if (rowPx > 0) with(density) { rowPx.toDp() } else nominalRow
     val cap = NuvioCRound70Rules.listCap(row.value, gap.value, NuvioCPanels70.LIST_PAD.value, rows).dp
     val more by remember(state) { derivedStateOf { state.canScrollForward } }
-    return this
-        .heightIn(max = cap)
+    return (if (frame && NuvioCPanels70.frame) this.fillMaxHeight() else this.heightIn(max = cap)) // [fork] round 71: the list fills the frame
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
@@ -174,16 +190,17 @@ internal fun NuvioCPanelTile70(
 ) {
     var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val ownRequester = remember { androidx.compose.ui.focus.FocusRequester() }
-    val dark = Color(0xFF0D0D0D)
+    val dark = NuvioCPanels70.ink
     androidx.tv.material3.Card(
         onClick = onClick,
         modifier = modifier
+            .padding(horizontal = if (NuvioCPanels70.accent) NuvioCPanels70.ROOM else 0.dp) // [fork] round 71: room for the grow and ring
             .fillMaxWidth()
             .focusRequester(focusRequester ?: ownRequester)
             .onFocusChanged { focused = it.isFocused },
-        colors = androidx.tv.material3.CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White),
+        colors = androidx.tv.material3.CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = NuvioCPanels70.focusFill),
         shape = androidx.tv.material3.CardDefaults.shape(NuvioCPanels70.TILE_SHAPE),
-        border = androidx.tv.material3.CardDefaults.border(focusedBorder = androidx.tv.material3.Border.None),
+        border = androidx.tv.material3.CardDefaults.border(focusedBorder = NuvioCPanels70.focusBorder()),
         scale = androidx.tv.material3.CardDefaults.scale(focusedScale = NuvioCPanels70.GROW, pressedScale = NuvioCPanels70.GROW)
     ) {
         androidx.compose.foundation.layout.Row(
@@ -195,7 +212,7 @@ internal fun NuvioCPanelTile70(
                 androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     if (pill != null) androidx.compose.foundation.layout.Box(
                         Modifier.padding(end = 6.dp)
-                            .background(if (focused) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
+                            .background(if (focused && !NuvioCPanels70.accent) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
                         androidx.tv.material3.Text(pill.uppercase(), fontSize = 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = if (focused) dark.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.9f), maxLines = 1)
@@ -217,7 +234,7 @@ internal fun NuvioCPanelTile70(
             if (selected) {
                 androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
                 androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Default.Check, contentDescription = null,
-                    tint = if (focused) dark else com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary, modifier = Modifier.size(16.dp))
+                    tint = if (focused && !NuvioCPanels70.accent) dark else if (NuvioCPanels70.accent) com.nuvio.tv.ui.theme.NuvioTheme.focusRing.solidColor else com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary, modifier = Modifier.size(16.dp))
             }
         }
     }

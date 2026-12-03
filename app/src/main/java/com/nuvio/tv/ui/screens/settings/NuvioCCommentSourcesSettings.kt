@@ -48,14 +48,14 @@ internal fun NuvioCCommentSourcesRow(
     val v70 = NuvioCFeatures.REVIEWS_V70
     val shown: Set<String> = if (v70) (picked - "trakt") + (if (traktConnected && traktReviews) setOf("trakt") else emptySet()) else picked
     SettingsActionRow(
-        title = if (v70) "Review sources" else "Comments sources",
+        title = if (v70) (if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V71) "Review Sources" else "Review sources") else "Comments sources", // round 71: "Review Sources"
         subtitle = if (v70) "Choose where the reviews come from" else "Where the details page Comments row reads from",
         value = if (shown.isEmpty()) "Off" else NuvioCCommentSourcesPref.ALL.filter { it in shown }.joinToString(", ") { NuvioCCommentSourcesPref.label(it) },
         onClick = { open = true }
     )
     if (open) {
         SettingsMultiChoiceDialog(
-            title = if (v70) "Review sources" else "Comments sources",
+            title = if (v70) (if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V71) "Review Sources" else "Review sources") else "Comments sources", // round 71: "Review Sources"
             subtitle = if (v70) "With none picked the Reviews row is hidden." else "Trakt needs Trakt signed in. With none picked the row is hidden.",
             options = NuvioCCommentSourcesPref.ALL.map {
                 SettingsPickerOption(value = it, title = NuvioCCommentSourcesPref.label(it), description = if (v70 && it == "trakt" && !traktConnected) "Connect Trakt" else null)

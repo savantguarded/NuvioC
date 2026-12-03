@@ -1084,7 +1084,7 @@ fun ModernHomeContent(
                 }
             }
             val heroBackdropHeight = remember(screenHeight, rowsViewportHeight, rowTitleHeight) { (screenHeight - rowsViewportHeight + rowTitleHeight + 14.dp).coerceAtMost(screenHeight) }
-            val verticalRowBringIntoViewSpec = remember(localDensity, defaultBringIntoViewSpec, nuvioCFocusInset) {
+            val verticalRowBringIntoViewSpec = remember(localDensity, defaultBringIntoViewSpec, nuvioCFocusInset, verticalRowListState) {
                 val topInsetPx = with(localDensity) { nuvioCFocusInset.toPx() } // [fork] card_size_xl (official MODERN_ROW_HEADER_FOCUS_INSET)
                 @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
                 object : BringIntoViewSpec {

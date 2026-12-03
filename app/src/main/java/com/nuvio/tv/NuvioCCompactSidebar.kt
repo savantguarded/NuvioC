@@ -37,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.onFocusedBoundsChanged
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -117,11 +119,11 @@ internal fun NuvioCCompactSidebar(
                     onFocused = { focusedKey = "profile"; onDrawerItemFocused(drawerItems.size) }, onBlur = { if (focusedKey == "profile") focusedKey = null },
                     onClick = onSwitchProfile
                 )
-                Box(Modifier.padding(horizontal = 10.dp, vertical = 3.dp).width(CS_RAIL - 20.dp).height(1.dp).background(Color.White.copy(alpha = 0.14f)))
+                Box(Modifier.padding(horizontal = 10.dp, vertical = 3.dp).width(CS_RAIL - 20.dp).height(1.dp).background(Color.White.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_V71) 0f else 0.14f)))
             }
             drawerItems.forEachIndexed { i, item ->
                 val isSettings = item.route == com.nuvio.tv.ui.navigation.Screen.Settings.route && i == drawerItems.lastIndex && drawerItems.size > 1
-                if (isSettings) Box(Modifier.padding(horizontal = 10.dp, vertical = 3.dp).width(CS_RAIL - 20.dp).height(1.dp).background(Color.White.copy(alpha = 0.14f)))
+                if (isSettings) Box(Modifier.padding(horizontal = 10.dp, vertical = 3.dp).width(CS_RAIL - 20.dp).height(1.dp).background(Color.White.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_V71) 0f else 0.14f)))
                 CompactRow(
                     key = item.route, label = item.label, lit = item.route == selectedDrawerRoute, focused = focusedKey == item.route, p = p, focusEnabled = focusEnabled,
                     requester = drawerItemFocusRequesters[item.route],
@@ -147,7 +149,16 @@ private fun CompactRow(
     onFocused: () -> Unit, onBlur: () -> Unit, onClick: () -> Unit
 ) {
     val dark = Color(0xFF0D0D0D)
-    val content = when { focused -> dark; lit -> Color.White; else -> Color.White.copy(alpha = 0.7f) }
+    val v71 = com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_V71 // [fork] round 71: the Classic sidebar's focus behaviour
+    val focusFill = com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusBackground
+    val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary
+    val onAccent = com.nuvio.tv.ui.theme.NuvioTheme.colors.OnSecondary
+    val content = if (v71) when {
+        focused -> com.nuvio.tv.ui.theme.NuvioTheme.colors.TextPrimary
+        lit && p > 0.5f -> onAccent
+        lit -> accent
+        else -> Color.White.copy(alpha = 0.7f)
+    } else when { focused -> dark; lit -> Color.White; else -> Color.White.copy(alpha = 0.7f) }
     Box(
         Modifier
             .padding(horizontal = CS_PAD)
@@ -157,13 +168,17 @@ private fun CompactRow(
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .onFocusChanged { if (it.isFocused) onFocused() else onBlur() }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .graphicsLayer { if (v71 && focused && p > 0.5f) { scaleX = 1.06f; scaleY = 1.06f } }
             .drawBehind {
                 // highlight: focused = white pill as wide as the tile; lit page (closed) = a soft square under the icon
                 val full = (CS_OPEN - CS_PAD * 2).toPx()
                 val rail = (CS_RAIL - CS_PAD * 2).toPx()
                 val w = rail + (full - rail) * p
                 val r = CornerRadius((CS_RADIUS - CS_PAD).toPx())
-                if (focused) drawRoundRect(Color.White, size = Size(w, size.height), cornerRadius = r)
+                if (v71) {
+                    if (focused) drawRoundRect(focusFill, size = Size(w, size.height), cornerRadius = r)
+                    else if (lit && p > 0f) drawRoundRect(accent.copy(alpha = p), size = Size(w, size.height), cornerRadius = r)
+                } else if (focused) drawRoundRect(Color.White, size = Size(w, size.height), cornerRadius = r)
                 else if (lit) drawRoundRect(Color.White.copy(alpha = 0.14f), size = Size(rail, size.height), cornerRadius = r)
             }
     ) {
@@ -178,5 +193,22 @@ private fun CompactRow(
                 modifier = Modifier.padding(end = 8.dp).graphicsLayer { alpha = p }
             )
         }
+    }
+}
+
+
+/**
+ * [fork] round 71 SIDEBAR_COMPACT_V71: pages other than Home. The rail counts as "at the top" while the focused item's top
+ * edge is in the upper 42% of the window (filters, the first row, the search field) and hides once focus moves lower.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.nuvioCCompactRailTracker(): Modifier {
+    val heightPx = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { NuvioCCompactRail.atTop.value = true } }
+    return this.onFocusedBoundsChanged { coords: androidx.compose.ui.layout.LayoutCoordinates? ->
+        val top = coords?.takeIf { it.isAttached }?.boundsInWindow()?.top
+        val atTop = com.nuvio.tv.core.nuvioc.NuvioCRound71Rules.railAtTop(top, heightPx)
+        if (NuvioCCompactRail.atTop.value != atTop) NuvioCCompactRail.atTop.value = atTop
     }
 }

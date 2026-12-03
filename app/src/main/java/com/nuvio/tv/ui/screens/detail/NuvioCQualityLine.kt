@@ -504,10 +504,10 @@ internal fun NuvioCQualityLineStatic(lead: String?, labels: List<String>, modifi
     val leadText = lead?.takeIf { it.isNotBlank() }
     val ratingText = rating?.trim()?.takeIf { it.isNotBlank() }
     if (leadText == null && quality.isEmpty() && ratingText == null) return
-    Row(modifier.height(if (NuvioCFeatures.BADGES_V70) 17.dp else QL_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(if (NuvioCFeatures.BADGES_V70 && !NuvioCFeatures.BADGES_SIZE_69) 17.dp else QL_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
         if (leadText != null) {
             leadText.split(" • ").forEachIndexed { i, part ->
-                if (i > 0) Text(text = "•", style = leadStyle(color).copy(color = color.copy(alpha = QL_DOT_ALPHA)), modifier = Modifier.padding(horizontal = QL_LEAD_DOT_63))
+                if (i > 0) Text(text = "•", style = leadStyle(color).copy(color = (if (lineColor != null && NuvioCFeatures.CAROUSEL_LINE_COLOUR) color else color.copy(alpha = QL_DOT_ALPHA))), modifier = Modifier.padding(horizontal = QL_LEAD_DOT_63))
                 Text(text = part, style = leadStyle(color), maxLines = 1, softWrap = false)
             }
         }

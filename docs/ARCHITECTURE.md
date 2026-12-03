@@ -123,7 +123,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 **Local compile in a Claude session (about 7 GB RAM)**
 - SDK into `/home/claude/android-sdk` (`platforms;android-36`, `build-tools;36.0.0`, `platform-tools`), `local.properties`: `sdk.dir=...`. Dummy `TRAKT_CLIENT_ID` / `TRAKT_CLIENT_SECRET` needed for Trakt tests. Keys list: `local.example.properties`.
 - Compile: `./gradlew :app:compileFullDebugKotlin --no-daemon -q --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"`
-- Tests (same flags): `:app:testFullDebugUnitTest --tests '*NuvioC*' --tests '*Calendar*'`
+- Tests (same flags): `:app:testFullDebugUnitTest --tests '*NuvioC*' --tests '*Calendar*' --tests '*Search*'` (the Search tests come from PR #4981)
 - Known noise: Maven Central 429 on cold cache (retry, `--max-workers=1`); `checkFullDebugAarMetadata` "path is null" once (retry).
 
 **TV checks**: adb from the owner's PC folder `nuvio-debug`, TV `<TV LAN address>:5555`, `adb connect` on every call. Run perfetto on the TV with `--background` (a client killed with the shell call loses the trace); map the obfuscated res file names in a trace with `aapt2 dump resources` on the pulled APK.
@@ -151,11 +151,11 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | HDR / Dolby Vision dim or detection | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
 | Playback start, sources, engine | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
 | Stats / info panel | `player/NuvioCStatsPanel.kt` (round 69 `NuvioCHud69`, `nuvioCHudLines69`), `NuvioCPlayerInfo.kt`, `NuvioCPlaybackStats.kt` |
-| Modern player panels (card look) | round 70 tiles and sizes `player/NuvioCPanels70.kt` (`nuvioCPanel70`, `NuvioCPanelTile70`, `NuvioCPanelScroll70`), older card `player/NuvioCPanels69.kt` (`nuvioCSidePanel69`), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details / Crew tab `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt` |
+| Modern player panels (card look) | round 70 tiles and sizes `player/NuvioCPanels70.kt` (`nuvioCPanel70`, `NuvioCPanelTile70`, `NuvioCPanelScroll70`; round 71 one frame `NuvioCPanels70.FRAME_H`, accent focus `focusFill` / `ink` / `focusBorder`, `NuvioCPanels70.ROOM`), Skip Intro hide in `PlayerScreen.kt` (skip interval), older card `player/NuvioCPanels69.kt` (`nuvioCSidePanel69`), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details / Crew tab `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt` |
 | Details Reviews (Trakt + IMDb + TMDB) | round 70 row, cards and reader `ui/screens/detail/NuvioCReviews70.kt`; `ui/screens/detail/NuvioCComments69.kt` (leaf VM), `data/nuvioc/NuvioCCommentSources.kt` (fetch, parse, merge rules); official `CommentsSection.kt` only when `COMMENTS_V69` is off |
 | Round 69 pure rules (tests) | `core/nuvioc/NuvioCRound69Rules.kt` |
 | Round 70 pure rules (tests) | `core/nuvioc/NuvioCRound70Rules.kt` (reviews, panels, message spot, sync memory, where to watch, shorts, poster stacks, re-releases) |
-| Search (Modern hero) | `ui/screens/search/SearchScreen.kt` (`NuvioCSearchHero*70`), `SearchViewModel.kt` (`nuvioCHeroFocus`); hero title block reused from `ui/screens/home/ModernHomeHero.kt` |
+| Search (upstream PR #4981, Search part) | `ui/screens/search/SearchScreen.kt`, `SearchResultsContent.kt` (Modern / Classic / Grid results), `SearchViewModel.kt` + `SearchViewModelDiscoverModern.kt` (enrichment, hero, trailers), `SearchModernSupport.kt`; setting in `LayoutHomeSettings.kt` / `LayoutPreferenceDataStore.kt`; Discover still `DiscoverScreen.kt` + `SearchDiscoverSection.kt` (pre-PR) |
 | Where to watch (details) | `ui/screens/detail/NuvioCDetailInfo.kt` (TMDB `watch/providers`, `watchProviders()`), line in `NuvioCDetailExtras.kt` (`WhereToWatchLine`) |
 | Player message spot, sync memory | `player/NuvioCMessageSpot.kt`, `player/NuvioCSyncMemory.kt` (hooks in `PlayerRuntimeControllerAutomaticSubtitleSync.kt`, `PlayerRuntimeController.kt`) |
 | Home rows, hero, Featured | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`, `NuvioCHero*`), `ui/components/HeroCarousel.kt` |
@@ -166,7 +166,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Details quality badges, editions | `data/quality/` (parser incl. editions, plan, cache, Torrentio / QualiCache, `NuvioCEditionBlocklist.kt`), `ui/screens/detail/NuvioCQualityLine.kt`, digital gate `data/quality/NuvioCDigitalGate.kt` (round 67), logos `res/drawable/nuvio_c_logo_*.xml` (OSD reuses them) |
 | Background trailers | `ui/components/BackgroundTrailerLayer.kt`, `NuvioCTrailer*.kt`, `core/player/BackgroundTrailerController.kt`, `data/trailer/` |
 | Ratings dialog / sync to trackers | `data/nuvioc/NuvioCRatingService.kt`, `core/tracking/TrackingRatings.kt` |
-| Calendar / Upcoming row | `core/calendar/`, `ui/screens/calendar/` (List rows / side card `CalendarScreen.kt`, round 68 sizes and focus room `NuvioCCalendarRound68.kt`), `ui/screens/home/HomeComingUp.kt` |
+| Calendar / Upcoming row | `core/calendar/`, `ui/screens/calendar/` (List rows / side card `CalendarScreen.kt`, round 68 sizes and focus room `NuvioCCalendarRound68.kt`, Month cell posters `CalendarMonthView.kt` `NuvioCPosterRow71`), `ui/screens/home/HomeComingUp.kt` |
 | Cast page / filmography | `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
 | Collections (folder pages, title info order) | `ui/screens/collection/FolderDetailViewModel.kt` (`onItemFocused`), `NuvioCFolderMetaOrder.kt` (round 67) |
 | Roulette | `ui/screens/shuffle/`, `data/nuvioc/NuvioCShuffle*.kt`, `NuvioCRoulette*.kt` |

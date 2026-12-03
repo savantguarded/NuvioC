@@ -306,7 +306,7 @@ private fun WhereToWatchLine(providers: List<com.nuvio.tv.core.nuvioc.NuvioCRoun
                 }
             }
         }
-        Text("US · JustWatch", style = style.copy(fontSize = 10.sp), color = NuvioTheme.extendedColors.textTertiary.copy(alpha = 0.8f), maxLines = 1,
+        if (!com.nuvio.tv.NuvioCFeatures.WATCH_NO_CREDIT) Text("US · JustWatch", style = style.copy(fontSize = 10.sp), color = NuvioTheme.extendedColors.textTertiary.copy(alpha = 0.8f), maxLines = 1,
             modifier = Modifier.padding(start = 12.dp, top = 4.dp))
     }
 }

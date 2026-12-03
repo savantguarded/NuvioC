@@ -145,15 +145,15 @@ private fun ChapterItem(
 ) {
     val p70 = NuvioCPanels70.on // [fork] round 70: tile look
     var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val dark = Color(0xFF0D0D0D)
+    val dark = NuvioCPanels70.ink // [fork] round 71: accent focus
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-        colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White) else CardDefaults.colors(
+        modifier = modifier.padding(horizontal = if (NuvioCPanels70.on && NuvioCPanels70.accent) NuvioCPanels70.ROOM else 0.dp).fillMaxWidth().onFocusChanged { focused = it.isFocused }, // [fork] round 71: room for the ring
+        colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = NuvioCPanels70.focusFill) else CardDefaults.colors(
             containerColor = NuvioTheme.colors.BackgroundCard,
             focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
-        border = if (p70) CardDefaults.border(border = Border.None, focusedBorder = Border.None) else CardDefaults.border(
+        border = if (p70) CardDefaults.border(border = Border.None, focusedBorder = NuvioCPanels70.focusBorder()) else CardDefaults.border(
             focusedBorder = Border(
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
                 shape = RoundedCornerShape(NuvioTheme.radii.xl)

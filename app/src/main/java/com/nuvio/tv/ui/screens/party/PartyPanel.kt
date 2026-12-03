@@ -82,7 +82,7 @@ fun PartyPanel(
     val p70 = com.nuvio.tv.ui.screens.player.NuvioCPanels70.on // [fork] round 70: 220-280 dp, content height, tiles, no Close button
     androidx.compose.runtime.CompositionLocalProvider(com.nuvio.tv.ui.screens.player.LocalNuvioCPanelTiles70 provides p70) {
     Box(
-        modifier = if (p70) with(com.nuvio.tv.ui.screens.player.NuvioCPanels70) { modifier.padding(bottom = BOTTOM - com.nuvio.tv.ui.screens.player.NuvioCPanels69.EDGE).then(Modifier.nuvioCPanel70(com.nuvio.tv.ui.screens.player.NuvioCPanelKind.TRACKS.max, maxHeight = 460.dp)) }
+        modifier = if (p70) with(com.nuvio.tv.ui.screens.player.NuvioCPanels70) { modifier.padding(bottom = BOTTOM - com.nuvio.tv.ui.screens.player.NuvioCPanels69.EDGE).then(Modifier.nuvioCPanel70(if (com.nuvio.tv.NuvioCFeatures.PARTY_WIDE) 420.dp else com.nuvio.tv.ui.screens.player.NuvioCPanelKind.TRACKS.max, maxHeight = 460.dp)) } // [fork] round 71 party_wide
         else if (com.nuvio.tv.ui.screens.player.NuvioCPanels69.active) with(com.nuvio.tv.ui.screens.player.NuvioCPanels69) { // [fork] round 69: the Modern card
             modifier.padding(EDGE).width(NARROW).clip(SHAPE).background(FILL).border(1.dp, BORDER, SHAPE)
         } else modifier
@@ -100,7 +100,7 @@ fun PartyPanel(
             ) {
                 Text(
                     text = stringResource(R.string.party_title),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = (if (com.nuvio.tv.NuvioCFeatures.PARTY_WIDE && com.nuvio.tv.ui.screens.player.NuvioCPanels70.on) MaterialTheme.typography.titleSmall else MaterialTheme.typography.headlineSmall),
                     color = NuvioTheme.colors.TextPrimary,
                 )
                 DialogButton(
@@ -176,13 +176,13 @@ private fun StartContent(
         )
         Text(
             text = stringResource(R.string.party_start_title),
-            style = MaterialTheme.typography.headlineSmall,
+            style = (if (com.nuvio.tv.NuvioCFeatures.PARTY_WIDE && com.nuvio.tv.ui.screens.player.NuvioCPanels70.on) MaterialTheme.typography.titleSmall else MaterialTheme.typography.headlineSmall),
             fontWeight = FontWeight.SemiBold,
             color = NuvioTheme.colors.TextPrimary,
         )
         Text(
             text = stringResource(R.string.party_start_description),
-            style = MaterialTheme.typography.bodyMedium,
+            style = (if (com.nuvio.tv.NuvioCFeatures.PARTY_WIDE && com.nuvio.tv.ui.screens.player.NuvioCPanels70.on) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium),
             color = NuvioTheme.colors.TextSecondary,
         )
         when {
@@ -278,7 +278,7 @@ private fun PartyDetailsList(
             Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
                 Text(
                     text = stringResource(R.string.party_behind_title, formatPlaybackTime(lastBehindMs)),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = (if (com.nuvio.tv.NuvioCFeatures.PARTY_WIDE && com.nuvio.tv.ui.screens.player.NuvioCPanels70.on) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge),
                     color = NuvioTheme.colors.TextPrimary,
                 )
                 DialogButton(
@@ -297,7 +297,7 @@ private fun PartyDetailsList(
             Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
                 Text(
                     text = stringResource(R.string.party_now_watching, party.media.displayTitle()),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = (if (com.nuvio.tv.NuvioCFeatures.PARTY_WIDE && com.nuvio.tv.ui.screens.player.NuvioCPanels70.on) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge),
                     color = NuvioTheme.colors.TextPrimary,
                 )
                 DialogButton(

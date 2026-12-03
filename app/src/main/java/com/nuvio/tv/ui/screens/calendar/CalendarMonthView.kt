@@ -272,7 +272,9 @@ private fun CalendarMonthCell(
                     }
                 )
         ) {
-            if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MONTH_POSTERS) { // [fork] round 70: poster stacks, clear of the date
+            if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MONTH_PR4945) { // [fork] round 71: day cell posters like upstream PR #4945
+                if (mosaic.layout != CalendarMosaicLayout.NONE) NuvioCPosterRow71(mosaic, Modifier.align(Alignment.BottomStart).padding(NuvioTheme.spacing.xs).alpha(if (inMonth) 1f else 0.4f))
+            } else if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MONTH_POSTERS) { // [fork] round 70: poster stacks, clear of the date
                 if (mosaic.layout != CalendarMosaicLayout.NONE) NuvioCPosterStack70(mosaic, Modifier.fillMaxSize().alpha(if (inMonth) 1f else 0.45f))
             } else if (inMonth || mosaic.layout != CalendarMosaicLayout.NONE) {
                 CalendarMosaicArt(mosaic, performance, Modifier.fillMaxSize().alpha(if (inMonth) 1f else 0.45f))
@@ -304,6 +306,45 @@ private fun CalendarMonthCell(
                 )
             }
         }
+    }
+}
+
+/**
+ * [fork] round 71 CALENDAR_MONTH_PR4945 (board C1): upstream PR #4945's day cell artwork. Up to three posters
+ * (16 x 24 dp, each 11 dp right of the one before, 1 dp page-colour outline) at the bottom left, "+N" as text after
+ * them. Decoded at their small size.
+ */
+@Composable
+private fun NuvioCPosterRow71(mosaic: CalendarMosaic, modifier: Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val w = 16.dp; val h = 24.dp; val step = 11.dp
+    val wPx = with(density) { w.roundToPx() }; val hPx = with(density) { h.roundToPx() }
+    val (shownCount, more) = com.nuvio.tv.core.nuvioc.NuvioCRound71Rules.cellPosters(mosaic.tiles.size + mosaic.more)
+    val shown = mosaic.tiles.take(shownCount)
+    val shape = RoundedCornerShape(3.dp)
+    val outline = NuvioTheme.colors.Background
+    androidx.compose.foundation.layout.Row(modifier, verticalAlignment = Alignment.Bottom) {
+        Box(Modifier.width(w + step * (shown.size - 1).coerceAtLeast(0)).height(h)) {
+            shown.forEachIndexed { i, row ->
+                Box(
+                    Modifier.offset(x = step * i).size(w, h).clip(shape)
+                        .background(NuvioTheme.colors.SurfaceVariant).border(1.dp, outline, shape)
+                ) {
+                    val url = row.poster
+                    if (url != null) coil3.compose.AsyncImage(
+                        model = remember(url, wPx, hPx) { coil3.request.ImageRequest.Builder(context).data(url).size(wPx, hPx).build() },
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+        if (more > 0) Text(
+            "+$more", style = MaterialTheme.typography.labelSmall, color = NuvioTheme.colors.TextSecondary,
+            modifier = Modifier.padding(start = NuvioTheme.spacing.xxs)
+        )
     }
 }
 

@@ -114,6 +114,7 @@ internal fun NuvioCFadeSidebar(
 
     val density = LocalDensity.current
     val v70 = NuvioCFeatures.SIDEBAR_FADE_V70 // [fork] round 70: see FADE_70 below
+    val v71 = v70 && NuvioCFeatures.SIDEBAR_FADE_V71 // [fork] round 71: Classic focus behaviour, no lines
     val layer = remember { Animatable(0f) }
     val openClock = remember { Animatable(0f) } // ms since the open began (stagger timeline)
     val closeP = remember { Animatable(0f) } // 0..1 while closing
@@ -215,9 +216,10 @@ internal fun NuvioCFadeSidebar(
                     .graphicsLayer {
                         translationY = pillY.value
                         alpha = (if (focusedSlot >= 0) 1f else 0f) * layer.value
+                        if (v71) { scaleX = 1.06f; scaleY = 1.06f } // [fork] round 71: grows with the focused row
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                     }
-                    .background(if (pillOnProfile) accent else Color.White, RoundedCornerShape(50))
+                    .background(if (v71) com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusBackground else if (pillOnProfile) accent else Color.White, RoundedCornerShape(50))
             )
             if (v70) {
                 // round 70: the light names, then the same cluster in dark drawn only inside the highlight's shape, so the
@@ -225,8 +227,9 @@ internal fun NuvioCFadeSidebar(
                 FadeCluster70(hasProfile, pages, settings, focusEnabled, openClock, closeP, slideMax, activeProfileName, activeProfileColorHex, activeProfileAvatarImageUrl,
                     drawerItemFocusRequesters, profileFocusRequester, dark = null,
                     onFocusedSlot = { s, idx -> focusedSlot = s; onDrawerItemFocused(idx) }, onBlurSlot = { s -> if (focusedSlot == s) focusedSlot = -1 },
-                    onSwitchProfile = onSwitchProfile, onDrawerItemClick = onDrawerItemClick, drawerCount = drawerItems.size)
-                Box(
+                    onSwitchProfile = onSwitchProfile, onDrawerItemClick = onDrawerItemClick, drawerCount = drawerItems.size,
+                    v71 = v71, selectedRoute = selectedDrawerRoute, focusedSlot = focusedSlot)
+                if (!v71) Box(
                     Modifier.graphicsLayer { alpha = (if (focusedSlot >= 0) 1f else 0f) }
                         .drawWithContent {
                             val h = (if (pillOnProfile) FADE_PROFILE_ROW_70 else FADE_ROW).toPx()
@@ -294,11 +297,13 @@ private fun FadeCluster70(
     openClock: Animatable<Float, *>, closeP: Animatable<Float, *>, slideMax: Float,
     profileName: String, profileColorHex: String, profileAvatar: String?,
     requesters: Map<String, FocusRequester>, profileRequester: FocusRequester?, dark: Color?,
-    onFocusedSlot: (Int, Int) -> Unit, onBlurSlot: (Int) -> Unit, onSwitchProfile: () -> Unit, onDrawerItemClick: (String) -> Unit, drawerCount: Int
+    onFocusedSlot: (Int, Int) -> Unit, onBlurSlot: (Int) -> Unit, onSwitchProfile: () -> Unit, onDrawerItemClick: (String) -> Unit, drawerCount: Int,
+    v71: Boolean = false, selectedRoute: String? = null, focusedSlot: Int = -1
 ) {
+    // [fork] round 71: with v71 the hair blocks are spacing only, no lines (they showed while the sidebar was closed)
     val hair = @Composable { h: androidx.compose.ui.unit.Dp ->
         Box(Modifier.width(FADE_WIDTH).height(h), contentAlignment = Alignment.Center) {
-            if (dark == null) Box(Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.14f)))
+            if (dark == null && !v71) Box(Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.14f)))
         }
     }
     Column {
@@ -308,21 +313,24 @@ private fun FadeCluster70(
             FadeRow70(s, FADE_PROFILE_ROW_70, 16, focusEnabled && dark == null, openClock, closeP, slideMax, profileName, dark,
                 leading = { ProfileAvatarCircle(name = profileName, colorHex = profileColorHex, size = FADE_AVATAR_70, avatarImageUrl = profileAvatar, imageCrossfade = false) },
                 requester = if (dark == null) profileRequester else null,
-                onFocused = { onFocusedSlot(s, drawerCount) }, onBlur = { onBlurSlot(s) }, onClick = onSwitchProfile)
+                onFocused = { onFocusedSlot(s, drawerCount) }, onBlur = { onBlurSlot(s) }, onClick = onSwitchProfile,
+                v71 = v71, focused = focusedSlot == s)
             hair(FADE_HAIR_BLOCK_70)
         }
         pages.forEachIndexed { i, item ->
             val s = slot++
             FadeRow70(s, FADE_ROW, 14, focusEnabled && dark == null, openClock, closeP, slideMax, item.label, dark,
                 leading = { FadeIcon(item) }, requester = if (dark == null) requesters[item.route] else null,
-                onFocused = { onFocusedSlot(s, i) }, onBlur = { onBlurSlot(s) }, onClick = { onDrawerItemClick(item.route) })
+                onFocused = { onFocusedSlot(s, i) }, onBlur = { onBlurSlot(s) }, onClick = { onDrawerItemClick(item.route) },
+                v71 = v71, selected = item.route == selectedRoute, focused = focusedSlot == s)
         }
         if (settings != null) {
             hair(FADE_SETTINGS_GAP)
             val s = slot
             FadeRow70(s, FADE_ROW, 14, focusEnabled && dark == null, openClock, closeP, slideMax, settings.label, dark,
                 leading = { FadeIcon(settings) }, requester = if (dark == null) requesters[settings.route] else null,
-                onFocused = { onFocusedSlot(s, drawerCount - 1) }, onBlur = { onBlurSlot(s) }, onClick = { onDrawerItemClick(settings.route) })
+                onFocused = { onFocusedSlot(s, drawerCount - 1) }, onBlur = { onBlurSlot(s) }, onClick = { onDrawerItemClick(settings.route) },
+                v71 = v71, selected = settings.route == selectedRoute, focused = focusedSlot == s)
         }
     }
 }
@@ -332,12 +340,21 @@ private fun FadeRow70(
     index: Int, height: androidx.compose.ui.unit.Dp, nameSp: Int, focusable: Boolean,
     openClock: Animatable<Float, *>, closeP: Animatable<Float, *>, slideMax: Float,
     label: String, dark: Color?, leading: @Composable () -> Unit, requester: FocusRequester?,
-    onFocused: () -> Unit, onBlur: () -> Unit, onClick: () -> Unit
+    onFocused: () -> Unit, onBlur: () -> Unit, onClick: () -> Unit,
+    v71: Boolean = false, selected: Boolean = false, focused: Boolean = false
 ) {
-    val color = dark ?: Color.White.copy(alpha = 0.62f)
+    // [fork] round 71: the Classic sidebar's behaviour: focused = focus tint (the shared pill) + white name + grow;
+    // the current page filled with the accent and its name in the accent's ink
+    val selFill = v71 && selected && !focused
+    val color = if (v71) when {
+        focused -> com.nuvio.tv.ui.theme.NuvioTheme.colors.TextPrimary
+        selected -> com.nuvio.tv.ui.theme.NuvioTheme.colors.OnSecondary
+        else -> Color.White.copy(alpha = 0.62f)
+    } else dark ?: Color.White.copy(alpha = 0.62f)
+    val accentFill = com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary
     val style = androidx.tv.material3.MaterialTheme.typography.bodyMedium.copy( // the app font
         fontSize = nameSp.sp, lineHeight = (nameSp + 4).sp, fontWeight = FontWeight.Medium,
-        shadow = if (dark != null) null else Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 6f)
+        shadow = if (dark != null || selFill) null else Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 6f)
     )
     Row(
         Modifier
@@ -347,8 +364,10 @@ private fun FadeRow70(
                 val p = NuvioCRound69Rules.fadeItemProgress(index, openClock.value, closeP.value)
                 alpha = p
                 translationX = (1f - p) * slideMax
+                if (v71 && focused) { scaleX = 1.06f; scaleY = 1.06f }
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }
+            .then(if (selFill) Modifier.background(accentFill, RoundedCornerShape(50)) else Modifier)
             .then(if (dark == null) Modifier
                 .focusProperties { canFocus = focusable }
                 .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)

@@ -21,7 +21,10 @@ object NuvioCFocusReturn69 {
  */
 object NuvioCEpisodeReturn70 {
     @Volatile private var until = 0L
-    fun begin(ms: Long = 1_600L) { if (com.nuvio.tv.NuvioCFeatures.EPISODE_FOCUS_V70) until = System.currentTimeMillis() + ms }
+    /** [fork] round 71 EPISODE_FOCUS_V71: the episode card that really has focus now (set by the card itself). */
+    @Volatile var focusedEpisodeId: String? = null
+    private val v71 get() = com.nuvio.tv.NuvioCFeatures.EPISODE_FOCUS_V71
+    fun begin(ms: Long = 1_600L) { if (com.nuvio.tv.NuvioCFeatures.EPISODE_FOCUS_V70) until = System.currentTimeMillis() + (if (v71) maxOf(ms, 3_000L) else ms) }
     fun end() { until = 0L }
     /** True while Play must leave focus alone. */
     val holding: Boolean get() = com.nuvio.tv.NuvioCFeatures.EPISODE_FOCUS_V70 && System.currentTimeMillis() < until

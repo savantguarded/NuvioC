@@ -308,7 +308,7 @@ private fun ShuffleTile(
     Card(
         onClick = onClick,
         modifier = modifier.focusRequester(requester).onFocusChanged { focused = it.isFocused }
-            .then(if (com.nuvio.tv.NuvioCFeatures.REEL_GLOW_V68) Modifier.nuvioCAccentHalo(NuvioTheme.colors.FocusRing, 24.dp, visible = focused, zoom = 1.04f) else Modifier), // [fork] round 68: halo, fill stays off
+            .then(if (com.nuvio.tv.NuvioCFeatures.REEL_GLOW_V68 && !com.nuvio.tv.NuvioCFeatures.ROULETTE_NO_GLOW) Modifier.nuvioCAccentHalo(NuvioTheme.colors.FocusRing, 24.dp, visible = focused, zoom = 1.04f) else Modifier), // [fork] round 68: halo, fill stays off; round 71: no halo
         shape = CardDefaults.shape(shape),
         scale = CardDefaults.scale(focusedScale = 1.04f),
         colors = CardDefaults.colors(

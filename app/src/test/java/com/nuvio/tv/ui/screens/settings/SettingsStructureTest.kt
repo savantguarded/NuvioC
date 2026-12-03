@@ -47,9 +47,11 @@ class SettingsStructureTest {
         assertEquals(
             listOf(
                 LayoutSection.HOME_LAYOUT,
+                LayoutSection.SEARCH_LAYOUT,
                 LayoutSection.HOME_CONTENT,
                 LayoutSection.SIDEBAR,
                 LayoutSection.CALENDAR,
+                LayoutSection.SHUFFLE, // [fork] shuffle_page
                 LayoutSection.CONTINUE_WATCHING,
                 LayoutSection.FOCUSED_POSTER,
                 LayoutSection.POSTER_CARD,

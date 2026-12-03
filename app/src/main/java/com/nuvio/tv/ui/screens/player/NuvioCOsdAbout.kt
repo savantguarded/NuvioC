@@ -160,11 +160,11 @@ private fun NuvioCTabPill(label: String, selected: Boolean, requester: FocusRequ
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (p70) (if (selected) Color.White.copy(alpha = 0.24f) else NuvioCPanels70.TILE) else if (selected) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.10f),
             contentColor = if (p70) Color.White else if (selected) Color.Black else NuvioTheme.colors.TextPrimary,
-            focusedContainerColor = Color.White,
-            focusedContentColor = Color.Black
+            focusedContainerColor = if (p70) NuvioCPanels70.focusFill else Color.White, // [fork] round 71: accent focus
+            focusedContentColor = if (p70) NuvioCPanels70.ink else Color.Black
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(50))
+            focusedBorder = if (p70) NuvioCPanels70.focusBorder(RoundedCornerShape(50)) else androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(50))
         )
     ) {
         Text(

@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -182,8 +183,14 @@ internal fun NuvioCReviews70Row(
         repeat(6) { if (cardReqs[id]?.let { r -> runCatching { r.requestFocus(); true }.getOrDefault(false) } == true) return@LaunchedEffect; withFrameNanos { } }
     }
 
+    val emptyReq = remember { FocusRequester() } // [fork] round 71: the empty row's card
+    val v71 = com.nuvio.tv.NuvioCFeatures.REVIEWS_V71
     fun downIntoCards(): Boolean {
-        if (list.isEmpty()) return true // placeholders: stay on the line
+        if (list.isEmpty()) {
+            if (!v71) return true // placeholders: stay on the line
+            // round 71: onto the row's placeholder / "No reviews yet" card, so Down can always go on below
+            return runCatching { emptyReq.requestFocus(); true }.getOrDefault(false)
+        }
         val id = lastFocused[shownSource]?.takeIf { want -> list.any { it.id == want } } ?: list.first().id
         val idx = list.indexOfFirst { it.id == id }.coerceAtLeast(0)
         scope.launch {
@@ -200,6 +207,13 @@ internal fun NuvioCReviews70Row(
         Text("Reviews", style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary,
             modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin))
         Spacer(Modifier.height(12.dp))
+        if (v71 && rowEntryFocusRequester != null) {
+            // round 71: Down from above lands on the control that's open (the selected tab, else the selected Show /
+            // Episode pill, else the sort pill), not the first one
+            Box(Modifier.size(1.dp).focusRequester(rowEntryFocusRequester).onFocusChanged {
+                if (it.isFocused) runCatching { selectedControl.requestFocus() }
+            }.focusable())
+        }
         Row(
             Modifier
                 .height(TAB_LINE_H)
@@ -217,8 +231,8 @@ internal fun NuvioCReviews70Row(
         ) {
             if (canToggleEpisodeComments) {
                 val entryOnMode = tabs.isEmpty()
-                ReviewPill("Show", commentsMode == CommentsMode.TITLE, listOfNotNull(showReq, rowEntryFocusRequester.takeIf { entryOnMode && commentsMode == CommentsMode.TITLE })) { onCommentsModeSelected(CommentsMode.TITLE) }
-                ReviewPill(episode?.let { "Episode · S${it.season} E${it.episode}" + if (commentsMode == CommentsMode.EPISODE) "  ▾" else "" } ?: "Episode", commentsMode == CommentsMode.EPISODE, listOfNotNull(episodeReq, rowEntryFocusRequester.takeIf { entryOnMode && commentsMode == CommentsMode.EPISODE })) {
+                ReviewPill("Show", commentsMode == CommentsMode.TITLE, listOfNotNull(showReq, rowEntryFocusRequester.takeIf { entryOnMode && commentsMode == CommentsMode.TITLE && !v71 })) { onCommentsModeSelected(CommentsMode.TITLE) }
+                ReviewPill(episode?.let { "Episode · S${it.season} E${it.episode}" + if (commentsMode == CommentsMode.EPISODE) "  ▾" else "" } ?: "Episode", commentsMode == CommentsMode.EPISODE, listOfNotNull(episodeReq, rowEntryFocusRequester.takeIf { entryOnMode && commentsMode == CommentsMode.EPISODE && !v71 })) {
                     if (commentsMode == CommentsMode.EPISODE && allEpisodes.isNotEmpty()) { pickerSeason = episode?.season ?: allEpisodes.first().season; showPicker = true }
                     else onCommentsModeSelected(CommentsMode.EPISODE)
                 }
@@ -229,14 +243,14 @@ internal fun NuvioCReviews70Row(
             NuvioCRound70Rules.SOURCE_ORDER.forEach { t ->
                 AnimatedVisibility(visible = t in tabs, enter = fadeIn(tween(220)), exit = fadeOut(tween(120))) {
                     val label = when (t) { NuvioCRound70Rules.TRAKT -> "Trakt"; NuvioCRound70Rules.IMDB -> "IMDb"; else -> "TMDB" }
-                    ReviewPill(label, t == shownSource, listOfNotNull(tabReq(t), rowEntryFocusRequester.takeIf { tabs.isNotEmpty() && t == tabs.first() })) { tab = t }
+                    ReviewPill(label, t == shownSource, listOfNotNull(tabReq(t), rowEntryFocusRequester.takeIf { !v71 && tabs.isNotEmpty() && t == tabs.first() })) { tab = t }
                 }
             }
             Box {
                 val sortRequesters = listOfNotNull(
                     sortReq,
-                    rowEntryFocusRequester.takeIf { tabs.isEmpty() && !canToggleEpisodeComments },
-                    cardsFocusRequester.takeIf { list.isEmpty() } // placeholders: Up from below still lands in the row
+                    rowEntryFocusRequester.takeIf { tabs.isEmpty() && !canToggleEpisodeComments && !v71 },
+                    cardsFocusRequester.takeIf { list.isEmpty() && !v71 } // placeholders: Up from below still lands in the row (round 71: the empty card)
                 )
                 ReviewPill((if (newest) "Newest" else "Most liked") + "  ▾", false, sortRequesters, outlined = true) { sortOpen = true }
                 if (sortOpen) ReviewSortDropdown(newest, onPick = { n ->
@@ -256,7 +270,21 @@ internal fun NuvioCReviews70Row(
                     Row(
                         Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, top = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
-                    ) { repeat(4) { ReviewPlaceholderCard() } }
+                    ) {
+                        repeat(4) { i ->
+                            if (i == 0 && v71) Box(Modifier.focusRequester(emptyReq).then(if (cardsFocusRequester != null) Modifier.focusRequester(cardsFocusRequester) else Modifier).focusProperties { up = selectedControl }.nuvioCEmptyFocus70()) { ReviewPlaceholderCard() }
+                            else ReviewPlaceholderCard()
+                        }
+                    }
+                } else if (v71) {
+                    // round 71: a focusable card, so the page never gets stuck on an empty row (episode reviews)
+                    Box(
+                        Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, top = 6.dp)
+                            .focusRequester(emptyReq).then(if (cardsFocusRequester != null) Modifier.focusRequester(cardsFocusRequester) else Modifier).focusProperties { up = selectedControl }.nuvioCEmptyFocus70()
+                            .size(REVIEW_CARD_W, REVIEW_CARD_H)
+                            .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) { Text("No reviews yet", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary) }
                 } else {
                     Text("No reviews yet", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary,
                         modifier = Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, top = 6.dp))
@@ -392,7 +420,7 @@ internal fun ReviewSourceLogo(source: String, height: Dp) {
         )
         NuvioCRound70Rules.TMDB -> Image(
             com.nuvio.tv.ui.util.rememberRawSvgPainter(R.raw.nuvio_c_tmdb_long, height * 4), contentDescription = "TMDB",
-            modifier = Modifier.height(height).aspectRatio(150f / 36f)
+            modifier = Modifier.height(height).aspectRatio(273.42f / 35.52f) // [fork] round 71: official TMDB wordmark
         )
         else -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(height * 0.22f)) {
             Image(com.nuvio.tv.ui.util.rememberRawSvgPainter(R.raw.trakt_tv_favicon, height), contentDescription = null, modifier = Modifier.size(height))
@@ -608,4 +636,14 @@ private fun ReaderChip(text: String) {
     Box(Modifier.background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(50)).padding(horizontal = 11.dp, vertical = 3.dp)) {
         Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFDDDDDD), maxLines = 1)
     }
+}
+
+
+/** [fork] round 71: a focusable spot in an empty Reviews row (placeholder or "No reviews yet"), ringed in the accent. */
+@Composable
+private fun Modifier.nuvioCEmptyFocus70(): Modifier {
+    var f by remember { mutableStateOf(false) }
+    val ring = NuvioTheme.focusRing.solidColor
+    return this.onFocusChanged { f = it.isFocused }.focusable()
+        .then(if (f) Modifier.border(2.dp, ring, RoundedCornerShape(14.dp)) else Modifier)
 }

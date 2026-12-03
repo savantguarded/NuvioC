@@ -342,7 +342,17 @@ internal fun Modifier.nuvioCProfileBgWhole(): Modifier = this
         .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
-            drawRect(
+            if (NuvioCFeatures.PROFILE_SHADE_DITHER) {
+                // [fork] round 71: the same mask drawn with a dithered native paint (the Compose brush banded on the TV)
+                val mask = android.graphics.Paint().apply {
+                    isDither = true
+                    xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+                    shader = android.graphics.LinearGradient(0f, 0f, size.width, 0f,
+                        intArrayOf(0x00000000, 0x1A000000, 0x73000000, 0xD1000000.toInt(), 0xFF000000.toInt()),
+                        floatArrayOf(0f, 0.10f, 0.22f, 0.34f, 0.44f), android.graphics.Shader.TileMode.CLAMP)
+                }
+                drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, mask) }
+            } else drawRect(
                 Brush.horizontalGradient(
                     0f to Color.Transparent, 0.10f to Color.Black.copy(alpha = 0.10f), 0.22f to Color.Black.copy(alpha = 0.45f),
                     0.34f to Color.Black.copy(alpha = 0.82f), 0.44f to Color.Black,
@@ -400,6 +410,7 @@ internal fun NuvioCProfileShade() {
                     val n = c.nativeCanvas
                     n.drawRect(0f, 0f, w, h, dim); n.drawRect(0f, 0f, w, h, left)
                     n.drawRect(0f, 0f, w, h, top); n.drawRect(0f, 0f, w, h, bottom)
+                    if (NuvioCFeatures.PROFILE_SHADE_DITHER) n.drawRect(0f, 0f, w, h, nuvioCDitherPaint) // [fork] round 71: fine noise breaks the banding
                 }
             }
         })
@@ -520,3 +531,22 @@ internal fun nuvioCProfileTopStops67(): List<Pair<Float, Float>> = listOf(0f to 
 
 /** Round 67 bottom fade: clear until 55% of the height, 50% at 80%, 85% at the bottom. */
 internal fun nuvioCProfileBottomStops67(): List<Pair<Float, Float>> = listOf(0f to 0f, 0.55f to 0f, 0.80f to 0.50f, 1f to 0.85f)
+
+
+// ---- [fork] round 71 PROFILE_SHADE_DITHER ----------------------------------------------------------------------
+/**
+ * A tiled 64 x 64 noise of +-2 grey levels at low alpha, drawn over the profile shade: the standard cure for banding in
+ * long dark gradients on 8-bit TV output. Built once (fixed seed, so it never flickers).
+ */
+internal val nuvioCDitherPaint: android.graphics.Paint by lazy {
+    val size = 64
+    val rnd = java.util.Random(71L)
+    val px = IntArray(size * size) {
+        val v = rnd.nextInt(2)
+        if (v == 0) android.graphics.Color.argb(5, 0, 0, 0) else android.graphics.Color.argb(5, 255, 255, 255)
+    }
+    val bmp = android.graphics.Bitmap.createBitmap(px, size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    android.graphics.Paint().apply {
+        shader = android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+    }
+}

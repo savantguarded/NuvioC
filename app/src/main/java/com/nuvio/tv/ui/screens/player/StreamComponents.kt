@@ -92,7 +92,7 @@ internal fun StreamItem(
     onFocusChanged: ((Boolean) -> Unit)? = null,
     onUpKey: (() -> Unit)? = null
 ) {
-    if (NuvioCPanels70.on) { // [fork] round 70: the panel tile look; same focus modifiers
+    if (NuvioCPanels70.on && !com.nuvio.tv.NuvioCFeatures.SOURCES_OFFICIAL_CARD) { // [fork] round 70: the panel tile look; same focus modifiers (round 71: official card again)
         StreamItemTile70(stream, focusRequester, requestInitialFocus, isCurrentStream, showFileSizeBadges, showAddonLogo, onClick, onFocusChanged, onUpKey)
         return
     }
@@ -118,9 +118,11 @@ internal fun StreamItem(
         }
     }
 
+    val nuvioCInPanel = NuvioCPanels70.on // [fork] round 71: official card inside the panel frame
     Card(
         onClick = onClick,
         modifier = Modifier
+            .padding(horizontal = if (nuvioCInPanel) NuvioCPanels70.ROOM + 2.dp else 0.dp) // room for the 1.04 grow and the ring
             .fillMaxWidth()
             .then(if (focusRequester != null && requestInitialFocus) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged {
@@ -133,8 +135,8 @@ internal fun StreamItem(
                 } else false
             } else Modifier),
         colors = CardDefaults.colors(
-            containerColor = NuvioTheme.colors.BackgroundElevated,
-            focusedContainerColor = NuvioTheme.colors.BackgroundElevated
+            containerColor = if (nuvioCInPanel) NuvioCPanels70.TILE else NuvioTheme.colors.BackgroundElevated,
+            focusedContainerColor = if (nuvioCInPanel) NuvioCPanels70.focusFill else NuvioTheme.colors.BackgroundElevated
         ),
         shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md)),
         border = CardDefaults.border(

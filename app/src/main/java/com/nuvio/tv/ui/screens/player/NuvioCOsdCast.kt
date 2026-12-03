@@ -608,12 +608,12 @@ private fun PersonRow(person: NuvioCCastPerson, itemKey: String, focusRequester:
     val p70 = NuvioCPanels70.on // [fork] round 70: tile, white on focus at 1.03
     Card(
         onClick = { onSelect(person, itemKey) },
-        modifier = Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+        modifier = Modifier.padding(horizontal = if (NuvioCPanels70.on && NuvioCPanels70.accent) NuvioCPanels70.ROOM else 0.dp).fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier) // [fork] round 71: room for the ring
             .onFocusChanged { focused = it.hasFocus },
         shape = CardDefaults.shape(if (p70) NuvioCPanels70.TILE_SHAPE else shape),
         scale = CardDefaults.scale(focusedScale = if (p70) NuvioCPanels70.GROW else 1f),
-        colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White) else CardDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.12f)),
-        border = if (p70) CardDefaults.border(border = androidx.tv.material3.Border.None, focusedBorder = androidx.tv.material3.Border.None) else CardDefaults.border(
+        colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = NuvioCPanels70.focusFill) else CardDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.12f)),
+        border = if (p70) CardDefaults.border(border = androidx.tv.material3.Border.None, focusedBorder = NuvioCPanels70.focusBorder(shape)) else CardDefaults.border(
             focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Color.White), shape = shape)
         )
     ) {
@@ -628,8 +628,8 @@ private fun PersonRow(person: NuvioCCastPerson, itemKey: String, focusRequester:
                     focused = focused,
                     titleStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     roleStyle = MaterialTheme.typography.bodySmall,
-                    titleColor = if (p70 && focused) Color(0xFF0D0D0D) else NuvioTheme.colors.TextPrimary,
-                    roleColor = if (p70 && focused) Color(0xFF0D0D0D).copy(alpha = 0.62f) else NuvioTheme.colors.TextSecondary
+                    titleColor = if (p70 && focused) NuvioCPanels70.ink else NuvioTheme.colors.TextPrimary,
+                    roleColor = if (p70 && focused) NuvioCPanels70.ink.copy(alpha = 0.62f) else NuvioTheme.colors.TextSecondary
                 )
             }
         }
@@ -732,9 +732,10 @@ private fun PersonView(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: B
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = Color.White.copy(alpha = 0.10f),
                     contentColor = NuvioTheme.colors.TextPrimary,
-                    focusedContainerColor = Color.White,
-                    focusedContentColor = Color.Black
-                )
+                    focusedContainerColor = if (NuvioCPanels70.on) NuvioCPanels70.focusFill else Color.White, // [fork] round 71: accent focus
+                    focusedContentColor = if (NuvioCPanels70.on) NuvioCPanels70.ink else Color.Black
+                ),
+                border = ClickableSurfaceDefaults.border(focusedBorder = if (NuvioCPanels70.on) NuvioCPanels70.focusBorder(RoundedCornerShape(50)) else androidx.tv.material3.Border.None)
             ) {
                 Text(
                     text = stringResource(if (expanded) R.string.nuvio_c_osd_cast_see_less else R.string.nuvio_c_osd_cast_see_more),

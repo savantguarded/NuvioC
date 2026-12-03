@@ -396,7 +396,7 @@ private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) 
     val textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = if (v70) 11.sp else 13.sp, lineHeight = if (v70) 14.sp else 16.sp, fontFeatureSettings = "tnum")
     Column(
         modifier = modifier
-            .width(if (v70) 300.dp else 440.dp)
+            .width(if (v70) (if (com.nuvio.tv.NuvioCFeatures.HUD_WIDE_71) 360.dp else 300.dp) else 440.dp) // [fork] round 71: 360 dp
             .clip(RoundedCornerShape(10.dp))
             .background(Color.Black.copy(alpha = 0.86f))
             .padding(horizontal = if (v70) 12.dp else 16.dp, vertical = if (v70) 8.dp else 10.dp)

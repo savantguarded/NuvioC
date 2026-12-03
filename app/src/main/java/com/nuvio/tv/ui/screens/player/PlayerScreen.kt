@@ -1714,7 +1714,10 @@ fun PlayerScreen(
             subtitleOverlayVisible = uiState.showSubtitleOverlay,
         )
         SkipIntroButton(
-            interval = if (uiState.showPauseOverlay || uiState.showLoadingOverlay || postPlayRecommendationState.isVisible) {
+            interval = if (uiState.showPauseOverlay || uiState.showLoadingOverlay || postPlayRecommendationState.isVisible ||
+                (com.nuvio.tv.NuvioCFeatures.SKIP_INTRO_PANEL_HIDE && (uiState.showSubtitleOverlay || uiState.showAudioOverlay || // [fork] round 71: no Skip Intro over an open panel
+                    uiState.showSourcesPanel || uiState.showEpisodesPanel || uiState.showChaptersPanel || uiState.showPartyPanel ||
+                    uiState.showSubtitleDelayOverlay || uiState.showSubtitleStylePanel || uiState.showSpeedDialog || uiState.showMoreDialog || nuvioCCast.open))) {
                 null
             } else {
                 uiState.activeSkipInterval
@@ -5311,7 +5314,7 @@ private fun SubtitleDelayOverlay(
                             onResetFocused()
                         }
                     },
-                colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White) else CardDefaults.colors(
+                colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = NuvioCPanels70.focusFill) else CardDefaults.colors(
                     containerColor = if (isResetButtonFocused) {
                         Color.White.copy(alpha = 0.22f)
                     } else {
@@ -5320,7 +5323,8 @@ private fun SubtitleDelayOverlay(
                     focusedContainerColor = Color.White.copy(alpha = 0.22f)
                 ),
                 scale = CardDefaults.scale(focusedScale = if (p70) NuvioCPanels70.GROW else 1.1f),
-                shape = CardDefaults.shape(if (p70) NuvioCPanels70.TILE_SHAPE else RoundedCornerShape(NuvioTheme.radii.md))
+                shape = CardDefaults.shape(if (p70) NuvioCPanels70.TILE_SHAPE else RoundedCornerShape(NuvioTheme.radii.md)),
+                border = if (p70) CardDefaults.border(focusedBorder = NuvioCPanels70.focusBorder()) else CardDefaults.border() // [fork] round 71: accent ring
             ) {
                 Box(
                     modifier = Modifier
@@ -5331,7 +5335,7 @@ private fun SubtitleDelayOverlay(
                     Text(
                         text = stringResource(R.string.subtitle_delay_reset),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                        color = if (p70 && isResetButtonFocused) Color(0xFF0D0D0D) else Color.White,
+                        color = if (p70 && isResetButtonFocused) NuvioCPanels70.ink else Color.White,
                         textAlign = TextAlign.Center,
                         maxLines = 1
                     )
@@ -5348,7 +5352,7 @@ private fun SubtitleDelayOverlay(
                             onSyncLineFocused()
                         }
                     },
-                colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White) else CardDefaults.colors(
+                colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = NuvioCPanels70.focusFill) else CardDefaults.colors(
                     containerColor = if (isSyncLineButtonFocused) {
                         Color.White.copy(alpha = 0.22f)
                     } else {
@@ -5357,7 +5361,8 @@ private fun SubtitleDelayOverlay(
                     focusedContainerColor = Color.White.copy(alpha = 0.22f)
                 ),
                 scale = CardDefaults.scale(focusedScale = if (p70) NuvioCPanels70.GROW else 1.1f),
-                shape = CardDefaults.shape(if (p70) NuvioCPanels70.TILE_SHAPE else RoundedCornerShape(NuvioTheme.radii.md))
+                shape = CardDefaults.shape(if (p70) NuvioCPanels70.TILE_SHAPE else RoundedCornerShape(NuvioTheme.radii.md)),
+                border = if (p70) CardDefaults.border(focusedBorder = NuvioCPanels70.focusBorder()) else CardDefaults.border() // [fork] round 71: accent ring
             ) {
                 Box(
                     modifier = Modifier
@@ -5368,7 +5373,7 @@ private fun SubtitleDelayOverlay(
                     Text(
                         text = stringResource(R.string.player_sync_line),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                        color = if (p70 && isSyncLineButtonFocused) Color(0xFF0D0D0D) else Color.White,
+                        color = if (p70 && isSyncLineButtonFocused) NuvioCPanels70.ink else Color.White,
                         textAlign = TextAlign.Center,
                         maxLines = 1
                     )
@@ -5939,8 +5944,8 @@ internal fun DialogButton(
     if (LocalNuvioCPanelTiles70.current) { // [fork] round 70: inside a round 70 panel (Watch Party, delay) a button is a tile
         Button(
             onClick = onClick, enabled = enabled, modifier = modifier,
-            colors = ButtonDefaults.colors(containerColor = NuvioCPanels70.TILE, contentColor = Color.White, focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0D0D0D)),
-            border = ButtonDefaults.border(focusedBorder = Border.None),
+            colors = ButtonDefaults.colors(containerColor = NuvioCPanels70.TILE, contentColor = Color.White, focusedContainerColor = NuvioCPanels70.focusFill, focusedContentColor = NuvioCPanels70.ink),
+            border = ButtonDefaults.border(focusedBorder = NuvioCPanels70.focusBorder()),
             shape = ButtonDefaults.shape(NuvioCPanels70.TILE_SHAPE),
             scale = ButtonDefaults.scale(focusedScale = NuvioCPanels70.GROW)
         ) { Text(text = text, fontSize = NuvioCPanels70.TITLE_SP, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }

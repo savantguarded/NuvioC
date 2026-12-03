@@ -2,32 +2,30 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-03 (round 70)
+Updated: 2026-12-03 (round 71)
 
 ## Where things stand
-- Branch `nuvio-c` = round 70 on official `1.2.0-beta.4`. No newer official release (checked 2026-12-03).
-- Round 70 (plan: project doc claude/round70-build-plan.md, canvas "Nuvio C: Round 70"): every item built in one build, each behind its own switch in the `// ---- Round 70 ----` block; details in FORK_CHANGES.md. Fit (Top) / Fill (Top) removed (switch gone; `PlayerAspectScaleUtils.kt` matches official again).
-- Local: `compileFullDebugKotlin` clean; `NuvioC*` + `Calendar*` tests all pass (711, new `NuvioCRound70Test` 21; the round 69 aspect test was removed with the feature).
-- Built: forced GitHub build of 2026-12-03 (run 47064764853) released `1.2.0-beta.4+nuvioc`.
-- Session notes: Maven Central answered 429 all session; builds went through a session-only Google mirror (not in the repo).
+- Branch `nuvio-c` = round 71 on official `1.2.0-beta.4`. No newer official release (checked 2026-12-03).
+- Round 71 (plan: project doc claude/round71-build-plan.md, canvas "Nuvio C: Round 71"): fixes after installing round 70, all in one build, each behind its own switch in the `// ---- Round 71 ----` block; details in FORK_CHANGES.md.
+- Search is now upstream PR #4981 (draft, Search part only). Discover keeps its pre-PR code. Adapted to beta.4 (no MDBList cached-ratings shortcut, one poster-labels setting). The PR's Search tests run with ours. If upstream merges the PR (or a changed version), take theirs and drop ours.
+- Local: `compileFullDebugKotlin` clean; `NuvioC*`, `Calendar*`, `Search*`, settings / layout tests pass (789; `CalendarRefresherTest.aShowGoneFromASourceReadInFullLeavesTheCalendar` failed once in the big run and passed alone: flaky, watch it).
+- Built: forced GitHub build of 2026-12-03 (see Actions, workflow nuvio-c.yml).
+- Session notes: Maven Central answered 429; local builds used a session-only Google mirror (not in the repo).
 
-## Shipped "switched on" with gaps (owner chose: ship and flag)
-- Search: Modern hero, focus-follow, cached meta call and row memory are in. Not done: trailer in the Search hero, and Home's catalog settings (hidden / order / names) applied to Search rows. Search rows keep their official order.
-- Sync memory covers ExoPlayer add-on (sidecar) subtitles only; mpv and built-in tracks are not remembered.
-- Compact rail: shows on pages other than Home too (it only knows "top of Home"; elsewhere it counts as top).
-- Watch Party rows use tiles only where the panel uses its shared button.
-- Saved Fill (Top) falls back to Slight zoom (my choice; Fit (Top) falls back to Original).
+## Known gaps (owner accepted)
+- Sync memory covers ExoPlayer add-on (sidecar) subtitles only.
+- Upstream PR #4945 (Calendar) reuses our Calendar file names; if it lands, stop and ask before merging.
+- Search: the in-memory MDBList ratings shortcut from upstream dev is missing on beta.4 (ratings still load, one call later).
 
 ## Still to check on the TV
-- Reviews: tab line never jumps, placeholders then cards, Trakt first; rating chip colours; Most liked / Newest (IMDb newest really newest); dates "12 Mar 2025"; focus to the first card after a sort; reader text size; Review sources setting with Trakt greyed when not connected.
-- Player panels: all nine as tiles, 3.5 rows then scroll, focus grow not clipped, no Close buttons, Sources bottom-left, Episodes / Chapters bottom-right; focus order exactly as before (checklist per panel).
-- Message spot top-centre (night mode and sync notes, one at a time, dimmed in HDR); "Already synced" then sync on second press; sync remembered when replaying the same file and subtitle (and not for another profile).
-- HUD 300 dp readable; seek block gap and subtitle lift; badges 14 dp; post-play synopsis 4 lines with the logo.
-- Sidebars: Fade pill readable over bright posters, accent profile pill; Compact rail only at the top of Home.
-- Details: Where to watch line (check a title on Netflix and a rent-only one); white company logos visible; tagline 13 sp; focus back on the episode after playback; back from a filmography lands where official puts it.
-- Home hero language and no dot after the age rating; profile picture per link, left edge fade, column alignment (14 dp is a guess), Manage Profiles edit badge and clock; splash logo plus genres (only checkable on the TV); Roulette has no shorts.
-- Search hero (backdrop, title block, follows focus after a pause, no slower typing).
-- Calendar month: posters never over the date, "+N", readable in short cells; list synopsis 12 sp; an old film with a new 4K / digital date no longer listed.
+- Panels: every panel except Stream info and More the same height and at the same level; Subtitles / Audio / Sources left, the rest right; accent ring on focus, nothing clipped (first, last, longest row); focus order as before; Skip Intro gone while a panel is open and back after; Sources cards look like official (badges on top, Playing pill); Watch Party readable; Stream info lines fit.
+- Badges back to 12 dp with the bigger logos; Home carousel line in the synopsis colour.
+- Fade sidebar: no lines when closed; focus tint + grow, current page in accent. Compact: same colours; the rail hides once you scroll down on Library, Search, Calendar, Roulette, Settings (420 / 1080 of the screen is the cut-off: tune if it feels early or late).
+- Reviews: TMDB wordmark; Down lands on the open tab; Up from networks / production lands on the last card; empty episode reviews never trap focus; "Review Sources".
+- Where to watch without the credit; Roulette start cards without halo; profile shade smooth on dark posters.
+- Episode focus after playback (now waits until the card really holds focus; if it still slips, one adb session with `DETAIL_FOCUS_LOG`).
+- Search (PR #4981): typing speed, results in Modern layout (hero, trailer if Home trailers are on), Back from a title to the same card, Settings › Layout › Search layout. Discover unchanged.
+- Calendar month: posters bottom-left like PR #4945, "+N" after them.
 
 ## Open ideas (not approved for building)
 - Play in Incognito (round 69 item 19, paused; board 12 keeps the thinking).

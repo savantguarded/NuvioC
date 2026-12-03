@@ -2484,6 +2484,13 @@ private fun ModernSidebarScaffold(
                         .focusGroup()
                     else Modifier
                 )
+                .then(
+                    // [fork] round 71 SIDEBAR_COMPACT_V71: on every page but Home (which reports its own rows), the compact
+                    // rail shows while the focused item sits in the top part of the screen and hides once focus moves down
+                    if (nuvioCCompact && com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_V71 && currentRoute != Screen.Home.route) Modifier
+                        .nuvioCCompactRailTracker()
+                    else Modifier
+                )
                 .onPreviewKeyEvent { keyEvent ->
                     // Long-press Back on a root route directly opens the sidebar,
                     // bypassing the "scroll row to start" BackHandler in home content.
