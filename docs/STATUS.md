@@ -9,7 +9,7 @@ Updated: 2026-12-03 (round 72)
 - Round 72 (plan: project doc claude/round72-build-plan.md, canvas "Nuvio C: Round 72"): fixes after installing round 71, all in one build, each behind its own switch in the `// ---- Round 72 ----` block; details in FORK_CHANGES.md.
 - Search is our own code from now on (from upstream PR #4981, Search part only): Modern and Default layouts only. Do not track the PR any more.
 - Local: NOT compiled or tested this session. Maven Central answered 429 for over an hour on a cold cache and the session-only mirror was not allowed, so the owner chose to let the GitHub build compile it. Next session: run `NuvioC*`, `Calendar*`, `Search*` and settings tests first (new `NuvioCRound72Test`; `SearchDiscoverModernTest` now expects Grid to read as Default).
-- Built: forced GitHub build of 2026-12-03 (round 72).
+- Built: forced GitHub build of 2026-12-03 (run 47137491210) released `1.2.0-beta.4+nuvioc` with all optional patches; it compiled cleanly on GitHub.
 
 ## Known gaps (owner accepted)
 - Round 72 tests not run locally (see above).
