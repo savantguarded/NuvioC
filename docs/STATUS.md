@@ -9,7 +9,7 @@ Updated: 2026-12-03 (round 71)
 - Round 71 (plan: project doc claude/round71-build-plan.md, canvas "Nuvio C: Round 71"): fixes after installing round 70, all in one build, each behind its own switch in the `// ---- Round 71 ----` block; details in FORK_CHANGES.md.
 - Search is now upstream PR #4981 (draft, Search part only). Discover keeps its pre-PR code. Adapted to beta.4 (no MDBList cached-ratings shortcut, one poster-labels setting). The PR's Search tests run with ours. If upstream merges the PR (or a changed version), take theirs and drop ours.
 - Local: `compileFullDebugKotlin` clean; `NuvioC*`, `Calendar*`, `Search*`, settings / layout tests pass (789; `CalendarRefresherTest.aShowGoneFromASourceReadInFullLeavesTheCalendar` failed once in the big run and passed alone: flaky, watch it).
-- Built: forced GitHub build of 2026-12-03 (see Actions, workflow nuvio-c.yml).
+- Built: forced GitHub build of 2026-12-03 (run 47111242764) released `1.2.0-beta.4+nuvioc`.
 - Session notes: Maven Central answered 429; local builds used a session-only Google mirror (not in the repo).
 
 ## Known gaps (owner accepted)
