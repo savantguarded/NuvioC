@@ -8,7 +8,7 @@ Updated: 2026-12-03 (round 70)
 - Branch `nuvio-c` = round 70 on official `1.2.0-beta.4`. No newer official release (checked 2026-12-03).
 - Round 70 (plan: project doc claude/round70-build-plan.md, canvas "Nuvio C: Round 70"): every item built in one build, each behind its own switch in the `// ---- Round 70 ----` block; details in FORK_CHANGES.md. Fit (Top) / Fill (Top) removed (switch gone; `PlayerAspectScaleUtils.kt` matches official again).
 - Local: `compileFullDebugKotlin` clean; `NuvioC*` + `Calendar*` tests all pass (711, new `NuvioCRound70Test` 21; the round 69 aspect test was removed with the feature).
-- Built: forced GitHub build of 2026-12-03 (see the Actions tab, workflow nuvio-c.yml).
+- Built: forced GitHub build of 2026-12-03 (run 47064764853) released `1.2.0-beta.4+nuvioc`.
 - Session notes: Maven Central answered 429 all session; builds went through a session-only Google mirror (not in the repo).
 
 ## Shipped "switched on" with gaps (owner chose: ship and flag)
