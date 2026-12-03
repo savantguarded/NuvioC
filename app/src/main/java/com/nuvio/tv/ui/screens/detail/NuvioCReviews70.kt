@@ -22,6 +22,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -218,6 +219,9 @@ internal fun NuvioCReviews70Row(
             Modifier
                 .height(TAB_LINE_H)
                 .padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin)
+                // [fork] round 72 REVIEWS_V72: Down from the row above moves by position and used to land on whichever
+                // pill sat under the old focus (the second tab); entering the line always lands on the open control
+                .then(if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V72) Modifier.focusProperties { onEnter = { runCatching { selectedControl.requestFocus() } } }.focusGroup() else Modifier)
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (e.key) {
@@ -418,7 +422,14 @@ internal fun ReviewSourceLogo(source: String, height: Dp) {
             com.nuvio.tv.ui.util.rememberRawSvgPainter(R.raw.imdb_logo_2016, height * 2), contentDescription = "IMDb",
             modifier = Modifier.height(height).aspectRatio(575f / 289.83f)
         )
-        NuvioCRound70Rules.TMDB -> Image(
+        NuvioCRound70Rules.TMDB -> if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V72) Box(Modifier.height(height), contentAlignment = Alignment.Center) {
+            // [fork] round 72: the wordmark's letters fill its whole height, so at full height it looked bigger than
+            // the IMDb block and the Trakt word; 62% matches their letter height
+            Image(
+                com.nuvio.tv.ui.util.rememberRawSvgPainter(R.raw.nuvio_c_tmdb_long, height * 3), contentDescription = "TMDB",
+                modifier = Modifier.height(height * 0.62f).aspectRatio(273.42f / 35.52f)
+            )
+        } else Image(
             com.nuvio.tv.ui.util.rememberRawSvgPainter(R.raw.nuvio_c_tmdb_long, height * 4), contentDescription = "TMDB",
             modifier = Modifier.height(height).aspectRatio(273.42f / 35.52f) // [fork] round 71: official TMDB wordmark
         )

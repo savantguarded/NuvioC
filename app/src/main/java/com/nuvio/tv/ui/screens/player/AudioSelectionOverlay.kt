@@ -235,7 +235,7 @@ internal fun AudioSelectionOverlay(
                         Text(stringResource(R.string.audio_lang_default), style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.7f))
                     } else NuvioCPanelScroll70(listState, 44.dp) { LazyColumn(
                         state = listState,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (p70 && NuvioCPanels70.rows72) NuvioCPanels70.GAP else 4.dp), // [fork] round 72: one row gap
                         contentPadding = PaddingValues(vertical = if (p70) NuvioCPanels70.LIST_PAD else 4.dp),
                         modifier = if (p70) Modifier.fillMaxWidth().nuvioCListCap70(listState, 44.dp) else Modifier.fillMaxWidth().heightIn(max = NuvioCPanelLook.listMax)
                     ) {

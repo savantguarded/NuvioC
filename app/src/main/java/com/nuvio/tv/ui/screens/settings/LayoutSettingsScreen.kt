@@ -174,7 +174,7 @@ private fun LayoutSectionContent(
     when (section) {
         LayoutSection.HOME_LAYOUT -> LayoutHomeLayoutSection(uiState, onEvent)
         LayoutSection.SEARCH_LAYOUT -> LayoutSearchLayoutSection(uiState, onEvent)
-        LayoutSection.DISCOVER_LAYOUT -> LayoutDiscoverLayoutSection(uiState, onEvent)
+        LayoutSection.DISCOVER_LAYOUT -> Unit // [fork] round 72: Discover layouts removed (PR #4981 ported for Search only)
         LayoutSection.HOME_CONTENT -> LayoutHomeContentSection(uiState, onEvent)
         LayoutSection.SIDEBAR -> LayoutSidebarSection(uiState, onEvent)
         LayoutSection.CALENDAR -> LayoutCalendarSection() // [fork] library_calendar

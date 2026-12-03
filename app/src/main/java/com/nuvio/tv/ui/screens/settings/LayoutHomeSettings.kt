@@ -175,40 +175,11 @@ internal fun LayoutSearchLayoutSection(
     },
     classicFocusGradientEnabled = uiState.searchClassicFocusGradientEnabled,
     classicFocusGradientSubtitle = stringResource(R.string.layout_search_classic_focus_gradient_sub),
+    nuvioCTwoLayouts = com.nuvio.tv.NuvioCFeatures.SEARCH_TWO_LAYOUTS, // [fork] round 72: Modern or Default
     onToggleClassicFocusGradient = {
         onEvent(
             LayoutSettingsEvent.SetSearchClassicFocusGradientEnabled(
                 !uiState.searchClassicFocusGradientEnabled
-            )
-        )
-    }
-)
-
-@Composable
-internal fun LayoutDiscoverLayoutSection(
-    uiState: LayoutSettingsUiState,
-    onEvent: (LayoutSettingsEvent) -> Unit
-) = LayoutScopedLayoutSection(
-    followHome = uiState.discoverLayoutFollowHome,
-    onToggleFollowHome = {
-        onEvent(LayoutSettingsEvent.SetDiscoverLayoutFollowHome(!uiState.discoverLayoutFollowHome))
-    },
-    layout = uiState.discoverLayout,
-    onSelectLayout = { layout -> onEvent(LayoutSettingsEvent.SelectDiscoverLayout(layout)) },
-    fullScreenBackdropEnabled = uiState.discoverModernHeroFullScreenBackdropEnabled,
-    onToggleFullScreenBackdrop = {
-        onEvent(
-            LayoutSettingsEvent.SetDiscoverModernHeroFullScreenBackdropEnabled(
-                !uiState.discoverModernHeroFullScreenBackdropEnabled
-            )
-        )
-    },
-    classicFocusGradientEnabled = uiState.discoverClassicFocusGradientEnabled,
-    classicFocusGradientSubtitle = stringResource(R.string.layout_discover_classic_focus_gradient_sub),
-    onToggleClassicFocusGradient = {
-        onEvent(
-            LayoutSettingsEvent.SetDiscoverClassicFocusGradientEnabled(
-                !uiState.discoverClassicFocusGradientEnabled
             )
         )
     }
@@ -224,7 +195,8 @@ private fun LayoutScopedLayoutSection(
     onToggleFullScreenBackdrop: () -> Unit,
     classicFocusGradientEnabled: Boolean,
     classicFocusGradientSubtitle: String,
-    onToggleClassicFocusGradient: () -> Unit
+    onToggleClassicFocusGradient: () -> Unit,
+    nuvioCTwoLayouts: Boolean = false
 ) {
     SettingsToggleRow(
         title = stringResource(R.string.layout_follow_home),
@@ -235,10 +207,11 @@ private fun LayoutScopedLayoutSection(
 
     if (!followHome) {
         LayoutOptionRow(
-            selectedLayout = layout,
-            onSelectLayout = onSelectLayout
+            selectedLayout = if (nuvioCTwoLayouts && layout != HomeLayout.MODERN) HomeLayout.CLASSIC else layout,
+            onSelectLayout = onSelectLayout,
+            nuvioCTwoLayouts = nuvioCTwoLayouts
         )
-        LayoutPerLayoutToggles(
+        if (!nuvioCTwoLayouts || layout == HomeLayout.MODERN) LayoutPerLayoutToggles( // [fork] round 72: no Classic gradient for Search
             layout = layout,
             fullScreenBackdropEnabled = fullScreenBackdropEnabled,
             onToggleFullScreenBackdrop = onToggleFullScreenBackdrop,
@@ -280,7 +253,8 @@ private fun LayoutPerLayoutToggles(
 @Composable
 private fun LayoutOptionRow(
     selectedLayout: HomeLayout,
-    onSelectLayout: (HomeLayout) -> Unit
+    onSelectLayout: (HomeLayout) -> Unit,
+    nuvioCTwoLayouts: Boolean = false
 ) {
     val firstOptionFocusRequester = remember { FocusRequester() }
     Row(
@@ -289,9 +263,10 @@ private fun LayoutOptionRow(
             .settingsOptionRow(firstOptionFocusRequester),
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
     ) {
-        listOf(HomeLayout.MODERN, HomeLayout.GRID, HomeLayout.CLASSIC).forEachIndexed { index, layout ->
+        (if (nuvioCTwoLayouts) listOf(HomeLayout.MODERN, HomeLayout.CLASSIC) else listOf(HomeLayout.MODERN, HomeLayout.GRID, HomeLayout.CLASSIC)).forEachIndexed { index, layout ->
             LayoutCard(
                 layout = layout,
+                nuvioCLabel = if (nuvioCTwoLayouts && layout == HomeLayout.CLASSIC) "Default" else null, // [fork] round 72
                 isSelected = selectedLayout == layout,
                 onClick = { onSelectLayout(layout) },
                 modifier = Modifier
@@ -445,7 +420,8 @@ private fun LayoutCard(
     layout: HomeLayout,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    nuvioCLabel: String? = null // [fork] round 72: Search's "Default"
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val animatePreview = isSelected || isFocused
@@ -524,7 +500,7 @@ private fun LayoutCard(
                     )
                 }
                 Text(
-                    text = when (layout) {
+                    text = nuvioCLabel ?: when (layout) {
                         HomeLayout.CLASSIC -> stringResource(R.string.layout_classic)
                         HomeLayout.GRID -> stringResource(R.string.layout_grid)
                         HomeLayout.MODERN -> stringResource(R.string.layout_modern)

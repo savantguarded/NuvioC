@@ -67,7 +67,7 @@ internal fun SearchViewModel.ensureDiscoverModernObserversPipeline() {
         ) { homeLayout, searchFollowHome, customSearchLayout, discoverFollowHome, customDiscoverLayout ->
             Triple(
                 homeLayout,
-                if (searchFollowHome) homeLayout else customSearchLayout,
+                com.nuvio.tv.core.nuvioc.NuvioCRound72Rules.searchLayout(if (searchFollowHome) homeLayout else customSearchLayout), // [fork] round 72: Modern or Default only
                 if (discoverFollowHome) homeLayout else customDiscoverLayout
             )
         }

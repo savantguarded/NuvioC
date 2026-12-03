@@ -1314,7 +1314,7 @@ object NuvioCFeatures {
     const val CALENDAR_NO_RERELEASES = true
 
     // ---- Round 71 ----
-    /** Search is upstream PR #4981 (Search part only): Modern / Classic / Grid results (hero scene, trailer, enrichment, row memory) and Settings > Layout "Search layout" (Follow Home layout by default). Discover keeps today's code. Off = the Search layout section is hidden and Search follows Home's layout. */
+    /** Search from upstream PR #4981 (Search part only, our own code since round 72; Modern and Default since SEARCH_TWO_LAYOUTS): Modern / Classic / Grid results (hero scene, trailer, enrichment, row memory) and Settings > Layout "Search layout" (Follow Home layout by default). Discover keeps today's code. Off = the Search layout section is hidden and Search follows Home's layout. */
     const val SEARCH_PR4981 = true
     /** Modern panels in one frame: every panel except Stream info and More is the same height with the same top and bottom lines; Subtitles, Audio, Sources left, the rest right. Off = round 70 sizes. */
     const val PANEL_FRAME_71 = true
@@ -1348,4 +1348,24 @@ object NuvioCFeatures {
     const val EPISODE_FOCUS_V71 = true
     /** Calendar Month view day cells like upstream PR #4945: up to 3 posters 16 x 24 dp at the bottom left, 11 dp apart, "+N" as text after them. Off = round 70 stack. */
     const val CALENDAR_MONTH_PR4945 = true
+
+    // ---- Round 72 ----
+    /** Modern panels in one real slot: the frame height, outer edge and bottom line are measured in real dp, so panels drawn at the round 69b content scale (Sources, Episodes, Chapters, Details, More) match Subtitles / Audio / Watch Party exactly. Off = round 71 (scaled panels came out shorter). */
+    const val PANEL_SLOT_72 = true
+    /** 8 dp between rows in every Modern panel (official Sources spacing) and 10 dp of room on each side of every panel list, so a focused row's grow and ring never clip. Off = 4 dp / 6 dp. */
+    const val PANEL_ROWS_72 = true
+    /** Modern panel widths: Episodes 460 dp, Chapters 400 dp, Watch Party 380 dp; Stream info box 400 dp. Off = round 71 widths. */
+    const val PANEL_WIDTHS_72 = true
+    /** The OSD 4K filled badge follows the HDR dim again (round 71's badge revert lost the dim). Off = round 71. */
+    const val OSD_4K_DIM_72 = true
+    /** Reviews: TMDB logo scaled to the others' height (cards and reader); Down into Reviews lands on the open tab (first by default). Off = round 71. */
+    const val REVIEWS_V72 = true
+    /** Compact sidebar: hides on every page once focus is in the content, no flash while scrolling, focus ring follows the rail's curve, smoother slide. Off = round 71. */
+    const val SIDEBAR_COMPACT_V72 = true
+    /** Fade sidebar: 14 dp between page items (Settings keeps its gap), smoother focus glide. Off = round 71 spacing. */
+    const val SIDEBAR_FADE_V72 = true
+    /** Search layouts: Modern (PR #4981, now our own code) and Default (search as before round 70) only; a saved Classic / Grid reads as Default. Off = Modern / Classic / Grid. */
+    const val SEARCH_TWO_LAYOUTS = true
+    /** Profile / splash shade: less of the fade spent in near-black, and a coarser dither that survives TV noise reduction (the TV was bringing the bands back). Off = round 71 shade. */
+    const val PROFILE_SHADE_V72 = true
 }

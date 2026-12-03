@@ -1020,7 +1020,7 @@ internal fun ClassicSearchResults(
     }
 
     LaunchedEffect(
-        uiState.searchClassicFocusGradientEnabled,
+        nuvioCClassicGradient(uiState),
         inputRowHasFocus,
         lastFocusedRowKey,
         focusedResultItemIndex.intValue,
@@ -1028,7 +1028,7 @@ internal fun ClassicSearchResults(
         uiState.focusedPosterBackdropExpandEnabled,
         globalLandscape
     ) {
-        if (!uiState.searchClassicFocusGradientEnabled || inputRowHasFocus) {
+        if (!nuvioCClassicGradient(uiState) || inputRowHasFocus) {
             focusedArtwork = null
             return@LaunchedEffect
         }
@@ -1137,7 +1137,7 @@ internal fun ClassicSearchResults(
     ) {
         ClassicFocusGradientBackdrop(
             artworkProvider = { focusedArtwork },
-            enabled = uiState.searchClassicFocusGradientEnabled,
+            enabled = nuvioCClassicGradient(uiState),
             updatesPausedProvider = { isVerticalScrollingState.value },
             modifier = Modifier.fillMaxSize()
         )
@@ -1182,13 +1182,21 @@ internal fun ClassicSearchResults(
                 CatalogRowSection(
                     catalogRow = catalogRow,
                     posterCardStyle = classicCatalogPosterCardStyle,
-                    modifier = if (index == 0) {
+                    modifier = if (index == 0 || (com.nuvio.tv.NuvioCFeatures.SEARCH_TWO_LAYOUTS && index <= firstRealRowIndex)) {
                         Modifier.onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
                                 coroutineScope.launch {
                                     listState.scrollToItem(0)
                                     repeat(2) { withFrameNanos { } }
-                                    runCatching { lastInputFocusRequester.requestFocus() }
+                                    // [fork] round 72: keep asking for a few frames (the bar can still be fading back in),
+                                    // so Up never leaves focus stuck on the first row
+                                    var ok = runCatching { lastInputFocusRequester.requestFocus() }.getOrDefault(false)
+                                    var tries = 0
+                                    while (com.nuvio.tv.NuvioCFeatures.SEARCH_TWO_LAYOUTS && !ok && tries < 8) {
+                                        withFrameNanos { }
+                                        ok = runCatching { lastInputFocusRequester.requestFocus() }.getOrDefault(false)
+                                        tries++
+                                    }
                                     keyboardController?.hide()
                                 }
                                 true
@@ -1253,7 +1261,7 @@ internal fun ClassicSearchResults(
                         catalogRow.items.getOrNull(itemIndex)?.let { item ->
                             if (!isPlaceholder) {
                                 onItemFocus(item)
-                                if (uiState.searchClassicFocusGradientEnabled) {
+                                if (nuvioCClassicGradient(uiState)) {
                                     focusedArtwork = item.toClassicFocusArtwork(
                                         useBackdrop = uiState.focusedPosterBackdropExpandEnabled,
                                         useLandscape = globalLandscape
@@ -1294,431 +1302,13 @@ internal fun ClassicSearchResults(
     }
 }
 
-private sealed interface SearchGridEntry {
-    val gridKey: String
-
-    data class Divider(
-        override val gridKey: String,
-        val title: String,
-        val subtitle: String?
-    ) : SearchGridEntry
-
-    data class Content(
-        override val gridKey: String,
-        val rowKey: String,
-        val itemIndex: Int,
-        val item: MetaPreview,
-        val addonBaseUrl: String,
-        val isPlaceholder: Boolean,
-        val isFirstRow: Boolean = false
-    ) : SearchGridEntry
-
-    data class SeeAll(
-        override val gridKey: String,
-        val rowKey: String,
-        val catalogId: String,
-        val addonId: String,
-        val type: String
-    ) : SearchGridEntry
-}
-
-@OptIn(ExperimentalFoundationApi::class, ExperimentalTvMaterial3Api::class)
-@Composable
-internal fun GridSearchResults(
-    uiState: SearchUiState,
-    effectiveCatalogRows: List<CatalogRow>,
-    posterCardStyle: PosterCardStyle,
-    watchedMovieIds: Set<String>,
-    watchedSeriesIds: Set<String>,
-    inputRowHasFocus: Boolean,
-    backToFieldLatched: Boolean,
-    focusResults: Boolean,
-    focusResultsNonce: Int = 0,
-    onFocusResultsHandled: () -> Unit,
-    onBackToFieldLatchedChange: (Boolean) -> Unit,
-    lastInputFocusRequester: FocusRequester,
-    keyboardController: SoftwareKeyboardController?,
-    restoringSearchFocus: State<Boolean>,
-    savedFocusRowKey: String?,
-    savedFocusItemIndex: Int,
-    savedVerticalRowScrollIndex: Int,
-    savedVerticalRowScrollOffset: Int,
-    onSearchFocusRestored: () -> Unit,
-    onNavigateToDetailWithSave: (
-        itemId: String,
-        itemType: String,
-        addonBaseUrl: String,
-        rowKey: String,
-        itemIndex: Int,
-        rowScrollPositions: Map<String, Pair<Int, Int>>,
-        verticalScrollIndex: Int,
-        verticalScrollOffset: Int
-    ) -> Unit,
-    onNavigateToSeeAll: (String, String, String) -> Unit,
-    onItemFocus: (MetaPreview) -> Unit,
-    onItemLongPress: (rowKey: String, item: MetaPreview, addonBaseUrl: String) -> Unit,
-    onActivePositionChanged: (rowKey: String?, itemIndex: Int, rowScrollPositions: Map<String, Pair<Int, Int>>, verticalIndex: Int, verticalOffset: Int) -> Unit,
-    searchHeaderSpacerHeight: Dp,
-    onVerticalScrollOffsetChanged: (index: Int, offsetPx: Int) -> Unit,
-    scrollToTopTrigger: Int = 0
-) {
-    val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
-    val gridState = remember(uiState.submittedQuery) {
-        LazyGridState(
-            firstVisibleItemIndex = if (restoringSearchFocus.value) savedVerticalRowScrollIndex else 0,
-            firstVisibleItemScrollOffset = if (restoringSearchFocus.value) savedVerticalRowScrollOffset else 0
-        )
-    }
-    LaunchedEffect(gridState) {
-        snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
-            .collect { (idx, off) -> onVerticalScrollOffsetChanged(idx, off) }
-    }
-    val itemFocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
-    val firstGridItemFocusRequester = remember { FocusRequester() }
-    var gridHasFocus by remember { mutableStateOf(false) }
-    var lastFocusedItem by remember { mutableStateOf<Pair<String, Int>?>(null) }
-
-    var lastQueryReset by remember { mutableStateOf(uiState.query) }
-    LaunchedEffect(uiState.query) {
-        if (uiState.query == lastQueryReset) return@LaunchedEffect
-        lastQueryReset = uiState.query
-        lastFocusedItem = null
-        gridState.scrollToItem(0)
-        onActivePositionChanged(null, 0, emptyMap(), 0, 0)
-    }
-
-    var lastScrollToTopTrigger by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(scrollToTopTrigger) {
-        if (scrollToTopTrigger <= lastScrollToTopTrigger) return@LaunchedEffect
-        lastScrollToTopTrigger = scrollToTopTrigger
-        gridState.scrollToItem(0)
-        onVerticalScrollOffsetChanged(0, 0)
-    }
-
-    BackHandler(enabled = gridHasFocus && !inputRowHasFocus && !backToFieldLatched) {
-        onBackToFieldLatchedChange(true)
-        coroutineScope.launch {
-            gridState.scrollToItem(0)
-            repeat(2) { withFrameNanos { } }
-            runCatching { lastInputFocusRequester.requestFocus() }
-            keyboardController?.hide()
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(NuvioTheme.colors.Background)
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val gridWidth = maxWidth
-            val horizontalPadding = NuvioTheme.spacing.xxxl + NuvioTheme.spacing.xl
-            val spacing = NuvioTheme.spacing.md
-            val availableWidth = gridWidth - horizontalPadding
-            val globalLandscape = LocalLandscapePosterMode.current
-            val gridColumnMinSize = if (globalLandscape) posterCardStyle.height else posterCardStyle.width
-            val actualColumnsPerRow = remember(availableWidth, gridColumnMinSize, spacing) {
-                ((availableWidth + spacing) / (gridColumnMinSize + spacing)).toInt().coerceAtLeast(1)
-            }
-            val gridRowCount = if (posterCardStyle.width.value.toInt() <= 104) 2 else 3
-
-            val gridEntries = remember(
-                effectiveCatalogRows,
-                actualColumnsPerRow,
-                gridRowCount,
-                uiState.catalogTypeSuffixEnabled,
-                uiState.catalogAddonNameEnabled,
-                context
-            ) {
-                val maxItems = actualColumnsPerRow * gridRowCount
-                val entries = mutableListOf<SearchGridEntry>()
-                effectiveCatalogRows.forEachIndexed { rowIndex, catalogRow ->
-                    val rowKey = catalogRow.stableKey()
-                    val formattedName = catalogRow.catalogName.replaceFirstChar { it.uppercase() }
-                    val typeLabel = localizedContentType(
-                        context,
-                        catalogRow.rawType.takeIf { it.isNotBlank() } ?: catalogRow.apiType
-                    )
-                    val displayName = when {
-                        formattedName.isBlank() -> ""
-                        uiState.catalogTypeSuffixEnabled && typeLabel.isNotEmpty() -> "$formattedName - $typeLabel"
-                        else -> formattedName
-                    }
-                    val subtitle = if (uiState.catalogAddonNameEnabled && displayName.isNotBlank() && catalogRow.addonName.isNotBlank()) {
-                        context.getString(R.string.catalog_from_addon, catalogRow.addonName)
-                    } else {
-                        null
-                    }
-                    entries += SearchGridEntry.Divider(
-                        gridKey = "divider_${rowKey}_$rowIndex",
-                        title = displayName.ifBlank { " " },
-                        subtitle = subtitle
-                    )
-
-                    val isPlaceholder = catalogRow.isLoading &&
-                        catalogRow.items.firstOrNull()?.id?.startsWith("__placeholder_") == true
-                    val hasEnoughForSeeAll = !isPlaceholder && catalogRow.items.size >= 15
-                    val capped = if (hasEnoughForSeeAll) {
-                        val candidate = catalogRow.items.take((maxItems - 1).coerceAtLeast(1))
-                        val totalWithSeeAll = candidate.size + 1
-                        if (actualColumnsPerRow > 1 && totalWithSeeAll % actualColumnsPerRow == 1 && candidate.size >= actualColumnsPerRow) {
-                            candidate.dropLast(1)
-                        } else {
-                            candidate
-                        }
-                    } else {
-                        catalogRow.items.take(maxItems.coerceAtLeast(1))
-                    }
-
-                    val occurrenceCounts = mutableMapOf<String, Int>()
-                    capped.forEachIndexed { itemIndex, item ->
-                        val occ = occurrenceCounts.getOrDefault(item.id, 0)
-                        occurrenceCounts[item.id] = occ + 1
-                        entries += SearchGridEntry.Content(
-                            gridKey = "item_${rowKey}_${rowIndex}_${item.id}_$occ",
-                            rowKey = rowKey,
-                            itemIndex = itemIndex,
-                            item = item,
-                            addonBaseUrl = catalogRow.addonBaseUrl,
-                            isPlaceholder = isPlaceholder,
-                            isFirstRow = rowIndex == 0 && itemIndex < actualColumnsPerRow
-                        )
-                    }
-
-                    if (hasEnoughForSeeAll) {
-                        entries += SearchGridEntry.SeeAll(
-                            gridKey = "see_all_${rowKey}_$rowIndex",
-                            rowKey = rowKey,
-                            catalogId = catalogRow.catalogId,
-                            addonId = catalogRow.addonId,
-                            type = catalogRow.apiType
-                        )
-                    }
-                }
-                entries
-            }
-
-            val firstContentKey = remember(gridEntries) {
-                gridEntries.firstOrNull { it is SearchGridEntry.Content && !it.isPlaceholder }?.gridKey
-            }
-            val savedTargetKey = remember(gridEntries, restoringSearchFocus.value, savedFocusRowKey, savedFocusItemIndex) {
-                if (!restoringSearchFocus.value || savedFocusRowKey == null) null
-                else gridEntries.firstOrNull { entry ->
-                    entry is SearchGridEntry.Content &&
-                        entry.rowKey == savedFocusRowKey &&
-                        entry.itemIndex == savedFocusItemIndex
-                }?.gridKey
-            }
-
-            LaunchedEffect(focusResultsNonce, firstContentKey) {
-                if (!focusResults) return@LaunchedEffect
-                if (firstContentKey == null) return@LaunchedEffect
-                gridState.scrollToItem(0)
-                var attempts = 0
-                while (!gridHasFocus && attempts < 8) {
-                    withFrameNanos { }
-                    if (!gridHasFocus) {
-                        runCatching { firstGridItemFocusRequester.requestFocus() }
-                    }
-                    attempts++
-                }
-                onFocusResultsHandled()
-            }
-
-            LaunchedEffect(savedTargetKey) {
-                val targetKey = savedTargetKey ?: return@LaunchedEffect
-                val targetRequester = if (targetKey == firstContentKey) {
-                    firstGridItemFocusRequester
-                } else {
-                    itemFocusRequesters[targetKey]
-                } ?: return@LaunchedEffect
-                val entryIdx = gridEntries.indexOfFirst { it.gridKey == targetKey }
-                if (entryIdx >= 0) {
-                    gridState.scrollToItem(entryIdx + 1)
-                }
-                repeat(8) {
-                    withFrameNanos { }
-                    if (runCatching { targetRequester.requestFocus(); true }.getOrDefault(false)) {
-                        onSearchFocusRestored()
-                        return@LaunchedEffect
-                    }
-                }
-            }
-
-            val currentStickySection by remember(gridState, gridEntries) {
-                derivedStateOf {
-                    val firstIdx = gridState.firstVisibleItemIndex
-                    if (firstIdx <= 1) return@derivedStateOf null
-                    val entryIndex = (firstIdx - 1).coerceIn(0, (gridEntries.size - 1).coerceAtLeast(0))
-                    var title: String? = null
-                    for (i in entryIndex downTo 0) {
-                        val entry = gridEntries.getOrNull(i)
-                        if (entry is SearchGridEntry.Divider && entry.title.isNotBlank()) {
-                            title = entry.title
-                            break
-                        }
-                    }
-                    title
-                }
-            }
-
-            LazyVerticalGrid(
-                state = gridState,
-                columns = GridCells.Adaptive(minSize = gridColumnMinSize),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .onFocusChanged { gridHasFocus = it.hasFocus }
-                    .dpadRepeatThrottle(),
-                contentPadding = PaddingValues(
-                    start = NuvioTheme.spacing.xxxl,
-                    end = NuvioTheme.spacing.xl,
-                    top = NuvioTheme.spacing.lg,
-                    bottom = NuvioTheme.spacing.xxl
-                ),
-                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
-                verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
-            ) {
-                item(
-                    key = "search_spacer",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = { "search_spacer" }
-                ) {
-                    Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(searchHeaderSpacerHeight)
-                    )
-                }
-
-                items(
-                    items = gridEntries,
-                    key = { it.gridKey },
-                    span = { entry ->
-                        when (entry) {
-                            is SearchGridEntry.Divider -> GridItemSpan(maxLineSpan)
-                            else -> GridItemSpan(1)
-                        }
-                    },
-                    contentType = { entry ->
-                        when (entry) {
-                            is SearchGridEntry.Divider -> "divider"
-                            is SearchGridEntry.Content -> "content"
-                            is SearchGridEntry.SeeAll -> "see_all"
-                        }
-                    }
-                ) { entry ->
-                    when (entry) {
-                        is SearchGridEntry.Divider -> {
-                            SectionDivider(
-                                catalogName = entry.title,
-                                subtitle = entry.subtitle
-                            )
-                        }
-
-                        is SearchGridEntry.Content -> {
-                            val requester = if (entry.gridKey == firstContentKey) {
-                                firstGridItemFocusRequester
-                            } else {
-                                itemFocusRequesters.getOrPut(entry.gridKey) { FocusRequester() }
-                            }
-                            GridContentCard(
-                                item = entry.item,
-                                modifier = if (entry.isFirstRow) {
-                                    Modifier.onPreviewKeyEvent { event ->
-                                        if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
-                                            coroutineScope.launch {
-                                                gridState.scrollToItem(0)
-                                                repeat(2) { withFrameNanos { } }
-                                                runCatching { lastInputFocusRequester.requestFocus() }
-                                                keyboardController?.hide()
-                                            }
-                                            true
-                                        } else {
-                                            false
-                                        }
-                                    }
-                                } else {
-                                    Modifier
-                                },
-                                posterCardStyle = posterCardStyle,
-                                showLabel = uiState.posterLabelsEnabled && !entry.isPlaceholder,
-                                isWatched = !entry.isPlaceholder && run {
-                                    val isSeries = entry.item.apiType.equals("series", ignoreCase = true) ||
-                                        entry.item.apiType.equals("tv", ignoreCase = true)
-                                    if (isSeries) entry.item.id in watchedSeriesIds else entry.item.id in watchedMovieIds
-                                },
-                                focusRequester = requester,
-                                upFocusRequester = if (entry.isFirstRow) lastInputFocusRequester else null,
-                                onFocused = {
-                                    if (focusResults) onFocusResultsHandled()
-                                    if (restoringSearchFocus.value) onSearchFocusRestored()
-                                    onBackToFieldLatchedChange(false)
-                                    lastFocusedItem = entry.rowKey to entry.itemIndex
-                                    onActivePositionChanged(
-                                        entry.rowKey,
-                                        entry.itemIndex,
-                                        emptyMap(),
-                                        gridState.firstVisibleItemIndex,
-                                        gridState.firstVisibleItemScrollOffset
-                                    )
-                                    if (!entry.isPlaceholder) {
-                                        onItemFocus(entry.item)
-                                    }
-                                },
-                                onClick = {
-                                    if (!entry.isPlaceholder) {
-                                        HeroBackdropState.update(entry.item.backdropUrl)
-                                        onNavigateToDetailWithSave(
-                                            entry.item.id,
-                                            entry.item.apiType,
-                                            entry.addonBaseUrl,
-                                            entry.rowKey,
-                                            entry.itemIndex,
-                                            emptyMap(),
-                                            gridState.firstVisibleItemIndex,
-                                            gridState.firstVisibleItemScrollOffset
-                                        )
-                                    }
-                                },
-                                onLongPress = {
-                                    if (!entry.isPlaceholder) {
-                                        onItemLongPress(entry.rowKey, entry.item, entry.addonBaseUrl)
-                                    }
-                                }
-                            )
-                        }
-
-                        is SearchGridEntry.SeeAll -> {
-                            SeeAllGridCard(
-                                onClick = {
-                                    onNavigateToSeeAll(entry.catalogId, entry.addonId, entry.type)
-                                },
-                                posterCardStyle = posterCardStyle,
-                                focusRequester = itemFocusRequesters.getOrPut(entry.gridKey) { FocusRequester() },
-                                onFocused = {
-                                    if (restoringSearchFocus.value) onSearchFocusRestored()
-                                    onBackToFieldLatchedChange(false)
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
-            AnimatedVisibility(
-                visible = currentStickySection != null,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter)
-            ) {
-                StickyCategoryHeader(sectionName = currentStickySection.orEmpty())
-            }
-        }
-    }
-}
+// [fork] round 72 SEARCH_TWO_LAYOUTS: the Grid results layout from PR #4981 was removed (Search is Modern or Default).
 
 @Composable
 private fun SearchResultsIsolatedReadScope(content: @Composable () -> Unit) {
     content()
 }
+
+/** [fork] round 72 SEARCH_TWO_LAYOUTS: Default search has no colour gradient (official search had none). */
+private fun nuvioCClassicGradient(uiState: SearchUiState): Boolean =
+    !com.nuvio.tv.NuvioCFeatures.SEARCH_TWO_LAYOUTS && uiState.searchClassicFocusGradientEnabled

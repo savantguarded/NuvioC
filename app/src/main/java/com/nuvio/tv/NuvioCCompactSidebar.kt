@@ -89,9 +89,9 @@ internal fun NuvioCCompactSidebar(
     onSwitchProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val p by animateFloatAsState(if (open) 1f else 0f, tween(CS_MS, easing = FastOutSlowInEasing), label = "compactOpen")
+    val p by animateFloatAsState(if (open) 1f else 0f, tween(if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_V72) 220 else CS_MS, easing = FastOutSlowInEasing), label = "compactOpen")
     val atTop by NuvioCCompactRail.atTop
-    val rail by animateFloatAsState(if (open || atTop) 1f else 0f, tween(CS_MS), label = "compactRail")
+    val rail by animateFloatAsState(if (open || atTop) 1f else 0f, if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_V72) tween(260, easing = FastOutSlowInEasing) else tween(CS_MS), label = "compactRail") // [fork] round 72: softer
     val hasProfile = showProfileSelector && activeProfileName.isNotEmpty()
     var focusedKey by remember { mutableStateOf<String?>(null) }
 
@@ -168,7 +168,7 @@ private fun CompactRow(
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .onFocusChanged { if (it.isFocused) onFocused() else onBlur() }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .graphicsLayer { if (v71 && focused && p > 0.5f) { scaleX = 1.06f; scaleY = 1.06f } }
+            .graphicsLayer { if (v71 && !com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_V72 && focused && p > 0.5f) { scaleX = 1.06f; scaleY = 1.06f } } // [fork] round 72: no grow, so the highlight keeps the tile's curve with an even gap
             .drawBehind {
                 // highlight: focused = white pill as wide as the tile; lit page (closed) = a soft square under the icon
                 val full = (CS_OPEN - CS_PAD * 2).toPx()
@@ -208,7 +208,9 @@ internal fun Modifier.nuvioCCompactRailTracker(): Modifier {
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { NuvioCCompactRail.atTop.value = true } }
     return this.onFocusedBoundsChanged { coords: androidx.compose.ui.layout.LayoutCoordinates? ->
         val top = coords?.takeIf { it.isAttached }?.boundsInWindow()?.top
-        val atTop = com.nuvio.tv.core.nuvioc.NuvioCRound71Rules.railAtTop(top, heightPx)
+        // [fork] round 72 SIDEBAR_COMPACT_V72: hidden whenever the page holds focus (no threshold, so scrolling can't flip it)
+        val atTop = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_V72) com.nuvio.tv.core.nuvioc.NuvioCRound72Rules.railShown(top != null)
+            else com.nuvio.tv.core.nuvioc.NuvioCRound71Rules.railAtTop(top, heightPx)
         if (NuvioCCompactRail.atTop.value != atTop) NuvioCCompactRail.atTop.value = atTop
     }
 }

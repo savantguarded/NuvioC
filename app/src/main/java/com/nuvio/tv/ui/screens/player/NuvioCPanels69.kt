@@ -61,5 +61,5 @@ internal fun Modifier.nuvioCSidePanel69(width: Dp, fullHeight: Boolean = true, m
 internal fun NuvioCPanelContent(content: @Composable () -> Unit) {
     if (!NuvioCPanels69.scaled) { content(); return }
     val d = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(d.density * NuvioCPanels69.CONTENT_SCALE, d.fontScale)) { content() }
+    CompositionLocalProvider(LocalDensity provides Density(d.density * NuvioCPanels69.CONTENT_SCALE, d.fontScale), LocalNuvioCPanelScaled provides true) { content() } // [fork] round 72: panels know they are scaled
 }

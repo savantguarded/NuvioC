@@ -347,7 +347,13 @@ internal fun Modifier.nuvioCProfileBgWhole(): Modifier = this
                 val mask = android.graphics.Paint().apply {
                     isDither = true
                     xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
-                    shader = android.graphics.LinearGradient(0f, 0f, size.width, 0f,
+                    shader = if (NuvioCFeatures.PROFILE_SHADE_V72) {
+                        // [fork] round 72: the same edge as one smooth curve (smootherstep, 0 to 44% of the box)
+                        val n = 24
+                        val pos = FloatArray(n + 1) { 0.44f * it / n }
+                        val col = IntArray(n + 1) { i -> val t = i / n.toFloat(); val a = t * t * t * (t * (t * 6f - 15f) + 10f); android.graphics.Color.argb((a * 255f + 0.5f).toInt(), 0, 0, 0) }
+                        android.graphics.LinearGradient(0f, 0f, size.width, 0f, col, pos, android.graphics.Shader.TileMode.CLAMP)
+                    } else android.graphics.LinearGradient(0f, 0f, size.width, 0f,
                         intArrayOf(0x00000000, 0x1A000000, 0x73000000, 0xD1000000.toInt(), 0xFF000000.toInt()),
                         floatArrayOf(0f, 0.10f, 0.22f, 0.34f, 0.44f), android.graphics.Shader.TileMode.CLAMP)
                 }
@@ -402,7 +408,7 @@ internal fun NuvioCProfileShade() {
                     stops.map { shade(it.second) }.toIntArray(), stops.map { it.first }.toFloatArray(), android.graphics.Shader.TileMode.CLAMP)
             }
             val dim = android.graphics.Paint().apply { color = shade(NUVIO_C_PROFILE_DIM_67) }
-            val left = paint(nuvioCProfileShadeStops67(boxStart), true)
+            val left = paint(if (NuvioCFeatures.PROFILE_SHADE_V72) nuvioCProfileShadeStops72(boxStart) else nuvioCProfileShadeStops67(boxStart), true) // [fork] round 72: one smooth curve
             val top = paint(nuvioCProfileTopStops67(), false)
             val bottom = paint(nuvioCProfileBottomStops67(), false)
             onDrawBehind {
@@ -410,7 +416,8 @@ internal fun NuvioCProfileShade() {
                     val n = c.nativeCanvas
                     n.drawRect(0f, 0f, w, h, dim); n.drawRect(0f, 0f, w, h, left)
                     n.drawRect(0f, 0f, w, h, top); n.drawRect(0f, 0f, w, h, bottom)
-                    if (NuvioCFeatures.PROFILE_SHADE_DITHER) n.drawRect(0f, 0f, w, h, nuvioCDitherPaint) // [fork] round 71: fine noise breaks the banding
+                    if (NuvioCFeatures.PROFILE_SHADE_V72) n.drawRect(0f, 0f, w, h, nuvioCDitherPaint72) // [fork] round 72: coarser noise the TV's noise reduction keeps
+                    else if (NuvioCFeatures.PROFILE_SHADE_DITHER) n.drawRect(0f, 0f, w, h, nuvioCDitherPaint) // [fork] round 71: fine noise breaks the banding
                 }
             }
         })
@@ -548,5 +555,57 @@ internal val nuvioCDitherPaint: android.graphics.Paint by lazy {
     val bmp = android.graphics.Bitmap.createBitmap(px, size, size, android.graphics.Bitmap.Config.ARGB_8888)
     android.graphics.Paint().apply {
         shader = android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+    }
+}
+
+
+// ---- [fork] round 72 PROFILE_SHADE_V72 ------------------------------------------------------------------------
+/**
+ * The left ramp as one smooth curve (NuvioCRound72Rules.profileRamp), mapped into the box that starts at [boxStart]
+ * like round 67's. Straight pieces between a few stops leave visible "corners" (Mach bands) on a TV; this has none.
+ */
+internal fun nuvioCProfileShadeStops72(boxStart: Float = 0f): List<Pair<Float, Float>> {
+    val ramp = com.nuvio.tv.core.nuvioc.NuvioCRound72Rules.profileRamp()
+    fun alphaAt(x: Float): Float {
+        if (x <= ramp.first().first) return ramp.first().second
+        for (i in 1 until ramp.size) {
+            val (x1, a1) = ramp[i]
+            if (x <= x1) { val (x0, a0) = ramp[i - 1]; return if (x1 <= x0) a1 else a0 + (a1 - a0) * (x - x0) / (x1 - x0) }
+        }
+        return 0f
+    }
+    val span = 1f - boxStart
+    val out = mutableListOf(0f to alphaAt(boxStart))
+    for ((x, a) in ramp) {
+        val bx = (x - boxStart) / span
+        if (bx > out.last().first && bx <= 1f) out += bx to a
+    }
+    if (out.last().first < 1f) out += 1f to 0f
+    return out
+}
+
+/**
+ * Round 72: a 128 x 128 noise drawn at 2 x 2 pixels, +-3 grey levels: coarse enough that a TV's noise reduction keeps
+ * it (round 71's 1-pixel noise was smoothed away and the steps showed again), still invisible from the sofa. Fixed
+ * seed, built once, never flickers.
+ */
+internal val nuvioCDitherPaint72: android.graphics.Paint by lazy {
+    val size = 128
+    val rnd = java.util.Random(72L)
+    val px = IntArray(size * size) {
+        // triangular noise in -3..3 (sum of two uniforms), as white or black at that alpha
+        val v = (rnd.nextInt(4) + rnd.nextInt(4)) - 3
+        when {
+            v > 0 -> android.graphics.Color.argb(v * 3, 255, 255, 255)
+            v < 0 -> android.graphics.Color.argb(-v * 3, 0, 0, 0)
+            else -> 0
+        }
+    }
+    val bmp = android.graphics.Bitmap.createBitmap(px, size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    android.graphics.Paint().apply {
+        isFilterBitmap = false
+        shader = android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT).apply {
+            setLocalMatrix(android.graphics.Matrix().apply { setScale(2f, 2f) })
+        }
     }
 }

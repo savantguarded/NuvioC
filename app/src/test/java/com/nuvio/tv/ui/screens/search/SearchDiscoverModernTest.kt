@@ -380,7 +380,7 @@ class SearchDiscoverModernTest {
         runCurrent()
 
         assertEquals(HomeLayout.GRID, viewModel.uiState.value.homeLayout)
-        assertEquals(HomeLayout.GRID, viewModel.uiState.value.searchLayout)
+        assertEquals(HomeLayout.CLASSIC, viewModel.uiState.value.searchLayout) // [fork] round 72: Grid reads as Default
         assertTrue(viewModel.uiState.value.classicFocusGradientEnabled)
         assertTrue(viewModel.uiState.value.searchClassicFocusGradientEnabled)
 

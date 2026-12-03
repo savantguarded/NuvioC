@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` round 69, official base `1.2.0-beta.4` (`77cc0bb5`), 2026-11-30.
+Last verified against: branch `nuvio-c` round 72, official base `1.2.0-beta.4` (`77cc0bb5`), 2026-12-03.
 
 ## 1. What this is
 
@@ -151,11 +151,12 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | HDR / Dolby Vision dim or detection | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
 | Playback start, sources, engine | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
 | Stats / info panel | `player/NuvioCStatsPanel.kt` (round 69 `NuvioCHud69`, `nuvioCHudLines69`), `NuvioCPlayerInfo.kt`, `NuvioCPlaybackStats.kt` |
-| Modern player panels (card look) | round 70 tiles and sizes `player/NuvioCPanels70.kt` (`nuvioCPanel70`, `NuvioCPanelTile70`, `NuvioCPanelScroll70`; round 71 one frame `NuvioCPanels70.FRAME_H`, accent focus `focusFill` / `ink` / `focusBorder`, `NuvioCPanels70.ROOM`), Skip Intro hide in `PlayerScreen.kt` (skip interval), older card `player/NuvioCPanels69.kt` (`nuvioCSidePanel69`), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details / Crew tab `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt` |
+| Modern player panels (card look) | round 70 tiles and sizes `player/NuvioCPanels70.kt` (`nuvioCPanel70`, `NuvioCPanelTile70`, `NuvioCPanelScroll70`; round 71 one frame `NuvioCPanels70.FRAME_H`, accent focus `focusFill` / `ink` / `focusBorder`, `NuvioCPanels70.ROOM`; round 72 real-dp slot in `nuvioCPanel70` + `LocalNuvioCPanelScaled`, row gap `GAP`), Skip Intro hide in `PlayerScreen.kt` (skip interval), older card `player/NuvioCPanels69.kt` (`nuvioCSidePanel69`), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details / Crew tab `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt` |
 | Details Reviews (Trakt + IMDb + TMDB) | round 70 row, cards and reader `ui/screens/detail/NuvioCReviews70.kt`; `ui/screens/detail/NuvioCComments69.kt` (leaf VM), `data/nuvioc/NuvioCCommentSources.kt` (fetch, parse, merge rules); official `CommentsSection.kt` only when `COMMENTS_V69` is off |
 | Round 69 pure rules (tests) | `core/nuvioc/NuvioCRound69Rules.kt` |
+| Round 72 pure rules (tests) | `core/nuvioc/NuvioCRound72Rules.kt` (Search layouts, compact rail, Fade highlight, profile ramp) |
 | Round 70 pure rules (tests) | `core/nuvioc/NuvioCRound70Rules.kt` (reviews, panels, message spot, sync memory, where to watch, shorts, poster stacks, re-releases) |
-| Search (upstream PR #4981, Search part) | `ui/screens/search/SearchScreen.kt`, `SearchResultsContent.kt` (Modern / Classic / Grid results), `SearchViewModel.kt` + `SearchViewModelDiscoverModern.kt` (enrichment, hero, trailers), `SearchModernSupport.kt`; setting in `LayoutHomeSettings.kt` / `LayoutPreferenceDataStore.kt`; Discover still `DiscoverScreen.kt` + `SearchDiscoverSection.kt` (pre-PR) |
+| Search (from upstream PR #4981, our own code since round 72) | `ui/screens/search/SearchScreen.kt`, `SearchResultsContent.kt` (Modern and Default results; Default = `ClassicSearchResults`), `SearchViewModel.kt` + `SearchViewModelDiscoverModern.kt` (enrichment, hero, trailers), `SearchModernSupport.kt`; setting in `LayoutHomeSettings.kt` / `LayoutPreferenceDataStore.kt`; Discover still `DiscoverScreen.kt` + `SearchDiscoverSection.kt` (pre-PR) |
 | Where to watch (details) | `ui/screens/detail/NuvioCDetailInfo.kt` (TMDB `watch/providers`, `watchProviders()`), line in `NuvioCDetailExtras.kt` (`WhereToWatchLine`) |
 | Player message spot, sync memory | `player/NuvioCMessageSpot.kt`, `player/NuvioCSyncMemory.kt` (hooks in `PlayerRuntimeControllerAutomaticSubtitleSync.kt`, `PlayerRuntimeController.kt`) |
 | Home rows, hero, Featured | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`, `NuvioCHero*`), `ui/components/HeroCarousel.kt` |

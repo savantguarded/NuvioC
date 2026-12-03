@@ -77,7 +77,7 @@ internal fun ChaptersSidePanel(
     }
 
     val p70 = NuvioCPanels70.on // [fork] round 70: tiles, 220-280 dp from the titles, three and a half rows
-    val w70 = if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.TRACKS, chapters.mapIndexed { i, c -> c.title ?: "Chapter ${i + 1}" }, extra = 74.dp) else 0.dp
+    val w70 = if (p70 && com.nuvio.tv.NuvioCFeatures.PANEL_WIDTHS_72) 400.dp /* [fork] round 72 */ else if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.TRACKS, chapters.mapIndexed { i, c -> c.title ?: "Chapter ${i + 1}" }, extra = 74.dp) else 0.dp
     Box(
         modifier = if (p70) modifier.nuvioCPanel70(w70) else if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(if (com.nuvio.tv.NuvioCFeatures.PANELS_V69B) NuvioCPanels69.WIDE else NuvioCPanels69.NARROW) else modifier // [fork] round 69: the Modern panel card; 69b wider
             .fillMaxHeight()

@@ -35,6 +35,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
@@ -60,7 +61,11 @@ internal object NuvioCPanels70 {
     val TILE = Color.White.copy(alpha = 0.06f)
     val TILE_RADIUS = 12.dp
     val TILE_SHAPE = RoundedCornerShape(TILE_RADIUS)
-    val GAP = 4.dp
+    val GAP: Dp get() = if (rows72) 8.dp else 4.dp // [fork] round 72 PANEL_ROWS_72: official's 8 dp
+    /** [fork] round 72 PANEL_ROWS_72: 8 dp rows, 10 dp side room. */
+    val rows72: Boolean get() = com.nuvio.tv.NuvioCFeatures.PANEL_ROWS_72
+    /** [fork] round 72 PANEL_SLOT_72: frame, edge and bottom line in real dp for scaled and unscaled panels alike. */
+    val slot72: Boolean get() = frame && com.nuvio.tv.NuvioCFeatures.PANEL_SLOT_72
     const val GROW = NuvioCRound70Rules.PANEL_FOCUS_GROW
     /** Vertical content padding of every list in a panel (a grown first / last row stays inside). */
     val LIST_PAD = 8.dp
@@ -75,7 +80,7 @@ internal object NuvioCPanels70 {
     /** Text and icons on a focused row. */
     val ink: Color get() = if (accent) Color.White else Color(0xFF0D0D0D)
     /** Room around a row so the focus grow and ring are never cut by the list's edge. */
-    val ROOM = 6.dp
+    val ROOM: Dp get() = if (rows72) 12.dp else 6.dp // [fork] round 72: grow (1.03) plus the 2 dp ring fit on any width
     @androidx.compose.runtime.Composable
     fun focusBorder(shape: androidx.compose.ui.graphics.Shape = TILE_SHAPE): androidx.tv.material3.Border =
         if (accent) androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, com.nuvio.tv.ui.theme.NuvioTheme.focusRing.solidColor), shape = shape)
@@ -115,11 +120,24 @@ internal fun rememberNuvioCPanelWidth70(kind: NuvioCPanelKind, labels: List<Stri
 }
 
 /** The round 70 outer card: [width] wide (inside its kind's range), at most [maxHeight] tall, padding above the grow. */
-internal fun Modifier.nuvioCPanel70(width: Dp, maxHeight: Dp = Dp.Unspecified, frame: Boolean = true): Modifier = this
+internal fun Modifier.nuvioCPanel70(width: Dp, maxHeight: Dp = Dp.Unspecified, frame: Boolean = true): Modifier =
+    if (frame && NuvioCPanels70.slot72) this.composed {
+        // [fork] round 72 PANEL_SLOT_72: Subtitles / Audio / Watch Party are drawn unscaled, Sources / Episodes / Chapters /
+        // Details inside NuvioCPanelContent (0.85). Edge and height are the unscaled panels' real sizes, converted to
+        // this panel's own dp, so every card has the same height and the same bottom line on screen.
+        val k = if (LocalNuvioCPanelScaled.current) 1f / NuvioCPanels69.CONTENT_SCALE else 1f
+        Modifier.padding(NuvioCPanels69.real(NuvioCPanels69.EDGE) * k)
+            .width(NuvioCPanels69.real(width))
+            .height(NuvioCPanels69.real(NuvioCPanels70.FRAME_H) * k)
+            .nuvioCPanel70Card(width)
+    } else this
     .padding(NuvioCPanels69.real(NuvioCPanels69.EDGE))
     .width(NuvioCPanels69.real(width))
     .then(if (frame && NuvioCPanels70.frame) Modifier.height(NuvioCPanels69.real(NuvioCPanels70.FRAME_H)) // [fork] round 71: one frame for every panel
         else if (maxHeight != Dp.Unspecified) Modifier.heightIn(max = maxHeight) else Modifier)
+    .nuvioCPanel70Card(width)
+
+private fun Modifier.nuvioCPanel70Card(width: Dp): Modifier = this
     .graphicsLayer { } // its own layer
     .clip(NuvioCPanels69.SHAPE)
     .background(NuvioCPanels69.FILL)
@@ -239,6 +257,9 @@ internal fun NuvioCPanelTile70(
         }
     }
 }
+
+/** [fork] round 72: true inside [NuvioCPanelContent] (the 0.85 content scale). */
+internal val LocalNuvioCPanelScaled = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** True inside a round 70 panel whose buttons are tiles (Watch Party, the delay panels). */
 internal val LocalNuvioCPanelTiles70 = androidx.compose.runtime.staticCompositionLocalOf { false }

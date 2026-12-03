@@ -128,7 +128,7 @@ internal fun EpisodesSidePanel(
 
     // Right panel only (scrim is handled in PlayerScreen)
     val p70 = NuvioCPanels70.on // [fork] round 70: bottom-right card, width from the titles (320-400 dp), content height
-    val w70 = if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.WIDE, uiState.episodes.map { it.title }, extra = 132.dp) else 0.dp
+    val w70 = if (p70 && com.nuvio.tv.NuvioCFeatures.PANEL_WIDTHS_72) 460.dp /* [fork] round 72 */ else if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.WIDE, uiState.episodes.map { it.title }, extra = 132.dp) else 0.dp
     Box(
         modifier = if (p70) modifier.nuvioCPanel70(w70) else if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(NuvioCPanels69.WIDE) else modifier // [fork] round 69: the Modern panel card
             .fillMaxHeight()

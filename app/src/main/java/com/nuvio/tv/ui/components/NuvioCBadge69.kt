@@ -84,7 +84,7 @@ fun NuvioCBadge69(label: String, color: Color = Color.White, logo: String? = Nuv
     val filled = logo == null && !softFill && s.filled(label)
     val outline = color.copy(alpha = color.alpha * s.BORDER_ALPHA)
     val box = when {
-        filled -> Modifier.background(Color.White.copy(alpha = s.FILL_ALPHA * dim), s.SHAPE)
+        filled -> Modifier.background(if (com.nuvio.tv.NuvioCFeatures.OSD_4K_DIM_72 && dim < 1f) Color(dim, dim, dim, s.FILL_ALPHA) else Color.White.copy(alpha = s.FILL_ALPHA * dim), s.SHAPE) // [fork] round 72: dimmed like the OSD's other whites
         softFill -> Modifier.background(color.copy(alpha = color.alpha * softFillAlpha), s.SHAPE)
         else -> Modifier.border(s.BORDER, outline, s.SHAPE)
     }
@@ -92,7 +92,7 @@ fun NuvioCBadge69(label: String, color: Color = Color.White, logo: String? = Nuv
     val logoH = if (com.nuvio.tv.NuvioCFeatures.BADGES_V70) height - 4.dp else s.LOGO
     Box(Modifier.height(height).then(box).padding(horizontal = s.PAD), contentAlignment = Alignment.Center) {
         if (logo == null) {
-            Text(label.uppercase(), style = style, color = if (filled) s.DARK.copy(alpha = if (dim < 1f) 0.4f + 0.6f * dim else 1f) else color, maxLines = 1, softWrap = false)
+            Text(label.uppercase(), style = style, color = if (filled) (if (com.nuvio.tv.NuvioCFeatures.OSD_4K_DIM_72) s.DARK else s.DARK.copy(alpha = if (dim < 1f) 0.4f + 0.6f * dim else 1f)) else color, maxLines = 1, softWrap = false)
         } else {
             val painter = painterResource(s.logoRes(logo))
             val ratio = painter.intrinsicSize.let { if (it.height > 0f) it.width / it.height else 2.5f }

@@ -115,6 +115,7 @@ internal fun NuvioCFadeSidebar(
     val density = LocalDensity.current
     val v70 = NuvioCFeatures.SIDEBAR_FADE_V70 // [fork] round 70: see FADE_70 below
     val v71 = v70 && NuvioCFeatures.SIDEBAR_FADE_V71 // [fork] round 71: Classic focus behaviour, no lines
+    val v72 = v71 && NuvioCFeatures.SIDEBAR_FADE_V72 // [fork] round 72: room between page rows, eased glide
     val layer = remember { Animatable(0f) }
     val openClock = remember { Animatable(0f) } // ms since the open began (stagger timeline)
     val closeP = remember { Animatable(0f) } // 0..1 while closing
@@ -177,6 +178,7 @@ internal fun NuvioCFadeSidebar(
         val gapPx = with(density) { FADE_SETTINGS_GAP.toPx() }
         val profilePx = with(density) { FADE_PROFILE_ROW_70.toPx() }
         val hairPx = with(density) { FADE_HAIR_BLOCK_70.toPx() }
+        val pageGapPx = with(density) { com.nuvio.tv.core.nuvioc.NuvioCRound72Rules.FADE_PAGE_GAP_DP.dp.toPx() } // [fork] round 72
         val settingsSlot = if (settings != null) slots - 1 else -1
         // round 70: the first placement after opening is tracked by its own flag (Profile sits at 0, so "pillY == 0"
         // made Profile -> Home snap instead of travel)
@@ -185,10 +187,13 @@ internal fun NuvioCFadeSidebar(
         LaunchedEffect(focusedSlot) {
             if (focusedSlot < 0) return@LaunchedEffect
             if (v70) {
-                val target = com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.fadeSlotY70(focusedSlot, hasProfile, settingsSlot, rowPx, profilePx, hairPx, gapPx)
+                val target = if (v72) com.nuvio.tv.core.nuvioc.NuvioCRound72Rules.fadeSlotY(focusedSlot, hasProfile, settingsSlot, rowPx, profilePx, hairPx, gapPx, pageGapPx)
+                    else com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.fadeSlotY70(focusedSlot, hasProfile, settingsSlot, rowPx, profilePx, hairPx, gapPx)
                 val snap = com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.fadeSnap(!placed, repeating)
                 placed = true
-                if (snap) pillY.snapTo(target) else pillY.animateTo(target, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
+                // [fork] round 72: one eased glide (about a fifth of a second) instead of the springy hop
+                if (snap) pillY.snapTo(target) else if (v72) pillY.animateTo(target, tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                else pillY.animateTo(target, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
                 return@LaunchedEffect
             }
             val target = NuvioCRound69Rules.fadeSlotY(focusedSlot, settingsSlot, rowPx, gapPx)
@@ -318,6 +323,7 @@ private fun FadeCluster70(
             hair(FADE_HAIR_BLOCK_70)
         }
         pages.forEachIndexed { i, item ->
+            if (i > 0 && v71 && NuvioCFeatures.SIDEBAR_FADE_V72) Spacer(Modifier.height(com.nuvio.tv.core.nuvioc.NuvioCRound72Rules.FADE_PAGE_GAP_DP.dp)) // [fork] round 72
             val s = slot++
             FadeRow70(s, FADE_ROW, 14, focusEnabled && dark == null, openClock, closeP, slideMax, item.label, dark,
                 leading = { FadeIcon(item) }, requester = if (dark == null) requesters[item.route] else null,

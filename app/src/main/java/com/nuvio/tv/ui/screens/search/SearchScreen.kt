@@ -798,38 +798,7 @@ fun SearchScreen(
                     scrollToTopTrigger = 0
                 )
 
-                HomeLayout.GRID -> GridSearchResults(
-                    uiState = uiState,
-                    effectiveCatalogRows = effectiveCatalogRows,
-                    posterCardStyle = posterCardStyle,
-                    watchedMovieIds = watchedMovieIds,
-                    watchedSeriesIds = watchedSeriesIds,
-                    inputRowHasFocus = inputRowHasFocus,
-                    backToFieldLatched = backToFieldLatched,
-                    focusResults = focusResults,
-                    focusResultsNonce = focusResultsNonce,
-                    onFocusResultsHandled = { focusResults = false },
-                    onBackToFieldLatchedChange = { backToFieldLatched = it },
-                    lastInputFocusRequester = lastInputFocusRequester,
-                    keyboardController = keyboardController,
-                    restoringSearchFocus = restoringSearchFocus,
-                    savedFocusRowKey = viewModel.savedFocusRowKey,
-                    savedFocusItemIndex = viewModel.savedFocusItemIndex,
-                    savedVerticalRowScrollIndex = viewModel.savedVerticalRowScrollIndex,
-                    savedVerticalRowScrollOffset = viewModel.savedVerticalRowScrollOffset,
-                    onSearchFocusRestored = handleSearchFocusRestored,
-                    onNavigateToDetailWithSave = navigateToDetailWithSave,
-                    onNavigateToSeeAll = onNavigateToSeeAll,
-                    onItemFocus = viewModel::onSearchItemFocus,
-                    onItemLongPress = handleLongPress,
-                    onActivePositionChanged = handleActivePositionChanged,
-                    searchHeaderSpacerHeight = searchBarHeightDp,
-                    onVerticalScrollOffsetChanged = { idx, off ->
-                        verticalHeaderIndex = idx
-                        verticalHeaderOffsetPx = off
-                    },
-                    scrollToTopTrigger = 0
-                )
+                HomeLayout.GRID -> Unit // [fork] round 72 SEARCH_TWO_LAYOUTS: Grid removed; a saved Grid reads as Default (Classic)
             }
         } else {
             LaunchedEffect(emptyListState) {
@@ -1009,7 +978,9 @@ fun SearchScreen(
                     translationY = headerTranslationY
                 }
                 .focusProperties {
-                    onEnter = { if (!headerVisible) cancelFocusChange() }
+                    // [fork] round 72: only Modern hides the bar while browsing; in Default the bar is reached by Up from the
+                    // first row (the list scrolls to the top first), and a stale "hidden" state used to cancel that move
+                    onEnter = { if (!headerVisible && (isModernResults || !com.nuvio.tv.NuvioCFeatures.SEARCH_TWO_LAYOUTS)) cancelFocusChange() }
                 }
                 .focusGroup()
         ) {

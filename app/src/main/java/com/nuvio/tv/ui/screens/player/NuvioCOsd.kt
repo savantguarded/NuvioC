@@ -227,7 +227,7 @@ private fun NuvioCBadgeView(part: NuvioCBadge) {
         when (part.kind) {
             NuvioCBadgeKind.LOGO -> com.nuvio.tv.ui.components.NuvioCBadge69(part.logo ?: "", white, logo = part.logo ?: "dts", suffix = part.text)
             NuvioCBadgeKind.FILLED -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null, softFill = true, softFillAlpha = 0.24f) // file size: soft fill, never like 4K
-            else -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null, dim = if (NuvioCFeatures.OSD_BLOCK_V70) white.alpha else 1f) // round 70: 4K follows HDR dim
+            else -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null, dim = if (NuvioCFeatures.OSD_4K_DIM_72) (if (LocalNuvioCHdrDim.current && NuvioCFeatures.HDR_DIM) NuvioCHdrDim.FACTOR else 1f) else if (NuvioCFeatures.OSD_BLOCK_V70) white.alpha else 1f) // round 70: 4K follows HDR dim; round 72: the dim keeps alpha, so pass the factor itself
         }
         return
     }
