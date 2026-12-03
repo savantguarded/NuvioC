@@ -307,7 +307,7 @@ internal fun NuvioCReviews70Row(
                             modifier = Modifier
                                 .then(if (cardsFocusRequester != null && r.id == entryId) Modifier.focusRequester(cardsFocusRequester) else Modifier)
                                 .focusRequester(req)
-                                .focusProperties { up = selectedControl }
+                                .focusProperties { up = selectedControl; if (i == 0 && com.nuvio.tv.NuvioCFeatures.REVIEWS_LEFT_STOP_73) left = FocusRequester.Cancel } // [fork] round 73: Left on the first card stays put
                                 .onFocusChanged { if (it.isFocused) { focusedIndex = i; lastFocused[shownSource] = r.id } },
                             onClick = { readerDir = 0; reader = i }
                         )

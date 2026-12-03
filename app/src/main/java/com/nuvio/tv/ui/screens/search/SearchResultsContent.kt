@@ -982,7 +982,14 @@ internal fun ClassicSearchResults(
     scrollToTopTrigger: Int = 0
 ) {
     val classicCatalogPosterCardStyle = remember(posterCardStyle) {
-        posterCardStyle.copy(
+        if (com.nuvio.tv.NuvioCFeatures.SEARCH_DEFAULT_POSTERS_73) {
+            // [fork] round 73: Default keeps the cards search had before round 70 (official size, the user's corners)
+            com.nuvio.tv.ui.components.PosterCardStyle(
+                cornerRadius = posterCardStyle.cornerRadius,
+                focusedBorderWidth = com.nuvio.tv.ui.components.PosterCardDefaults.Style.focusedBorderWidth,
+                focusedScale = com.nuvio.tv.ui.components.PosterCardDefaults.Style.focusedScale
+            )
+        } else posterCardStyle.copy(
             width = posterCardStyle.width * CLASSIC_SEARCH_POSTER_SCALE,
             height = posterCardStyle.height * CLASSIC_SEARCH_POSTER_SCALE
         )

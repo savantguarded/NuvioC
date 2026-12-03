@@ -271,8 +271,8 @@ class LibraryViewModel @Inject constructor(
 
     // [fork] round 58 library_watched_local: the Nuvio Sync source gets "Library" and "Watched" lists.
     private fun nuvioCLocalItems() = libraryRepository.sourceMode.flatMapLatest { mode ->
-        if (com.nuvio.tv.data.nuvioc.NuvioCWatchedLibrary.localActive(mode)) combine(libraryRepository.libraryItems, watchProgressRepository.watchedItems) { saved, history ->
-            com.nuvio.tv.data.nuvioc.NuvioCWatchedLibrary.localItems(saved, history)
+        if (com.nuvio.tv.data.nuvioc.NuvioCWatchedLibrary.localActive(mode)) combine(libraryRepository.libraryItems, watchProgressRepository.watchedItems, com.nuvio.tv.data.nuvioc.NuvioCTitleNames.names) { saved, history, names ->
+            com.nuvio.tv.data.nuvioc.NuvioCTitleNames.fill(com.nuvio.tv.data.nuvioc.NuvioCWatchedLibrary.localItems(saved, history), names) // [fork] round 73: names
         } else libraryRepository.libraryItems
     }.distinctUntilChanged()
 

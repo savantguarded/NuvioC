@@ -1373,7 +1373,8 @@ open class MainActivity : ComponentActivity() {
                                 if (modernSidebarEnabled) {
                                     ModernSidebarScaffold(
                                         nuvioCFade = com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar,
-                                        nuvioCCompact = com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar), // [fork] round 70: Compact replaces Modern
+                                        nuvioCCompact = com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT && !com.nuvio.tv.NuvioCFeatures.SIDEBAR_MODERN_OFFICIAL && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar), // [fork] round 70: Compact replaces Modern; round 73: official Modern instead
+                                        nuvioCOfficial = com.nuvio.tv.NuvioCFeatures.SIDEBAR_MODERN_OFFICIAL && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar), // [fork] round 73
                                         longPressBackHeld = longPressBackHeld,
                                         navController = navController,
                                         startDestination = startDestination,
@@ -1384,7 +1385,7 @@ open class MainActivity : ComponentActivity() {
                                         selectedDrawerItem = selectedDrawerItem,
                                         sidebarCollapsed = sidebarCollapsed,
                                         modernSidebarBlurEnabled = modernSidebarBlurEnabled,
-                                        hideBuiltInHeaders = hideBuiltInHeadersForFloatingPill && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar) && !com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT, // [fork] round 69: no floating pill with Fade; round 70 nor Compact
+                                        hideBuiltInHeaders = hideBuiltInHeadersForFloatingPill && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar) && (!com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT || com.nuvio.tv.NuvioCFeatures.SIDEBAR_MODERN_OFFICIAL), // [fork] round 69: no floating pill with Fade; round 70 nor Compact
                                         activeProfileName = activeProfile?.name ?: "",
                                         activeProfileColorHex = activeProfile?.avatarColorHex ?: "#1E88E5",
                                         activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,
@@ -2258,6 +2259,7 @@ private fun LegacySidebarButton(
 private fun ModernSidebarScaffold(
     nuvioCFade: Boolean = false, // [fork] round 69 SIDEBAR_FADE: Fade style (Modern's keys and focus, NuvioCFadeSidebar's look)
     nuvioCCompact: Boolean = false, // [fork] round 70 SIDEBAR_COMPACT: Modern's keys and focus, NuvioCCompactSidebar's look
+    nuvioCOfficial: Boolean = false, // [fork] round 73 SIDEBAR_MODERN_OFFICIAL: plain Modern = official, none of the fork's tweaks
     longPressBackHeld: MutableState<Boolean>,
     navController: NavHostController,
     startDestination: String,
@@ -2277,11 +2279,12 @@ private fun ModernSidebarScaffold(
     onNavigate: (String) -> Unit,
     onExitApp: () -> Unit
 ) {
+    val nuvioCTw = NuvioCModernTweaks73(on = !nuvioCOfficial) // [fork] round 73: the fork's Modern sidebar tweaks, all off for official Modern
     val showSidebar = currentRoute in rootRoutes
     val nuvioCDrawn = nuvioCFade || nuvioCCompact // [fork] round 69 / 70: our own sidebar draws (fade or compact)
     val sidebarTokens = NuvioComponents.tokens.sidebar
     val collapsedSidebarWidth = if (sidebarCollapsed) NuvioTheme.spacing.none else sidebarTokens.collapsedWidth
-    val openSidebarWidth = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_SLIM) NUVIO_C_SLIM_SIDEBAR_WIDTH else sidebarTokens.expandedWidth // [fork] round 37 sidebar_slim
+    val openSidebarWidth = if (nuvioCTw.sidebar_slim) NUVIO_C_SLIM_SIDEBAR_WIDTH else sidebarTokens.expandedWidth // [fork] round 37 sidebar_slim
 
     val focusManager = LocalFocusManager.current
     val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -2354,7 +2357,7 @@ private fun ModernSidebarScaffold(
             sidebarCollapsePending = false
             return@LaunchedEffect
         }
-        if (!com.nuvio.tv.NuvioCFeatures.SIDEBAR_CLOSE_SMOOTH) delay(95L) // [fork] sidebar_close_smooth: close at once
+        if (!nuvioCTw.sidebar_close_smooth) delay(95L) // [fork] sidebar_close_smooth: close at once
         isSidebarExpanded = false
         sidebarCollapsePending = false
     }
@@ -2402,7 +2405,7 @@ private fun ModernSidebarScaffold(
             if (targetState) {
                 tween(durationMillis = NuvioMotion.tokens.durations.sidebarPanelIn, easing = FastOutSlowInEasing)
             } else {
-                if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_CLOSE_SMOOTH) tween(durationMillis = 220, easing = FastOutSlowInEasing) // [fork] sidebar_close_smooth
+                if (nuvioCTw.sidebar_close_smooth) tween(durationMillis = 220, easing = FastOutSlowInEasing) // [fork] sidebar_close_smooth
                 else tween(durationMillis = NuvioMotion.tokens.durations.sidebarPanelOut, easing = LinearOutSlowInEasing)
             }
         },
@@ -2479,7 +2482,7 @@ private fun ModernSidebarScaffold(
                     // [fork] round 53b sidebar_up_profile: while the sidebar is open nothing can move focus into the page
                     // (Calendar, Roulette and Taste keep their rows focusable behind it, so a held Up, or a page asking
                     // for focus, took focus out of the sidebar and closed it). Closing hands focus back as before.
-                    if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_UP_PROFILE) Modifier
+                    if (nuvioCTw.sidebar_up_profile) Modifier
                         .focusProperties { onEnter = { if (isSidebarExpanded && !sidebarCollapsePending) cancelFocusChange() } }
                         .focusGroup()
                     else Modifier
@@ -2544,7 +2547,7 @@ private fun ModernSidebarScaffold(
                         if (keyEvent.key == openKey) {
                             if (focusManager.moveFocus(if (isRtl) FocusDirection.Right else FocusDirection.Left)) {
                                 true
-                            } else if ((currentRoute == Screen.Shuffle.route || com.nuvio.tv.NuvioCFeatures.SIDEBAR_HOLD_LEFT_STOPS) && keyEvent.nativeKeyEvent.repeatCount > 0) {
+                            } else if (!nuvioCOfficial && (currentRoute == Screen.Shuffle.route || nuvioCTw.sidebar_hold_left_stops) && keyEvent.nativeKeyEvent.repeatCount > 0) {
                                 true // [fork] roulette_page: a held Left stops at the edge; a fresh press is needed to open the sidebar
                             } else {
                                 isSidebarExpanded = true
@@ -2574,7 +2577,7 @@ private fun ModernSidebarScaffold(
 
         // [fork] round 31 sidebar_dim: a dark layer behind the open Modern sidebar, following its open / close curve.
         // One plain draw, no blur, so it costs next to nothing; drawn under the panel and over the page.
-        if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_DIM && showSidebar && sidebarShowExpandedPanel && !nuvioCDrawn) { // round 69: Fade draws its own layer (round 70: Compact too)
+        if (nuvioCTw.sidebar_dim && showSidebar && sidebarShowExpandedPanel && !nuvioCDrawn) { // round 69: Fade draws its own layer (round 70: Compact too)
             Box(
                 Modifier
                     .fillMaxSize()
@@ -2593,7 +2596,7 @@ private fun ModernSidebarScaffold(
                     .graphicsLayer {
                         val progress = sidebarExpandProgress
                         // [fork] sidebar_close_smooth: closing fades on the panel's own curve only (no second, faster fade on top)
-                        alpha = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_CLOSE_SMOOTH && !isSidebarExpanded) 1f else sidebarSurfaceAlpha
+                        alpha = if (nuvioCTw.sidebar_close_smooth && !isSidebarExpanded) 1f else sidebarSurfaceAlpha
                         val s = 0.92f + 0.08f * progress
                         scaleX = s
                         scaleY = s
@@ -2609,12 +2612,12 @@ private fun ModernSidebarScaffold(
                             Key.DirectionUp -> {
                                 if (focusedDrawerIndex == sidebarTopBoundaryIndex) {
                                     true
-                                } else if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_UP_PROFILE && hasSidebarProfileItem && focusedDrawerIndex == 0) {
+                                } else if (nuvioCTw.sidebar_up_profile && hasSidebarProfileItem && focusedDrawerIndex == 0) {
                                     // [fork] round 53: first item -> profile directly; a plain moveFocus could cross the gap
                                     // into a page's top row (Calendar, Roulette, Taste) and close the sidebar
                                     runCatching { sidebarProfileFocusRequester.requestFocus() }
                                     true
-                                } else if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_SLIM && drawerItems.size > 1 &&
+                                } else if (nuvioCTw.sidebar_slim && drawerItems.size > 1 &&
                                     focusedDrawerIndex == drawerItems.lastIndex && drawerItems.last().route == Screen.Settings.route
                                 ) {
                                     // [fork] round 37 sidebar_slim: from bottom Settings straight back to the list
@@ -2629,7 +2632,7 @@ private fun ModernSidebarScaffold(
                             }
 
                             Key.DirectionDown -> {
-                                if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_SLIM && drawerItems.size > 1 &&
+                                if (nuvioCTw.sidebar_slim && drawerItems.size > 1 &&
                                     focusedDrawerIndex == drawerItems.lastIndex - 1 && drawerItems.last().route == Screen.Settings.route
                                 ) {
                                     // [fork] round 37 sidebar_slim: Settings sits at the bottom; jump the gap directly
@@ -2675,11 +2678,11 @@ private fun ModernSidebarScaffold(
                         selectedDrawerRoute = selectedDrawerRoute,
                         drawerItemFocusRequesters = drawerItemFocusRequesters,
                         onDrawerItemFocused = { focusedDrawerIndex = it },
-                        profileFocusRequester = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_UP_PROFILE) sidebarProfileFocusRequester else null,
+                        profileFocusRequester = if (nuvioCTw.sidebar_up_profile) sidebarProfileFocusRequester else null,
                         onDrawerItemClick = { targetRoute ->
                             keyboardController?.hide()
                             onNavigate(targetRoute)
-                            if (currentRoute != targetRoute) com.nuvio.tv.ui.components.NuvioCSidebarSettle.markDrawerNavigation()
+                            if (!nuvioCOfficial && currentRoute != targetRoute) com.nuvio.tv.ui.components.NuvioCSidebarSettle.markDrawerNavigation()
                             navigateToDrawerRoute(navController = navController, currentRoute = currentRoute, targetRoute = targetRoute)
                             pendingSidebarFocusRequest = false
                             isSidebarExpanded = false
@@ -2700,11 +2703,11 @@ private fun ModernSidebarScaffold(
                         selectedDrawerRoute = selectedDrawerRoute,
                         drawerItemFocusRequesters = drawerItemFocusRequesters,
                         onDrawerItemFocused = { focusedDrawerIndex = it },
-                        profileFocusRequester = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_UP_PROFILE) sidebarProfileFocusRequester else null,
+                        profileFocusRequester = if (nuvioCTw.sidebar_up_profile) sidebarProfileFocusRequester else null,
                         onDrawerItemClick = { targetRoute ->
                             keyboardController?.hide()
                             onNavigate(targetRoute)
-                            if (currentRoute != targetRoute) com.nuvio.tv.ui.components.NuvioCSidebarSettle.markDrawerNavigation()
+                            if (!nuvioCOfficial && currentRoute != targetRoute) com.nuvio.tv.ui.components.NuvioCSidebarSettle.markDrawerNavigation()
                             navigateToDrawerRoute(navController = navController, currentRoute = currentRoute, targetRoute = targetRoute)
                             pendingSidebarFocusRequest = false
                             isSidebarExpanded = false
@@ -2732,11 +2735,12 @@ private fun ModernSidebarScaffold(
                         panelShape = panelShape,
                         drawerItemFocusRequesters = drawerItemFocusRequesters,
                         onDrawerItemFocused = { focusedDrawerIndex = it },
-                        profileFocusRequester = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_UP_PROFILE) sidebarProfileFocusRequester else null,
+                        nuvioCOfficial = nuvioCOfficial, // [fork] round 73
+                        profileFocusRequester = if (nuvioCTw.sidebar_up_profile) sidebarProfileFocusRequester else null,
                         onDrawerItemClick = { targetRoute ->
                             keyboardController?.hide()
                             onNavigate(targetRoute)
-                            if (currentRoute != targetRoute) com.nuvio.tv.ui.components.NuvioCSidebarSettle.markDrawerNavigation() // [fork] sidebar_page_smooth
+                            if (!nuvioCOfficial && currentRoute != targetRoute) com.nuvio.tv.ui.components.NuvioCSidebarSettle.markDrawerNavigation() // [fork] sidebar_page_smooth
                             navigateToDrawerRoute(
                                 navController = navController,
                                 currentRoute = currentRoute,
@@ -3010,3 +3014,12 @@ object LocaleCache {
 
 /** [fork] round 37 sidebar_slim: the Modern sidebar panel width (official 230 dp). */
 internal val NUVIO_C_SLIM_SIDEBAR_WIDTH = 200.dp
+
+/** [fork] round 73 SIDEBAR_MODERN_OFFICIAL: the fork's Modern sidebar switches, each also off when [on] is false. */
+internal class NuvioCModernTweaks73(on: Boolean) {
+    val sidebar_slim = on && com.nuvio.tv.NuvioCFeatures.SIDEBAR_SLIM
+    val sidebar_close_smooth = on && com.nuvio.tv.NuvioCFeatures.SIDEBAR_CLOSE_SMOOTH
+    val sidebar_up_profile = on && com.nuvio.tv.NuvioCFeatures.SIDEBAR_UP_PROFILE
+    val sidebar_dim = on && com.nuvio.tv.NuvioCFeatures.SIDEBAR_DIM
+    val sidebar_hold_left_stops = on && com.nuvio.tv.NuvioCFeatures.SIDEBAR_HOLD_LEFT_STOPS
+}

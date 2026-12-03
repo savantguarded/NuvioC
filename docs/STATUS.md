@@ -2,34 +2,38 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-03 (round 72)
+Updated: 2026-12-03 (round 73)
 
 ## Where things stand
-- Branch `nuvio-c` = round 72 on official `1.2.0-beta.4`. No newer official release (checked 2026-12-03).
-- Round 72 (plan: project doc claude/round72-build-plan.md, canvas "Nuvio C: Round 72"): fixes after installing round 71, all in one build, each behind its own switch in the `// ---- Round 72 ----` block; details in FORK_CHANGES.md.
-- Search is our own code from now on (from upstream PR #4981, Search part only): Modern and Default layouts only. Do not track the PR any more.
-- Local: NOT compiled or tested this session. Maven Central answered 429 for over an hour on a cold cache and the session-only mirror was not allowed, so the owner chose to let the GitHub build compile it. Next session: run `NuvioC*`, `Calendar*`, `Search*` and settings tests first (new `NuvioCRound72Test`; `SearchDiscoverModernTest` now expects Grid to read as Default).
-- Built: forced GitHub build of 2026-12-03 (run 47137491210) released `1.2.0-beta.4+nuvioc` with all optional patches; it compiled cleanly on GitHub.
+- Branch `nuvio-c` = round 73 on official `1.2.0-beta.4`. No newer official release (checked 2026-12-03).
+- Round 73 (plan: project doc claude/round73-build-plan.md, mockup in chat: panels option A): fixes after installing round 72, all in one build, each behind its own switch in the `// ---- Round 73 ----` block; details in FORK_CHANGES.md.
+- Sidebar style Modern = official's Modern sidebar again (no Compact rail, no fork tweaks). The Compact rail code stays, unused.
+- Profile shade = round 69's shade again (the last one without banding), with the box edge hidden by the shade. Round 70's picture mask and round 71 / 72 noise are bypassed by `PROFILE_SHADE_V73`.
+- Search is our own code (from upstream PR #4981, Search part only): Modern and Default layouts. Do not track the PR.
+- Local: NOT compiled or tested this session (Maven Central answered 429 / could not resolve for 40+ min on a cold cache); the owner chose to let the GitHub build compile it. Next session: run `NuvioC*` (new `NuvioCRound73Test`), `Calendar*`, `Search*` first, and look into the Maven Central blocking (see open ideas).
 
 ## Known gaps (owner accepted)
-- Round 72 tests not run locally (see above).
+- Rounds 72 and 73 not tested locally.
+- Collection covers / backdrops reload on a cold start when their host is slow (the host's no-store header keeps them out of the image cache); owner chose not to add caching.
+- Awards come from Wikidata only (patchy for shows and new titles); OMDb declined by the owner.
 - Sync memory covers ExoPlayer add-on (sidecar) subtitles only.
 - Upstream PR #4945 (Calendar) reuses our Calendar file names; if it lands, stop and ask before merging.
 - Search: the in-memory MDBList ratings shortcut from upstream dev is missing on beta.4 (ratings still load, one call later). Discover / Classic-gradient prefs stay in `LayoutPreferenceDataStore.kt`, unused.
-- Profile shade banding comes from the TV's own processing (the app's screenshot is smooth); round 72 is a cosmetic fix.
 
 ## Still to check on the TV
-- Panels (Modern OSD): Sources, Episodes, Chapters, Details / Crew, Watch Party the same height and bottom line as Subtitles / Audio; 8 dp between rows; nothing clips (first, last, longest row); widths Episodes 460, Chapters 400, Watch Party 380, Sources 400; Stream info 400.
-- HDR dim on every panel, badges (4K fill dims again), Stream info and the top messages.
-- Reviews: TMDB logo the same size as the others (cards and reader); Down lands on the open tab.
-- Compact sidebar hidden whenever a page has focus (Library, Search, Calendar, Roulette, Taste, Settings), no flash on scroll, highlight follows the rail's curve. Fade: 14 dp between pages, smooth glide.
-- Search: Modern and Default only; Up from the first row in Default reaches the bar; "Home Content" name back; a saved Grid shows as Default.
-- Profile screen / splash: banding lighter (smooth curve, coarser dither).
+- Modern sidebar looks and moves exactly like official's; Fade: highlight and grow arrive together on a fast held Down.
+- Reviews: held or single Left on the first card stays on it.
+- Search Default: normal-size posters.
+- Library MDBList Watched: names instead of IDs (they fill in once TMDB answers, then stay).
+- Modern panels: bottom on the seek bar line, same size; dark rows readable over white scenes; HDR dim kept.
+- Details Information / Awards: a title that came up thin fills in on the next visit.
+- Profile screen / splash: no vertical banding; no line at the picture's left edge (Percy Jackson).
 
 ## Open ideas (not approved for building)
 - Play in Incognito (round 69 item 19, paused; board 12 keeps the thinking).
 - Optional focus prefetch for the quality line; seek thumbnails on the device; per-show episode ordering; MDBList call growth during playback.
 - Watchly C lives in its own repo, not here.
+- Owner wants the local Maven Central blocking looked into (cold cache in each fresh session; a cached Gradle dependency archive or a permitted mirror are candidates).
 
 ## Start of every build session
 1. Read `docs/ARCHITECTURE.md`, `docs/FORK_CHANGES.md` and this file.

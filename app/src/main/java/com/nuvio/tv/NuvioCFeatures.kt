@@ -1368,4 +1368,24 @@ object NuvioCFeatures {
     const val SEARCH_TWO_LAYOUTS = true
     /** Profile / splash shade: less of the fade spent in near-black, and a coarser dither that survives TV noise reduction (the TV was bringing the bands back). Off = round 71 shade. */
     const val PROFILE_SHADE_V72 = true
+
+    // ---- Round 73 ----
+    /** Sidebar style Modern is official's Modern sidebar again: no Compact rail and none of the fork's Modern tweaks (slim, dim, smooth close / page timing, Up to profile, held Left stops). Fade and Classic unchanged. Off = Compact rail. */
+    const val SIDEBAR_MODERN_OFFICIAL = true
+    /** Fade sidebar: each row draws its own highlight with the Classic sidebar's colour and grow animations (no shared gliding highlight that a fast scroll outran). Off = round 72 glide. */
+    const val SIDEBAR_FADE_FOCUS_73 = true
+    /** Reviews: Left on the first review card does nothing (held or single press), so focus never jumps to the tabs. Off = round 72. */
+    const val REVIEWS_LEFT_STOP_73 = true
+    /** Search Default layout: the cards search had before round 70 (official size), not the PR's 1.35x Classic posters. Off = round 72. */
+    const val SEARCH_DEFAULT_POSTERS_73 = true
+    /** Library Watched tabs (and the Nuvio Sync lists): a title that came without a name gets it from TMDB once (by IMDb ID), kept on the TV, instead of showing the ID. Off = the ID shows. */
+    const val LIBRARY_NAMES_73 = true
+    /** Modern player panels: bottom on the seek bar line (80 dp from the bottom, was 112), same size. Off = round 72. */
+    const val PANEL_LOWER_73 = true
+    /** Modern player panels: rows a dark tint (black 34%) instead of white 6%, so they read over bright scenes; the card is unchanged. Off = round 72 rows. */
+    const val PANEL_ROWS_DARK_73 = true
+    /** Details Information: a TMDB or Wikidata (awards) lookup that failed is shown but not kept for 6 h, so the next visit asks again. Off = round 72. */
+    const val INFO_NO_FAILED_CACHE = true
+    /** Profile / splash shade: back to round 69's shade (no round 70 picture mask, no round 71 / 72 noise or curve: the stacked fades banded); the box edge is hidden by the shade staying solid for the box's first 2%. Off = round 72 shade. */
+    const val PROFILE_SHADE_V73 = true
 }

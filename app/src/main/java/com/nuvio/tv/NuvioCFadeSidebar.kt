@@ -220,7 +220,7 @@ internal fun NuvioCFadeSidebar(
                     .height(pillH)
                     .graphicsLayer {
                         translationY = pillY.value
-                        alpha = (if (focusedSlot >= 0) 1f else 0f) * layer.value
+                        alpha = (if (focusedSlot >= 0 && !(v71 && NuvioCFeatures.SIDEBAR_FADE_FOCUS_73)) 1f else 0f) * layer.value // [fork] round 73: rows draw their own highlight
                         if (v71) { scaleX = 1.06f; scaleY = 1.06f } // [fork] round 71: grows with the focused row
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                     }
@@ -358,6 +358,19 @@ private fun FadeRow70(
         else -> Color.White.copy(alpha = 0.62f)
     } else dark ?: Color.White.copy(alpha = 0.62f)
     val accentFill = com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary
+    // [fork] round 73 SIDEBAR_FADE_FOCUS_73: every row draws its own highlight with the Classic sidebar's animations
+    // (colour on official's default spring, grow on its fast tween), so the tint and the grow arrive together; no
+    // shared gliding highlight that a fast scroll outran
+    val v73 = v71 && dark == null && NuvioCFeatures.SIDEBAR_FADE_FOCUS_73
+    val rowFill by animateColorAsState(
+        when { !v73 -> Color.Transparent; focused -> com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusBackground; selected -> accentFill; else -> Color.Transparent },
+        label = "fadeRowFill73"
+    )
+    val rowScale by androidx.compose.animation.core.animateFloatAsState(
+        if (v73 && focused) 1.06f else 1f,
+        animationSpec = tween(com.nuvio.tv.ui.theme.NuvioMotion.tokens.durations.fast, easing = com.nuvio.tv.ui.theme.NuvioMotion.tokens.easings.standard),
+        label = "fadeRowScale73"
+    )
     val style = androidx.tv.material3.MaterialTheme.typography.bodyMedium.copy( // the app font
         fontSize = nameSp.sp, lineHeight = (nameSp + 4).sp, fontWeight = FontWeight.Medium,
         shadow = if (dark != null || selFill) null else Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 6f)
@@ -370,10 +383,10 @@ private fun FadeRow70(
                 val p = NuvioCRound69Rules.fadeItemProgress(index, openClock.value, closeP.value)
                 alpha = p
                 translationX = (1f - p) * slideMax
-                if (v71 && focused) { scaleX = 1.06f; scaleY = 1.06f }
+                if (v73) { scaleX = rowScale; scaleY = rowScale } else if (v71 && focused) { scaleX = 1.06f; scaleY = 1.06f }
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }
-            .then(if (selFill) Modifier.background(accentFill, RoundedCornerShape(50)) else Modifier)
+            .then(if (v73) Modifier.background(rowFill, RoundedCornerShape(50)) else if (selFill) Modifier.background(accentFill, RoundedCornerShape(50)) else Modifier)
             .then(if (dark == null) Modifier
                 .focusProperties { canFocus = focusable }
                 .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)

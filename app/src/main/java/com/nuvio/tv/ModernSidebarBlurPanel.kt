@@ -87,6 +87,7 @@ internal fun ModernSidebarBlurPanel(
     drawerItemFocusRequesters: Map<String, FocusRequester>,
     onDrawerItemFocused: (Int) -> Unit,
     profileFocusRequester: FocusRequester? = null, // [fork] round 53 sidebar_up_profile
+    nuvioCOfficial: Boolean = false, // [fork] round 73 SIDEBAR_MODERN_OFFICIAL: no slim, no smooth close
     onDrawerItemClick: (String) -> Unit,
     activeProfileName: String,
     activeProfileColorHex: String,
@@ -98,7 +99,7 @@ internal fun ModernSidebarBlurPanel(
         ((sidebarExpandProgress - 0.34f) / 0.66f).coerceIn(0f, 1f)
     val showPanelBlur = blurEnabled &&
         // [fork] sidebar_close_smooth: keep the blur while closing; its radius already shrinks with the panel
-        (com.nuvio.tv.NuvioCFeatures.SIDEBAR_CLOSE_SMOOTH || (isSidebarExpanded && !sidebarCollapsePending)) &&
+        ((com.nuvio.tv.NuvioCFeatures.SIDEBAR_CLOSE_SMOOTH && !nuvioCOfficial) || (isSidebarExpanded && !sidebarCollapsePending)) &&
         delayedBlurProgress > 0f
     val expandedPanelBlurModifier = if (showPanelBlur) {
         Modifier.hazeEffect(state = sidebarHazeState) {
@@ -193,7 +194,7 @@ internal fun ModernSidebarBlurPanel(
         Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
 
         // [fork] round 37 sidebar_slim: smaller items and gaps; Settings pinned to the bottom of the panel
-        val nuvioCSlim = com.nuvio.tv.NuvioCFeatures.SIDEBAR_SLIM
+        val nuvioCSlim = com.nuvio.tv.NuvioCFeatures.SIDEBAR_SLIM && !nuvioCOfficial // [fork] round 73
         val nuvioCPinned = if (nuvioCSlim && drawerItems.size > 1 && drawerItems.last().route == com.nuvio.tv.ui.navigation.Screen.Settings.route) drawerItems.last() else null
         Column(
             modifier = Modifier

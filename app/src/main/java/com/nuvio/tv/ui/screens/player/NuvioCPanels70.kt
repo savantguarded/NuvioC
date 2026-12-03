@@ -58,7 +58,10 @@ internal object NuvioCPanels70 {
     /** Round 70 panels apply: the switch, the round 69 card and the Modern style. */
     val on: Boolean get() = com.nuvio.tv.NuvioCFeatures.OSD_PANELS_V70 && NuvioCPanels69.active
 
-    val TILE = Color.White.copy(alpha = 0.06f)
+    // [fork] round 73 PANEL_ROWS_DARK_73: rows a dark tint so they hold up over bright scenes (the card is unchanged)
+    private val TILE_LIGHT = Color.White.copy(alpha = 0.06f)
+    private val TILE_DARK = Color.Black.copy(alpha = 0.34f)
+    val TILE: Color get() = if (com.nuvio.tv.NuvioCFeatures.PANEL_ROWS_DARK_73) TILE_DARK else TILE_LIGHT
     val TILE_RADIUS = 12.dp
     val TILE_SHAPE = RoundedCornerShape(TILE_RADIUS)
     val GAP: Dp get() = if (rows72) 8.dp else 4.dp // [fork] round 72 PANEL_ROWS_72: official's 8 dp
@@ -70,7 +73,7 @@ internal object NuvioCPanels70 {
     /** Vertical content padding of every list in a panel (a grown first / last row stays inside). */
     val LIST_PAD = 8.dp
     /** Distance of a bottom-anchored panel from the screen's bottom: just above the seek bar and the pills. */
-    val BOTTOM = 112.dp
+    val BOTTOM: Dp get() = if (com.nuvio.tv.NuvioCFeatures.PANEL_LOWER_73) 80.dp else 112.dp // [fork] round 73: bottom on the seek bar line, same size
     /** [fork] round 71 PANEL_FRAME_71: every panel (not Stream info, not More) is this tall, same top and bottom lines. */
     val FRAME_H = 320.dp
     val frame: Boolean get() = on && com.nuvio.tv.NuvioCFeatures.PANEL_FRAME_71

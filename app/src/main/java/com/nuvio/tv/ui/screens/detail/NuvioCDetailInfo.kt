@@ -162,7 +162,8 @@ class NuvioCDetailInfoViewModel @Inject constructor(
         loadingFor = meta.id
         viewModelScope.launch {
             delay(SETTLE_MS) // after the page, trailer and ratings have started
-            val fetched = withContext(Dispatchers.IO) { runCatching { fetch(meta) }.getOrNull() } ?: NuvioCDetailInfo(meta.id, localRows(meta))
+            val fetchedOrNull = withContext(Dispatchers.IO) { runCatching { fetch(meta) }.getOrNull() }
+            val fetched = fetchedOrNull ?: NuvioCDetailInfo(meta.id, localRows(meta))
             if (NuvioCFeatures.DETAIL_INFO_SLOTS) {
                 // [fork] round 43: the slots show at once (fixed places, dashes until filled); awards fill in their own
                 // slot when they answer, so nothing moves.
@@ -173,13 +174,17 @@ class NuvioCDetailInfoViewModel @Inject constructor(
                     if (!NuvioCFeatures.DETAIL_AWARDS_WINS || imdb == null) null
                     else withTimeoutOrNull(15_000) { NuvioCWikidataAwards.awards(appContext, imdb) }
                 }
-                info = info.copy(awards = awardsJob.await(), awardsChecked = true)
-                NuvioCDetailInfoStore.put(info)
+                val awards = awardsJob.await()
+                info = info.copy(awards = awards, awardsChecked = true)
+                // [fork] round 73 INFO_NO_FAILED_CACHE: a TMDB or Wikidata lookup that failed (timeout, 429, no answer)
+                // is shown but not kept for 6 h, so the next visit asks again instead of showing the thin version
+                val failed = fetchedOrNull == null || (awards == null && imdb != null && NuvioCFeatures.DETAIL_AWARDS_WINS)
+                if (!(NuvioCFeatures.INFO_NO_FAILED_CACHE && failed)) NuvioCDetailInfoStore.put(info)
                 if (NuvioCDetailInfoStore.current.value?.metaId == meta.id) NuvioCDetailInfoStore.publish(info)
                 return@launch
             }
             val info = fetched // [fork] round 47: OMDb awards removed
-            NuvioCDetailInfoStore.put(info)
+            if (!(NuvioCFeatures.INFO_NO_FAILED_CACHE && fetchedOrNull == null)) NuvioCDetailInfoStore.put(info) // [fork] round 73
             NuvioCDetailInfoStore.publish(info)
         }
     }

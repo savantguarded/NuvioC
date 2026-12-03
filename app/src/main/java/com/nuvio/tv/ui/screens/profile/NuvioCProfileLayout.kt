@@ -338,7 +338,7 @@ internal fun Modifier.nuvioCProfileBgWhole(): Modifier = this
     .fillMaxHeight()
     // [fork] round 70 PROFILE_BG_V70: the picture's own left edge fades out (an alpha mask on the image), so no hard
     // line can show at the box edge on any picture, whatever the shade over it does
-    .then(if (NuvioCFeatures.PROFILE_BG_V70) Modifier
+    .then(if (NuvioCFeatures.PROFILE_BG_V70 && !NuvioCFeatures.PROFILE_SHADE_V73) Modifier // [fork] round 73: no second fade on the picture (it banded)
         .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
@@ -408,7 +408,7 @@ internal fun NuvioCProfileShade() {
                     stops.map { shade(it.second) }.toIntArray(), stops.map { it.first }.toFloatArray(), android.graphics.Shader.TileMode.CLAMP)
             }
             val dim = android.graphics.Paint().apply { color = shade(NUVIO_C_PROFILE_DIM_67) }
-            val left = paint(if (NuvioCFeatures.PROFILE_SHADE_V72) nuvioCProfileShadeStops72(boxStart) else nuvioCProfileShadeStops67(boxStart), true) // [fork] round 72: one smooth curve
+            val left = paint(if (NuvioCFeatures.PROFILE_SHADE_V73) nuvioCProfileShadeStops73(boxStart) else if (NuvioCFeatures.PROFILE_SHADE_V72) nuvioCProfileShadeStops72(boxStart) else nuvioCProfileShadeStops67(boxStart), true) // [fork] round 72: one smooth curve
             val top = paint(nuvioCProfileTopStops67(), false)
             val bottom = paint(nuvioCProfileBottomStops67(), false)
             onDrawBehind {
@@ -416,7 +416,8 @@ internal fun NuvioCProfileShade() {
                     val n = c.nativeCanvas
                     n.drawRect(0f, 0f, w, h, dim); n.drawRect(0f, 0f, w, h, left)
                     n.drawRect(0f, 0f, w, h, top); n.drawRect(0f, 0f, w, h, bottom)
-                    if (NuvioCFeatures.PROFILE_SHADE_V72) n.drawRect(0f, 0f, w, h, nuvioCDitherPaint72) // [fork] round 72: coarser noise the TV's noise reduction keeps
+                    if (NuvioCFeatures.PROFILE_SHADE_V73) Unit // [fork] round 73: round 69 shade, no added noise
+                    else if (NuvioCFeatures.PROFILE_SHADE_V72) n.drawRect(0f, 0f, w, h, nuvioCDitherPaint72) // [fork] round 72: coarser noise the TV's noise reduction keeps
                     else if (NuvioCFeatures.PROFILE_SHADE_DITHER) n.drawRect(0f, 0f, w, h, nuvioCDitherPaint) // [fork] round 71: fine noise breaks the banding
                 }
             }
@@ -608,4 +609,24 @@ internal val nuvioCDitherPaint72: android.graphics.Paint by lazy {
             setLocalMatrix(android.graphics.Matrix().apply { setScale(2f, 2f) })
         }
     }
+}
+
+
+// ---- [fork] round 73 PROFILE_SHADE_V73 ------------------------------------------------------------------------
+/**
+ * Round 69's left ramp (the last shade without banding) mapped into the box, with the box's own edge hidden by the
+ * shade itself: full page colour at the edge and for the first 2% of the box, then straight into the round 67 ramp
+ * (no steep 1.5% feather, which left a faint line on bright pictures). Replaces round 70's picture mask. Pure, for tests.
+ */
+internal fun nuvioCProfileShadeStops73(boxStart: Float = 0f): List<Pair<Float, Float>> {
+    val span = 1f - boxStart
+    val hold = if (boxStart > 0f) 0.02f else 0f
+    val out = mutableListOf(0f to 1f)
+    if (hold > 0f) out += hold to 1f
+    for ((x, a) in NUVIO_C_PROFILE_LEFT_67) {
+        val bx = (x - boxStart) / span
+        if (bx > out.last().first && a < 1f) out += bx to a
+    }
+    if (out.last().first < 1f) out += 1f to 0f
+    return out
 }

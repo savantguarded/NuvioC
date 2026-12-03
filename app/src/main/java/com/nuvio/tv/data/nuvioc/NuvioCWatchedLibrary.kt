@@ -53,9 +53,19 @@ class NuvioCWatchedLibrary @Inject constructor(
     @ApplicationContext private val context: Context,
     private val traktApi: TraktApi,
     private val traktAuthService: TraktAuthService,
-    private val mdbListSync: MdbListSyncRepository
+    private val mdbListSync: MdbListSyncRepository,
+    private val tmdbApi: com.nuvio.tv.data.remote.api.TmdbApi // [fork] round 73: names for nameless history titles
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    init {
+        // [fork] round 73 LIBRARY_NAMES_73: one TMDB find per nameless IMDb ID, kept on the TV
+        if (NuvioCFeatures.LIBRARY_NAMES_73) NuvioCTitleNames.install(context) { imdb, show ->
+            val r = tmdbApi.findByExternalId(imdb, com.nuvio.tv.BuildConfig.TMDB_API_KEY, "imdb_id").takeIf { it.isSuccessful }?.body()
+            val hit = if (show) r?.tvResults?.firstOrNull() ?: r?.movieResults?.firstOrNull() else r?.movieResults?.firstOrNull() ?: r?.tvResults?.firstOrNull()
+            hit?.title ?: hit?.name
+        }
+    }
     private val traktWatched = MutableStateFlow<List<LibraryEntry>>(emptyList())
     private val traktMutex = Mutex()
     @Volatile private var traktFetchedAt = 0L
@@ -75,7 +85,7 @@ class NuvioCWatchedLibrary @Inject constructor(
 
     fun traktItems(official: Flow<List<LibraryEntry>>): Flow<List<LibraryEntry>> {
         if (!enabled) return official
-        return combine(official, traktWatched) { items, watched -> merge(items, watched, NUVIO_C_TRAKT_WATCHED_KEY) }
+        return combine(official, traktWatched, NuvioCTitleNames.names) { items, watched, names -> merge(items, NuvioCTitleNames.fill(watched, names), NUVIO_C_TRAKT_WATCHED_KEY) } // [fork] round 73: names
             .onStart { refreshTrakt(force = false) }
     }
 
@@ -147,7 +157,7 @@ class NuvioCWatchedLibrary @Inject constructor(
     fun mdbListItems(official: Flow<List<LibraryEntry>>): Flow<List<LibraryEntry>> {
         if (!enabled) return official
         val watched = mdbListSync.state.map { state -> projectMdbList(state.snapshot?.watched.orEmpty()) }
-        return combine(official, watched) { items, w -> merge(items, w, NUVIO_C_MDBLIST_WATCHED_KEY) }
+        return combine(official, watched, NuvioCTitleNames.names) { items, w, names -> merge(items, NuvioCTitleNames.fill(w, names), NUVIO_C_MDBLIST_WATCHED_KEY) } // [fork] round 73: names
     }
 
     fun mdbListTabs(official: Flow<List<LibraryListTab>>, providerStorageId: String): Flow<List<LibraryListTab>> {
