@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nuvio.tv.ui.screens.player.nuvioCPanel70
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.R
@@ -78,8 +79,11 @@ fun PartyPanel(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val p70 = com.nuvio.tv.ui.screens.player.NuvioCPanels70.on // [fork] round 70: 220-280 dp, content height, tiles, no Close button
+    androidx.compose.runtime.CompositionLocalProvider(com.nuvio.tv.ui.screens.player.LocalNuvioCPanelTiles70 provides p70) {
     Box(
-        modifier = if (com.nuvio.tv.ui.screens.player.NuvioCPanels69.active) with(com.nuvio.tv.ui.screens.player.NuvioCPanels69) { // [fork] round 69: the Modern card
+        modifier = if (p70) with(com.nuvio.tv.ui.screens.player.NuvioCPanels70) { modifier.padding(bottom = BOTTOM - com.nuvio.tv.ui.screens.player.NuvioCPanels69.EDGE).then(Modifier.nuvioCPanel70(com.nuvio.tv.ui.screens.player.NuvioCPanelKind.TRACKS.max, maxHeight = 460.dp)) }
+        else if (com.nuvio.tv.ui.screens.player.NuvioCPanels69.active) with(com.nuvio.tv.ui.screens.player.NuvioCPanels69) { // [fork] round 69: the Modern card
             modifier.padding(EDGE).width(NARROW).clip(SHAPE).background(FILL).border(1.dp, BORDER, SHAPE)
         } else modifier
             .fillMaxHeight()
@@ -87,8 +91,9 @@ fun PartyPanel(
             .clip(RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))
             .background(NuvioTheme.colors.BackgroundElevated),
     ) {
-        Column(modifier = Modifier.padding(NuvioTheme.spacing.xl)) {
-            Row(
+        Column(modifier = Modifier.padding(if (p70) 0.dp else NuvioTheme.spacing.xl)) {
+            if (p70) Text(stringResource(R.string.party_title).uppercase(), style = com.nuvio.tv.ui.screens.player.NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 8.dp))
+            else Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -104,13 +109,13 @@ fun PartyPanel(
                     isPrimary = false,
                 )
             }
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
+            if (!p70) Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
             AnimatedContent(
                 targetState = state.party,
                 contentKey = { it != null },
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
                 label = "partyPanelContent",
-                modifier = Modifier.fillMaxSize(),
+                modifier = if (p70) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
             ) { party ->
                 if (party == null) {
                     StartContent(
@@ -139,6 +144,7 @@ fun PartyPanel(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -154,11 +160,12 @@ private fun StartContent(
     LaunchedEffect(canPress) {
         if (canPress) startFocusRequester.requestFocusAfterFrames()
     }
+    val p70 = com.nuvio.tv.ui.screens.player.NuvioCPanels70.on
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .then(if (p70) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) // [fork] round 70: as tall as its content
             .verticalScroll(rememberScrollState())
-            .padding(bottom = NuvioTheme.spacing.xl),
+            .padding(bottom = if (p70) 4.dp else NuvioTheme.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
     ) {
         SeatsHero(
@@ -213,7 +220,8 @@ private fun PartyContent(
 ) {
     val contentFocusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { contentFocusRequester.requestFocusAfterFrames() }
-    Column(modifier = Modifier.fillMaxSize()) {
+    val p70 = com.nuvio.tv.ui.screens.player.NuvioCPanels70.on
+    Column(modifier = if (p70) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) { // [fork] round 70: as tall as its content
         CodeSection(code = party.code, connected = party.connected)
         Spacer(modifier = Modifier.height(NuvioTheme.spacing.sidePanel.inner))
         PartyDetailsList(
@@ -230,7 +238,7 @@ private fun PartyContent(
             onHostOnlyChange = onHostOnlyChange,
             onSharingChange = onSharingChange,
             modifier = Modifier
-                .weight(1f)
+                .weight(1f, fill = !p70)
                 .focusRequester(contentFocusRequester),
         )
     }

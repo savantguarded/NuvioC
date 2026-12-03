@@ -669,7 +669,7 @@ internal fun TrackingSettingsOverview(
                                     .testTag(TrackingSettingsTestTags.MORE_LIKE_THIS)
                             )
                         }
-                        NuvioCCommentSourcesRow() // [fork] round 69b: Comments sources
+                        NuvioCCommentSourcesRow(traktConnected, traktState.showMetaComments, onCommentsChanged) // [fork] round 69b: Comments sources; round 70: Review sources
                         if (!com.nuvio.tv.NuvioCFeatures.RATINGS_MULTI && trackingState.availableRatingSources.isNotEmpty()) { // [fork] single-service picker hidden: Nuvio C rates on several trackers
                             SettingsActionRow(
                                 title = stringResource(R.string.tracking_ratings_title),
@@ -703,7 +703,7 @@ internal fun TrackingSettingsOverview(
                                     .focusRequester(continueWatchingFocusRequester)
                                     .testTag(TrackingSettingsTestTags.CONTINUE_WATCHING)
                             )
-                            SettingsToggleRow(
+                            if (!(com.nuvio.tv.NuvioCFeatures.REVIEWS_V70 && com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B)) SettingsToggleRow( // [fork] round 70: in Review sources now
                                 title = stringResource(R.string.trakt_comments_title),
                                 subtitle = stringResource(R.string.trakt_comments_subtitle),
                                 checked = traktState.showMetaComments,

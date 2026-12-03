@@ -88,7 +88,10 @@ class CalendarTitleFetcher(
     private suspend fun refreshFilm(record: CalendarTitleRecord, now: Instant): CalendarTitleRecord {
         val withTmdb = withTmdbId(record)
         val tmdbId = withTmdb.ids.tmdb ?: return withTmdb
-        return withTmdb.withSource(CalendarSource.TMDB, remote.tmdbFilm(tmdbId, region).entries, now)
+        val film = remote.tmdbFilm(tmdbId, region)
+        // [fork] round 70 CALENDAR_NO_RERELEASES: keep the film's real first release with the record (refreshed with it)
+        val dated = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_RERELEASES && film.firstRelease != null) withTmdb.copy(firstRelease = film.firstRelease) else withTmdb
+        return dated.withSource(CalendarSource.TMDB, film.entries, now)
     }
 
     private suspend fun refreshShow(

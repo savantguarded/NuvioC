@@ -401,7 +401,7 @@ fun ProfileSelectionScreen(
         )
         } // [fork]
         } // [fork]
-        if (com.nuvio.tv.NuvioCFeatures.PROFILE_GREETING && com.nuvio.tv.NuvioCFeatures.BROWSE_CLOCK && !isManagementMode) { // [fork] round 36: clock top-right, as on Home
+        if (com.nuvio.tv.NuvioCFeatures.PROFILE_GREETING && com.nuvio.tv.NuvioCFeatures.BROWSE_CLOCK && (!isManagementMode || com.nuvio.tv.NuvioCFeatures.MANAGE_PROFILES_V70)) { // [fork] round 36: clock top-right, as on Home; round 70 Manage profiles too
             // [fork] round 37 profile_glow_light: the clock joins a moment after the screen's first frames, fading in
             var nuvioCClockReady by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!com.nuvio.tv.NuvioCFeatures.PROFILE_GLOW_LIGHT) }
             androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(700); nuvioCClockReady = true }
@@ -1007,7 +1007,7 @@ private fun ProfileSelectionMainContent(
         Spacer(modifier = Modifier.height(ProfileSelectionSpacing.HeadingToSubheading))
         } // [fork]
 
-        if (nuvioCLeft && com.nuvio.tv.NuvioCFeatures.PROFILE_CHECK) NuvioCProfileHeading(screenSubtitle) // [fork] profile_check: heading on the left rail
+        if (nuvioCLeft && com.nuvio.tv.NuvioCFeatures.PROFILE_CHECK) NuvioCProfileHeading(screenSubtitle, manageTitle = if (isManagementMode) screenTitle else null) // [fork] profile_check: heading on the left rail; round 70 Manage profiles
         if (!(nuvioCClean && nuvioCProfileLeft())) { // [fork] profile_left: nothing written on the left rail
         Text(
             text = screenSubtitle,
@@ -1021,7 +1021,7 @@ private fun ProfileSelectionMainContent(
         if (nuvioCClean) Spacer(modifier = Modifier.height(NUVIO_C_SUBTITLE_TO_PROFILES)) else // [fork]
         Spacer(modifier = Modifier.weight(1f, fill = true))
 
-        CompositionLocalProvider(LocalNuvioCProfileClean provides nuvioCClean) { // [fork]
+        CompositionLocalProvider(LocalNuvioCProfileClean provides nuvioCClean, LocalNuvioCManageMode provides (isManagementMode && com.nuvio.tv.NuvioCFeatures.MANAGE_PROFILES_V70)) { // [fork]
         ProfileGrid(
             profiles = profiles,
             activeProfileId = activeProfileId,
@@ -1373,6 +1373,10 @@ private fun ProfileCard(
                     val nuvioCBadgeAt = nuvioCProfileBadgeOffset(outerAvatarSize)
                     NuvioCProfileInUseBadge(Modifier.align(Alignment.Center).offset(x = nuvioCBadgeAt, y = nuvioCBadgeAt).zIndex(1f))
                 } else NuvioCProfileInUseBadge(Modifier.align(Alignment.BottomEnd)) // [fork] profile_check
+            }
+            if (LocalNuvioCManageMode.current) { // [fork] round 70: pencil on the focused circle in Manage profiles
+                val nuvioCEditAt = nuvioCProfileBadgeOffset(outerAvatarSize)
+                NuvioCProfileEditBadge(Modifier.align(Alignment.Center).offset(x = nuvioCEditAt, y = nuvioCEditAt).zIndex(1f).graphicsLayer { alpha = focusProgress; val sc = 0.7f + 0.3f * focusProgress; scaleX = sc; scaleY = sc })
             }
             if (profile.isPrimary && !LocalNuvioCProfileClean.current) { // [fork] no star on the clean screen
                 Box(
@@ -2917,6 +2921,7 @@ private fun NuvioCTrendingBackground(entry: com.nuvio.tv.ui.components.NuvioCTre
     val density = androidx.compose.ui.platform.LocalDensity.current
     val w = with(density) { config.screenWidthDp.dp.roundToPx() }
     val h = with(density) { config.screenHeightDp.dp.roundToPx() }
+    androidx.compose.runtime.LaunchedEffect(entry.id) { com.nuvio.tv.ui.components.NuvioCTrendingBg.noteShown(context, entry) } // [fork] round 70: for the splash
     Box(Modifier.fillMaxSize()) {
         coil3.compose.AsyncImage(
             model = coil3.request.ImageRequest.Builder(context)

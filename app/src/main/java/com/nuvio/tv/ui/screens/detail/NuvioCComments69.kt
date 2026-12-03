@@ -94,7 +94,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class NuvioCCommentSourceState(val items: List<TraktCommentReview> = emptyList(), val total: Int = 0, val next: String? = null, val loadingMore: Boolean = false)
-data class NuvioCComments69State(val key: String = "", val loading: Boolean = true, val sources: Map<String, NuvioCCommentSourceState> = emptyMap())
+data class NuvioCComments69State(val key: String = "", val loading: Boolean = true, val sources: Map<String, NuvioCCommentSourceState> = emptyMap(), val expected: Set<String>? = null /* [fork] round 70: sources that can answer; null = not known yet */)
 
 @HiltViewModel
 class NuvioCComments69ViewModel @Inject constructor(
@@ -120,15 +120,21 @@ class NuvioCComments69ViewModel @Inject constructor(
         job?.cancel()
         _state.update { it.copy(key = key, loading = true) } // keep what's shown until the new answer starts (focus stays on the pills)
         job = viewModelScope.launch {
-            if (first) { delay(1_200); first = false } // the existing deferred batch: the page settles first
+            // [fork] round 70 REVIEWS_STEADY: Trakt is fetched at once like official; only IMDb / TMDB wait for the batch
+            val steady = com.nuvio.tv.NuvioCFeatures.REVIEWS_STEADY
+            val waitOthers = first
+            if (first && !steady) delay(1_200) // the existing deferred batch: the page settles first
+            first = false
             val picked = if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.load(appContext) else NuvioCCommentRules.let { setOf(it.TRAKT, it.IMDB, it.TMDB) }
-            val traktOn = NuvioCCommentRules.TRAKT in picked && runCatching { traktSettings.showMetaComments.first() && traktAuth.isAuthenticated.first() }.getOrDefault(false)
+            // [fork] round 70 REVIEWS_V70: the Trakt tick in "Review sources" is official's showMetaComments key itself
+            val traktOn = (com.nuvio.tv.NuvioCFeatures.REVIEWS_V70 || NuvioCCommentRules.TRAKT in picked) && runCatching { traktSettings.showMetaComments.first() && traktAuth.isAuthenticated.first() }.getOrDefault(false)
+            if (_state.value.key == key) _state.update { st -> st.copy(expected = picked.filter { it != NuvioCCommentRules.TRAKT || traktOn }.filter { it != NuvioCCommentRules.TMDB || ep == null }.toSet()) }
             // [fork] round 69b: each source joins as soon as it answers (fastest first), no waiting for the slowest
             var fresh = true // the first answer replaces what was shown before; the rest join it
             val jobs = listOf(
                 NuvioCCommentRules.TRAKT to async { if (traktOn) traktPage(m, ep, 1) else null },
-                NuvioCCommentRules.IMDB to async { if (NuvioCCommentRules.IMDB in picked) imdbIdOf(m, ep)?.let { sources.imdb(it, null) } else null },
-                NuvioCCommentRules.TMDB to async { if (NuvioCCommentRules.TMDB in picked && ep == null) sources.tmdb(m.id.takeIf { !it.startsWith("tt") } ?: (m.imdbId ?: m.id), isShow(m), null) else null }
+                NuvioCCommentRules.IMDB to async { if (steady && waitOthers) delay(1_200); if (NuvioCCommentRules.IMDB in picked) imdbIdOf(m, ep)?.let { sources.imdb(it, null, imdbNewest) } else null },
+                NuvioCCommentRules.TMDB to async { if (steady && waitOthers) delay(1_200); if (NuvioCCommentRules.TMDB in picked && ep == null) sources.tmdb(m.id.takeIf { !it.startsWith("tt") } ?: (m.imdbId ?: m.id), isShow(m), null) else null }
             )
             jobs.map { (s, j) -> launch {
                 val p = j.await()?.takeIf { it.items.isNotEmpty() } ?: return@launch
@@ -151,7 +157,7 @@ class NuvioCComments69ViewModel @Inject constructor(
         viewModelScope.launch {
             val page: NuvioCCommentPage? = when (source) {
                 NuvioCCommentRules.TRAKT -> next.toIntOrNull()?.let { traktPage(m, episode, it) }
-                NuvioCCommentRules.IMDB -> imdbIdOf(m, episode)?.let { sources.imdb(it, next) }
+                NuvioCCommentRules.IMDB -> imdbIdOf(m, episode)?.let { sources.imdb(it, next, imdbNewest) }
                 else -> sources.tmdb(m.id.takeIf { !it.startsWith("tt") } ?: (m.imdbId ?: m.id), isShow(m), next)
             }
             if (_state.value.key != key) return@launch
@@ -163,6 +169,26 @@ class NuvioCComments69ViewModel @Inject constructor(
                     next = page?.next, loadingMore = false
                 )))
             }
+        }
+    }
+
+    /**
+     * [fork] round 70 REVIEWS_V70: the sort changed. IMDb is asked again in that order (Newest pages by submission
+     * date), replacing its list; Trakt and TMDB are sorted on the TV.
+     */
+    private var imdbNewest = false
+    private var resortJob: Job? = null
+    fun setNewest(newest: Boolean) {
+        if (newest == imdbNewest) return
+        imdbNewest = newest
+        val m = meta ?: return
+        val key = _state.value.key
+        if (_state.value.sources[NuvioCCommentRules.IMDB] == null) return
+        resortJob?.cancel()
+        resortJob = viewModelScope.launch {
+            val p = imdbIdOf(m, episode)?.let { sources.imdb(it, null, newest) }?.takeIf { it.items.isNotEmpty() } ?: return@launch
+            if (_state.value.key != key) return@launch
+            _state.update { it.copy(sources = it.sources + (NuvioCCommentRules.IMDB to NuvioCCommentSourceState(p.items, maxOf(p.total, p.items.size), p.next))) }
         }
     }
 

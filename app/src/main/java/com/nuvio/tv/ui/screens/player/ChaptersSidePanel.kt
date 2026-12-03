@@ -29,6 +29,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -72,15 +76,18 @@ internal fun ChaptersSidePanel(
         }
     }
 
+    val p70 = NuvioCPanels70.on // [fork] round 70: tiles, 220-280 dp from the titles, three and a half rows
+    val w70 = if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.TRACKS, chapters.mapIndexed { i, c -> c.title ?: "Chapter ${i + 1}" }, extra = 74.dp) else 0.dp
     Box(
-        modifier = if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(if (com.nuvio.tv.NuvioCFeatures.PANELS_V69B) NuvioCPanels69.WIDE else NuvioCPanels69.NARROW) else modifier // [fork] round 69: the Modern panel card; 69b wider
+        modifier = if (p70) modifier.nuvioCPanel70(w70) else if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(if (com.nuvio.tv.NuvioCFeatures.PANELS_V69B) NuvioCPanels69.WIDE else NuvioCPanels69.NARROW) else modifier // [fork] round 69: the Modern panel card; 69b wider
             .fillMaxHeight()
             .width(520.dp)
             .clip(RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))
             .background(NuvioTheme.colors.BackgroundElevated)
     ) {
-        Column(modifier = Modifier.padding(NuvioTheme.spacing.xl)) {
-            Row(
+        Column(modifier = Modifier.padding(if (p70) 0.dp else NuvioTheme.spacing.xl)) {
+            if (p70) Text(stringResource(R.string.player_chapters_title, chapters.size).uppercase(), style = NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+            else Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -97,13 +104,13 @@ internal fun ChaptersSidePanel(
                 )
             }
 
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
+            Spacer(modifier = Modifier.height(if (p70) 6.dp else NuvioTheme.spacing.lg))
 
-            LazyColumn(
+            NuvioCPanelScroll70(listState, 40.dp) { LazyColumn(
                 state = listState,
-                verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm),
-                contentPadding = PaddingValues(vertical = NuvioTheme.spacing.xs),
-                modifier = Modifier.fillMaxHeight()
+                verticalArrangement = Arrangement.spacedBy(if (p70) NuvioCPanels70.GAP else NuvioTheme.spacing.sm),
+                contentPadding = PaddingValues(vertical = if (p70) NuvioCPanels70.LIST_PAD else NuvioTheme.spacing.xs),
+                modifier = if (p70) Modifier.nuvioCListCap70(listState, 40.dp) else Modifier.fillMaxHeight()
             ) {
                 itemsIndexed(chapters, key = { _, chapter -> chapter.startMs }) { index, chapter ->
                     val endMs = chapters.getOrNull(index + 1)?.startMs ?: durationMs
@@ -121,7 +128,7 @@ internal fun ChaptersSidePanel(
                         onClick = { onChapterSelected(index) }
                     )
                 }
-            }
+            } }
         }
     }
 }
@@ -136,22 +143,43 @@ private fun ChapterItem(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
+    val p70 = NuvioCPanels70.on // [fork] round 70: tile look
+    var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val dark = Color(0xFF0D0D0D)
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.colors(
+        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White) else CardDefaults.colors(
             containerColor = NuvioTheme.colors.BackgroundCard,
             focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
-        border = CardDefaults.border(
+        border = if (p70) CardDefaults.border(border = Border.None, focusedBorder = Border.None) else CardDefaults.border(
             focusedBorder = Border(
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
                 shape = RoundedCornerShape(NuvioTheme.radii.xl)
             )
         ),
-        scale = CardDefaults.scale(focusedScale = 1.01f),
-        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.xl))
+        scale = CardDefaults.scale(focusedScale = if (p70) NuvioCPanels70.GROW else 1.01f),
+        shape = CardDefaults.shape(shape = if (p70) NuvioCPanels70.TILE_SHAPE else RoundedCornerShape(NuvioTheme.radii.xl))
     ) {
+        if (p70) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(number.toString(), fontSize = NuvioCPanels70.DETAIL_SP, color = if (focused) dark.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.5f), modifier = Modifier.width(18.dp))
+                    Text(chapter.title ?: stringResource(R.string.player_chapter_number, number), fontSize = NuvioCPanels70.TITLE_SP, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        color = if (focused) dark else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(formatTime(chapter.startMs), fontSize = NuvioCPanels70.DETAIL_SP, color = if (focused) dark.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.6f))
+                    if (isCurrent) Icon(Icons.Default.Check, contentDescription = stringResource(R.string.cd_current), tint = if (focused) dark else NuvioTheme.colors.Secondary, modifier = Modifier.size(16.dp))
+                }
+                if (progress != null && remainingMs != null) {
+                    Spacer(Modifier.height(5.dp))
+                    Box(Modifier.padding(start = 26.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (focused) dark.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.2f))) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(NuvioTheme.colors.Secondary))
+                    }
+                }
+            }
+            return@Card
+        }
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

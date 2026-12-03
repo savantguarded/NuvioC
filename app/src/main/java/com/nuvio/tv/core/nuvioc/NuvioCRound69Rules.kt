@@ -60,13 +60,6 @@ object NuvioCRound69Rules {
         return kept
     }
 
-    // ---- Item 22 ASPECT_TOP ----
-    /** How far a centred picture of [pictureHeight] moves up to sit at the top of a [screenHeight] view (0 when it already fills it). */
-    fun topShift(screenHeight: Float, pictureHeight: Float): Float = ((screenHeight - pictureHeight) / 2f).coerceAtLeast(0f)
-
-    /** mpv's video-zoom (log2 of the scale) for a Top mode: 0 for Fit (Top), log2(1.15) for Fill (Top). */
-    fun mpvZoom(fill: Boolean): Double = if (fill) kotlin.math.ln(1.15) / kotlin.math.ln(2.0) else 0.0
-
     // ---- Item 5 FOCUS_RETURN_V69 ----
     /** Time budget for a focus restore after a return (keep asking every frame until it lands). */
     const val RESTORE_BUDGET_MS = 3_000L

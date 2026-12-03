@@ -31,7 +31,7 @@ internal object NuvioCCalendar68 {
     val whenSize = 13.sp
     val titleSize = 20.sp
     val metaSize = 13.sp
-    val synopsisSize = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_V69) 13.sp else 14.sp // round 69: 13 sp
+    val synopsisSize = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_SYNOPSIS_12) 12.sp else if (com.nuvio.tv.NuvioCFeatures.CALENDAR_V69) 13.sp else 14.sp // round 69: 13 sp; round 70: 12 sp
     val nextHeaderSize = 12.sp
     val nextTitleSize = 14.sp
     val nextLineSize = 12.sp

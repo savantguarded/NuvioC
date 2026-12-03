@@ -26,7 +26,10 @@ class TmdbCalendarClient @Inject constructor(
 
     suspend fun film(tmdbId: Long, region: String): CalendarShowDates {
         val results = calendarTmdbApi.getMovieReleaseDates(tmdbId.toInt(), apiKey).foundOrNull()?.results.orEmpty()
-        return CalendarShowDates(entries = tmdbFilmReleaseEntries(results, region))
+        return CalendarShowDates(
+            entries = tmdbFilmReleaseEntries(results, region),
+            firstRelease = com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.firstRelease(results.flatMap { it.releaseDates.orEmpty() }.map { it.releaseDate }) // [fork] round 70
+        )
     }
 
     suspend fun show(tmdbId: Long): CalendarShowDates {

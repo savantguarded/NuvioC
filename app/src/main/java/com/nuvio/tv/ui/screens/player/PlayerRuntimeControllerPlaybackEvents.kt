@@ -1588,6 +1588,7 @@ internal fun PlayerRuntimeController.setSubtitleDelayMs(targetMs: Int, showOverl
     refreshActiveSubtitleTrackAfterTimingChange()
     // Remember the delay so it survives to the next session (issue #1063).
     persistTrackPreference()
+    if (showOverlay) NuvioCSyncMemory.manualChange(this) // [fork] round 70 SYNC_REMEMBER: the viewer's change replaces the saved result
 
     if (!showOverlay || keepInlineInSubtitleOverlay) {
         hideSubtitleDelayOverlayJob?.cancel()

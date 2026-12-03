@@ -24,6 +24,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -120,15 +123,16 @@ internal fun NuvioCAboutCastTabs(
     val castTab = remember { FocusRequester() }
     val crewTab = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (tab == 0) aboutTab.requestFocusAfterFrames() }
-    Column(Modifier.fillMaxSize().padding(NuvioTheme.spacing.xl)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    val p70 = NuvioCPanels70.on // [fork] round 70: small pills, About in one tile, content height
+    Column(if (p70) Modifier.fillMaxWidth() else Modifier.fillMaxSize().padding(NuvioTheme.spacing.xl)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(if (p70) 6.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
             NuvioCTabPill(stringResource(R.string.nuvio_c_osd_about), tab == 0, aboutTab) { onTab(0) }
             if (hasCast) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_cast), tab == 1, castTab) { onTab(1) }
             if (hasCrew && crewContent != null) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_crew), tab == 2, crewTab) { onTab(2) }
         }
-        Spacer(Modifier.height(NuvioTheme.spacing.md))
+        Spacer(Modifier.height(if (p70) 6.dp else NuvioTheme.spacing.md))
         val currentTab = when { tab == 2 && hasCrew && crewContent != null -> crewTab; tab == 0 || !hasCast -> aboutTab; else -> castTab }
-        Box(Modifier.weight(1f).fillMaxWidth().then(
+        Box(Modifier.weight(1f, fill = !p70).fillMaxWidth().then(
             // [fork] round 69b: Left or Right from the About text, the Cast list or the Crew list goes to the tabs
             if (com.nuvio.tv.NuvioCFeatures.PANELS_V69B) Modifier.onPreviewKeyEvent { e ->
                 if (e.key != Key.DirectionLeft && e.key != Key.DirectionRight) return@onPreviewKeyEvent false
@@ -147,14 +151,15 @@ internal fun NuvioCAboutCastTabs(
 
 @Composable
 private fun NuvioCTabPill(label: String, selected: Boolean, requester: FocusRequester, onClick: () -> Unit) {
+    val p70 = NuvioCPanels70.on // [fork] round 70: small pills (selected 24% white, focus white)
     Surface(
         onClick = onClick,
         modifier = Modifier.focusRequester(requester),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.10f),
-            contentColor = if (selected) Color.Black else NuvioTheme.colors.TextPrimary,
+            containerColor = if (p70) (if (selected) Color.White.copy(alpha = 0.24f) else NuvioCPanels70.TILE) else if (selected) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.10f),
+            contentColor = if (p70) Color.White else if (selected) Color.Black else NuvioTheme.colors.TextPrimary,
             focusedContainerColor = Color.White,
             focusedContentColor = Color.Black
         ),
@@ -165,7 +170,7 @@ private fun NuvioCTabPill(label: String, selected: Boolean, requester: FocusRequ
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = if (p70) 13.dp else 18.dp, vertical = if (p70) 5.dp else 8.dp)
         )
     }
 }
@@ -184,9 +189,10 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
     // so a held key scrolls at a steady, app-like speed and single presses stay smooth.
     val glide = remember { NuvioCAboutGlide() }
     // The text holds focus so Up / Down scroll a long synopsis; Up at the top goes back to the tabs.
+    val p70 = NuvioCPanels70.on // [fork] round 70: About in one tile, as tall as its text up to about half the screen
     Column(
         Modifier
-            .fillMaxSize()
+            .then(if (p70) Modifier.fillMaxWidth().heightIn(max = NuvioCPanels69.real(270.dp)).clip(NuvioCPanels70.TILE_SHAPE).background(NuvioCPanels70.TILE).padding(12.dp) else Modifier.fillMaxSize())
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -206,11 +212,11 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
             }
             .focusable()
             .verticalScroll(scroll),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(if (p70) 8.dp else 12.dp)
     ) {
         Text(
             text = about.title,
-            style = MaterialTheme.typography.titleLarge,
+            style = if (p70) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
             color = NuvioTheme.colors.TextPrimary,
             maxLines = 2,

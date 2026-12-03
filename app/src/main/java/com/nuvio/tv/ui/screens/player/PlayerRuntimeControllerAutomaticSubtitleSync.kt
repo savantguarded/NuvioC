@@ -117,6 +117,13 @@ internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
         return
     }
 
+    // [fork] round 70 SYNC_REMEMBER: the same file and subtitle were synced before: apply that, don't re-run AutoSync
+    if (com.nuvio.tv.NuvioCFeatures.SYNC_REMEMBER) {
+        automaticSubtitleSyncJob?.cancel()
+        AudioSyncFallback.stop(this)
+        if (NuvioCSyncMemory.restore(this, selectedSubtitle)) return
+    }
+
     automaticSubtitleSyncJob?.cancel()
     AudioSyncFallback.stop(this)
 
@@ -305,6 +312,7 @@ internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
                 chosenSubtitle.url,
                 if (withinToleranceMs != null) AutoSyncState.NOT_NEEDED else AutoSyncState.SYNCED,
             )
+            NuvioCSyncMemory.saveSoon(this@maybeRunAutomaticSubtitleSync) // [fork] round 70 SYNC_REMEMBER
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Throwable) {

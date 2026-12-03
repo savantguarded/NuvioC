@@ -70,30 +70,39 @@ object NuvioCBadge69Spec {
  * One badge. [color] is the line's own colour (white on the player, the synopsis colour on the details page); its
  * alpha is multiplied in. [softFill] = the soft see-through fill (the player's file size), never mistaken for 4K.
  */
+/**
+ * [large] = round 70 BADGES_V70's 14 dp badge (details quality line, Home hero / Featured: 10 sp semibold); the OSD
+ * keeps 12 dp. [dim] multiplies the 4K fill (the player passes its HDR dim so the filled badge dims with the rest).
+ */
 @Composable
-fun NuvioCBadge69(label: String, color: Color = Color.White, logo: String? = NuvioCBadge69Spec.logo(label), suffix: String? = NuvioCBadge69Spec.dtsSuffix(label), softFill: Boolean = false, softFillAlpha: Float = 0.17f) {
+fun NuvioCBadge69(label: String, color: Color = Color.White, logo: String? = NuvioCBadge69Spec.logo(label), suffix: String? = NuvioCBadge69Spec.dtsSuffix(label), softFill: Boolean = false, softFillAlpha: Float = 0.17f, large: Boolean = false, dim: Float = 1f) {
     val s = NuvioCBadge69Spec
-    val style = TextStyle(fontSize = s.TEXT_SP.sp, lineHeight = (s.TEXT_SP * 1.15f).sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp)
+    val big = large && com.nuvio.tv.NuvioCFeatures.BADGES_V70
+    val height = if (big) 14.dp else s.HEIGHT
+    val textSp = if (big) 10f else s.TEXT_SP
+    val style = TextStyle(fontSize = textSp.sp, lineHeight = (textSp * 1.15f).sp, fontWeight = if (big) FontWeight.SemiBold else FontWeight.Bold, letterSpacing = 0.3.sp)
     val filled = logo == null && !softFill && s.filled(label)
     val outline = color.copy(alpha = color.alpha * s.BORDER_ALPHA)
     val box = when {
-        filled -> Modifier.background(Color.White.copy(alpha = s.FILL_ALPHA), s.SHAPE)
+        filled -> Modifier.background(Color.White.copy(alpha = s.FILL_ALPHA * dim), s.SHAPE)
         softFill -> Modifier.background(color.copy(alpha = color.alpha * softFillAlpha), s.SHAPE)
         else -> Modifier.border(s.BORDER, outline, s.SHAPE)
     }
-    Box(Modifier.height(s.HEIGHT).then(box).padding(horizontal = s.PAD), contentAlignment = Alignment.Center) {
+    // round 70: a logo scales to fit inside a box exactly as tall as the word badges (2 dp clear above and below)
+    val logoH = if (com.nuvio.tv.NuvioCFeatures.BADGES_V70) height - 4.dp else s.LOGO
+    Box(Modifier.height(height).then(box).padding(horizontal = s.PAD), contentAlignment = Alignment.Center) {
         if (logo == null) {
-            Text(label.uppercase(), style = style, color = if (filled) s.DARK else color, maxLines = 1, softWrap = false)
+            Text(label.uppercase(), style = style, color = if (filled) s.DARK.copy(alpha = if (dim < 1f) 0.4f + 0.6f * dim else 1f) else color, maxLines = 1, softWrap = false)
         } else {
             val painter = painterResource(s.logoRes(logo))
             val ratio = painter.intrinsicSize.let { if (it.height > 0f) it.width / it.height else 2.5f }
             Row {
                 Image(
                     painter = painter, contentDescription = label, colorFilter = ColorFilter.tint(color),
-                    modifier = Modifier.height(s.LOGO).width(s.LOGO * ratio).alignBy { it.measuredHeight }
+                    modifier = Modifier.height(logoH).width(logoH * ratio).alignBy { it.measuredHeight }
                 )
                 if (!suffix.isNullOrEmpty()) Text(
-                    suffix, style = style.copy(fontSize = (s.TEXT_SP * 0.9f).sp), color = color, maxLines = 1, softWrap = false,
+                    suffix, style = style.copy(fontSize = (textSp * 0.9f).sp), color = color, maxLines = 1, softWrap = false,
                     modifier = Modifier.padding(start = 1.5.dp).alignByBaseline()
                 )
             }

@@ -47,8 +47,15 @@ internal fun NuvioCNightToast(ready: Boolean, hdrDim: Boolean, modifier: Modifie
     val level by NuvioCNight.autoStarted.collectAsState()
     var shown by remember { mutableStateOf(false) }
     val current = level
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(current, ready) {
         if (current == null || !ready) return@LaunchedEffect
+        if (NuvioCMessageSpot.on) { // [fork] round 70 OSD_MESSAGE_SPOT: the shared top-centre spot shows it (first in line)
+            NuvioCMessageSpot.post(NuvioCMessageSpot.Msg(true, NuvioCMessageSpot.Icon.NIGHT, context.getString(R.string.nuvio_c_night_toast_audio), 2_500))
+            delay(300)
+            NuvioCNight.consumeAutoStarted()
+            return@LaunchedEffect
+        }
         shown = true
         delay(2_500)
         shown = false

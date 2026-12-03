@@ -130,10 +130,13 @@ class NuvioCCommentSources @Inject constructor() {
     private val tmdbIds = HashMap<String, Int?>()
 
     /** IMDb reviews of [imdbId] (title or episode), most helpful first; [cursor] for the next page. */
-    suspend fun imdb(imdbId: String, cursor: String?): NuvioCCommentPage? = withContext(Dispatchers.IO) {
+    suspend fun imdb(imdbId: String, cursor: String?, newest: Boolean = false): NuvioCCommentPage? = withContext(Dispatchers.IO) {
         if (!Regex("^tt\\d{6,}$").matches(imdbId)) return@withContext null
         val after = cursor?.let { ", after: \"" + it.replace("\"", "") + "\"" } ?: ""
-        val gql = "query { title(id: \"$imdbId\") { reviews(first: ${NuvioCCommentRules.IMDB_PAGE}$after, sort: {by: HELPFULNESS_SCORE, order: DESC}) { " +
+        // [fork] round 70 REVIEWS_V70: Most liked asks for the vote order (HELPFULNESS_SCORE isn't the likes number the
+        // card shows), Newest for the submission date so paging stays in order.
+        val sort = if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V70) com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.imdbSort(newest) else "{by: HELPFULNESS_SCORE, order: DESC}"
+        val gql = "query { title(id: \"$imdbId\") { reviews(first: ${NuvioCCommentRules.IMDB_PAGE}$after, sort: $sort) { " +
             "total pageInfo { endCursor hasNextPage } edges { node { id spoiler authorRating submissionDate " +
             "author { nickName } summary { originalText } text { originalText { plainText } } helpfulness { upVotes } } } } } }"
         runCatching {

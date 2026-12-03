@@ -78,6 +78,13 @@ object NuvioCProfileBg {
         return if (claimedUrl == url && file != null && file.length() > 0) file else url
     }
 
+    // [fork] round 70 PROFILE_BG_V70: one picture per background link per launch, held in memory, so profiles sharing
+    // the rotating link don't fetch a new one when focus moves between them (the link answers no-store, so the image
+    // cache can't keep it).
+    private val held = java.util.concurrent.ConcurrentHashMap<String, android.graphics.Bitmap>()
+    fun held(url: String): android.graphics.Bitmap? = if (NuvioCFeatures.PROFILE_BG_V70) held[url] else null
+    fun hold(url: String, bitmap: android.graphics.Bitmap) { if (NuvioCFeatures.PROFILE_BG_V70) held.putIfAbsent(url, bitmap) }
+
     /** Cache key that changes with every launch's file, so a picture held in memory is never reused by mistake. */
     fun cacheKey(url: String): String? {
         val file = claimedFile ?: return null

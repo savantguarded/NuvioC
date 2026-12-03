@@ -47,6 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -81,6 +83,11 @@ private val FADE_ICON = 22.dp
 private val FADE_SLIDE = 16.dp
 private val FADE_PAGE = Color(0xFF08080A)
 private val FadeOpenEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+// [fork] round 70 SIDEBAR_FADE_V70 (board 3): Profile row taller with a 38 dp avatar and a 16 sp name; a 1 dp hairline
+// (14% white) block above the pages and inside the gap above Settings; names in the app font, medium weight.
+private val FADE_PROFILE_ROW_70 = 54.dp
+private val FADE_HAIR_BLOCK_70 = 13.dp
+private val FADE_AVATAR_70 = 38.dp
 
 @Composable
 internal fun NuvioCFadeSidebar(
@@ -106,6 +113,7 @@ internal fun NuvioCFadeSidebar(
     if (!built) return
 
     val density = LocalDensity.current
+    val v70 = NuvioCFeatures.SIDEBAR_FADE_V70 // [fork] round 70: see FADE_70 below
     val layer = remember { Animatable(0f) }
     val openClock = remember { Animatable(0f) } // ms since the open began (stagger timeline)
     val closeP = remember { Animatable(0f) } // 0..1 while closing
@@ -145,7 +153,7 @@ internal fun NuvioCFadeSidebar(
                 .fillMaxSize()
                 .graphicsLayer { alpha = layer.value; compositingStrategy = CompositingStrategy.ModulateAlpha }
                 .drawWithCache {
-                    val stops = NuvioCRound69Rules.FADE_STOPS
+                    val stops = if (v70) com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.FADE_STOPS_70 else NuvioCRound69Rules.FADE_STOPS // round 70: darker
                     val r = (FADE_PAGE.red * 255f).toInt(); val g = (FADE_PAGE.green * 255f).toInt(); val b = (FADE_PAGE.blue * 255f).toInt()
                     val paint = android.graphics.Paint().apply {
                         isDither = true
@@ -166,13 +174,30 @@ internal fun NuvioCFadeSidebar(
         val pillY = remember { Animatable(0f) }
         val rowPx = with(density) { FADE_ROW.toPx() }
         val gapPx = with(density) { FADE_SETTINGS_GAP.toPx() }
+        val profilePx = with(density) { FADE_PROFILE_ROW_70.toPx() }
+        val hairPx = with(density) { FADE_HAIR_BLOCK_70.toPx() }
         val settingsSlot = if (settings != null) slots - 1 else -1
+        // round 70: the first placement after opening is tracked by its own flag (Profile sits at 0, so "pillY == 0"
+        // made Profile -> Home snap instead of travel)
+        var placed by remember { mutableStateOf(false) }
+        LaunchedEffect(open) { if (!open) placed = false }
         LaunchedEffect(focusedSlot) {
             if (focusedSlot < 0) return@LaunchedEffect
+            if (v70) {
+                val target = com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.fadeSlotY70(focusedSlot, hasProfile, settingsSlot, rowPx, profilePx, hairPx, gapPx)
+                val snap = com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.fadeSnap(!placed, repeating)
+                placed = true
+                if (snap) pillY.snapTo(target) else pillY.animateTo(target, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
+                return@LaunchedEffect
+            }
             val target = NuvioCRound69Rules.fadeSlotY(focusedSlot, settingsSlot, rowPx, gapPx)
             if (repeating || pillY.value == 0f && focusedSlot != 0) pillY.snapTo(target)
             else pillY.animateTo(target, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
         }
+        val pillOnProfile = v70 && hasProfile && focusedSlot == 0
+        val pillH = if (pillOnProfile) FADE_PROFILE_ROW_70 else FADE_ROW
+        val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary
+        val onAccent = com.nuvio.tv.ui.theme.NuvioTheme.colors.OnSecondary
         val slideMax = with(density) { FADE_SLIDE.toPx() }
 
         Box(
@@ -186,15 +211,36 @@ internal fun NuvioCFadeSidebar(
             Box(
                 Modifier
                     .width(FADE_WIDTH)
-                    .height(FADE_ROW)
+                    .height(pillH)
                     .graphicsLayer {
                         translationY = pillY.value
                         alpha = (if (focusedSlot >= 0) 1f else 0f) * layer.value
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                     }
-                    .background(Color.White, RoundedCornerShape(50))
+                    .background(if (pillOnProfile) accent else Color.White, RoundedCornerShape(50))
             )
-            Column {
+            if (v70) {
+                // round 70: the light names, then the same cluster in dark drawn only inside the highlight's shape, so the
+                // name's colour follows the highlight exactly (no colour animation, no grey flash)
+                FadeCluster70(hasProfile, pages, settings, focusEnabled, openClock, closeP, slideMax, activeProfileName, activeProfileColorHex, activeProfileAvatarImageUrl,
+                    drawerItemFocusRequesters, profileFocusRequester, dark = null,
+                    onFocusedSlot = { s, idx -> focusedSlot = s; onDrawerItemFocused(idx) }, onBlurSlot = { s -> if (focusedSlot == s) focusedSlot = -1 },
+                    onSwitchProfile = onSwitchProfile, onDrawerItemClick = onDrawerItemClick, drawerCount = drawerItems.size)
+                Box(
+                    Modifier.graphicsLayer { alpha = (if (focusedSlot >= 0) 1f else 0f) }
+                        .drawWithContent {
+                            val h = (if (pillOnProfile) FADE_PROFILE_ROW_70 else FADE_ROW).toPx()
+                            val path = androidx.compose.ui.graphics.Path().apply {
+                                addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, pillY.value, size.width, pillY.value + h, androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f)))
+                            }
+                            clipPath(path) { this@drawWithContent.drawContent() }
+                        }
+                ) {
+                    FadeCluster70(hasProfile, pages, settings, focusEnabled, openClock, closeP, slideMax, activeProfileName, activeProfileColorHex, activeProfileAvatarImageUrl,
+                        drawerItemFocusRequesters, profileFocusRequester, dark = if (pillOnProfile) onAccent else Color(0xFF111114),
+                        onFocusedSlot = { _, _ -> }, onBlurSlot = { }, onSwitchProfile = { }, onDrawerItemClick = { }, drawerCount = drawerItems.size)
+                }
+            } else Column {
                 var slot = 0
                 if (hasProfile) {
                     val s = slot++
@@ -235,6 +281,86 @@ internal fun NuvioCFadeSidebar(
                 }
             }
         }
+    }
+}
+
+/**
+ * [fork] round 70: the cluster (profile, hairline, pages, gap with hairline, Settings). [dark] = null draws the light,
+ * focusable cluster; a colour draws the dark copy (not focusable, no clicks) that is shown inside the highlight only.
+ */
+@Composable
+private fun FadeCluster70(
+    hasProfile: Boolean, pages: List<DrawerItem>, settings: DrawerItem?, focusEnabled: Boolean,
+    openClock: Animatable<Float, *>, closeP: Animatable<Float, *>, slideMax: Float,
+    profileName: String, profileColorHex: String, profileAvatar: String?,
+    requesters: Map<String, FocusRequester>, profileRequester: FocusRequester?, dark: Color?,
+    onFocusedSlot: (Int, Int) -> Unit, onBlurSlot: (Int) -> Unit, onSwitchProfile: () -> Unit, onDrawerItemClick: (String) -> Unit, drawerCount: Int
+) {
+    val hair = @Composable { h: androidx.compose.ui.unit.Dp ->
+        Box(Modifier.width(FADE_WIDTH).height(h), contentAlignment = Alignment.Center) {
+            if (dark == null) Box(Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.14f)))
+        }
+    }
+    Column {
+        var slot = 0
+        if (hasProfile) {
+            val s = slot++
+            FadeRow70(s, FADE_PROFILE_ROW_70, 16, focusEnabled && dark == null, openClock, closeP, slideMax, profileName, dark,
+                leading = { ProfileAvatarCircle(name = profileName, colorHex = profileColorHex, size = FADE_AVATAR_70, avatarImageUrl = profileAvatar, imageCrossfade = false) },
+                requester = if (dark == null) profileRequester else null,
+                onFocused = { onFocusedSlot(s, drawerCount) }, onBlur = { onBlurSlot(s) }, onClick = onSwitchProfile)
+            hair(FADE_HAIR_BLOCK_70)
+        }
+        pages.forEachIndexed { i, item ->
+            val s = slot++
+            FadeRow70(s, FADE_ROW, 14, focusEnabled && dark == null, openClock, closeP, slideMax, item.label, dark,
+                leading = { FadeIcon(item) }, requester = if (dark == null) requesters[item.route] else null,
+                onFocused = { onFocusedSlot(s, i) }, onBlur = { onBlurSlot(s) }, onClick = { onDrawerItemClick(item.route) })
+        }
+        if (settings != null) {
+            hair(FADE_SETTINGS_GAP)
+            val s = slot
+            FadeRow70(s, FADE_ROW, 14, focusEnabled && dark == null, openClock, closeP, slideMax, settings.label, dark,
+                leading = { FadeIcon(settings) }, requester = if (dark == null) requesters[settings.route] else null,
+                onFocused = { onFocusedSlot(s, drawerCount - 1) }, onBlur = { onBlurSlot(s) }, onClick = { onDrawerItemClick(settings.route) })
+        }
+    }
+}
+
+@Composable
+private fun FadeRow70(
+    index: Int, height: androidx.compose.ui.unit.Dp, nameSp: Int, focusable: Boolean,
+    openClock: Animatable<Float, *>, closeP: Animatable<Float, *>, slideMax: Float,
+    label: String, dark: Color?, leading: @Composable () -> Unit, requester: FocusRequester?,
+    onFocused: () -> Unit, onBlur: () -> Unit, onClick: () -> Unit
+) {
+    val color = dark ?: Color.White.copy(alpha = 0.62f)
+    val style = androidx.tv.material3.MaterialTheme.typography.bodyMedium.copy( // the app font
+        fontSize = nameSp.sp, lineHeight = (nameSp + 4).sp, fontWeight = FontWeight.Medium,
+        shadow = if (dark != null) null else Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 1f), 6f)
+    )
+    Row(
+        Modifier
+            .width(FADE_WIDTH)
+            .height(height)
+            .graphicsLayer {
+                val p = NuvioCRound69Rules.fadeItemProgress(index, openClock.value, closeP.value)
+                alpha = p
+                translationX = (1f - p) * slideMax
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+            .then(if (dark == null) Modifier
+                .focusProperties { canFocus = focusable }
+                .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
+                .onFocusChanged { if (it.isFocused) onFocused() else onBlur() }
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            else Modifier.focusProperties { canFocus = false })
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides color) { leading() }
+        Text(label, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
     }
 }
 

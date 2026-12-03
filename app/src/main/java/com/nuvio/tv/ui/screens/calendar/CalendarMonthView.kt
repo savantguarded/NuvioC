@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.R
@@ -270,7 +272,9 @@ private fun CalendarMonthCell(
                     }
                 )
         ) {
-            if (inMonth || mosaic.layout != CalendarMosaicLayout.NONE) {
+            if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MONTH_POSTERS) { // [fork] round 70: poster stacks, clear of the date
+                if (mosaic.layout != CalendarMosaicLayout.NONE) NuvioCPosterStack70(mosaic, Modifier.fillMaxSize().alpha(if (inMonth) 1f else 0.45f))
+            } else if (inMonth || mosaic.layout != CalendarMosaicLayout.NONE) {
                 CalendarMosaicArt(mosaic, performance, Modifier.fillMaxSize().alpha(if (inMonth) 1f else 0.45f))
             }
             val number = date.dayOfMonth.toString()
@@ -298,6 +302,51 @@ private fun CalendarMonthCell(
                         else -> NuvioTheme.colors.TextDisabled
                     }
                 )
+            }
+        }
+    }
+}
+
+/**
+ * [fork] round 70 CALENDAR_MONTH_POSTERS (board 7): up to three small posters (26 x 39 dp) fanned from the cell's
+ * bottom right, "+N" on the front one for the rest; they never touch the date (NuvioCRound70Rules.posterStack decides
+ * sizes and places). Decoded at their small size.
+ */
+@Composable
+private fun NuvioCPosterStack70(mosaic: CalendarMosaic, modifier: Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val count = mosaic.tiles.size + mosaic.more
+    // the date circle: 22 dp plus its padding
+    val dateBox = 22f + NuvioTheme.spacing.xxs.value * 2
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val stack = remember(maxWidth, maxHeight, count) { com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.posterStack(maxWidth.value, maxHeight.value, count, date = dateBox) }
+        val rows = mosaic.tiles
+        stack.posters.forEachIndexed { i, b ->
+            // back to front: the front (last) poster is the day's first title
+            val row = rows.getOrNull(stack.posters.size - 1 - i) ?: return@forEachIndexed
+            Box(
+                Modifier
+                    .offset(b.x.dp, b.y.dp)
+                    .size(b.w.dp, b.h.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(Color(0xFF222226))
+                    .border(0.5.dp, Color.Black.copy(alpha = 0.5f), RoundedCornerShape(3.dp))
+            ) {
+                val url = row.poster
+                if (url != null) coil3.compose.AsyncImage(
+                    model = coil3.request.ImageRequest.Builder(context).data(url)
+                        .size(with(density) { b.w.dp.roundToPx() }, with(density) { b.h.dp.roundToPx() }).build(),
+                    contentDescription = row.name,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+        stack.moreAt?.takeIf { stack.more > 0 }?.let { b ->
+            val tag = minOf(b.h, 14f)
+            Box(Modifier.offset(b.x.dp, (b.y + b.h - tag).dp).size(b.w.dp, tag.dp).clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp)).background(Color.Black.copy(alpha = 0.72f)), contentAlignment = Alignment.Center) {
+                Text("+${stack.more}", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp), fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
             }
         }
     }

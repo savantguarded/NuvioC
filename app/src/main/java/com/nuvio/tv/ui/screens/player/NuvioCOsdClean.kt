@@ -259,8 +259,17 @@ internal fun NuvioCOsdMoreSheet(
                 modifier = Modifier.align(if (NuvioCPanels69.active) Alignment.BottomEnd else Alignment.CenterEnd)
             ) {
                 NuvioCPanelContent { // [fork] round 69b: shared panel scale
+                val p70 = NuvioCPanels70.on // [fork] round 70: width from the content (More 250-300, its choices 220-280), above the controls
+                val choice70 = state.page?.let { k -> items.firstOrNull { it.key == k } as? NuvioCMoreItem.Choice }
+                val w70 = if (!p70) 0.dp else if (choice70 != null) rememberNuvioCPanelWidth70(NuvioCPanelKind.TRACKS, choice70.options.map { it.label } + (title + "  ›  " + choice70.label))
+                    else rememberNuvioCPanelWidth70(NuvioCPanelKind.MORE, items.map { i -> i.label + "     " + when (i) { is NuvioCMoreItem.Action -> i.value.orEmpty(); is NuvioCMoreItem.Choice -> i.value; is NuvioCMoreItem.Stepper -> "‹ " + i.value + " ›"; else -> "      " } })
                 Column(
-                    if (NuvioCPanels69.active) Modifier // [fork] round 69: the Modern card, content height from the bottom
+                    if (p70) Modifier
+                        .padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE))
+                        .nuvioCHdrDim(hdrDim, isolated = true)
+                        .nuvioCPanel70(w70)
+                        .heightIn(max = NuvioCPanels69.real(420.dp))
+                    else if (NuvioCPanels69.active) Modifier // [fork] round 69: the Modern card, content height from the bottom
                         .nuvioCHdrDim(hdrDim, isolated = true)
                         .nuvioCSidePanel69(NuvioCPanels69.NARROW, fullHeight = false)
                         .padding(vertical = 14.dp)
@@ -288,8 +297,11 @@ internal fun NuvioCOsdMoreSheet(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.NuvioCMoreMainList(state: NuvioCMoreSheetState, title: String, items: List<NuvioCMoreItem>) {
-    Text(title, style = MaterialTheme.typography.headlineSmall, color = NuvioTheme.colors.TextPrimary, modifier = Modifier.padding(horizontal = 24.dp))
-    Spacer(Modifier.height(8.dp))
+    val p70 = NuvioCPanels70.on // [fork] round 70: no big title; plain rows, accent focus with the 1.03 grow
+    if (!p70) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = NuvioTheme.colors.TextPrimary, modifier = Modifier.padding(horizontal = 24.dp))
+        Spacer(Modifier.height(8.dp))
+    }
     val target = remember { FocusRequester() }
     val targetKey = items.firstOrNull { it.key == state.lastKey }?.key ?: items.firstOrNull()?.key
     LaunchedEffect(targetKey) { target.requestFocusAfterFrames() }
@@ -304,26 +316,27 @@ private fun androidx.compose.foundation.layout.ColumnScope.NuvioCMoreMainList(st
     val listState = androidx.compose.foundation.lazy.rememberLazyListState(
         initialFirstVisibleItemIndex = (entries.indexOfFirst { it.first == targetKey } - 2).coerceAtLeast(0)
     )
-    LazyColumn(
+    NuvioCPanelScroll70(listState, 44.dp) { LazyColumn(
         state = listState,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        contentPadding = if (p70) PaddingValues(vertical = NuvioCPanels70.LIST_PAD) else PaddingValues(horizontal = 12.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier.fillMaxWidth().weight(1f).nuvioCListGate()
+        modifier = Modifier.fillMaxWidth().weight(1f, fill = !p70).nuvioCListGate()
     ) {
         items(entries.size, key = { entries[it].first }, contentType = { if (entries[it].second == null) 0 else 1 }) { i ->
             val (key, item) = entries[i]
             if (item == null) {
+                if (p70 && i == 0 && key.removePrefix("h:").isBlank()) return@items
                 Text(
                     key.removePrefix("h:").uppercase(java.util.Locale.ROOT),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = NuvioTheme.colors.TextTertiary,
-                    modifier = Modifier.padding(start = 12.dp, top = if (i == 0) 4.dp else 14.dp, bottom = 4.dp)
+                    style = if (p70) NuvioCPanels70.headingStyle else MaterialTheme.typography.labelMedium,
+                    color = if (p70) NuvioCPanels70.headingStyle.color else NuvioTheme.colors.TextTertiary,
+                    modifier = Modifier.padding(start = if (p70) 10.dp else 12.dp, top = if (i == 0) 4.dp else 14.dp, bottom = 4.dp)
                 )
             } else {
                 NuvioCMoreLine(state, item, if (key == targetKey) target else null)
             }
         }
-    }
+    } }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -343,10 +356,12 @@ private fun NuvioCMoreLine(state: NuvioCMoreSheetState, item: NuvioCMoreItem, re
             is NuvioCMoreItem.Stepper -> item.onReset()
         }
     }
-    val secondary = if (focused) Color.Black.copy(alpha = 0.62f) else NuvioTheme.colors.TextSecondary
+    val p70 = NuvioCPanels70.on // [fork] round 70: accent focus, 1.03 grow, plain rows
+    val onFocus = if (p70) NuvioTheme.colors.OnSecondary else Color.Black
+    val secondary = if (focused) onFocus.copy(alpha = 0.62f) else NuvioTheme.colors.TextSecondary
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(48.dp)
+        modifier = Modifier.fillMaxWidth().height(if (p70) 42.dp else 48.dp)
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) state.lastKey = item.key }
             .then(
@@ -361,15 +376,15 @@ private fun NuvioCMoreLine(state: NuvioCMoreSheetState, item: NuvioCMoreItem, re
                 } else Modifier
             ),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (p70) NuvioCPanels70.GROW else 1f),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
             contentColor = NuvioTheme.colors.TextPrimary,
-            focusedContainerColor = Color.White,
-            focusedContentColor = Color.Black
+            focusedContainerColor = if (p70) NuvioTheme.colors.Secondary else Color.White,
+            focusedContentColor = onFocus
         )
     ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxSize().padding(horizontal = if (p70) 12.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(item.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 color = if (item is NuvioCMoreItem.Action && item.dim && !focused) NuvioTheme.colors.TextSecondary else Color.Unspecified)
             when (item) {
@@ -408,12 +423,35 @@ private fun NuvioCMoreSwitch(on: Boolean, focused: Boolean) {
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.NuvioCMoreSubList(state: NuvioCMoreSheetState, title: String, choice: NuvioCMoreItem.Choice) {
-    Text("$title  ›", style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextTertiary, modifier = Modifier.padding(horizontal = 24.dp))
-    Text(choice.label, style = MaterialTheme.typography.headlineSmall, color = NuvioTheme.colors.TextPrimary, modifier = Modifier.padding(horizontal = 24.dp))
-    Spacer(Modifier.height(10.dp))
     val target = remember(choice.key) { FocusRequester() }
     val selectedIndex = choice.options.indexOfFirst { it.selected }.coerceAtLeast(0)
     LaunchedEffect(choice.key) { target.requestFocusAfterFrames() }
+    if (NuvioCPanels70.on) { // [fork] round 70: a choice uses the tiles, in the same card (MORE › SPEED)
+        Text(("$title  ›  " + choice.label).uppercase(), style = NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 4.dp))
+        val subState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 1).coerceAtLeast(0))
+        NuvioCPanelScroll70(subState, 36.dp) { LazyColumn(
+            state = subState,
+            contentPadding = PaddingValues(vertical = NuvioCPanels70.LIST_PAD),
+            verticalArrangement = Arrangement.spacedBy(NuvioCPanels70.GAP),
+            modifier = Modifier.fillMaxWidth().nuvioCListCap70(subState, 36.dp, rows = if (choice.options.size <= 6) choice.options.size.toFloat() else 5.5f)
+        ) {
+            items(choice.options.size, key = { "${choice.key}:$it" }) { i ->
+                val option = choice.options[i]
+                NuvioCPanelTile70(
+                    title = option.label, detail = null, selected = option.selected,
+                    focusRequester = if (i == selectedIndex) target else null,
+                    onClick = {
+                        if (option.closes) { state.open = false; state.page = null } else state.page = null
+                        option.onPick()
+                    }
+                )
+            }
+        } }
+        return
+    }
+    Text("$title  ›", style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextTertiary, modifier = Modifier.padding(horizontal = 24.dp))
+    Text(choice.label, style = MaterialTheme.typography.headlineSmall, color = NuvioTheme.colors.TextPrimary, modifier = Modifier.padding(horizontal = 24.dp))
+    Spacer(Modifier.height(10.dp))
     LazyColumn(
         state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 2).coerceAtLeast(0)),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),

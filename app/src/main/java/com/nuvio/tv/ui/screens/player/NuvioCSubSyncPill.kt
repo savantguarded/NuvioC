@@ -72,26 +72,41 @@ internal fun NuvioCSubSyncPill(allowed: Boolean, lift: Dp, modifier: Modifier = 
     val context = LocalContext.current
     if (!remember { com.nuvio.tv.core.nuvioc.NuvioCPrefs.subSyncPill(context) }) return
     var shown by remember { mutableStateOf<SubSyncPhase?>(null) }
-    val announced = remember { HashSet<String>() }
+    val announced = remember { HashSet<String>() } // round 69; round 70 keeps them in NuvioCSubSyncAnnounced (a press forgets one)
     val free by rememberUpdatedState(allowed)
+    val spot = NuvioCMessageSpot.on // [fork] round 70 OSD_MESSAGE_SPOT: the notes go to the shared top-centre spot
     LaunchedEffect(Unit) {
         var last: AutoSyncSyncedSubtitle.Status? = null
         AutoSyncSyncedSubtitle.status.collect { st ->
             if (st === last) return@collect
             last = st
-            if (st == null) { if (shown == SubSyncPhase.SYNCING) shown = null; return@collect }
+            if (st == null) { if (shown == SubSyncPhase.SYNCING) { shown = null; if (spot) NuvioCMessageSpot.dropSync() }; return@collect }
             val phase = st.state.phase()
-            val seen = st.url in announced
+            val seen = if (com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_V70) NuvioCSubSyncAnnounced.seen(st.url) else st.url in announced
             when (phase) {
                 SubSyncPhase.SYNCING -> {
                     // collect runs each emission on its own; a newer status cancels nothing, so check freshness
                     delay(NuvioCRound69Rules.syncingQuietMs(seen))
-                    if (AutoSyncSyncedSubtitle.status.value === st) shown = SubSyncPhase.SYNCING
+                    if (AutoSyncSyncedSubtitle.status.value === st) {
+                        shown = SubSyncPhase.SYNCING
+                        if (spot) NuvioCMessageSpot.post(NuvioCMessageSpot.Msg(false, NuvioCMessageSpot.Icon.SYNCING, context.getString(R.string.nuvio_c_sub_syncing), 0))
+                    }
                 }
                 else -> {
                     val wasSyncingShown = shown == SubSyncPhase.SYNCING
-                    if (!NuvioCRound69Rules.announceResult(seen, wasSyncingShown)) { shown = null; return@collect }
+                    if (!NuvioCRound69Rules.announceResult(seen, wasSyncingShown)) { shown = null; if (spot) NuvioCMessageSpot.dropSync(); return@collect }
                     announced += st.url
+                    NuvioCSubSyncAnnounced.add(st.url)
+                    if (spot) {
+                        shown = null
+                        NuvioCMessageSpot.post(NuvioCMessageSpot.Msg(
+                            false,
+                            if (phase == SubSyncPhase.FAILED) NuvioCMessageSpot.Icon.FAIL else NuvioCMessageSpot.Icon.OK,
+                            context.getString(if (phase == SubSyncPhase.FAILED) R.string.nuvio_c_sub_sync_failed else R.string.nuvio_c_sub_synced),
+                            NuvioCRound69Rules.resultMs(phase)
+                        ))
+                        return@collect
+                    }
                     shown = phase
                     var left = NuvioCRound69Rules.resultMs(phase)
                     while (left > 0) { delay(100); if (free) left -= 100 } // a hidden result keeps its full time
@@ -100,6 +115,7 @@ internal fun NuvioCSubSyncPill(allowed: Boolean, lift: Dp, modifier: Modifier = 
             }
         }
     }
+    if (spot) return // drawn by NuvioCMessageSpotView
     Box(modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible = shown != null && allowed,

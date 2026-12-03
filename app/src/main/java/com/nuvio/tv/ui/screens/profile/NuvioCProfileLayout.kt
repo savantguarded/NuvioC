@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -39,6 +40,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -60,10 +62,33 @@ import com.nuvio.tv.R
 internal val LocalNuvioCProfileClean = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 internal fun nuvioCProfileClean(isManagementMode: Boolean): Boolean =
-    NuvioCFeatures.PROFILE_CLEAN && !isManagementMode
+    NuvioCFeatures.PROFILE_CLEAN && (!isManagementMode || NuvioCFeatures.MANAGE_PROFILES_V70) // [fork] round 70: Manage profiles in the start-up look
+
+/** [fork] round 70 MANAGE_PROFILES_V70: the focused circle in Manage profiles carries a pencil (OK opens the edit screen). */
+internal val LocalNuvioCManageMode = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+@Composable
+internal fun NuvioCProfileEditBadge(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.size(24.dp).background(Color.Black, CircleShape).padding(1.5.dp).background(Color.White, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.tv.material3.Icon(
+            imageVector = androidx.compose.material.icons.Icons.Default.Edit,
+            contentDescription = null,
+            tint = Color.Black,
+            modifier = Modifier.size(13.dp)
+        )
+    }
+}
 
 /** [fork] round 69b PROFILE_TOP_V69B: the left column starts this far from the top (heading, then the circles). */
-internal val NUVIO_C_PROFILE_TOP_69B = 64.dp
+internal val NUVIO_C_PROFILE_TOP_69B: androidx.compose.ui.unit.Dp get() = if (NuvioCFeatures.PROFILE_ALIGN_V70) NUVIO_C_PROFILE_TOP_70 else 64.dp
+/**
+ * [fork] round 70 PROFILE_ALIGN_V70: the top of the greeting's letters level with the top of the clock pill (20 dp from
+ * the top): the 30 sp line keeps about 6 dp above its capitals, so the column starts 14 dp down.
+ */
+internal val NUVIO_C_PROFILE_TOP_70 = 14.dp
 /** [fork] round 69b: space between profile circles in the left column. */
 internal val NUVIO_C_PROFILE_GAP_69B = 14.dp
 
@@ -183,7 +208,7 @@ internal fun nuvioCProfileBadgeOffset(ringSize: androidx.compose.ui.unit.Dp): an
 
 /** "Choose a profile" with "Select a profile to continue" under it, above the profiles on the left rail. */
 @Composable
-internal fun NuvioCProfileHeading(subtitle: String) {
+internal fun NuvioCProfileHeading(subtitle: String, manageTitle: String? = null) {
     androidx.compose.foundation.layout.Column(
         modifier = Modifier.padding(
             start = 12.dp,
@@ -192,6 +217,25 @@ internal fun NuvioCProfileHeading(subtitle: String) {
             top = if (NuvioCFeatures.PROFILE_HEADING_DROP && !NuvioCFeatures.PROFILE_BLOCK_CENTRED) 40.dp else 0.dp
         ) // [fork] round 32, round 33 profile_heading_tight
     ) {
+        if (manageTitle != null) { // [fork] round 70: "Manage profiles" in the greeting's place
+            androidx.tv.material3.Text(
+                text = manageTitle,
+                color = com.nuvio.tv.ui.theme.NuvioTheme.colors.TextPrimary,
+                fontSize = 30.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                letterSpacing = (-0.4).sp,
+                maxLines = 1
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
+            androidx.tv.material3.Text(
+                text = subtitle,
+                color = com.nuvio.tv.ui.theme.NuvioTheme.colors.TextSecondary,
+                fontSize = 15.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                maxLines = 1
+            )
+            return@Column
+        }
         if (NuvioCFeatures.PROFILE_GREETING) {
             // [fork] round 36 profile_greeting: a time-of-day greeting with "Choose a profile" under it
             val greeting = androidx.compose.ui.res.stringResource(androidx.compose.runtime.remember { nuvioCGreetingRes() })
@@ -292,6 +336,21 @@ internal val NUVIO_C_PROFILE_BG_BASE = Color(0xFF0B0B0D)
 internal fun Modifier.nuvioCProfileBgWhole(): Modifier = this
     .fillMaxWidth(0.854f)
     .fillMaxHeight()
+    // [fork] round 70 PROFILE_BG_V70: the picture's own left edge fades out (an alpha mask on the image), so no hard
+    // line can show at the box edge on any picture, whatever the shade over it does
+    .then(if (NuvioCFeatures.PROFILE_BG_V70) Modifier
+        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                Brush.horizontalGradient(
+                    0f to Color.Transparent, 0.10f to Color.Black.copy(alpha = 0.10f), 0.22f to Color.Black.copy(alpha = 0.45f),
+                    0.34f to Color.Black.copy(alpha = 0.82f), 0.44f to Color.Black,
+                    startX = 0f, endX = size.width
+                ),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+            )
+        } else Modifier)
     .drawWithContent {
         drawContent()
         if (NuvioCFeatures.PROFILE_SHADE_V67) return@drawWithContent // [fork] round 67: the shade's own left ramp covers the box edge

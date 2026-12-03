@@ -926,6 +926,10 @@ private fun HomeViewModel.updateCatalogItemWithTmdb(itemId: String, enrichment: 
                 status = enrichment.status ?: merged.status
             )
         }
+        // [fork] round 70 HERO_LANGUAGE_SAME: the hero shows the language whenever this TMDB info has it (as Collections)
+        if (com.nuvio.tv.NuvioCFeatures.HERO_LANGUAGE_SAME && merged.language.isNullOrBlank()) {
+            enrichment.language?.takeIf { it.isNotBlank() }?.let { merged = merged.copy(language = it) }
+        }
         return merged
     }
 

@@ -240,6 +240,16 @@ object NuvioCTrendingBg {
     }
 
     /** The saved file when it is on disk (instant), else the link. */
+    // [fork] round 70 SPLASH_LOGO_GENRES: the entries the profile screen showed, by the picture's address (file URI and
+    // web link), so the splash after a pick can show the same logo and genres line
+    private val shownByUrl = java.util.concurrent.ConcurrentHashMap<String, Entry>()
+    fun noteShown(context: Context, entry: Entry) {
+        if (!NuvioCFeatures.SPLASH_LOGO_GENRES) return
+        shownByUrl[entry.backdrop] = entry
+        fileFor(context.applicationContext, entry).takeIf { it.length() > 0 }?.let { shownByUrl[it.toURI().toString()] = entry }
+    }
+    fun entryForUrl(url: String?): Entry? = if (url == null || !NuvioCFeatures.SPLASH_LOGO_GENRES) null else shownByUrl[url]
+
     fun model(context: Context, entry: Entry): Any {
         val f = fileFor(context.applicationContext, entry)
         return if (f.length() > 0) f else entry.backdrop

@@ -223,9 +223,11 @@ fun CustomProfileBackgroundImage(
 ) {
     val context = LocalContext.current
     val nuvioCKey = NuvioCProfileBg.cacheKey(imageUrl) // [fork] profile_bg_preload: this launch's preloaded file
+    val nuvioCHeld = NuvioCProfileBg.held(imageUrl) // [fork] round 70: this launch's picture for this link, once shown
     AsyncImage(
+        onSuccess = { st -> if (nuvioCHeld == null) (st.result.image as? coil3.BitmapImage)?.bitmap?.let { NuvioCProfileBg.hold(imageUrl, it) } },
         model = ImageRequest.Builder(context)
-            .data(NuvioCProfileBg.model(context, imageUrl)) // [fork] profile_bg_preload (was imageUrl)
+            .data(nuvioCHeld ?: NuvioCProfileBg.model(context, imageUrl)) // [fork] profile_bg_preload (was imageUrl)
             .memoryCacheKey(nuvioCKey ?: "custom-profile-background-$imageUrl")
             .diskCacheKey(nuvioCKey ?: "custom-profile-background-$imageUrl")
             .diskCachePolicy(CachePolicy.ENABLED)

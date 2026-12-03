@@ -215,7 +215,9 @@ data class CalendarTitleRecord(
     val logo: String? = null,
     val backdropCheckedAtMs: Long = 0L,
     val rating: Double? = null,
-    val genre: String? = null
+    val genre: String? = null,
+    /** [fork] round 70 CALENDAR_NO_RERELEASES: the film's real first release from TMDB (yyyy-MM-dd), cached with the record. */
+    val firstRelease: String? = null
 ) {
     val entries: List<CalendarEntry> by lazy {
         // [fork] round 52 calendar_no_rereleases: a film's 4K / digital / anniversary re-release dates are dropped
@@ -225,7 +227,7 @@ data class CalendarTitleRecord(
         val ruled = if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_RULES || belled) raw
             else if (nuvioCTalkOrNews(genre)) emptyList()
             else raw.filter { it.kind != CalendarEntryKind.EPISODE || (it.season ?: 1) > 0 }
-        mergeCalendarEntries(if (belled) ruled else nuvioCDropFilmReReleases(type, ruled), sourceFetchedAtMs)
+        mergeCalendarEntries(if (belled) ruled else nuvioCDropFilmReReleases(type, ruled, firstRelease), sourceFetchedAtMs)
     }
 
     fun episodeKey(entry: CalendarEntry): String = "$key|${entry.slot}"

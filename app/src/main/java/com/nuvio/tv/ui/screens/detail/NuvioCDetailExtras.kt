@@ -29,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -260,11 +262,54 @@ internal fun NuvioCInfoSlots(info: NuvioCDetailInfo, margin: Dp) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
             SlotLine(stringResource(R.string.nuvio_c_info_awards), nuvioCWins, Modifier.fillMaxWidth(), maxLines = Int.MAX_VALUE)
         }
+        if (com.nuvio.tv.NuvioCFeatures.WHERE_TO_WATCH && info.loaded) { // [fork] round 70: Where to watch, full width, after Awards
+            Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
+            WhereToWatchLine(info.watch.orEmpty())
+        }
         Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
     }
 }
 
 private val HEADING_GAP = 10.dp
+
+/**
+ * [fork] round 70 WHERE_TO_WATCH: label in the 136 dp column, then the services (22 dp icon + name, streaming first,
+ * rent / buy ones tagged "Rent · Buy"), a "US · JustWatch" credit at the right; a dash when there's nothing. Not focusable.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun WhereToWatchLine(providers: List<com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.WatchProvider>) {
+    val style = slotStyle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val iconPx = with(density) { 22.dp.roundToPx() }
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.Top) {
+        Text(stringResource(R.string.nuvio_c_info_where_to_watch), style = style, color = NuvioTheme.extendedColors.textTertiary, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.width(136.dp).padding(top = 2.dp))
+        if (providers.isEmpty()) Text(DASH, style = style, color = dashColor(), modifier = Modifier.weight(1f).padding(top = 2.dp))
+        else androidx.compose.foundation.layout.FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxLines = 2
+        ) {
+            providers.forEach { p ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (p.logoPath != null) coil3.compose.AsyncImage(
+                        model = coil3.request.ImageRequest.Builder(context).data("https://image.tmdb.org/t/p/w92" + p.logoPath).size(iconPx, iconPx).build(),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(p.name, style = style, color = NuvioTheme.colors.TextPrimary, maxLines = 1)
+                    if (p.rentBuy) Text("  Rent · Buy", style = style.copy(fontSize = 11.sp), color = NuvioTheme.extendedColors.textTertiary, maxLines = 1)
+                }
+            }
+        }
+        Text("US · JustWatch", style = style.copy(fontSize = 10.sp), color = NuvioTheme.extendedColors.textTertiary.copy(alpha = 0.8f), maxLines = 1,
+            modifier = Modifier.padding(start = 12.dp, top = 4.dp))
+    }
+}
 
 @Composable
 private fun Heading(text: String) {

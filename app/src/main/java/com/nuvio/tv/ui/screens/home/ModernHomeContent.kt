@@ -255,6 +255,12 @@ fun ModernHomeContent(
         }
     }
     val activeRowKey = remember { mutableStateOf<String?>(null) }
+    // [fork] round 70 SIDEBAR_COMPACT: the closed rail shows only at the top (hero area): first row active or none
+    if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT) {
+        val nuvioCAtTop = activeRowKey.value == null || activeRowKey.value == carouselRows.list.firstOrNull()?.key
+        LaunchedEffect(nuvioCAtTop) { com.nuvio.tv.NuvioCCompactRail.atTop.value = nuvioCAtTop }
+        DisposableEffect(Unit) { onDispose { com.nuvio.tv.NuvioCCompactRail.atTop.value = true } }
+    }
     val activeItemIndex = remember { mutableIntStateOf(0) }
     var initialAutoSelectedKey by remember { mutableStateOf<String?>(null) }
     val pendingRowFocusKey = remember { mutableStateOf<String?>(null) }

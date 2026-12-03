@@ -277,26 +277,28 @@ internal fun StreamSourcesSidePanel(
         streamListState.scrollToItem(0)
     }
 
+    val p70 = NuvioCPanels70.on // [fork] round 70: bottom-left card, 400 dp, content height (three and a half rows)
     Box(
-        modifier = if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(NuvioCPanels69.WIDE) else modifier // [fork] round 69: the Modern panel card
+        modifier = if (p70) modifier.nuvioCPanel70(NuvioCPanelKind.SOURCES.max) else if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(NuvioCPanels69.WIDE) else modifier // [fork] round 69: the Modern panel card
             .fillMaxHeight()
             .width(520.dp)
             .clip(RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))
             .background(NuvioTheme.colors.BackgroundElevated)
     ) {
-        Column(modifier = Modifier.padding(NuvioTheme.spacing.xl)) {
+        Column(modifier = Modifier.padding(if (p70) 0.dp else NuvioTheme.spacing.xl)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.sources_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = NuvioTheme.colors.TextPrimary
+                    text = if (p70) stringResource(R.string.sources_title).uppercase() else stringResource(R.string.sources_title),
+                    style = if (p70) NuvioCPanels70.headingStyle else MaterialTheme.typography.headlineSmall,
+                    color = if (p70) NuvioCPanels70.headingStyle.color else NuvioTheme.colors.TextPrimary,
+                    modifier = if (p70) Modifier.padding(start = 4.dp) else Modifier
                 )
 
-                DialogButton(
+                if (!p70) DialogButton( // [fork] round 70: no Close button (Back closes), as the mockup
                     text = stringResource(R.string.sources_close),
                     onClick = onClose,
                     isPrimary = false,
@@ -316,7 +318,7 @@ internal fun StreamSourcesSidePanel(
                 )
             }
 
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
+            Spacer(modifier = Modifier.height(if (p70) 0.dp else NuvioTheme.spacing.lg))
 
             // Current content info
             val context = LocalContext.current
@@ -337,15 +339,16 @@ internal fun StreamSourcesSidePanel(
                 seasonEpisodeCode != null -> seasonEpisodeCode
                 else -> uiState.title
             }
-            Text(
+            if (!p70) Text( // [fork] round 70: no title line (heading, tabs, list)
                 text = contentInfoText,
-                style = MaterialTheme.typography.bodyLarge,
+                style = if (p70) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
                 color = NuvioTheme.extendedColors.textSecondary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (p70) Modifier.padding(horizontal = 4.dp) else Modifier
             )
 
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
+            Spacer(modifier = Modifier.height(if (p70) 8.dp else NuvioTheme.spacing.lg))
 
             AnimatedVisibility(
                 visible = uiState.sourceChips.isNotEmpty() || uiState.sourceAvailableAddons.isNotEmpty(),
@@ -383,7 +386,7 @@ internal fun StreamSourcesSidePanel(
                 }
             }
 
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
+            Spacer(modifier = Modifier.height(if (p70) 2.dp else NuvioTheme.spacing.lg))
 
             when {
                 uiState.sourceStreamsError != null -> {
@@ -427,17 +430,17 @@ internal fun StreamSourcesSidePanel(
                         }
                     }
 
-                    LazyColumn(
+                    NuvioCPanelScroll70(streamListState, 70.dp) { LazyColumn(
                         state = streamListState,
-                        verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm),
-                        contentPadding = PaddingValues(
+                        verticalArrangement = Arrangement.spacedBy(if (p70) NuvioCPanels70.GAP else NuvioTheme.spacing.sm),
+                        contentPadding = if (p70) PaddingValues(vertical = NuvioCPanels70.LIST_PAD) else PaddingValues(
                             start = NuvioTheme.spacing.sm,
                             top = 14.dp,
                             end = NuvioTheme.spacing.sm,
                             bottom = NuvioTheme.spacing.sm
                         ),
                         modifier = Modifier
-                            .fillMaxHeight()
+                            .then(if (p70) Modifier.nuvioCListCap70(streamListState, 70.dp) else Modifier.fillMaxHeight())
                             .onFocusChanged { listHasFocus = it.hasFocus }
                             .onKeyEvent { event ->
                                 if (event.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) return@onKeyEvent false
@@ -562,7 +565,7 @@ internal fun StreamSourcesSidePanel(
                                 }
                             }
                         }
-                    }
+                    } }
                 }
             }
         }

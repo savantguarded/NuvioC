@@ -738,3 +738,8 @@ internal fun ContinueWatchingItem.episode(): Int? {
         is ContinueWatchingItem.NextUp -> info.seedEpisode
     }
 }
+
+
+/** [fork] round 70 SEARCH_MODERN: Search builds Home's hero preview with these. */
+fun nuvioCYearOrRange(releaseInfo: String?): String? = extractYearOrRange(releaseInfo)
+fun nuvioCStable(list: List<String>): StableList<String> = list.asStable()

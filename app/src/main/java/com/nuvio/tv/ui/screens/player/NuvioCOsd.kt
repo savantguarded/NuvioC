@@ -85,6 +85,16 @@ internal class NuvioCOsdState {
 private val BADGE_TITLE_GAP = 24.dp
 private val SUBTITLE_OSD_GAP = 12.dp
 private const val LIFT_ANIM_MS = 200 // same as the OSD fade
+/**
+ * [fork] round 70 OSD_BLOCK_V70: the lift uses the whole block's real top: the left block's, or the time / chapter
+ * block hanging over the bar on the right when that reaches higher.
+ */
+internal fun nuvioCLiftTop70(blockTop: Float): Float {
+    if (!NuvioCFeatures.OSD_BLOCK_V70) return blockTop
+    val hang = NuvioCTimeOverhang.top70.floatValue
+    return if (hang.isNaN() || blockTop.isNaN()) blockTop else minOf(blockTop, hang)
+}
+
 /** Bottom block hook: remembers where its top is, for the subtitle lift. */
 internal fun Modifier.nuvioCOsdBottomBlock(state: NuvioCOsdState): Modifier =
     onGloballyPositioned { state.bottomBlockTop = it.positionInWindow().y }
@@ -217,7 +227,7 @@ private fun NuvioCBadgeView(part: NuvioCBadge) {
         when (part.kind) {
             NuvioCBadgeKind.LOGO -> com.nuvio.tv.ui.components.NuvioCBadge69(part.logo ?: "", white, logo = part.logo ?: "dts", suffix = part.text)
             NuvioCBadgeKind.FILLED -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null, softFill = true, softFillAlpha = 0.24f) // file size: soft fill, never like 4K
-            else -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null)
+            else -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null, dim = if (NuvioCFeatures.OSD_BLOCK_V70) white.alpha else 1f) // round 70: 4K follows HDR dim
         }
         return
     }
@@ -700,7 +710,7 @@ internal fun NuvioCSubtitleLiftEffect(
     val style by rememberUpdatedState(subtitleStyle)
 
     LaunchedEffect(controller) {
-        snapshotFlow { Triple(progress.value, state.bottomBlockTop, if (usePause) state.pauseTop else Float.NaN) to NuvioCStyledLift.block.floatValue }.collect { (t, _) ->
+        snapshotFlow { Triple(progress.value, nuvioCLiftTop70(state.bottomBlockTop), if (usePause) state.pauseTop else Float.NaN) to NuvioCStyledLift.block.floatValue }.collect { (t, _) ->
             val (p, osdTop, pauseTop) = t
             val top = if (usePause) pauseTop else osdTop
             // [fork] round 44b subtitle_styled_lift: official's drawn subtitles (fonts, box, corners, shadow) get the
@@ -716,7 +726,7 @@ internal fun NuvioCSubtitleLiftEffect(
     }
 
     // mpv draws subtitles into its own surface, so it moves in one step at the start/end of the fade.
-    val liftTop = if (!osdShown && pauseShown) state.pauseTop else state.bottomBlockTop
+    val liftTop = if (!osdShown && pauseShown) state.pauseTop else nuvioCLiftTop70(state.bottomBlockTop)
     val mpvLifted = shown && !liftTop.isNaN()
     // Re-applied only when the block really moves (2 px steps): each apply is an mpv property set.
     val topKey = if (liftTop.isNaN()) Int.MIN_VALUE else (liftTop / 2f).roundToInt()

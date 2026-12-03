@@ -572,6 +572,11 @@ fun SearchScreen(
         contentAlignment = Alignment.TopCenter
     ) {
         val listState = rememberLazyListState()
+        // [fork] round 70 SEARCH_MODERN (board 6): Home's Modern hero over the results
+        val nuvioCHero by viewModel.nuvioCHero.collectAsState()
+        val nuvioCModern = com.nuvio.tv.NuvioCFeatures.SEARCH_MODERN && !isDiscoverMode && visibleCatalogRows.isNotEmpty()
+        LaunchedEffect(nuvioCModern) { if (!nuvioCModern) viewModel.nuvioCHeroClear() }
+        if (nuvioCModern) NuvioCSearchHeroBackdrop70(nuvioCHero?.backdrop)
 
         // Step back within Search before falling through to the root handler.
         val focusedRowKey = lastFocusedRowKey
@@ -668,6 +673,12 @@ fun SearchScreen(
                     clearHistoryFocusRequester = if (showRecentSearches) recentClearHistoryFocusRequester else null,
                     isScreenActive = isScreenActive
                 )
+            }
+
+            if (nuvioCModern) {
+                item(key = "nuvio_c_search_hero") {
+                    NuvioCSearchHeroText70(nuvioCHero, showRatings = true)
+                }
             }
 
             if (isDiscoverMode) {
@@ -873,7 +884,8 @@ fun SearchScreen(
                                     focusedResultItemIndex.intValue = itemIndex
                                     // Prefetch meta for the focused item to warm cache for detail screen.
                                     catalogRow.items.getOrNull(itemIndex)?.let { item ->
-                                        viewModel.prefetchMetaOnFocus(item.id, item.rawType)
+                                        if (com.nuvio.tv.NuvioCFeatures.SEARCH_MODERN) viewModel.nuvioCHeroFocus(item) // [fork] round 70: one cached meta call
+                                        else viewModel.prefetchMetaOnFocus(item.id, item.rawType)
                                     }
                                     lastFocusedRowKey = catalogKey
                                 },
@@ -1439,5 +1451,50 @@ private fun SearchInputField(
                 )
             }
         }
+    }
+}
+
+
+/** [fork] round 70 SEARCH_MODERN: the focused result's backdrop, top right, fading into the page like Home's Modern hero. */
+@Composable
+private fun NuvioCSearchHeroBackdrop70(backdrop: String?) {
+    val bg = NuvioTheme.colors.Background
+    androidx.compose.animation.Crossfade(targetState = backdrop, label = "nuvioCSearchHero") { url ->
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(430.dp)
+                .padding(start = 380.dp)
+        ) {
+            if (url != null) coil3.compose.AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(0f to bg, 0.35f to bg.copy(alpha = 0f))
+                )
+            )
+            Box(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(0.6f to bg.copy(alpha = 0f), 1f to bg)
+                )
+            )
+        }
+    }
+}
+
+/** [fork] round 70 SEARCH_MODERN: Home's hero title block (logo or title, meta line, three lines of synopsis). */
+@Composable
+private fun NuvioCSearchHeroText70(preview: com.nuvio.tv.ui.screens.home.HeroPreview?, showRatings: Boolean) {
+    Box(Modifier.fillMaxWidth().height(250.dp).padding(start = 52.dp)) {
+        if (preview != null) com.nuvio.tv.ui.screens.home.HeroTitleBlock(
+            previewProvider = { preview },
+            portraitMode = true,
+            showImdbRatings = showRatings,
+            modifier = Modifier.width(560.dp).align(Alignment.BottomStart)
+        )
     }
 }

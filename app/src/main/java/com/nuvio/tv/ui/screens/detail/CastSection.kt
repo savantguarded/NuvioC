@@ -165,7 +165,7 @@ fun CastSection(
             holdRestoreScrollSuppress = false
             return@LaunchedEffect
         }
-        if (com.nuvio.tv.NuvioCFeatures.FOCUS_RETURN_V69) {
+        if (com.nuvio.tv.NuvioCFeatures.FOCUS_RETURN_V69 && !com.nuvio.tv.NuvioCFeatures.FILMO_FOCUS_OFFICIAL) { // [fork] round 70: official's way again
             // [fork] round 69 focus_return_v69: scroll the lazy row to the person first (anyone past the first few cards
             // isn't built yet, so one request silently failed), retry on a time budget, then hold while the row settles.
             // Person gone from the list: the first cast card, never a random spot.

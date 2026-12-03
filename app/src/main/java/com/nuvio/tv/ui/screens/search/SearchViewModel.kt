@@ -225,6 +225,54 @@ class SearchViewModel @Inject constructor(
         }
     }
 
+    // ---- [fork] round 70 SEARCH_MODERN: the hero follows the focused result ----
+    private val _nuvioCHero = MutableStateFlow<com.nuvio.tv.ui.screens.home.HeroPreview?>(null)
+    val nuvioCHero: kotlinx.coroutines.flow.StateFlow<com.nuvio.tv.ui.screens.home.HeroPreview?> = _nuvioCHero
+    private var nuvioCHeroJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * After Home's pause (450 ms, so fast scrolling skips the in-between titles) the hero shows [item]; its extra
+     * info (logo, runtime, backdrop) comes from one meta call, cached by the repository, the same cost as Home.
+     */
+    fun nuvioCHeroFocus(item: com.nuvio.tv.domain.model.MetaPreview) {
+        if (!com.nuvio.tv.NuvioCFeatures.SEARCH_MODERN || item.id.startsWith("__placeholder")) return
+        nuvioCHeroJob?.cancel()
+        nuvioCHeroJob = viewModelScope.launch {
+            delay(if (_nuvioCHero.value == null) 0L else 450L)
+            _nuvioCHero.value = nuvioCHeroOf(item, metaRepository.getCachedMeta(item.rawType, item.id))
+            if (metaRepository.getCachedMeta(item.rawType, item.id) == null) {
+                val meta = runCatching {
+                    metaRepository.getMetaFromAllAddons(type = item.rawType, id = item.id)
+                        .first { it !is com.nuvio.tv.core.network.NetworkResult.Loading }
+                }.getOrNull()
+                val full = (meta as? com.nuvio.tv.core.network.NetworkResult.Success)?.data
+                    ?: metaRepository.getCachedMeta(item.rawType, item.id)
+                if (full != null) _nuvioCHero.value = nuvioCHeroOf(item, full)
+            }
+        }
+    }
+
+    fun nuvioCHeroClear() { nuvioCHeroJob?.cancel(); _nuvioCHero.value = null }
+
+    private fun nuvioCHeroOf(item: com.nuvio.tv.domain.model.MetaPreview, meta: com.nuvio.tv.domain.model.Meta?): com.nuvio.tv.ui.screens.home.HeroPreview {
+        val series = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
+        val genres = (meta?.genres?.takeIf { it.isNotEmpty() } ?: item.genres).take(3)
+        return com.nuvio.tv.ui.screens.home.HeroPreview(
+            title = meta?.name ?: item.name,
+            logo = meta?.logo ?: item.logo,
+            description = meta?.description ?: item.description,
+            contentTypeText = com.nuvio.tv.ui.util.localizedContentType(context, item.apiType),
+            isSeries = series,
+            yearText = com.nuvio.tv.ui.screens.home.nuvioCYearOrRange(meta?.releaseInfo ?: item.releaseInfo),
+            runtimeText = meta?.runtime ?: item.runtime,
+            imdbText = (meta?.imdbRating ?: item.imdbRating)?.let { String.format(java.util.Locale.US, "%.1f", it) },
+            genres = com.nuvio.tv.ui.screens.home.nuvioCStable(genres),
+            poster = item.poster,
+            backdrop = meta?.background ?: item.background,
+            imageUrl = item.poster
+        )
+    }
+
     /**
      * Returns the cached backdrop URL from a previously prefetched meta, or null.
      */

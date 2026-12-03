@@ -416,7 +416,7 @@ internal fun SubtitleSelectionOverlay(
         onDismiss = onDismiss,
         modifier = modifier,
         captureKeys = false,
-        contentPadding = PaddingValues(start = 52.dp, end = 52.dp, top = 36.dp, bottom = 76.dp),
+        contentPadding = if (NuvioCPanels70.on && NuvioCPanelLook.v3) PaddingValues(top = 36.dp, bottom = NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE) else PaddingValues(start = 52.dp, end = 52.dp, top = 36.dp, bottom = 76.dp), // [fork] round 70: 20 dp in, above the pills
         nuvioCNoShade = NuvioCPanels69.active && NuvioCPanelLook.v3 // [fork] round 69
     ) {
         LaunchedEffect(visible) {
@@ -2485,11 +2485,14 @@ private fun NuvioCSubtitleTabsPanel(
         } else trackEntry.requestFocusAfterFrames(frames = 2)
     }
 
+    val p70 = NuvioCPanels70.on // [fork] round 70: tiles, width from the content, three and a half rows
+    val w70 = if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.TRACKS, allOptions.map { (lang, it) -> listOfNotNull(lang, it.nuvioCTag, it.formatBadge).joinToString(" · ") }, extra = 64.dp) else 0.dp
     Column(
-        modifier = modifier.nuvioCPanelCard(),
-        verticalArrangement = Arrangement.spacedBy(NuvioCPanelLook.gap)
+        modifier = if (p70) modifier.nuvioCPanel70(w70) else modifier.nuvioCPanelCard(),
+        verticalArrangement = Arrangement.spacedBy(if (p70) 6.dp else NuvioCPanelLook.gap)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        if (p70) Text(stringResource(R.string.subtitle_dialog_title).uppercase(), style = NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+        else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.subtitle_dialog_title),
                 style = if (NuvioCPanelLook.v3) MaterialTheme.typography.titleMedium.copy(shadow = NuvioCPanelLook.textShadow) else MaterialTheme.typography.headlineSmall, color = Color.White)
             Spacer(Modifier.weight(1f))
@@ -2520,11 +2523,11 @@ private fun NuvioCSubtitleTabsPanel(
             }
         }
         when {
-            tab == 0 -> LazyColumn(
+            tab == 0 -> NuvioCPanelScroll70(tracksState, 44.dp) { LazyColumn(
                 state = tracksState,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                contentPadding = PaddingValues(vertical = 2.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(max = NuvioCPanelLook.listMax)
+                verticalArrangement = Arrangement.spacedBy(if (p70) NuvioCPanels70.GAP else 2.dp),
+                contentPadding = PaddingValues(vertical = if (p70) NuvioCPanels70.LIST_PAD else 2.dp),
+                modifier = if (p70) Modifier.fillMaxWidth().nuvioCListCap70(tracksState, 44.dp) else Modifier.fillMaxWidth().heightIn(max = NuvioCPanelLook.listMax)
             ) {
                 item(key = "off") {
                     NuvioCPanelRow(
@@ -2580,7 +2583,7 @@ private fun NuvioCSubtitleTabsPanel(
                         trailing = { com.nuvio.tv.ui.screens.player.autosync.AutoSyncStatusIndicator(nuvioCSyncUrl) }
                     )
                 }
-            }
+            } }
             tab == 1 -> Box(
                 Modifier.onPreviewKeyEvent { e ->
                     // Up from the first Style row (Delay) goes back to the Style tab
@@ -2668,6 +2671,10 @@ internal fun NuvioCPanelRow(
 ) {
     var focused by remember { mutableStateOf(false) }
     val v3 = NuvioCPanelLook.v3
+    if (v3 && NuvioCPanels70.on) { // [fork] round 70: the tile look (same requester / focus chain as below)
+        NuvioCPanelTile70(title, detail, selected, focusRequester, onClick, trailing, modifier, pill)
+        return
+    }
     // [fork] round 54b: always one requester in the chain (the shared "active row" one, or this row's own); moving the
     // shared one between rows used to add / remove a modifier and rebuild the row that was just pressed, losing focus
     val ownRequester = remember { FocusRequester() }

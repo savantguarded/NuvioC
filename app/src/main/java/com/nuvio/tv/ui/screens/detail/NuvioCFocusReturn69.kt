@@ -13,3 +13,16 @@ object NuvioCFocusReturn69 {
     /** Whether a restore landed after [sinceMs]. */
     fun landedSince(sinceMs: Long): Boolean = landedAt >= sinceMs
 }
+
+
+/**
+ * [fork] round 70 EPISODE_FOCUS_V70: closing playback with an episode to return to. For the first moments after the
+ * return the saved episode card is asked for focus every frame, and Play may not take focus meanwhile.
+ */
+object NuvioCEpisodeReturn70 {
+    @Volatile private var until = 0L
+    fun begin(ms: Long = 1_600L) { if (com.nuvio.tv.NuvioCFeatures.EPISODE_FOCUS_V70) until = System.currentTimeMillis() + ms }
+    fun end() { until = 0L }
+    /** True while Play must leave focus alone. */
+    val holding: Boolean get() = com.nuvio.tv.NuvioCFeatures.EPISODE_FOCUS_V70 && System.currentTimeMillis() < until
+}

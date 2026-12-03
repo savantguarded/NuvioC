@@ -180,7 +180,9 @@ internal class NuvioCRouletteRaw(
         if ((q["$dateKey.gte"] ?: "") > lte) return null
         refine.region.countries?.let { q["with_origin_country"] = it }
         val (rMin, rMax) = if (movie) refine.length.movieMin to refine.length.movieMax else refine.length.tvMin to refine.length.tvMax
-        rMin?.let { q["with_runtime.gte"] = it.toString() }
+        // [fork] round 70 ROULETTE_NO_SHORTS: films start at 40 minutes
+        val rMin70 = if (movie && com.nuvio.tv.NuvioCFeatures.ROULETTE_NO_SHORTS) maxOf(rMin ?: 0, com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.SHORT_MAX_MINUTES) else rMin
+        rMin70?.let { q["with_runtime.gte"] = it.toString() }
         rMax?.let { q["with_runtime.lte"] = it.toString() }
         // [fork] round 39 roulette_refine_more: theme (keywords, AND with the mood's), audience (films), status (shows)
         val themeKeyword = refine.theme.keyword

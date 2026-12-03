@@ -1220,8 +1220,6 @@ object NuvioCFeatures {
     const val SHUFFLE_SYNC = true
     /** Bar chart labels (Taste bar pages and charts, Series graph season ticks): 8 sp, in their own row, each centred exactly on its bar's centre, may be wider than the bar, thinned to every Nth bar so neighbours never touch, the ends never pushed inwards. Off = labels inside each bar's column. */
     const val BAR_TICKS_V69 = true
-    /** Two more aspect modes, Fit (Top) and Fill (Top): Fit's / Slight zoom's scale with the picture at the top of the screen (ExoPlayer moves the surface; mpv video-align-y=-1 plus video-zoom for Fill), so bottom subtitles sit in the free space below. Like every aspect mode, not applied while tunnelled playback is on. Off = modes hidden. */
-    const val ASPECT_TOP = true
     /** Stream info HUD (board 3): one 440 dp column, 13 sp at real size with no scale-to-fit, related values merged on one line (Position · rebuffers, Container · Size · File bitrate, Display · lead, Bitrate · dropped, Route · underruns, Buffer · Speed, Loaded · last request · errors, CPU · clock · memory…), section names as thin accent divider lines, labels 68% white, values #F5F5F5, box 86% black, Paging / Thermal only when warning, filename marquee kept. Off = round 65 HUD. */
     const val HUD_V69 = true
     /** Service Health (board 4, needs HEALTH_CHAIN_V68): only Working (green) or Down (red); rate-limited counts as Working, trouble / maintenance / can't reach / blocked as Down; counters "N Down · N Working"; host line 11 sp; TorBox row shows just its address (no plan / days, no account call) and its state comes from TorBox's own status page (status.torbox.app, Better Stack: API / Torrent / Usenet / WebDAV, else the page's overall state), falling back to This TV's check of api.torbox.app; TVmaze probed at /shows/1 (its root redirects off the host). Off = round 68. */
@@ -1254,4 +1252,66 @@ object NuvioCFeatures {
     const val COMMENTS_V69B = true
     /** Profile screen (left column): heading and profile circles anchored to the top (64 dp in), 14 dp between circles, 14 dp under the heading. Off = centred block. */
     const val PROFILE_TOP_V69B = true
+
+    // ---- Round 70 ----
+    /** Details "Reviews" row (was Comments; board 1): cards with the author left, the source wordmark top right (Trakt mark + word, IMDb block, TMDB wide logo, all 19 dp), IMDb review title, text, footer with the rating chip coloured by score (8-10 green, 6-7 amber, 4-5 orange, 1-3 red, white text) and "214 likes" on the right (TMDB: the date); no star or thumb icons; Most liked sorts by the likes shown (IMDb asked in vote order), Newest asks IMDb for SUBMISSION_DATE DESC (Trakt / TMDB by date on the TV); a sort change goes back to the start and focuses the first review; "Review sources" in Settings › Tracking (Trakt tick = official's showMetaComments, greyed "Connect Trakt" without Trakt; the Trakt features toggle is gone). Off = round 69b Comments row. */
+    const val REVIEWS_V70 = true
+    /** Reviews row never pushes the page (needs REVIEWS_V70): reserved from the start with 230 dp placeholder cards, Trakt fetched at once like official, IMDb / TMDB tabs fade in when they answer, one fixed tab-line height, no All tab, no counts, one source = no tabs and no logo; Down from above lands on the first tab. Off = the row appears when the first source answers. */
+    const val REVIEWS_STEADY = true
+    /** Reviews reader (board 2): one style for every length (body 18 sp / 28 sp, title 20 sp bold, text under the chips, Up / Down scroll with a bottom fade and thin bar), 40 dp sides, 720 dp column, chips rating / date / likes / "3 of 25", IMDb title, wide logo top right for every source, no "click back to close" hint; spoilers as before. Off = official reader. */
+    const val REVIEW_READER_V70 = true
+    /** Modern player panels (boards P1-P11, needs OSD_PANELS_V69): inside the round 69 card every row is a tile (6% white, 12 dp corners, 4 dp apart; focus white with dark text at 1.03), accent tick on the chosen item, small caps headings; More keeps plain rows with accent focus and the same grow, its choices (Speed, Aspect ratio, Player engine, Night mode) use tiles; card padding larger than the grow and 8 dp list padding (no clipping); widths from the content (Subtitles / Audio / Chapters / Party / choices 220-280, More 250-300, Episodes / Details 320-400, Sources 400 dp); long lists three rows and a half-faded fourth, scrolling keeps a row in view above and below; Subtitles, Audio, Sources bottom left above their pills, the rest bottom right, 20 dp from the edges; no Close buttons (Back closes); Episodes stills 120 x 68 decoded at that size; Details About in one tile. Focus code unchanged. Off = round 69b panels. */
+    const val OSD_PANELS_V70 = true
+    /** One message spot (player board): the subtitle sync note and the night mode note share one place at top centre, one pill (60% black, 13 sp, small icon), queued (night first, then the sync note), HDR-dimmed. Off = round 69b pill over the seek bar and the separate night toast. */
+    const val OSD_MESSAGE_SPOT = true
+    /** "Sync subtitles to audio": acts on the subtitle actually on screen (AutoSync's re-timed copy included); an already synced subtitle shows "Subtitles already synced" first and a press while it shows forces the audio sync; results in the message spot; More row "Sync subtitles to audio" with "Unavailable" when it can't run. Off = round 66c button. */
+    const val SYNC_AUDIO_V70 = true
+    /** Remember the subtitle sync across resumes (ExoPlayer sidecar subtitles): the final cue timing saved per profile, title / episode, subtitle and file (name + size); same file and subtitle on resume = applied at once, no AutoSync run; a different file syncs fresh; a manual delay change or a Sync-to-audio press replaces the saved result. Never touches decoder selection. Off = AutoSync on every resume. */
+    const val SYNC_REMEMBER = true
+    /** Stream info HUD 300 dp wide (was 440), 11 sp; long file and track names scroll sideways on their own. Off = round 69 HUD. */
+    const val HUD_V70 = true
+    /** Seek bar block: the chapter / time on the right sit on the bottom of the left block (text baseline on the block's bottom), 8 dp above the bar on both sides (was 12), badges 6 dp under the title (was 8); the subtitle lift uses the real top of the whole block (the right-hand time / chapter included); the 4K filled badge follows HDR dim. Off = round 69. */
+    const val OSD_BLOCK_V70 = true
+    /** Player buttons editor (and the button's name): "Audio" instead of "Audio tracks". Off = official name. */
+    const val EDITOR_AUDIO_LABEL = true
+    /** Post-play recommendation: synopsis 15 sp, about 560 dp wide (was 52% of the screen), four lines before "more"; the expanded synopsis uses the details page's synopsis screen with the title's logo. Off = round 69. */
+    const val POSTPLAY_V70 = true
+    /** Quality badges (board Badges): 14 dp tall with 10 sp semibold text on the details quality line and Home hero / Featured; the player OSD stays 12 dp; Dolby / DTS in a box exactly the height of the badges beside it, the logo scaled to fit inside; on Home the outline and text take the colour of their line (4K stays filled). Off = round 69 badges (12 dp everywhere). */
+    const val BADGES_V70 = true
+    /** Fade sidebar polish (board 3): no Profile → Home jump (first opening tracked by its own flag), no grey flash (the dark name drawn only inside the highlight's shape, no colour animation), names in the app font, medium weight; Profile 38 dp avatar, 16 sp name, taller row, accent highlight; 1 dp 14% hairlines above the pages and Settings; darker fade (97 / 93 / 72 / 32% at 0 / 20 / 32 / 43%, clear by 52%). Off = round 69 Fade. */
+    const val SIDEBAR_FADE_V70 = true
+    /** Compact Modern sidebar (board 4), replaces the Modern style: closed = a 44 dp rail of icons in a rounded tile 12 dp from the edge, current page lit, shown only at the top of a page (fades out when focus goes into the rows, back on Left from a row's first card or at the top); open = the tile widens to 160 dp with names, page dimmed 35%; rows 33 dp, icons 16 dp, names 12 sp, 16 dp corners; 180 ms GPU-only motion, no relayout, no blur. Off = official Modern sidebar. */
+    const val SIDEBAR_COMPACT = true
+    /** Details Information: a "Where to watch" line after Awards (ledger style, 136 dp label column, 13 sp): TMDB watch/providers (US) from the Info call already made (append_to_response), streaming first then rent / buy tagged "Rent · Buy", 22 dp icons with names, a dash when empty, "US · JustWatch" credit, not focusable. Off = no line. */
+    const val WHERE_TO_WATCH = true
+    /** Production / network cards: all white; plain names bold near-black (were #B3B3B3); mostly white logos (luminance checked once loaded, cached per logo) drawn tinted near-black. Off = round 64 cards. */
+    const val COMPANY_CARDS_V70 = true
+    /** Details tagline 13 sp (was 14) so it fits two lines. Off = 14 sp. */
+    const val TAGLINE_13 = true
+    /** Closing playback: focus asked for on the saved episode card every frame for the first frames after return, and Play may not take focus meanwhile. Off = round 69 restore. */
+    const val EPISODE_FOCUS_V70 = true
+    /** Back from a filmography: official behaviour again (the person part of FOCUS_RETURN_V69 off; the episode part stays). Off = round 69 person restore. */
+    const val FILMO_FOCUS_OFFICIAL = true
+    /** Modern hero on Home shows the original language whenever the hero's TMDB extra info has it (no new request), like Collections. Off = Collections only. */
+    const val HERO_LANGUAGE_SAME = true
+    /** Modern hero: no dot after the age rating. Off = dot. */
+    const val HERO_NO_AGE_DOT = true
+    /** Profile background: the picture's own left edge fades out with an alpha mask (no hard line at the box edge on any picture); one picture per background link per launch, kept in memory, so profiles sharing the rotating link don't fetch a new one on focus. Off = round 69 shade. */
+    const val PROFILE_BG_V70 = true
+    /** Profile screen: the top of the text on the left lines up with the top of the clock. Off = round 69b. */
+    const val PROFILE_ALIGN_V70 = true
+    /** Splash after choosing a profile: the background title's logo and genres bottom right, as on the profile screen. Off = picture only. */
+    const val SPLASH_LOGO_GENRES = true
+    /** Settings › Profiles › Manage profiles in the start-up look: left column, top-anchored, same picture and shade, clock, title "Manage profiles", pencil on the focused circle (OK opens today's edit screen), Add profile as the last circle. Off = old layout. */
+    const val MANAGE_PROFILES_V70 = true
+    /** Roulette leaves out shorts: films under 40 minutes or tagged Short. Off = included. */
+    const val ROULETTE_NO_SHORTS = true
+    /** Modern Search (board 6): Home's Modern hero, rows and cards; the hero follows the focused result after Home's pause (trailer if Home trailers are on), one cached meta call per result rested on, Home's catalog settings (hidden, types, order, names), each row remembers its position and Back returns there. Off = official Search. */
+    const val SEARCH_MODERN = true
+    /** Calendar Month view day cells (board 7): up to three small posters (26 x 39 dp) fanned from the bottom right, "+N" for the rest, never touching the date; shrinking to fit, then two, then one with "+N"; decoded at their size. Day number, arrows, day panel, focus and scroll unchanged. Off = backdrop mosaic. */
+    const val CALENDAR_MONTH_POSTERS = true
+    /** Calendar List side card synopsis 12 sp (was 13). Off = 13 sp. */
+    const val CALENDAR_SYNOPSIS_12 = true
+    /** Calendar drops re-releases: every film date compared with the film's real first release from TMDB (one cached lookup per film), dates more than a year later dropped; belled films keep every date. Off = round 68 rule. */
+    const val CALENDAR_NO_RERELEASES = true
 }

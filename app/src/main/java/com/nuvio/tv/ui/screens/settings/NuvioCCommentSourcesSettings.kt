@@ -34,30 +34,45 @@ object NuvioCCommentSourcesPref {
 }
 
 @Composable
-internal fun NuvioCCommentSourcesRow() {
+internal fun NuvioCCommentSourcesRow(
+    traktConnected: Boolean = false,
+    traktReviews: Boolean = false,
+    onTraktReviews: (Boolean) -> Unit = {}
+) {
     if (!(NuvioCFeatures.COMMENTS_V69 && NuvioCFeatures.COMMENTS_V69B)) return
     val context = LocalContext.current
     var picked by remember { mutableStateOf(NuvioCCommentSourcesPref.load(context)) }
     var open by remember { mutableStateOf(false) }
+    // [fork] round 70 REVIEWS_V70: "Review sources"; the Trakt tick is official's showMetaComments key (official sync
+    // payloads unchanged), greyed and reading "Connect Trakt" while Trakt isn't connected.
+    val v70 = NuvioCFeatures.REVIEWS_V70
+    val shown: Set<String> = if (v70) (picked - "trakt") + (if (traktConnected && traktReviews) setOf("trakt") else emptySet()) else picked
     SettingsActionRow(
-        title = "Comments sources",
-        subtitle = "Where the details page Comments row reads from",
-        value = if (picked.isEmpty()) "Off" else NuvioCCommentSourcesPref.ALL.filter { it in picked }.joinToString(", ") { NuvioCCommentSourcesPref.label(it) },
+        title = if (v70) "Review sources" else "Comments sources",
+        subtitle = if (v70) "Choose where the reviews come from" else "Where the details page Comments row reads from",
+        value = if (shown.isEmpty()) "Off" else NuvioCCommentSourcesPref.ALL.filter { it in shown }.joinToString(", ") { NuvioCCommentSourcesPref.label(it) },
         onClick = { open = true }
     )
     if (open) {
         SettingsMultiChoiceDialog(
-            title = "Comments sources",
-            subtitle = "Trakt needs Trakt signed in. With none picked the row is hidden.",
-            options = NuvioCCommentSourcesPref.ALL.map { SettingsPickerOption(value = it, title = NuvioCCommentSourcesPref.label(it)) },
-            selectedValues = NuvioCCommentSourcesPref.ALL.filter { it in picked },
+            title = if (v70) "Review sources" else "Comments sources",
+            subtitle = if (v70) "With none picked the Reviews row is hidden." else "Trakt needs Trakt signed in. With none picked the row is hidden.",
+            options = NuvioCCommentSourcesPref.ALL.map {
+                SettingsPickerOption(value = it, title = NuvioCCommentSourcesPref.label(it), description = if (v70 && it == "trakt" && !traktConnected) "Connect Trakt" else null)
+            },
+            selectedValues = NuvioCCommentSourcesPref.ALL.filter { it in shown },
             onValuesSelected = { values ->
-                picked = values.toSet()
+                if (v70) {
+                    if (traktConnected && ("trakt" in values) != traktReviews) onTraktReviews("trakt" in values)
+                    // keep the old Trakt entry in the fork list as it was; only IMDb / TMDB live there now
+                    picked = (values.toSet() - "trakt") + (if ("trakt" in picked) setOf("trakt") else emptySet())
+                } else picked = values.toSet()
                 NuvioCCommentSourcesPref.save(context, picked)
                 open = false
             },
             onDismiss = { open = false },
-            width = 420.dp
+            width = 420.dp,
+            disabledValues = if (v70 && !traktConnected) setOf("trakt") else emptySet()
         )
     }
 }

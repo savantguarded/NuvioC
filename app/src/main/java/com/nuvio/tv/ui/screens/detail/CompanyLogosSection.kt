@@ -63,6 +63,7 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.request.allowHardware
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.nuvio.tv.domain.model.MetaCompany
@@ -261,6 +262,7 @@ private fun CompanyLogoCard(
                 .data(logo)
                 .crossfade(true)
                 .size(width = logoWidthPx, height = logoHeightPx)
+                .apply { if (com.nuvio.tv.NuvioCFeatures.COMPANY_CARDS_V70) allowHardware(false) } // [fork] round 70: pixels readable for the white-logo check
                 .build()
         }
     }
@@ -316,10 +318,20 @@ private fun CompanyLogoCard(
         contentAlignment = Alignment.Center
         ) {
             if (logoModel != null && !logoLoadFailed) {
+                // [fork] round 70 COMPANY_CARDS_V70: a mostly white logo (checked once loaded, cached per logo) is drawn
+                // tinted near-black, same shape and size, so the white card isn't "blank"
+                val logoKey = company.logo.orEmpty()
+                var nuvioCWhite by remember(logoKey) { mutableStateOf(NuvioCWhiteLogos.known(logoKey) == true) }
                 AsyncImage(
                     model = logoModel,
                     contentDescription = company.name,
                     onError = { logoLoadFailed = true },
+                    onSuccess = { st ->
+                        if (com.nuvio.tv.NuvioCFeatures.COMPANY_CARDS_V70 && NuvioCWhiteLogos.known(logoKey) == null) {
+                            nuvioCWhite = NuvioCWhiteLogos.check(logoKey, st.result.image)
+                        }
+                    },
+                    colorFilter = if (com.nuvio.tv.NuvioCFeatures.COMPANY_CARDS_V70 && nuvioCWhite) androidx.compose.ui.graphics.ColorFilter.tint(NUVIO_C_CARD_INK, androidx.compose.ui.graphics.BlendMode.SrcIn) else null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -331,7 +343,7 @@ private fun CompanyLogoCard(
                 Text(
                     text = company.name,
                     style = MaterialTheme.typography.labelLarge,
-                    color = NuvioTheme.extendedColors.textSecondary,
+                    color = if (com.nuvio.tv.NuvioCFeatures.COMPANY_CARDS_V70) NUVIO_C_CARD_INK else NuvioTheme.extendedColors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = NuvioTheme.spacing.lg)
@@ -345,22 +357,45 @@ private fun CompanyLogoCard(
 @Composable
 private fun NuvioCCompanyName(name: String, focused: Boolean) {
     var cut by remember(name) { mutableStateOf(false) }
-    val style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 16.sp)
+    val v70 = com.nuvio.tv.NuvioCFeatures.COMPANY_CARDS_V70 // [fork] round 70: bold near-black on the white card (was #B3B3B3)
+    val style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 16.sp).let { if (v70) it.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) else it }
+    val nameColor = if (v70) NUVIO_C_CARD_INK else NuvioTheme.extendedColors.textSecondary
     if (focused && cut) {
         com.nuvio.tv.ui.components.FocusMarqueeText(
-            text = name, focused = true, style = style, color = NuvioTheme.extendedColors.textSecondary,
+            text = name, focused = true, style = style, color = nameColor,
             modifier = Modifier.padding(horizontal = 8.dp)
         )
     } else {
         Text(
             text = name,
             style = style,
-            color = NuvioTheme.extendedColors.textSecondary,
+            color = nameColor,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             onTextLayout = { if (!focused) cut = it.hasVisualOverflow },
             modifier = Modifier.padding(horizontal = 8.dp)
         )
+    }
+}
+
+
+/** [fork] round 70: near-black for names and tinted white logos on the white company cards. */
+private val NUVIO_C_CARD_INK = Color(0xFF141414)
+
+/** [fork] round 70 COMPANY_CARDS_V70: per-logo "mostly white" answers, checked once per launch. */
+internal object NuvioCWhiteLogos {
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    fun known(key: String): Boolean? = cache[key]
+    fun check(key: String, image: coil3.Image): Boolean {
+        val white = runCatching {
+            val bmp = (image as? coil3.BitmapImage)?.bitmap ?: return@runCatching false
+            val src = if (bmp.config == android.graphics.Bitmap.Config.HARDWARE) bmp.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else bmp
+            val small = android.graphics.Bitmap.createScaledBitmap(src, 32, 32, true)
+            val px = IntArray(32 * 32).also { small.getPixels(it, 0, 32, 0, 0, 32, 32) }
+            com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.mostlyWhite(px)
+        }.getOrDefault(false)
+        cache[key] = white
+        return white
     }
 }

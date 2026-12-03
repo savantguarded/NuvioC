@@ -181,7 +181,7 @@ internal fun AudioSelectionOverlay(
         onDismiss = onDismiss,
         modifier = modifier,
         captureKeys = false,
-        contentPadding = PaddingValues(start = 44.dp, end = 44.dp, top = 28.dp, bottom = 64.dp),
+        contentPadding = if (NuvioCPanels70.on && NuvioCPanelLook.v3) PaddingValues(top = 28.dp, bottom = NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE) else PaddingValues(start = 44.dp, end = 44.dp, top = 28.dp, bottom = 64.dp), // [fork] round 70: 20 dp in, above the pills
         nuvioCNoShade = NuvioCPanels69.active && NuvioCPanelLook.v3 // [fork] round 69
     ) {
         if (com.nuvio.tv.NuvioCFeatures.TRACK_PANELS_V2 && nuvioCModernPanels()) { // [fork] round 54: new panels in Modern only
@@ -192,13 +192,16 @@ internal fun AudioSelectionOverlay(
             LaunchedEffect(visible) { if (visible) tab = 0 }
             val audioScope = androidx.compose.runtime.rememberCoroutineScope()
             val audioRowFocus = remember(visible) { HashMap<Int, FocusRequester>() } // [fork] round 53c
+            val p70 = NuvioCPanels70.on // [fork] round 70: tiles, width from the content
+            val w70 = if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.TRACKS, tracks.flatMap { t -> listOfNotNull(NuvioCTrackNames.audioTitle(t.name, t.language) ?: t.name, nuvioCAudioDetail(t)) }) else 0.dp
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .nuvioCPanelCard(), // [fork] round 53 track_panels_v3: slimmer, see-through
-                verticalArrangement = Arrangement.spacedBy(NuvioCPanelLook.gap)
+                    .then(if (p70) Modifier.nuvioCPanel70(w70) else Modifier.nuvioCPanelCard()), // [fork] round 53 track_panels_v3: slimmer, see-through
+                verticalArrangement = Arrangement.spacedBy(if (p70) 6.dp else NuvioCPanelLook.gap)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                if (p70) Text(stringResource(R.string.audio_dialog_title).uppercase(), style = NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+                else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.audio_dialog_title),
                         style = MaterialTheme.typography.titleMedium.copy(shadow = NuvioCPanelLook.textShadow), color = Color.White)
                     Spacer(Modifier.weight(1f))
@@ -230,11 +233,11 @@ internal fun AudioSelectionOverlay(
                 if (tab == 0 || noTabs) {
                     if (tracks.isEmpty()) {
                         Text(stringResource(R.string.audio_lang_default), style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.7f))
-                    } else LazyColumn(
+                    } else NuvioCPanelScroll70(listState, 44.dp) { LazyColumn(
                         state = listState,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(max = NuvioCPanelLook.listMax)
+                        contentPadding = PaddingValues(vertical = if (p70) NuvioCPanels70.LIST_PAD else 4.dp),
+                        modifier = if (p70) Modifier.fillMaxWidth().nuvioCListCap70(listState, 44.dp) else Modifier.fillMaxWidth().heightIn(max = NuvioCPanelLook.listMax)
                     ) {
                         itemsIndexed(items = tracks, key = { _, track -> track.index }) { rowIndex, track ->
                             val title = NuvioCTrackNames.audioTitle(track.name, track.language)
@@ -250,7 +253,7 @@ internal fun AudioSelectionOverlay(
                                     .nuvioCRowUp(rowIndex, audioRowFocus, listState, if (noTabs) audioRowFocus.getOrPut(rowIndex) { FocusRequester() } else tabRequesters[0], audioScope)
                             )
                         }
-                    }
+                    } }
                 } else {
                     Column(Modifier.fillMaxWidth()) {
                         AudioControlsContent(

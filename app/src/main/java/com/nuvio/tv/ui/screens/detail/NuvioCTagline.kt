@@ -36,7 +36,7 @@ internal fun nuvioCTaglineText(raw: String): String? =
 internal val LocalNuvioCTaglineLines = androidx.compose.runtime.staticCompositionLocalOf { 2 }
 
 /** [fork] round 47 featured_tagline_two: font size / line height in sp (the Featured carousel uses 13 / 18). */
-internal val LocalNuvioCTaglineSize = androidx.compose.runtime.staticCompositionLocalOf { 14f to 19f }
+internal val LocalNuvioCTaglineSize = androidx.compose.runtime.staticCompositionLocalOf { if (com.nuvio.tv.NuvioCFeatures.TAGLINE_13) 13f to 18f else 14f to 19f } // [fork] round 70: details 13 sp
 
 @Composable
 internal fun NuvioCTagline(

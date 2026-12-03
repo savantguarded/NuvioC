@@ -151,9 +151,13 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | HDR / Dolby Vision dim or detection | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
 | Playback start, sources, engine | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
 | Stats / info panel | `player/NuvioCStatsPanel.kt` (round 69 `NuvioCHud69`, `nuvioCHudLines69`), `NuvioCPlayerInfo.kt`, `NuvioCPlaybackStats.kt` |
-| Modern player panels (card look) | `player/NuvioCPanels69.kt` (`nuvioCSidePanel69`), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details / Crew tab `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt` |
-| Details Comments (Trakt + IMDb + TMDB) | `ui/screens/detail/NuvioCComments69.kt` (leaf VM), `data/nuvioc/NuvioCCommentSources.kt` (fetch, parse, merge rules); official `CommentsSection.kt` only when `COMMENTS_V69` is off |
+| Modern player panels (card look) | round 70 tiles and sizes `player/NuvioCPanels70.kt` (`nuvioCPanel70`, `NuvioCPanelTile70`, `NuvioCPanelScroll70`), older card `player/NuvioCPanels69.kt` (`nuvioCSidePanel69`), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details / Crew tab `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt` |
+| Details Reviews (Trakt + IMDb + TMDB) | round 70 row, cards and reader `ui/screens/detail/NuvioCReviews70.kt`; `ui/screens/detail/NuvioCComments69.kt` (leaf VM), `data/nuvioc/NuvioCCommentSources.kt` (fetch, parse, merge rules); official `CommentsSection.kt` only when `COMMENTS_V69` is off |
 | Round 69 pure rules (tests) | `core/nuvioc/NuvioCRound69Rules.kt` |
+| Round 70 pure rules (tests) | `core/nuvioc/NuvioCRound70Rules.kt` (reviews, panels, message spot, sync memory, where to watch, shorts, poster stacks, re-releases) |
+| Search (Modern hero) | `ui/screens/search/SearchScreen.kt` (`NuvioCSearchHero*70`), `SearchViewModel.kt` (`nuvioCHeroFocus`); hero title block reused from `ui/screens/home/ModernHomeHero.kt` |
+| Where to watch (details) | `ui/screens/detail/NuvioCDetailInfo.kt` (TMDB `watch/providers`, `watchProviders()`), line in `NuvioCDetailExtras.kt` (`WhereToWatchLine`) |
+| Player message spot, sync memory | `player/NuvioCMessageSpot.kt`, `player/NuvioCSyncMemory.kt` (hooks in `PlayerRuntimeControllerAutomaticSubtitleSync.kt`, `PlayerRuntimeController.kt`) |
 | Home rows, hero, Featured | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`, `NuvioCHero*`), `ui/components/HeroCarousel.kt` |
 | Card sizes, posters | `ui/components/NuvioCCardSize.kt`, `ContentCard.kt`, `PosterCardDefaults.kt` |
 | Details page | `ui/screens/detail/MetaDetailsScreen.kt`, `HeroSection.kt`, `NuvioCDetail*.kt` (opening placeholder / fade: `NuvioCDetailOpen.kt`) |
@@ -170,7 +174,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Profile screen | `ui/screens/profile/` (`NuvioCProfile*.kt`; shade stops in `NuvioCProfileLayout.kt`), `ui/components/NuvioCProfileBg.kt` |
 | Details opening speed (traces) | `ui/screens/detail/NuvioCDetailOpen.kt`, `MetaDetailsViewModel.kt` (`nuvioCDeferGate`), `data/mdblist/MdbListUserRatings.kt` (index cache) |
 | Startup / splash / jank | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `core/NuvioCPerf.kt` |
-| Sidebar | `ui/components/SidebarNavigation.kt`, `NuvioCSidebarSettle.kt`, `src/ModernSidebarBlurPanel.kt`; round 69 Fade style `src/NuvioCFadeSidebar.kt` (drawn inside `MainActivity.ModernSidebarScaffold`, which keeps the keys and focus) + choice `ui/components/NuvioCSidebarStyle.kt` |
+| Sidebar | `ui/components/SidebarNavigation.kt`, `NuvioCSidebarSettle.kt`, `src/ModernSidebarBlurPanel.kt`; round 69 Fade style `src/NuvioCFadeSidebar.kt` (drawn inside `MainActivity.ModernSidebarScaffold`, which keeps the keys and focus) + choice `ui/components/NuvioCSidebarStyle.kt`; round 70 Compact rail `src/NuvioCCompactSidebar.kt` (`NuvioCCompactRail.atTop` set by `ModernHomeContent.kt`) |
 | Settings UI for a fork option | `ui/screens/settings/NuvioC*Settings.kt`, then the matching `Layout*Settings.kt` / `Playback*Settings.kt` |
 | Fork prefs storage | `core/nuvioc/NuvioCPrefs.kt`, `NuvioCCloudSettings.kt` (fork toggles: per-profile copy on the TV, synced per profile), `NuvioCActiveProfile.kt` |
 | Trakt / Simkl / MDBList | `data/repository/Trakt*.kt`, `data/simkl/`, `data/mdblist/`, `core/tracking/` |

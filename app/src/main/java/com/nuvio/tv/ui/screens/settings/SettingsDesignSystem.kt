@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -1057,7 +1058,8 @@ internal fun <T> SettingsMultiChoiceDialog(
     subtitle: String? = null,
     width: Dp = 520.dp,
     maxHeight: Dp = 420.dp,
-    maxSelections: Int? = null
+    maxSelections: Int? = null,
+    disabledValues: Set<T> = emptySet() // [fork] round 70: greyed options that can't be ticked (Review sources: Trakt not connected)
 ) {
     val focusRequester = remember { FocusRequester() }
     val selected = remember(selectedValues) { mutableStateListOf<T>().also { it.addAll(selectedValues) } }
@@ -1099,7 +1101,8 @@ internal fun <T> SettingsMultiChoiceDialog(
                         val isSelected = selected.contains(option.value)
                         Card(
                             onClick = {
-                                if (isSelected) {
+                                if (option.value in disabledValues) { /* [fork] round 70: greyed */ }
+                                else if (isSelected) {
                                     selected.remove(option.value)
                                 } else if (maxSelections == null || selected.size < maxSelections) {
                                     selected.add(option.value)
@@ -1125,7 +1128,7 @@ internal fun <T> SettingsMultiChoiceDialog(
                                     .padding(NuvioTheme.spacing.lg),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(modifier = Modifier.weight(1f).graphicsLayer { alpha = if (option.value in disabledValues) 0.42f else 1f }) { // [fork] round 70: greyed option
                                     Text(
                                         text = option.title,
                                         color = if (isSelected) NuvioTheme.colors.Primary else NuvioTheme.colors.TextPrimary,

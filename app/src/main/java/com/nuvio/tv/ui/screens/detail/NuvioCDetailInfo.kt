@@ -116,7 +116,9 @@ data class NuvioCDetailInfo(
     val theatricalDate: String? = null,
     val homeReleaseDate: String? = null,
     // [fork] round 67 QUALITY_DIGITAL_GATE: earliest digital or disc date (types 4, 5) in any country, ISO
-    val anyHomeReleaseDate: String? = null
+    val anyHomeReleaseDate: String? = null,
+    // [fork] round 70 WHERE_TO_WATCH: US services from TMDB's watch/providers (JustWatch data); null = not asked
+    val watch: List<com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.WatchProvider>? = null
 )
 
 /** The info of the details page on screen; consumers check [NuvioCDetailInfo.metaId] against their title. */
@@ -208,12 +210,27 @@ class NuvioCDetailInfoViewModel @Inject constructor(
                     NuvioCFeatures.DETAIL_INFO_SLOTS -> "release_dates,credits,external_ids"
                     show -> "external_ids"
                     else -> "release_dates"
-                }
+                }.let { if (NuvioCFeatures.WHERE_TO_WATCH) "$it,watch/providers" else it } // [fork] round 70: no extra request
             )
                 .takeIf { it.isSuccessful }?.body()?.use { it.string() }
         } ?: return null
         val o = json.parseToJsonElement(body).jsonObject
-        return if (show) showInfo(meta, o) else filmInfo(meta, o)
+        val info = if (show) showInfo(meta, o) else filmInfo(meta, o)
+        return if (NuvioCFeatures.WHERE_TO_WATCH) info.copy(watch = watchProviders(o)) else info
+    }
+
+    /** [fork] round 70 WHERE_TO_WATCH: US streaming (subscription, free, with ads) first, then rent / buy. */
+    private fun watchProviders(o: JsonObject): List<com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.WatchProvider> {
+        val us = o.obj("watch/providers")?.obj("results")?.obj(REGION) ?: return emptyList()
+        fun list(key: String) = (us[key] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { p ->
+            val id = p.int("provider_id") ?: return@mapNotNull null
+            val name = p.str("provider_name") ?: return@mapNotNull null
+            com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.WatchProvider(id, name, p.str("logo_path"), p.int("display_priority") ?: 999, rentBuy = false)
+        }
+        return com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.orderWatchProviders(
+            streaming = list("flatrate") + list("free") + list("ads"),
+            rentBuy = list("rent") + list("buy")
+        )
     }
 
     private fun filmInfo(meta: Meta, o: JsonObject): NuvioCDetailInfo {

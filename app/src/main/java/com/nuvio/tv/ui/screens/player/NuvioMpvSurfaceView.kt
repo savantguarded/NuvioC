@@ -59,7 +59,6 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
     private var appliedHi10pGnextSoftwareFallback: Boolean? = null
     private var cachedTrackList: MpvTrackListCache? = null
     private var currentAspectMode: AspectMode = AspectMode.ORIGINAL
-    private var nuvioCTopApplied = false // [fork] round 69
     private var pendingAspectRetryCount = 0
     private var styledSubtitlesEnabled = false
     private var lastAppliedSubtitleStyle: SubtitleStyleSettings = SubtitleStyleSettings()
@@ -478,16 +477,8 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
             viewAspect = viewAspect,
             videoAspect = videoAspect
         )
-        // [fork] round 69 ASPECT_TOP: mpv puts the picture at the top itself (video-align-y) and zooms for Fill (Top);
-        // the view keeps scale 1 so the top edge stays put. Every other mode resets both properties.
-        val nuvioCTop = mode.nuvioCTop()
-        if (nuvioCTop || nuvioCTopApplied) runCatching {
-            mpv.setPropertyDouble("video-align-y", if (nuvioCTop) -1.0 else 0.0)
-            mpv.setPropertyDouble("video-zoom", if (nuvioCTop) com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.mpvZoom(mode == AspectMode.FILL_TOP) else 0.0)
-            nuvioCTopApplied = nuvioCTop
-        }
-        scaleX = if (nuvioCTop) 1f else scale.scaleX
-        scaleY = if (nuvioCTop) 1f else scale.scaleY
+        scaleX = scale.scaleX
+        scaleY = scale.scaleY
         if (
             allowRetry &&
             aspectModeNeedsVideoAspect(mode) &&

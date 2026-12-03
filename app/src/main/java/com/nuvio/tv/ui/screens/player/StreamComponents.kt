@@ -33,6 +33,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -88,6 +92,10 @@ internal fun StreamItem(
     onFocusChanged: ((Boolean) -> Unit)? = null,
     onUpKey: (() -> Unit)? = null
 ) {
+    if (NuvioCPanels70.on) { // [fork] round 70: the panel tile look; same focus modifiers
+        StreamItemTile70(stream, focusRequester, requestInitialFocus, isCurrentStream, showFileSizeBadges, showAddonLogo, onClick, onFocusChanged, onUpKey)
+        return
+    }
     val context = LocalContext.current
     val density = LocalDensity.current
     val unknownStreamLabel = stringResource(R.string.stream_unknown)
@@ -520,3 +528,74 @@ internal fun nuvioCChipTarget(requested: Int, orderedNames: List<String>): Int =
         com.nuvio.tv.NuvioCFeatures.SINGLE_SOURCE_NO_ALL &&
         orderedNames.size == 1 && requested == 1
     ) 2 else requested
+
+
+/**
+ * [fork] round 70 OSD_PANELS_V70: a source row as a panel tile (6% white; white with dark text at 1.03 on focus), name
+ * on one line, the description's lines one line each, badges; text that doesn't fit scrolls on the focused row only.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun StreamItemTile70(
+    stream: Stream,
+    focusRequester: FocusRequester?,
+    requestInitialFocus: Boolean,
+    isCurrentStream: Boolean,
+    showFileSizeBadges: Boolean,
+    showAddonLogo: Boolean,
+    onClick: () -> Unit,
+    onFocusChanged: ((Boolean) -> Unit)?,
+    onUpKey: (() -> Unit)?
+) {
+    var focused by remember { mutableStateOf(false) }
+    val unknownStreamLabel = stringResource(R.string.stream_unknown)
+    val streamName = remember(stream, unknownStreamLabel) { stream.getDisplayNameOrNull() ?: unknownStreamLabel }
+    val lines = remember(stream) { stream.getDisplayDescription()?.split('\n')?.map { it.trim() }?.filter { it.isNotEmpty() && it != streamName }?.take(3).orEmpty() }
+    val hasBadges = stream.badges.isNotEmpty() || (showFileSizeBadges && stream.behaviorHints?.videoSize != null)
+    val dark = Color(0xFF0D0D0D)
+    val fg = if (focused) dark else Color.White
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (focusRequester != null && requestInitialFocus) Modifier.focusRequester(focusRequester) else Modifier)
+            .onFocusChanged {
+                focused = it.isFocused
+                onFocusChanged?.invoke(it.isFocused)
+            }
+            .then(if (onUpKey != null) Modifier.onKeyEvent { event ->
+                if (event.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN && event.key == Key.DirectionUp) { onUpKey(); true } else false
+            } else Modifier),
+        colors = CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White),
+        shape = CardDefaults.shape(shape = NuvioCPanels70.TILE_SHAPE),
+        border = CardDefaults.border(border = Border.None, focusedBorder = Border.None),
+        scale = CardDefaults.scale(focusedScale = NuvioCPanels70.GROW, pressedScale = NuvioCPanels70.GROW)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    streamName, fontSize = NuvioCPanels70.TITLE_SP, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = fg, maxLines = 1,
+                    overflow = if (focused) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).then(if (focused) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier)
+                )
+                if (isCurrentStream) androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Default.Check, contentDescription = stringResource(R.string.sources_playing),
+                    tint = if (focused) dark else NuvioTheme.colors.Secondary, modifier = Modifier.size(16.dp))
+                if (showAddonLogo) Text(stream.addonName, fontSize = NuvioCPanels70.DETAIL_SP, color = if (focused) dark.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.5f), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp))
+            }
+            lines.forEach { line ->
+                Text(
+                    line, fontSize = NuvioCPanels70.DETAIL_SP, lineHeight = 14.sp, color = if (focused) dark.copy(alpha = 0.66f) else Color.White.copy(alpha = 0.65f), maxLines = 1,
+                    overflow = if (focused) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = if (focused) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier
+                )
+            }
+            if (hasBadges) StreamBadgeChips(
+                badges = stream.badges,
+                fileSizeBytes = stream.behaviorHints?.videoSize,
+                showFileSizeBadge = showFileSizeBadges,
+                modifier = Modifier.padding(top = 3.dp)
+            )
+        }
+    }
+}

@@ -70,6 +70,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.widthIn
 import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
@@ -291,7 +293,7 @@ fun PostPlayRecommendationOverlay(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .fillMaxWidth(0.52f)
+                    .then(if (com.nuvio.tv.NuvioCFeatures.POSTPLAY_V70) Modifier.widthIn(max = 560.dp + NuvioTheme.spacing.screen.overscanHorizontal) else Modifier.fillMaxWidth(0.52f)) // [fork] round 70: about 560 dp
                     .padding(
                         start = NuvioTheme.spacing.screen.overscanHorizontal,
                         bottom = NuvioTheme.spacing.screen.overscanVertical
@@ -465,7 +467,8 @@ fun PostPlayRecommendationOverlay(
             SynopsisOverlay(
                 title = recommendation.title,
                 description = description,
-                onDismiss = { showSynopsisOverlay = false }
+                onDismiss = { showSynopsisOverlay = false },
+                nuvioCLogo = if (com.nuvio.tv.NuvioCFeatures.POSTPLAY_V70) recommendation.logo else null // [fork] round 70: the details page's synopsis screen, with the logo
             )
         }
 }
@@ -632,7 +635,8 @@ private fun PostPlayRecommendationSummary(
                         SynopsisDescription(
                             description = displayedRecommendation.description,
                             onShowFullDescription = onShowSynopsis,
-                            maxLines = 3,
+                            maxLines = if (com.nuvio.tv.NuvioCFeatures.POSTPLAY_V70) 4 else 3, // [fork] round 70: four lines, 15 sp
+                            nuvioCTextStyle = if (com.nuvio.tv.NuvioCFeatures.POSTPLAY_V70) MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 21.sp) else null,
                             focusRequester = descriptionFocusRequester,
                             upFocusRequester = playerWindowFocusRequester,
                             downFocusRequester = playFocusRequester,

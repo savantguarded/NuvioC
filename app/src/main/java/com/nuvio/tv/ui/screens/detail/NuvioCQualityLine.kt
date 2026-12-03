@@ -357,10 +357,10 @@ internal fun NuvioCQualityLine(meta: Meta, modifier: Modifier = Modifier, lead: 
                     val edRanks = if (editions.isEmpty()) emptyList() else listOf(0) + listOf(4, 5).take(editions.size)
                     DropRow(ranks + edRanks) {
                         val v69 = NuvioCFeatures.BADGES_V69 // [fork] round 69: one badge look everywhere (12 dp, outlined, 4K filled)
-                        quality.forEach { label -> if (v69) com.nuvio.tv.ui.components.NuvioCBadge69(label, color) else Badge61(label, textStyle, color, logoHeight) }
+                        quality.forEach { label -> if (v69) com.nuvio.tv.ui.components.NuvioCBadge69(label, color, large = true) else Badge61(label, textStyle, color, logoHeight) } // round 70: 14 dp
                         if (editions.isNotEmpty()) {
                             Box(Modifier.graphicsLayer { alpha = edFade.value }.padding(horizontal = 1.dp).width(1.dp).height(QL_SEP_HEIGHT).background(color.copy(alpha = QL_SEP_ALPHA)))
-                            editions.forEach { e -> Box(Modifier.graphicsLayer { alpha = edFade.value }) { if (v69) com.nuvio.tv.ui.components.NuvioCBadge69(e, color, logo = null, suffix = null) else Pill(e, textStyle, color, QL_HEIGHT) } }
+                            editions.forEach { e -> Box(Modifier.graphicsLayer { alpha = edFade.value }) { if (v69) com.nuvio.tv.ui.components.NuvioCBadge69(e, color, logo = null, suffix = null, large = true) else Pill(e, textStyle, color, QL_HEIGHT) } }
                         }
                     }
                 } else BadgeRow { quality.forEach { label -> if (big) Badge61(label, textStyle, color, logoHeight) else Pill(label, textStyle, color, lineHeight) } }
@@ -492,8 +492,8 @@ private fun BadgeRow(content: @Composable () -> Unit) {
  * at most [max] badges in the details order. Nothing is looked up here.
  */
 @Composable
-internal fun NuvioCQualityLineStatic(lead: String?, labels: List<String>, modifier: Modifier = Modifier, max: Int = 4, rating: String? = null, filled: Boolean = false, compact: Boolean = false) {
-    val color = com.nuvio.tv.ui.theme.NuvioTheme.colors.TextPrimary
+internal fun NuvioCQualityLineStatic(lead: String?, labels: List<String>, modifier: Modifier = Modifier, max: Int = 4, rating: String? = null, filled: Boolean = false, compact: Boolean = false, lineColor: Color? = null /* [fork] round 70: the line's own colour (Home) */) {
+    val color = lineColor ?: com.nuvio.tv.ui.theme.NuvioTheme.colors.TextPrimary
     val textStyle = androidx.tv.material3.MaterialTheme.typography.labelMedium.copy(
         fontSize = QL_TEXT_SP.sp, lineHeight = (QL_TEXT_SP * 1.2f).sp, fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.2.sp, color = color
@@ -504,7 +504,7 @@ internal fun NuvioCQualityLineStatic(lead: String?, labels: List<String>, modifi
     val leadText = lead?.takeIf { it.isNotBlank() }
     val ratingText = rating?.trim()?.takeIf { it.isNotBlank() }
     if (leadText == null && quality.isEmpty() && ratingText == null) return
-    Row(modifier.height(QL_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(if (NuvioCFeatures.BADGES_V70) 17.dp else QL_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
         if (leadText != null) {
             leadText.split(" • ").forEachIndexed { i, part ->
                 if (i > 0) Text(text = "•", style = leadStyle(color).copy(color = color.copy(alpha = QL_DOT_ALPHA)), modifier = Modifier.padding(horizontal = QL_LEAD_DOT_63))
@@ -519,7 +519,7 @@ internal fun NuvioCQualityLineStatic(lead: String?, labels: List<String>, modifi
             }
             Row(horizontalArrangement = Arrangement.spacedBy(if (compact) QL_GAP_66D else QL_GAP_63), verticalAlignment = Alignment.CenterVertically) {
                 if (ratingText != null) Pill(ratingText, textStyle, color, QL_HEIGHT)
-                if (NuvioCFeatures.BADGES_V69) quality.forEach { label -> com.nuvio.tv.ui.components.NuvioCBadge69(label, color) } // [fork] round 69
+                if (NuvioCFeatures.BADGES_V69) quality.forEach { label -> com.nuvio.tv.ui.components.NuvioCBadge69(label, color, large = true) } // [fork] round 69; round 70: 14 dp
                 else if (compact) quality.forEach { label -> CompactBadge66d(label, textStyle, color) }
                 else quality.forEach { label ->
                     // [fork] round 66c: on the carousel, word badges are solid light tiles like the Modern player's size badge

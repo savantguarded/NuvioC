@@ -2,6 +2,8 @@ package com.nuvio.tv.ui.screens.player
 
 // [fork] round 48: Next label, chapter double press, OSD shading, episode search indicator.
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -48,7 +50,27 @@ internal fun nuvioCChapterLineShown(chapters: List<PlayerChapter>, showChapterTi
 /** Height (px) Clean's time hangs above the seek bar when it has no row of its own; 0 when it sits on the chapter line. */
 internal object NuvioCTimeOverhang {
     @Volatile var px = 0f
+    /** [fork] round 70 OSD_BLOCK_V70: window Y of the top of the time / chapter block hanging over the bar (NaN = none). */
+    val top70 = androidx.compose.runtime.mutableFloatStateOf(Float.NaN)
 }
+
+/** [fork] round 70: gap between the bottom of the title / badges block (and the right-hand time) and the seek bar. */
+internal val NUVIO_C_BLOCK_GAP_70 = 8.dp
+
+/**
+ * [fork] round 70: how far the time / chapter block hangs above the bar. With OSD_BLOCK_V70 its last text baseline (not
+ * its line box, which keeps room for descenders) sits on the left block's bottom, so both blocks end on one line.
+ */
+internal fun nuvioCTimeLift70(p: androidx.compose.ui.layout.Placeable, gapPx: Int): Int {
+    if (!com.nuvio.tv.NuvioCFeatures.OSD_BLOCK_V70) return p.height + gapPx
+    val base = p[androidx.compose.ui.layout.LastBaseline]
+    return (if (base == androidx.compose.ui.layout.AlignmentLine.Unspecified) p.height else base) + gapPx
+}
+
+/** [fork] round 70: reports where the hanging time block's top is, for the subtitle lift. */
+internal fun androidx.compose.ui.Modifier.nuvioCTimeTop70(): androidx.compose.ui.Modifier =
+    if (!com.nuvio.tv.NuvioCFeatures.OSD_BLOCK_V70) this
+    else this.onGloballyPositioned { c -> NuvioCTimeOverhang.top70.floatValue = c.positionInWindow().y - NuvioCTimeOverhang.px }
 
 internal const val NEXT_TITLE_MAX = 32
 

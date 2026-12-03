@@ -1826,6 +1826,7 @@ private fun MetaDetailsContent(
         val nuvioCHero = com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_FOCUS && pendingRestoreType == RestoreTarget.HERO
         val nuvioCInstant = com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_FOCUS &&
             (pendingRestoreType == RestoreTarget.HERO || pendingRestoreType == RestoreTarget.EPISODE)
+        if (pendingRestoreType == RestoreTarget.EPISODE) NuvioCEpisodeReturn70.begin() // [fork] round 70: Play keeps off focus meanwhile
         if (com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_GUARD && (pendingRestoreType == RestoreTarget.HERO || (pendingRestoreType == RestoreTarget.EPISODE && !com.nuvio.tv.NuvioCFeatures.FOCUS_RETURN_V69))) NuvioCDetailReturnGuard.arm() // [fork] round 69: episodes arm when the card has focus
         if (com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_GUARD && nuvioCHero) coroutineScope.launch {
             heroPlayButtonFocusRequester.requestFocusAfterFrames(1)
@@ -2415,6 +2416,7 @@ private fun MetaDetailsContent(
         ) {
             repeat(3) {
                 if (initialHeroFocusRequested) return@repeat
+                if (NuvioCEpisodeReturn70.holding) return@repeat // [fork] round 70: an episode is taking focus back
                 heroPlayButtonFocusRequester.requestFocusAfterFrames()
                 delay(80)
             }
@@ -3274,7 +3276,17 @@ private fun MetaDetailsContent(
             }
             if (shouldShowCommentsSection) {
                 item(key = "trakt_comments", contentType = "horizontal_row") {
-                    if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69) NuvioCComments69Row( // [fork] round 69: Trakt + IMDb + TMDB
+                    if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69 && com.nuvio.tv.NuvioCFeatures.REVIEWS_V70) NuvioCReviews70Row( // [fork] round 70: Reviews
+                        meta = meta,
+                        commentsMode = commentsMode,
+                        episode = commentsEpisodeTarget,
+                        canToggleEpisodeComments = canToggleEpisodeComments,
+                        onCommentsModeSelected = onCommentsModeSelected,
+                        upFocusRequester = commentsUpFocusRequester,
+                        rowEntryFocusRequester = commentsRowEntryFocusRequester,
+                        cardsFocusRequester = commentsCardsFocusRequester,
+                        onCommentsEpisodeSelected = onCommentsEpisodeSelected
+                    ) else if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69) NuvioCComments69Row( // [fork] round 69: Trakt + IMDb + TMDB
                         meta = meta,
                         commentsMode = commentsMode,
                         episode = commentsEpisodeTarget,

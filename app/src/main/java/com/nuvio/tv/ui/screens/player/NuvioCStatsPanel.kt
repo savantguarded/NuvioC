@@ -392,13 +392,14 @@ private fun containerName(mime: String): String = when (mime) {
 private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) {
     val lines = remember(sections) { nuvioCHudLines69(sections) }
     val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusRing
-    val textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum")
+    val v70 = com.nuvio.tv.NuvioCFeatures.HUD_V70 // [fork] round 70: 300 dp, 11 sp, long names scroll sideways on their own
+    val textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = if (v70) 11.sp else 13.sp, lineHeight = if (v70) 14.sp else 16.sp, fontFeatureSettings = "tnum")
     Column(
         modifier = modifier
-            .width(440.dp)
+            .width(if (v70) 300.dp else 440.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(Color.Black.copy(alpha = 0.86f))
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = if (v70) 12.dp else 16.dp, vertical = if (v70) 8.dp else 10.dp)
     ) {
         lines.forEachIndexed { i, section ->
             Row(
@@ -421,7 +422,7 @@ private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) 
                         style = textStyle.copy(fontWeight = FontWeight.Medium),
                         color = Color.White.copy(alpha = 0.68f),
                         maxLines = 1,
-                        modifier = Modifier.width(104.dp)
+                        modifier = Modifier.width(if (v70) 80.dp else 104.dp)
                     )
                     Text(
                         text = row.value,
@@ -434,8 +435,9 @@ private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) 
                         fontWeight = if (row.severity == DebugStatSeverity.NORMAL) FontWeight.Normal else FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = if (row.marquee) TextOverflow.Clip else TextOverflow.Ellipsis,
-                        modifier = if (row.marquee) Modifier.weight(1f).basicMarquee(iterations = 3, velocity = 20.dp, initialDelayMillis = 2000) else Modifier.weight(1f)
+                        overflow = if (row.marquee || v70) TextOverflow.Clip else TextOverflow.Ellipsis,
+                        modifier = if (v70) Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE, velocity = 24.dp, initialDelayMillis = 1500, repeatDelayMillis = 2500)
+                            else if (row.marquee) Modifier.weight(1f).basicMarquee(iterations = 3, velocity = 20.dp, initialDelayMillis = 2000) else Modifier.weight(1f)
                     )
                 }
             }

@@ -603,10 +603,12 @@ fun EpisodesRow(
             var attempt = 0
             while (com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.keepTrying(started, System.currentTimeMillis())) {
                 val requester = episodeFocusRequesters[restoreEpisodeId]
-                val ok = requester != null && requester.requestFocusAfterFrames(frames = 1)
+                // [fork] round 70 EPISODE_FOCUS_V70: asked at once in the first frames (no frame wait), while Play is held off
+                val ok = requester != null && (if (NuvioCEpisodeReturn70.holding) runCatching { requester.requestFocus() }.getOrDefault(false) else requester.requestFocusAfterFrames(frames = 1))
                 NuvioCFocusLog.i("episode restore v69 attempt=${attempt++} requester=${requester != null} ok=$ok")
                 if (ok) {
                     val id = restoreEpisodeId
+                    NuvioCEpisodeReturn70.end()
                     NuvioCFocusReturn69.landed()
                     if (com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_GUARD) {
                         NuvioCDetailReturnGuard.arm() // armed once the card has focus, not at resume
@@ -619,6 +621,7 @@ fun EpisodesRow(
                 withFrameNanos { }
             }
             // budget spent: the nearest card on screen takes focus instead of whatever Compose picks
+            NuvioCEpisodeReturn70.end()
             NuvioCFocusReturn69.landed()
             onRestoreFocusHandled()
             val visible = lazyListState.layoutInfo.visibleItemsInfo.map { it.index }

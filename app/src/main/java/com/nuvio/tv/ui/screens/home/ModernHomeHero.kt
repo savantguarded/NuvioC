@@ -695,7 +695,8 @@ private fun HeroTitleContent(
                         )
                     }
                 }
-                if ((ageRatingBadge != null || statusBadge != null) && (reserveImdbInSecondary || secondaryDetails.isNotEmpty() || hasMdbListRatings)) {
+                if (!com.nuvio.tv.NuvioCFeatures.HERO_NO_AGE_DOT && // [fork] round 70: no dot after the age rating
+                    (ageRatingBadge != null || statusBadge != null) && (reserveImdbInSecondary || secondaryDetails.isNotEmpty() || hasMdbListRatings)) {
                     HeroMetaDivider(
                         scale = metaScale,
                         visible = showImdbInSecondary || secondaryDetails.isNotEmpty() || hasMdbListRatings

@@ -106,11 +106,18 @@ fun applyAddonEntries(
  * 1999 film listed by MDBList with a 2026 digital date shows nothing. Shows and episodes are untouched. A belled film
  * keeps every date (the caller skips this).
  */
-fun nuvioCDropFilmReReleases(type: CalendarTitleType, entries: List<CalendarEntry>): List<CalendarEntry> {
+fun nuvioCDropFilmReReleases(type: CalendarTitleType, entries: List<CalendarEntry>, tmdbFirstRelease: String? = null): List<CalendarEntry> {
     if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_REREALEASES || type != CalendarTitleType.MOVIE) return entries
     fun dateOf(e: CalendarEntry): java.time.LocalDate? = e.airDate?.let { runCatching { java.time.LocalDate.parse(it.take(10)) }.getOrNull() }
         ?: e.airInstantMs?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate() }
     val films = entries.filter { it.kind != CalendarEntryKind.EPISODE }
+    // [fork] round 70 CALENDAR_NO_RERELEASES: compared with the film's real first release from TMDB too, so a film MDBList
+    // lists only by its re-release date (The Thomas Crown Affair, Evangelion) is still dropped
+    if (com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_RERELEASES) {
+        val tmdbFirst = tmdbFirstRelease?.let { runCatching { java.time.LocalDate.parse(it.take(10)) }.getOrNull() }
+        val known = films.mapNotNull(::dateOf).minOrNull()
+        return entries.filter { e -> e.kind == CalendarEntryKind.EPISODE || (dateOf(e)?.let { !com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.isReRelease(it, known, tmdbFirst) } ?: true) }
+    }
     val first = films.mapNotNull(::dateOf).minOrNull() ?: return entries
     val limit = first.plusDays(NUVIO_C_REREALEASE_DAYS)
     return entries.filter { e -> e.kind == CalendarEntryKind.EPISODE || (dateOf(e)?.let { !it.isAfter(limit) } ?: true) }

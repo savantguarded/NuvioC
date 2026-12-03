@@ -9,7 +9,7 @@ import com.nuvio.tv.ui.screens.player.audiosync.AudioSyncFallback
 import com.nuvio.tv.ui.screens.player.audiosync.AudioSyncSettings
 
 /** Why the button can or can't run now. */
-internal enum class NuvioCAudioSyncNow { STARTED, NO_ADDON_SUBTITLE, SETTING_OFF, MPV_SAMPLING_OFF, UNAVAILABLE }
+internal enum class NuvioCAudioSyncNow { STARTED, NO_ADDON_SUBTITLE, SETTING_OFF, MPV_SAMPLING_OFF, UNAVAILABLE, ALREADY_SYNCED /* [fork] round 70 */ }
 
 /** Pure, for tests: what the button does with these facts. */
 internal fun nuvioCAudioSyncNowCheck(hasAddonSubtitle: Boolean, settingOn: Boolean, mpv: Boolean, samplingOff: Boolean): NuvioCAudioSyncNow = when {
@@ -28,12 +28,42 @@ internal fun PlayerRuntimeController.nuvioCSyncToAudioNow(): NuvioCAudioSyncNow 
         samplingOff = AudioSyncSettings.samplingMode.value == AudioSamplingMode.OFF
     )
     if (check != NuvioCAudioSyncNow.STARTED || subtitle == null) return check
+    // [fork] round 70 SYNC_AUDIO_V70: the subtitle actually on screen (AutoSync's re-timed copy has its own sidecar key;
+    // asking for the original address failed silently until the subtitle was switched). Already synced: say so first;
+    // a second press while that note shows forces the audio sync.
+    val v70 = com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_V70
+    if (v70) {
+        val st = com.nuvio.tv.ui.screens.player.autosync.AutoSyncSyncedSubtitle.status.value
+        val synced = st != null && (st.url == subtitle.url || st.url == activeSidecarSubtitleKey) &&
+            (st.state == com.nuvio.tv.ui.screens.player.autosync.AutoSyncState.SYNCED || st.state == com.nuvio.tv.ui.screens.player.autosync.AutoSyncState.NOT_NEEDED)
+        val now = android.os.SystemClock.uptimeMillis()
+        if (com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.syncPressAction(synced, now, NuvioCAudioSyncHook.alreadyNoteUntil) == com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.SyncPress.SAY_ALREADY) {
+            NuvioCAudioSyncHook.alreadyNoteUntil = now + com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.ALREADY_NOTE_MS
+            NuvioCMessageSpot.post(NuvioCMessageSpot.Msg(false, NuvioCMessageSpot.Icon.OK, context.getString(com.nuvio.tv.R.string.nuvio_c_sub_already_synced), com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.ALREADY_NOTE_MS))
+            return NuvioCAudioSyncNow.ALREADY_SYNCED
+        }
+        NuvioCAudioSyncHook.alreadyNoteUntil = 0L
+    }
     val fallback = AudioSyncFallback.of(this) ?: return NuvioCAudioSyncNow.UNAVAILABLE
     fallback.arm()
-    return if (fallback.takeOver(subtitle.url)) NuvioCAudioSyncNow.STARTED else NuvioCAudioSyncNow.UNAVAILABLE
+    val key = if (v70 && !isUsingMpvEngine()) activeSidecarSubtitleKey ?: subtitle.url else subtitle.url
+    if (v70) NuvioCSubSyncAnnounced.forget(key) // a press always shows its result
+    val started = fallback.takeOver(key)
+    if (started && v70) NuvioCSyncMemory.manualChange(this) // [fork] round 70 SYNC_REMEMBER: a press replaces the saved result
+    return if (started) NuvioCAudioSyncNow.STARTED else NuvioCAudioSyncNow.UNAVAILABLE
 }
 
 /** The panel reaches the running player through this (set by PlayerScreen while it is shown). */
 internal object NuvioCAudioSyncHook {
     @Volatile var run: (() -> NuvioCAudioSyncNow)? = null
+    /** [fork] round 70: until when the "Subtitles already synced" note shows (a press then forces the sync). */
+    @Volatile var alreadyNoteUntil = 0L
+}
+
+/** [fork] round 70: subtitles whose sync result was already shown (the spot stays quiet on re-checks). */
+internal object NuvioCSubSyncAnnounced {
+    private val keys = java.util.Collections.synchronizedSet(HashSet<String>())
+    fun seen(key: String) = key in keys
+    fun add(key: String) { keys += key }
+    fun forget(key: String) { keys -= key }
 }

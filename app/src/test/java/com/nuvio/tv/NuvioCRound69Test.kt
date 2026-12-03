@@ -144,14 +144,6 @@ class NuvioCRound69Test {
         assertEquals(listOf(0, 9), NuvioCRound69Rules.visibleTicks(w, 10, 100f, 0f, 4f))
     }
 
-    // ---- 22 aspect ----
-    @Test fun aspectOffsets() {
-        assertEquals(135f, NuvioCRound69Rules.topShift(1080f, 810f), 0.001f)
-        assertEquals(0f, NuvioCRound69Rules.topShift(1080f, 1200f), 0.001f)
-        assertEquals(0.0, NuvioCRound69Rules.mpvZoom(false), 1e-9)
-        assertEquals(1.15, Math.pow(2.0, NuvioCRound69Rules.mpvZoom(true)), 1e-9)
-    }
-
     // ---- 5 focus ----
     @Test fun focusReturnRules() {
         assertTrue(NuvioCRound69Rules.keepTrying(0, 2_999))

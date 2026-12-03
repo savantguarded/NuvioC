@@ -528,6 +528,8 @@ class NuvioCShufflePool @Inject constructor(
         val t = apiType.lowercase()
         val isShow = t == "series" || t == "tv"
         if (!isShow && t != "movie") return null
+        // [fork] round 70 ROULETTE_NO_SHORTS: no films under 40 minutes or tagged Short
+        if (com.nuvio.tv.NuvioCFeatures.ROULETTE_NO_SHORTS && com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.isShort(isShow, com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.runtimeMinutes(runtime), genres)) return null
         return NuvioCShuffleItem(
             id = id,
             type = if (isShow) "series" else "movie",

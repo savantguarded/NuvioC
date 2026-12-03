@@ -26,7 +26,9 @@ data class CalendarShowDates(
     val name: String? = null,
     val network: String? = null,
     val ids: CalendarIds = CalendarIds(),
-    val poster: String? = null
+    val poster: String? = null,
+    /** [fork] round 70 CALENDAR_NO_RERELEASES: a film's real first release (TMDB, any country, any type). */
+    val firstRelease: String? = null
 )
 
 @Singleton

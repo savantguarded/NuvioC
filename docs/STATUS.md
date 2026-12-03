@@ -2,31 +2,32 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-01 (round 69b)
+Updated: 2026-12-03 (round 70)
 
 ## Where things stand
-- Branch `nuvio-c` = round 69 on official `1.2.0-beta.4`. No newer official release (checked 2026-11-30).
-- Round 69b (2026-12-01, owner feedback after installing 69; built without mockups this once, by request): Fade sidebar crash, Fit (Top) on ExoPlayer, panel scale / Details keys / Known For, sync pill over the seek bar, player buttons editor rework, Comments fixes + Comments sources setting, profile column at the top. Details in FORK_CHANGES.md. Tests: 688 + `NuvioCRound69bTest` all pass.
-- Round 69 (plan: project doc claude/round69-build-plan.md, canvas "Nuvio C: Round 69"): every approved item built in one build (17 no change, 19 Incognito paused), plus two owner asks: pause screen after 8 s (`PAUSE_IDLE_8S`) and never over the HUD (`PAUSE_IDLE_NOT_OVER_HUD`). Details in FORK_CHANGES.md.
-- Local: `compileFullDebugKotlin` clean; `NuvioC*` + `Calendar*` tests all pass (688, new `NuvioCRound69Test` 18). Seven older tests updated for intended round 69 changes (SDR badge, TorBox row without plan, sidebar_fade synced key, series episode order, calendar lines read via `synopsisLines68`, featured tag test).
-- Built: forced GitHub build of 2026-11-30 (run 46530151728) compiled and released `1.2.0-beta.4+nuvioc` with all three optional patches.
-- Maven Central answered 429 for the first ~40 minutes of the session; retries got through.
+- Branch `nuvio-c` = round 70 on official `1.2.0-beta.4`. No newer official release (checked 2026-12-03).
+- Round 70 (plan: project doc claude/round70-build-plan.md, canvas "Nuvio C: Round 70"): every item built in one build, each behind its own switch in the `// ---- Round 70 ----` block; details in FORK_CHANGES.md. Fit (Top) / Fill (Top) removed (switch gone; `PlayerAspectScaleUtils.kt` matches official again).
+- Local: `compileFullDebugKotlin` clean; `NuvioC*` + `Calendar*` tests all pass (711, new `NuvioCRound70Test` 21; the round 69 aspect test was removed with the feature).
+- Built: forced GitHub build of 2026-12-03 (see the Actions tab, workflow nuvio-c.yml).
+- Session notes: Maven Central answered 429 all session; builds went through a session-only Google mirror (not in the repo).
 
-## Not verified here (check on the TV / next session)
-- IMDb review call (caching.graphql.imdb.com) could not be reached from the build session (proxy 403); schema written from IMDb's web client. A failure only drops the IMDb tab. TMDB reviews untested live too (key is a build secret).
-- Sidebar Fade frame times on the TCL C655 and onn 4K Pro: not measured (no adb here). Perfetto slices "NuvioC sidebar open" / "close" are in place.
-- Focus fixes (item 5) changed from code reading only; `DETAIL_FOCUS_LOG` (off) stays the fallback for one adb session.
-- "OSD idle" read as the pause screen (the controls already hide after 8 s). If the owner meant the after-seek hide (3 s), that is `NuvioCOsdTimeout`.
+## Shipped "switched on" with gaps (owner chose: ship and flag)
+- Search: Modern hero, focus-follow, cached meta call and row memory are in. Not done: trailer in the Search hero, and Home's catalog settings (hidden / order / names) applied to Search rows. Search rows keep their official order.
+- Sync memory covers ExoPlayer add-on (sidecar) subtitles only; mpv and built-in tracks are not remembered.
+- Compact rail: shows on pages other than Home too (it only knows "top of Home"; elsewhere it counts as top).
+- Watch Party rows use tiles only where the panel uses its shared button.
+- Saved Fill (Top) falls back to Slight zoom (my choice; Fit (Top) falls back to Original).
 
 ## Still to check on the TV
-- Round 69b: Fade sidebar opens without crashing; Fit (Top) / Fill (Top) on ExoPlayer (log tag NuvioCAspect if not); panel text smaller and the same in all five; Right from About to the tabs; See More then one Back to the list; Known For whole; sync pill above the seek bar; editor row matches the player; Comments: sources appear one by one, logos, episode picker, sort dropdown, Up from Info onto the cards, Comments sources setting; profile circles from the top.
-- Calendar Open Film / Open Show visible without scrolling; profile screen no hard left edge, no Add Profile at start-up; HUD one column above the seek bar; pause screen 8 s and not while the HUD shows.
-- Service Health Working / Down only, TorBox address only (status page decides), TVmaze Working.
-- Focus: closing playback lands on the episode (also after auto Next, far-right episode); back from a filmography lands on the person (far right too).
-- Roulette Refine pill, full reel both sides, 2.8 s spin, halo not cut; hero without status word; Featured without UP NEXT tag.
-- Details: no empty gap on new titles; badges 12 dp outlined, 4K filled, OSD size soft-filled, SDR, series from the episode before the latest.
-- Player: logo while seeking, thin seek bar on focus, sync pill quiet; all Modern panels in the new card with focus exactly as before (checklist per panel), Crew tab; Fit (Top) / Fill (Top) on ExoPlayer and mpv.
-- Taste On this day and fallbacks; bar labels under their bars; Comments tabs / sort / paging / spoilers / focus; player buttons editor both styles; Sidebar Fade smooth and readable over bright posters; shuffle setting on the other TV.
+- Reviews: tab line never jumps, placeholders then cards, Trakt first; rating chip colours; Most liked / Newest (IMDb newest really newest); dates "12 Mar 2025"; focus to the first card after a sort; reader text size; Review sources setting with Trakt greyed when not connected.
+- Player panels: all nine as tiles, 3.5 rows then scroll, focus grow not clipped, no Close buttons, Sources bottom-left, Episodes / Chapters bottom-right; focus order exactly as before (checklist per panel).
+- Message spot top-centre (night mode and sync notes, one at a time, dimmed in HDR); "Already synced" then sync on second press; sync remembered when replaying the same file and subtitle (and not for another profile).
+- HUD 300 dp readable; seek block gap and subtitle lift; badges 14 dp; post-play synopsis 4 lines with the logo.
+- Sidebars: Fade pill readable over bright posters, accent profile pill; Compact rail only at the top of Home.
+- Details: Where to watch line (check a title on Netflix and a rent-only one); white company logos visible; tagline 13 sp; focus back on the episode after playback; back from a filmography lands where official puts it.
+- Home hero language and no dot after the age rating; profile picture per link, left edge fade, column alignment (14 dp is a guess), Manage Profiles edit badge and clock; splash logo plus genres (only checkable on the TV); Roulette has no shorts.
+- Search hero (backdrop, title block, follows focus after a pause, no slower typing).
+- Calendar month: posters never over the date, "+N", readable in short cells; list synopsis 12 sp; an old film with a new 4K / digital date no longer listed.
 
 ## Open ideas (not approved for building)
 - Play in Incognito (round 69 item 19, paused; board 12 keeps the thinking).

@@ -463,14 +463,17 @@ internal fun NuvioCOsdCastPanel(
             AnimatedVisibility(visibleState = shown, enter = fadeIn(tween(120))) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = NuvioCPanels69.scrim(0.45f)))) // [fork] round 69
             }
+            val p70 = NuvioCPanels70.on // [fork] round 70: bottom right, 320-400 dp, content height (About up to about half the screen)
             AnimatedVisibility(
                 visibleState = shown,
-                enter = slideInHorizontally(tween(220)) { it },
-                modifier = Modifier.align(Alignment.CenterEnd)
+                enter = if (p70) fadeIn(tween(160)) + slideInHorizontally(tween(220)) { it / 6 } else slideInHorizontally(tween(220)) { it },
+                modifier = Modifier.align(if (p70) Alignment.BottomEnd else Alignment.CenterEnd)
             ) {
                 NuvioCPanelContent { // [fork] round 69b: shared panel scale
+                val w70 = if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.WIDE, (ui.regulars + ui.guests + ui.crew).flatMap { listOfNotNull(it.name, it.character) } + listOf(about?.title.orEmpty()), extra = 56.dp) else 0.dp
                 Box(
-                    if (NuvioCPanels69.active) Modifier.nuvioCHdrDim(hdrDim, isolated = true).nuvioCSidePanel69(NuvioCPanels69.WIDE) // [fork] round 69: the Modern card
+                    if (p70) Modifier.padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)).nuvioCHdrDim(hdrDim, isolated = true).nuvioCPanel70(w70, maxHeight = NuvioCPanels69.real(392.dp))
+                    else if (NuvioCPanels69.active) Modifier.nuvioCHdrDim(hdrDim, isolated = true).nuvioCSidePanel69(NuvioCPanels69.WIDE) // [fork] round 69: the Modern card
                     else Modifier
                         .fillMaxHeight()
                         .width(460.dp)
@@ -549,8 +552,10 @@ private fun CastList(
         if (targetIndex > 1) listState.scrollToItem((targetIndex - 1).coerceAtLeast(0))
         target.requestFocusAfterFrames()
     }
-    Column(Modifier.fillMaxSize().padding(if (showHeader) NuvioTheme.spacing.xl else 0.dp)) {
-        if (showHeader) {
+    val p70 = NuvioCPanels70.on // [fork] round 70: tiles, three and a half rows
+    Column(if (p70) Modifier.fillMaxWidth() else Modifier.fillMaxSize().padding(if (showHeader) NuvioTheme.spacing.xl else 0.dp)) {
+        if (showHeader && p70) Text(stringResource(R.string.nuvio_c_osd_cast).uppercase(), style = NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+        else if (showHeader) {
             Text(
                 text = stringResource(R.string.nuvio_c_osd_cast),
                 style = MaterialTheme.typography.headlineSmall,
@@ -558,12 +563,12 @@ private fun CastList(
             )
             Spacer(Modifier.height(NuvioTheme.spacing.md))
         }
-        LazyColumn(
+        NuvioCPanelScroll70(listState, 56.dp) { LazyColumn(
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(if (p70) NuvioCPanels70.GAP else 6.dp),
+            contentPadding = if (p70) PaddingValues(vertical = NuvioCPanels70.LIST_PAD) else PaddingValues(vertical = 6.dp, horizontal = 4.dp),
             modifier = Modifier
-                .fillMaxSize()
+                .then(if (p70) Modifier.fillMaxWidth().nuvioCListCap70(listState, 56.dp) else Modifier.fillMaxSize())
                 .nuvioCListGate() // [fork] round 31 list_repeat_gate
         ) {
             items(entries.size, key = { entries[it].first }, contentType = { if (entries[it].second == null) 0 else 1 }) { i ->
@@ -581,7 +586,7 @@ private fun CastList(
                     PersonRow(person, key, if (key == targetKey) target else null, onSelect)
                 }
             }
-        }
+        } }
     }
 }
 
@@ -600,20 +605,21 @@ private fun GroupLabel(text: String) {
 private fun PersonRow(person: NuvioCCastPerson, itemKey: String, focusRequester: FocusRequester?, onSelect: (NuvioCCastPerson, String) -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     var focused by remember { mutableStateOf(false) }
+    val p70 = NuvioCPanels70.on // [fork] round 70: tile, white on focus at 1.03
     Card(
         onClick = { onSelect(person, itemKey) },
         modifier = Modifier.fillMaxWidth().then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.hasFocus },
-        shape = CardDefaults.shape(shape),
-        scale = CardDefaults.scale(focusedScale = 1f),
-        colors = CardDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.12f)),
-        border = CardDefaults.border(
+        shape = CardDefaults.shape(if (p70) NuvioCPanels70.TILE_SHAPE else shape),
+        scale = CardDefaults.scale(focusedScale = if (p70) NuvioCPanels70.GROW else 1f),
+        colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White) else CardDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.White.copy(alpha = 0.12f)),
+        border = if (p70) CardDefaults.border(border = androidx.tv.material3.Border.None, focusedBorder = androidx.tv.material3.Border.None) else CardDefaults.border(
             focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Color.White), shape = shape)
         )
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Face(person.photo, person.name, 52)
-            Spacer(Modifier.width(14.dp))
+        Row(Modifier.padding(horizontal = if (p70) 10.dp else 12.dp, vertical = if (p70) 7.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Face(person.photo, person.name, if (p70) 40 else 52)
+            Spacer(Modifier.width(if (p70) 10.dp else 14.dp))
             Column(Modifier.weight(1f)) {
                 // [fork] round 29: long names / characters scroll on focus, one line at a time, like the cast page
                 NuvioCCastLines(
@@ -622,8 +628,8 @@ private fun PersonRow(person: NuvioCCastPerson, itemKey: String, focusRequester:
                     focused = focused,
                     titleStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     roleStyle = MaterialTheme.typography.bodySmall,
-                    titleColor = NuvioTheme.colors.TextPrimary,
-                    roleColor = NuvioTheme.colors.TextSecondary
+                    titleColor = if (p70 && focused) Color(0xFF0D0D0D) else NuvioTheme.colors.TextPrimary,
+                    roleColor = if (p70 && focused) Color(0xFF0D0D0D).copy(alpha = 0.62f) else NuvioTheme.colors.TextSecondary
                 )
             }
         }

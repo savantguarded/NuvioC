@@ -1981,6 +1981,11 @@ fun PlayerScreen(
         }
 
         NuvioCPlayerOfflineChip() // [fork] round 52 offline_everywhere
+        NuvioCMessageSpotView( // [fork] round 70 OSD_MESSAGE_SPOT: night mode + subtitle sync notes, top centre
+            free = !uiState.showLoadingOverlay && !uiState.showPauseOverlay && uiState.error == null,
+            hdrDim = nuvioCHdr,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 28.dp).zIndex(3.2f)
+        )
         NuvioCNightToast( // [fork] round 34 night_schedule
             ready = !uiState.showLoadingOverlay,
             hdrDim = nuvioCHdr,
@@ -2147,7 +2152,7 @@ fun PlayerScreen(
                     focusRequester = chaptersFocusRequester,
                     onChapterSelected = { viewModel.onEvent(PlayerEvent.OnSelectChapter(it)) },
                     onClose = { viewModel.onEvent(PlayerEvent.OnDismissChaptersPanel) },
-                    modifier = Modifier.align(Alignment.CenterEnd).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork] HDR dim like the other panels
+                    modifier = (if (NuvioCPanels70.on) Modifier.align(Alignment.BottomEnd).padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)) else Modifier.align(Alignment.CenterEnd)).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork] HDR dim like the other panels; round 70 bottom right
                 )
                 }
             }
@@ -2233,7 +2238,7 @@ fun PlayerScreen(
                         viewModel.onEvent(PlayerEvent.OnEpisodeSelected(it, manualSelection = true))
                     },
                     onStreamSelected = { viewModel.onEvent(PlayerEvent.OnEpisodeStreamSelected(it)) },
-                    modifier = Modifier.align(Alignment.CenterEnd).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork]
+                    modifier = (if (NuvioCPanels70.on) Modifier.align(Alignment.BottomEnd).padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)) else Modifier.align(Alignment.CenterEnd)).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork]; round 70 bottom right
                 )
                 }
             }
@@ -2253,13 +2258,14 @@ fun PlayerScreen(
         }
 
         // Sources panel (slides in from right)
+        val nuvioCSourcesLeft = NuvioCPanels70.on // [fork] round 70: Sources sits bottom left, above its pill
         AnimatedVisibility(
             visible = uiState.showSourcesPanel && uiState.error == null,
-            enter = slideInHorizontally(
+            enter = if (nuvioCSourcesLeft) fadeIn(tween(160)) + slideInHorizontally(animationSpec = tween(220), initialOffsetX = { -it / 6 }) else slideInHorizontally(
                 animationSpec = tween(220),
                 initialOffsetX = { it }
             ),
-            exit = slideOutHorizontally(
+            exit = if (nuvioCSourcesLeft) fadeOut(tween(140)) + slideOutHorizontally(animationSpec = tween(200), targetOffsetX = { -it / 6 }) else slideOutHorizontally(
                 animationSpec = tween(220),
                 targetOffsetX = { it }
             ),
@@ -2284,7 +2290,7 @@ fun PlayerScreen(
                     onAddonFilterSelected = { viewModel.onEvent(PlayerEvent.OnSourceAddonFilterSelected(it)) },
                     onStreamSelected = { viewModel.onEvent(PlayerEvent.OnSourceStreamSelected(it)) },
                     onExpandStreams = { viewModel.controller.expandSourceFilteredStreamsIfNeeded() },
-                    modifier = Modifier.align(Alignment.CenterEnd).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork]
+                    modifier = (if (nuvioCSourcesLeft) Modifier.align(Alignment.BottomStart).padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)) else Modifier.align(Alignment.CenterEnd)).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork]; round 70 bottom left
                 )
                 }
             }
@@ -3385,12 +3391,12 @@ private fun PlayerControlsOverlay(
                     }
 
                     if (com.nuvio.tv.NuvioCFeatures.OSD_BADGES_LEFT) { // [fork] badges under the title block
-                        NuvioCOsdBadgeRow(viewModel, uiState, modifier = Modifier.padding(top = 8.dp))
+                        NuvioCOsdBadgeRow(viewModel, uiState, modifier = Modifier.padding(top = if (com.nuvio.tv.NuvioCFeatures.OSD_BLOCK_V70) 6.dp else 8.dp))
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
+            Spacer(modifier = Modifier.height(if (com.nuvio.tv.NuvioCFeatures.OSD_BLOCK_V70 && nuvioCCleanTimeTop) NUVIO_C_BLOCK_GAP_70 else NuvioTheme.spacing.md)) // [fork] round 70: 8 dp
 
             if (!isLivePlayback) {
                 // Progress bar — always LTR regardless of locale
@@ -4044,6 +4050,7 @@ private fun NuvioCCleanControlsV2(
     val unavailableText = stringResource(R.string.nuvio_c_more_unavailable)
     // [fork] round 66c sync_audio_in_more: "Sync subtitles to audio now" in More; greyed with the reason when it can't run
     val syncAudioLabel = stringResource(R.string.nuvio_c_more_sync_audio)
+    val syncAudioLabel70 = stringResource(R.string.nuvio_c_more_sync_audio_v70) // [fork] round 70
     val syncAudioTexts = mapOf(
         NuvioCAudioSyncNow.NO_ADDON_SUBTITLE to stringResource(R.string.nuvio_c_more_sync_addon_only),
         NuvioCAudioSyncNow.SETTING_OFF to stringResource(R.string.nuvio_c_more_sync_setting_off),
@@ -4165,7 +4172,7 @@ private fun NuvioCCleanControlsV2(
             if (uiState.tunnelingEnabled) add(NuvioCMoreItem.Action("aspect", labels.getValue(NuvioCOsdButton.ASPECT), secPlayback, aspectText, onToggleAspectRatio))
             else add(NuvioCMoreItem.Choice(
                 "aspect", labels.getValue(NuvioCOsdButton.ASPECT), secPlayback, aspectText,
-                nuvioCAspectModes().map { m -> NuvioCMoreOption(aspectLabels.getValue(m), m == uiState.aspectMode) { viewModel.onEvent(PlayerEvent.OnNuvioCSetAspectMode(m)) } }
+                AspectMode.entries.map { m -> NuvioCMoreOption(aspectLabels.getValue(m), m == uiState.aspectMode) { viewModel.onEvent(PlayerEvent.OnNuvioCSetAspectMode(m)) } }
             ))
         }
         if (com.nuvio.tv.NuvioCFeatures.NIGHT_MODE && nightActive && !com.nuvio.tv.NuvioCFeatures.CLEAN_MORE_NO_NIGHT) add(NuvioCMoreItem.Choice( // [fork] round 49: Audio panel only
@@ -4179,7 +4186,21 @@ private fun NuvioCCleanControlsV2(
             if (uiState.subtitleDelayMs > 0) "+${uiState.subtitleDelayMs} ms" else "${uiState.subtitleDelayMs} ms",
             onClick = { viewModel.onEvent(PlayerEvent.OnShowSubtitleDelayOverlay) }, arrow = true
         ))
-        if (com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_IN_MORE && com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_NOW) {
+        if (com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_IN_MORE && com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_NOW && com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_V70) {
+            // [fork] round 70: "Sync subtitles to audio", "Unavailable" in the value slot when it can't run (no reasons);
+            // results show in the message spot
+            val pre = if (syncAddonUrl == null || NuvioCAudioSyncHook.run == null) NuvioCAudioSyncNow.UNAVAILABLE else nuvioCAudioSyncNowCheck(
+                hasAddonSubtitle = true,
+                settingOn = com.nuvio.tv.ui.screens.player.audiosync.AudioSyncSettings.fallbackEnabled.value,
+                mpv = viewModel.controller.isUsingMpvEngine(),
+                samplingOff = com.nuvio.tv.ui.screens.player.audiosync.AudioSyncSettings.samplingMode.value == com.nuvio.tv.ui.screens.player.audiosync.AudioSamplingMode.OFF
+            )
+            val cant = pre != NuvioCAudioSyncNow.STARTED || syncAudioResult == NuvioCAudioSyncNow.UNAVAILABLE
+            add(NuvioCMoreItem.Action(
+                "sync_audio", syncAudioLabel70, secPlayback, if (cant) unavailableText else null,
+                onClick = { syncAudioResult = NuvioCAudioSyncHook.run?.invoke() }, dim = cant, stay = true
+            ))
+        } else if (com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_IN_MORE && com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_NOW) {
             val dim = syncAddonUrl == null || NuvioCAudioSyncHook.run == null
             val shown = if (syncAddonUrl == null) NuvioCAudioSyncNow.NO_ADDON_SUBTITLE else syncAudioResult
             add(NuvioCMoreItem.Action(
@@ -4434,13 +4455,14 @@ private fun NuvioCChapterTimeLine(
     // the right just above the bar, level with the title block's last line, so nothing is reserved on the left.
     if (!nuvioCChapterLineShown(chapters, showChapterTitle)) {
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val gapPx = with(density) { NuvioTheme.spacing.md.roundToPx() } // bottom level with the title block's last line (it ends md above the bar)
+        val gapPx = with(density) { (if (com.nuvio.tv.NuvioCFeatures.OSD_BLOCK_V70) NUVIO_C_BLOCK_GAP_70 else NuvioTheme.spacing.md).roundToPx() } // bottom level with the title block's last line (it ends md above the bar)
         Box(
             Modifier.fillMaxWidth().layout { measurable, constraints ->
                 val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                NuvioCTimeOverhang.px = (p.height + gapPx).toFloat()
-                layout(constraints.maxWidth, 0) { p.place(constraints.maxWidth - p.width, -p.height - gapPx) }
-            }
+                val up = nuvioCTimeLift70(p, gapPx) // round 70: the text's baseline on the block's bottom
+                NuvioCTimeOverhang.px = up.toFloat()
+                layout(constraints.maxWidth, 0) { p.place(constraints.maxWidth - p.width, -up) }
+            }.nuvioCTimeTop70()
         ) { time() }
         return
     }
@@ -4449,13 +4471,14 @@ private fun NuvioCChapterTimeLine(
         // [fork] round 51 clean_chapter_right: the chapter name sits above the time on the right (small, accent colour),
         // both hanging above the bar without a row of their own, so the title block on the left is never lifted or squeezed.
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val gapPx = with(density) { NuvioTheme.spacing.md.roundToPx() }
+        val gapPx = with(density) { (if (com.nuvio.tv.NuvioCFeatures.OSD_BLOCK_V70) NUVIO_C_BLOCK_GAP_70 else NuvioTheme.spacing.md).roundToPx() }
         Box(
             Modifier.fillMaxWidth().layout { measurable, constraints ->
                 val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                NuvioCTimeOverhang.px = (p.height + gapPx).toFloat()
-                layout(constraints.maxWidth, 0) { p.place(constraints.maxWidth - p.width, -p.height - gapPx) }
-            }
+                val up = nuvioCTimeLift70(p, gapPx) // round 70: the time's baseline on the block's bottom
+                NuvioCTimeOverhang.px = up.toFloat()
+                layout(constraints.maxWidth, 0) { p.place(constraints.maxWidth - p.width, -up) }
+            }.nuvioCTimeTop70()
         ) {
             Column(horizontalAlignment = Alignment.End) {
                 if (index >= 0) {
@@ -4474,6 +4497,7 @@ private fun NuvioCChapterTimeLine(
         return
     }
     NuvioCTimeOverhang.px = 0f
+    NuvioCTimeOverhang.top70.floatValue = Float.NaN
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = NuvioTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically
@@ -5198,13 +5222,14 @@ private fun SubtitleDelayOverlay(
         (SUBTITLE_DELAY_MAX_MS - SUBTITLE_DELAY_MIN_MS).toFloat()).coerceIn(0f, 1f)
     val sliderAccent = if (isSliderFocused) Color(0xFF4AA3FF) else Color.White
 
+    val p70 = NuvioCPanels70.on // [fork] round 70: 360 dp card, small caps heading, buttons as tiles
     Column(
         modifier = Modifier
-            .fillMaxWidth(0.6f)
+            .then(if (p70) Modifier.width(360.dp) else Modifier.fillMaxWidth(0.6f))
             .then(if (NuvioCPanels69.active) Modifier // [fork] round 69: the Modern panel card, centred
                 .clip(NuvioCPanels69.SHAPE).background(NuvioCPanels69.FILL).border(1.dp, NuvioCPanels69.BORDER, NuvioCPanels69.SHAPE)
             else Modifier.clip(RoundedCornerShape(26.dp)).background(Color(0xCC0F0F0F)))
-            .padding(horizontal = 26.dp, vertical = 20.dp)
+            .padding(horizontal = if (p70) 16.dp else 26.dp, vertical = if (p70) 14.dp else 20.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -5212,18 +5237,18 @@ private fun SubtitleDelayOverlay(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.player_subtitle_delay),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White
+                text = stringResource(R.string.player_subtitle_delay).let { if (p70) it.uppercase() else it },
+                style = if (p70) NuvioCPanels70.headingStyle else MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = if (p70) NuvioCPanels70.headingStyle.color else Color.White
             )
             Text(
                 text = formatSubtitleDelay(subtitleDelayMs).keepLtr(),
-                style = MaterialTheme.typography.titleLarge,
+                style = if (p70) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold) else MaterialTheme.typography.titleLarge,
                 color = Color.White.copy(alpha = 0.95f)
             )
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(if (p70) 12.dp else 18.dp))
 
         BoxWithConstraints(
             modifier = Modifier
@@ -5286,7 +5311,7 @@ private fun SubtitleDelayOverlay(
                             onResetFocused()
                         }
                     },
-                colors = CardDefaults.colors(
+                colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White) else CardDefaults.colors(
                     containerColor = if (isResetButtonFocused) {
                         Color.White.copy(alpha = 0.22f)
                     } else {
@@ -5294,7 +5319,8 @@ private fun SubtitleDelayOverlay(
                     },
                     focusedContainerColor = Color.White.copy(alpha = 0.22f)
                 ),
-                shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md))
+                scale = CardDefaults.scale(focusedScale = if (p70) NuvioCPanels70.GROW else 1.1f),
+                shape = CardDefaults.shape(if (p70) NuvioCPanels70.TILE_SHAPE else RoundedCornerShape(NuvioTheme.radii.md))
             ) {
                 Box(
                     modifier = Modifier
@@ -5305,7 +5331,7 @@ private fun SubtitleDelayOverlay(
                     Text(
                         text = stringResource(R.string.subtitle_delay_reset),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                        color = Color.White,
+                        color = if (p70 && isResetButtonFocused) Color(0xFF0D0D0D) else Color.White,
                         textAlign = TextAlign.Center,
                         maxLines = 1
                     )
@@ -5322,7 +5348,7 @@ private fun SubtitleDelayOverlay(
                             onSyncLineFocused()
                         }
                     },
-                colors = CardDefaults.colors(
+                colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White) else CardDefaults.colors(
                     containerColor = if (isSyncLineButtonFocused) {
                         Color.White.copy(alpha = 0.22f)
                     } else {
@@ -5330,7 +5356,8 @@ private fun SubtitleDelayOverlay(
                     },
                     focusedContainerColor = Color.White.copy(alpha = 0.22f)
                 ),
-                shape = CardDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md))
+                scale = CardDefaults.scale(focusedScale = if (p70) NuvioCPanels70.GROW else 1.1f),
+                shape = CardDefaults.shape(if (p70) NuvioCPanels70.TILE_SHAPE else RoundedCornerShape(NuvioTheme.radii.md))
             ) {
                 Box(
                     modifier = Modifier
@@ -5341,7 +5368,7 @@ private fun SubtitleDelayOverlay(
                     Text(
                         text = stringResource(R.string.player_sync_line),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                        color = Color.White,
+                        color = if (p70 && isSyncLineButtonFocused) Color(0xFF0D0D0D) else Color.White,
                         textAlign = TextAlign.Center,
                         maxLines = 1
                     )
@@ -5909,6 +5936,16 @@ internal fun DialogButton(
     enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    if (LocalNuvioCPanelTiles70.current) { // [fork] round 70: inside a round 70 panel (Watch Party, delay) a button is a tile
+        Button(
+            onClick = onClick, enabled = enabled, modifier = modifier,
+            colors = ButtonDefaults.colors(containerColor = NuvioCPanels70.TILE, contentColor = Color.White, focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0D0D0D)),
+            border = ButtonDefaults.border(focusedBorder = Border.None),
+            shape = ButtonDefaults.shape(NuvioCPanels70.TILE_SHAPE),
+            scale = ButtonDefaults.scale(focusedScale = NuvioCPanels70.GROW)
+        ) { Text(text = text, fontSize = NuvioCPanels70.TITLE_SP, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        return
+    }
     Button(
         onClick = onClick,
         enabled = enabled,

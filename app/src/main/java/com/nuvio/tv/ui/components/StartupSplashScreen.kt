@@ -12,6 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.tv.material3.MaterialTheme
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -66,6 +70,8 @@ fun StartupSplashScreen(
                         AsyncImage(model = request.build(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         com.nuvio.tv.ui.screens.profile.NuvioCProfileShade()
                     }
+                    // [fork] round 70 SPLASH_LOGO_GENRES: the background title's logo and genres at the bottom right, as on the profile screen
+                    NuvioCTrendingBg.entryForUrl(profileBackgroundUrl)?.let { e -> NuvioCSplashTitle70(e, Modifier.align(Alignment.BottomEnd)) }
                 }
             } else
             AsyncImage(
@@ -127,5 +133,25 @@ fun StartupSplashScreen(
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxl))
             LoadingIndicator(modifier = Modifier.size(NuvioTheme.spacing.xxxl))
         }
+    }
+}
+
+
+/** [fork] round 70 SPLASH_LOGO_GENRES: the profile screen's title block (logo or title, then the year · genres line). */
+@Composable
+private fun NuvioCSplashTitle70(entry: NuvioCTrendingBg.Entry, modifier: Modifier) {
+    val context = LocalContext.current
+    androidx.compose.foundation.layout.Column(
+        modifier = modifier.padding(end = 40.dp, bottom = 30.dp).widthIn(max = 320.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
+    ) {
+        if (entry.logo != null) AsyncImage(
+            model = ImageRequest.Builder(context).data(entry.logo).size(500, 200).build(),
+            contentDescription = entry.title, contentScale = ContentScale.Fit, alignment = Alignment.BottomEnd,
+            modifier = Modifier.width(200.dp).height(64.dp)
+        ) else androidx.tv.material3.Text(entry.title, style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = Color.White, maxLines = 2)
+        val line = entry.line.ifBlank { entry.meta }
+        if (line.isNotBlank()) androidx.tv.material3.Text(line, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
     }
 }

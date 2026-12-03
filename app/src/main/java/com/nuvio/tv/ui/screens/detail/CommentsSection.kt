@@ -1094,6 +1094,9 @@ private fun readerCommentStyle(length: Int): TextStyle {
 }
 
 private fun formatCommentTimestamp(createdAt: String?, updatedAt: String?): String? {
+    if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V70) { // [fork] round 70: date-only (IMDb) and millisecond (TMDB) stamps too
+        return com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.formatReviewDate(createdAt?.takeIf { it.isNotBlank() } ?: updatedAt)
+    }
     val rawTimestamp = createdAt?.trim()?.takeIf { it.isNotBlank() }
         ?: updatedAt?.trim()?.takeIf { it.isNotBlank() }
         ?: return null

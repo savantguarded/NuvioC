@@ -18,7 +18,7 @@ internal enum class NuvioCOsdButton(val key: String, @StringRes val label: Int, 
     START_OVER("start_over", R.string.nuvio_c_start_over, false),
     NEXT("next", R.string.next_episode_label, false),
     SUBTITLES("subtitles", R.string.cd_subtitles, false),
-    AUDIO("audio", R.string.cd_audio_tracks, false),
+    AUDIO("audio", if (com.nuvio.tv.NuvioCFeatures.EDITOR_AUDIO_LABEL) R.string.nuvio_c_osd_btn_audio else R.string.cd_audio_tracks, false), // [fork] round 70: "Audio"
     CHAPTERS("chapters", R.string.player_chapters, false),
     CAST("cast", R.string.nuvio_c_osd_cast, false),
     SOURCES("sources", R.string.cd_sources, false),

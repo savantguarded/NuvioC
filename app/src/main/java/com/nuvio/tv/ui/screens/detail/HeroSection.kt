@@ -623,7 +623,7 @@ internal fun PlayButton(
             nuvioCTokenSeen.intValue = restoreFocusToken
             if (restoreFocusToken <= seen) return@LaunchedEffect
         }
-        if (restoreFocusToken > 0 && focusRequester != null) {
+        if (restoreFocusToken > 0 && focusRequester != null && !NuvioCEpisodeReturn70.holding) { // [fork] round 70: not while an episode takes focus back
             focusRequester.requestFocusAfterFrames()
         }
     }

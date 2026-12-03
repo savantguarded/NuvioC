@@ -48,7 +48,7 @@ class DeviceLocalPlayerPreferences @Inject constructor(
 
     val aspectMode: Flow<AspectMode> = store.data.map { prefs ->
         prefs[aspectModeKey]?.let {
-            runCatching { AspectMode.valueOf(it) }.getOrDefault(AspectMode.ORIGINAL)
+            runCatching { AspectMode.valueOf(com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.aspectFallback(it)) }.getOrDefault(AspectMode.ORIGINAL) // [fork] round 70: the removed Top modes fall back
         } ?: AspectMode.ORIGINAL
     }
 

@@ -295,6 +295,7 @@ class PlayerRuntimeController(
     @Volatile internal var nuvioCExiting = false
 
     fun stopAndRelease(lateRelease: Boolean = false) {
+        runCatching { NuvioCSyncMemory.save(this) } // [fork] round 70 SYNC_REMEMBER: the final timing (audio sync included)
         leavePartyPlayback()
         // Cache counters only reach the card on a natural finish, so capture them when the user exits too.
         val diagnostics = lastPlaybackDiagnosticsForReport

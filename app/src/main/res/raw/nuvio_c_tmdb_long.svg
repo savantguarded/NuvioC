@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 36">
+  <!-- Nuvio C round 70: a TMDB wide wordmark in TMDB's brand gradient (drawn for the fork, not TMDB's own file). -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="18" x2="150" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#90cea1"/>
+      <stop offset="0.56" stop-color="#3cbec9"/>
+      <stop offset="1" stop-color="#00b3e5"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#g)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 6 H26 M15 6 V30"/>
+    <path d="M34 30 V6 L45 20 L56 6 V30"/>
+    <path d="M66 6 H72 A12 12 0 0 1 72 30 H66 Z"/>
+    <path d="M94 6 H101 A6 6 0 0 1 101 18 H94 Z M94 18 H102 A6 6 0 0 1 102 30 H94 Z"/>
+  </g>
+  <rect x="116" y="10" width="32" height="16" rx="8" fill="url(#g)"/>
+</svg>
