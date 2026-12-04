@@ -150,14 +150,22 @@ class NuvioCDetailInfoViewModel @Inject constructor(
     private val api = tmdbRetrofit.create(NuvioCDetailInfoApi::class.java)
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private var loadingFor: String? = null
+    // [fork] round 74 INFO_RETURN_74: the last info this view model finished (or got to), per title. Leaving a page before
+    // its info finished, then coming back, republishes it instead of leaving the empty placeholder up (a failed lookup
+    // isn't kept in the 6 h store since round 73, and loadingFor still blocked a new load).
+    private val nuvioCLast = HashMap<String, NuvioCDetailInfo>()
 
     /** Shows this title's info (from the cache at once when it's there), loading it once the page has settled. */
     fun load(meta: Meta) {
         if (!NuvioCFeatures.DETAIL_INFO_BLOCK && !NuvioCFeatures.DETAIL_NEXT_EP_BADGE) return
         NuvioCDetailInfoStore.cached(meta.id)?.let { NuvioCDetailInfoStore.publish(it); return }
+        if (NuvioCFeatures.INFO_RETURN_74) nuvioCLast[meta.id]?.let { last ->
+            NuvioCDetailInfoStore.publish(last)
+            if (loadingFor == meta.id || last.loaded) return // still loading (it publishes when done) or finished this visit
+        }
         // [fork] round 39 detail_info_polish: the block appears once, complete, instead of showing the add-on's two
         // or three lines first and then changing shape when TMDB answers (the add-on lines stay the fallback).
-        NuvioCDetailInfoStore.publish(NuvioCDetailInfo(meta.id, rows = if (NuvioCFeatures.DETAIL_INFO_POLISH) emptyList() else localRows(meta)))
+        if (!(NuvioCFeatures.INFO_RETURN_74 && nuvioCLast.containsKey(meta.id))) NuvioCDetailInfoStore.publish(NuvioCDetailInfo(meta.id, rows = if (NuvioCFeatures.DETAIL_INFO_POLISH) emptyList() else localRows(meta)))
         if (loadingFor == meta.id) return
         loadingFor = meta.id
         viewModelScope.launch {
@@ -168,7 +176,11 @@ class NuvioCDetailInfoViewModel @Inject constructor(
                 // [fork] round 43: the slots show at once (fixed places, dashes until filled); awards fill in their own
                 // slot when they answer, so nothing moves.
                 var info = fetched.copy(show = isShow(meta), loaded = true)
-                NuvioCDetailInfoStore.publish(info)
+                if (NuvioCFeatures.INFO_RETURN_74) {
+                    nuvioCLast[meta.id] = info
+                    // only over this title's own placeholder: another details page may be on screen now
+                    if (NuvioCDetailInfoStore.current.value?.metaId == meta.id) NuvioCDetailInfoStore.publish(info)
+                } else NuvioCDetailInfoStore.publish(info)
                 val imdb = meta.imdbId?.takeIf { it.startsWith("tt") } ?: meta.id.takeIf { it.startsWith("tt") } ?: fetched.imdbFromTmdb
                 val awardsJob = viewModelScope.async {
                     if (!NuvioCFeatures.DETAIL_AWARDS_WINS || imdb == null) null
@@ -180,12 +192,14 @@ class NuvioCDetailInfoViewModel @Inject constructor(
                 // is shown but not kept for 6 h, so the next visit asks again instead of showing the thin version
                 val failed = fetchedOrNull == null || (awards == null && imdb != null && NuvioCFeatures.DETAIL_AWARDS_WINS)
                 if (!(NuvioCFeatures.INFO_NO_FAILED_CACHE && failed)) NuvioCDetailInfoStore.put(info)
+                if (NuvioCFeatures.INFO_RETURN_74) { nuvioCLast[meta.id] = info; if (loadingFor == meta.id) loadingFor = null }
                 if (NuvioCDetailInfoStore.current.value?.metaId == meta.id) NuvioCDetailInfoStore.publish(info)
                 return@launch
             }
             val info = fetched // [fork] round 47: OMDb awards removed
             if (!(NuvioCFeatures.INFO_NO_FAILED_CACHE && fetchedOrNull == null)) NuvioCDetailInfoStore.put(info) // [fork] round 73
-            NuvioCDetailInfoStore.publish(info)
+            if (NuvioCFeatures.INFO_RETURN_74) { nuvioCLast[meta.id] = info; if (loadingFor == meta.id) loadingFor = null }
+            if (!NuvioCFeatures.INFO_RETURN_74 || NuvioCDetailInfoStore.current.value?.metaId == meta.id) NuvioCDetailInfoStore.publish(info)
         }
     }
 

@@ -255,7 +255,7 @@ internal fun NuvioCOsdMoreSheet(
             }
             AnimatedVisibility(
                 visibleState = shown,
-                enter = slideInHorizontally(tween(200)) { it / 3 } + fadeIn(tween(160)),
+                enter = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.enter(false) else slideInHorizontally(tween(200)) { it / 3 } + fadeIn(tween(160)), // [fork] round 74
                 modifier = Modifier.align(if (NuvioCPanels69.active) Alignment.BottomEnd else Alignment.CenterEnd)
             ) {
                 NuvioCPanelContent { // [fork] round 69b: shared panel scale

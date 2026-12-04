@@ -9,6 +9,7 @@ import com.nuvio.tv.ui.screens.player.nuvioCChipTarget
 import com.nuvio.tv.ui.components.NUVIO_C_FOCUS_ROOM // [fork] focus room
 import com.nuvio.tv.ui.components.nuvioCFocusRoom // [fork] focus room
 import com.nuvio.tv.ui.components.nuvioCFocusRoomPadding // [fork] focus room
+import com.nuvio.tv.ui.util.isRtlLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -21,6 +22,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -127,10 +129,17 @@ internal fun EpisodesSidePanel(
     }
 
     // Right panel only (scrim is handled in PlayerScreen)
-    val p70 = NuvioCPanels70.on // [fork] round 70: bottom-right card, width from the titles (320-400 dp), content height
+    val p70 = nuvioCEpTiles // [fork] round 70: bottom-right card, width from the titles (320-400 dp), content height
     val w70 = if (p70 && com.nuvio.tv.NuvioCFeatures.PANEL_WIDTHS_72) 460.dp /* [fork] round 72 */ else if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.WIDE, uiState.episodes.map { it.title }, extra = 132.dp) else 0.dp
     Box(
-        modifier = if (p70) modifier.nuvioCPanel70(w70) else if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(NuvioCPanels69.WIDE) else modifier // [fork] round 69: the Modern panel card
+        modifier = if (p70) modifier.nuvioCPanel70(w70)
+            else if (nuvioCEpOfficial74) modifier // [fork] round 74: official's panel on the fork's see-through card (90%, 1 dp edge)
+                .fillMaxHeight()
+                .width(520.dp)
+                .clip(RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))
+                .background(NuvioCPanels69.FILL)
+                .border(1.dp, NuvioCPanels69.BORDER, RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))
+            else if (NuvioCPanels69.active) modifier.nuvioCSidePanel69(NuvioCPanels69.WIDE) else modifier // [fork] round 69: the Modern panel card
             .fillMaxHeight()
             .width(520.dp)
             .clip(RoundedCornerShape(topStart = NuvioTheme.spacing.lg, bottomStart = NuvioTheme.spacing.lg))
@@ -188,7 +197,7 @@ private fun EpisodeStreamsView(
     onAddonFilterSelected: (String?) -> Unit,
     onStreamSelected: (Stream) -> Unit
 ) {
-    val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val streamListState = rememberLazyListState()
     var userMovedFromFirstResult by remember { mutableStateOf(false) }
     var firstResultFocusAssigned by remember { mutableStateOf(false) }
@@ -432,7 +441,7 @@ private fun EpisodeStreamsView(
         else -> {
             val lastKeyRepeatDispatchRef = remember { java.util.concurrent.atomic.AtomicLong(0L) }
 
-            val p70 = NuvioCPanels70.on // [fork] round 70: tiles, three and a half rows
+            val p70 = nuvioCEpTiles // [fork] round 70: tiles, three and a half rows
             NuvioCPanelScroll70(streamListState, 70.dp) { LazyColumn(
                 state = streamListState,
                 verticalArrangement = Arrangement.spacedBy(if (p70) NuvioCPanels70.GAP else NuvioTheme.spacing.sm),
@@ -606,7 +615,7 @@ private fun EpisodesListView(
                 regular + specials
             }
 
-            val p70 = NuvioCPanels70.on
+            val p70 = nuvioCEpTiles
             Column(modifier = if (p70) Modifier else Modifier.fillMaxHeight()) {
                 if (sortedSeasons.isNotEmpty()) {
                     // hasFocus covers the whole row, so this stays true while moving between tabs and clears only once focus leaves for the list.
@@ -761,14 +770,14 @@ private fun EpisodesSeasonTabs(
                         this.selected = isSelected
                     },
                 shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.spacing.xl)),
-                colors = if (NuvioCPanels70.on) CardDefaults.colors( // [fork] round 70: panel pills
+                colors = if (nuvioCEpTiles) CardDefaults.colors( // [fork] round 70: panel pills
                     containerColor = if (isSelected) Color.White.copy(alpha = 0.24f) else NuvioCPanels70.TILE,
                     focusedContainerColor = NuvioCPanels70.focusFill // [fork] round 71: accent focus
                 ) else CardDefaults.colors(
                     containerColor = if (isSelected) NuvioPrimitives.neutral100 else NuvioTheme.colors.BackgroundCard,
                     focusedContainerColor = if (isSelected) Color.White else NuvioTheme.colors.Secondary
                 ),
-                border = if (NuvioCPanels70.on) CardDefaults.border(border = Border.None, focusedBorder = NuvioCPanels70.focusBorder(RoundedCornerShape(NuvioTheme.spacing.xl))) else CardDefaults.border(
+                border = if (nuvioCEpTiles) CardDefaults.border(border = Border.None, focusedBorder = NuvioCPanels70.focusBorder(RoundedCornerShape(NuvioTheme.spacing.xl))) else CardDefaults.border(
                     border = Border(
                         border = BorderStroke(NuvioTheme.spacing.hairline, if (isSelected) Color.Transparent else NuvioTheme.colors.Border),
                         shape = RoundedCornerShape(NuvioTheme.spacing.xl)
@@ -784,12 +793,12 @@ private fun EpisodesSeasonTabs(
                     text = if (season == 0) stringResource(R.string.episodes_specials) else stringResource(R.string.episodes_season, season),
                     style = MaterialTheme.typography.labelLarge,
                     color = when {
-                        NuvioCPanels70.on -> if (isFocused) NuvioCPanels70.ink else Color.White // [fork] round 70
+                        nuvioCEpTiles -> if (isFocused) NuvioCPanels70.ink else Color.White // [fork] round 70
                         isSelected -> Color.Black
                         isFocused -> NuvioTheme.colors.OnSecondary
                         else -> NuvioTheme.extendedColors.textSecondary
                     },
-                    modifier = Modifier.padding(vertical = if (NuvioCPanels70.on) 6.dp else 10.dp, horizontal = if (NuvioCPanels70.on) 13.dp else 20.dp)
+                    modifier = Modifier.padding(vertical = if (nuvioCEpTiles) 6.dp else 10.dp, horizontal = if (nuvioCEpTiles) 13.dp else 20.dp)
                 )
             }
         }
@@ -814,9 +823,9 @@ private fun EpisodeItem(
 ) {
     val shouldBlur = blurUnwatched && !isWatched
     var isFocused by remember { mutableStateOf(false) }
-    val p70 = NuvioCPanels70.on // [fork] round 70: tile look, 120 x 68 still
+    val p70 = nuvioCEpTiles // [fork] round 70: tile look, 120 x 68 still
     val fg70 = if (p70 && isFocused) NuvioCPanels70.ink else null
-    val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val context = LocalContext.current
     val episodeTitle = episode.title.localizeEpisodeTitle(context).ifBlank { context.getString(R.string.episodes_episode) }
     val formattedDate = remember(episode.released) {
@@ -835,7 +844,7 @@ private fun EpisodeItem(
     Card(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = Modifier.padding(horizontal = if (NuvioCPanels70.on && NuvioCPanels70.accent) NuvioCPanels70.ROOM else 0.dp) // [fork] round 71: room for the ring
+        modifier = Modifier.padding(horizontal = if (nuvioCEpTiles && NuvioCPanels70.accent) NuvioCPanels70.ROOM else 0.dp) // [fork] round 71: room for the ring
             .fillMaxWidth()
             .then(if (requestInitialFocus) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { isFocused = it.isFocused }
@@ -879,7 +888,9 @@ private fun EpisodeItem(
                 }
                 false
             },
-        colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = NuvioCPanels70.focusFill) else CardDefaults.colors(
+        colors = if (p70) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = NuvioCPanels70.focusFill)
+        else if (nuvioCEpOfficial74) CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = Color.White.copy(alpha = 0.16f)) // [fork] round 74: our dark rows
+        else CardDefaults.colors(
             containerColor = NuvioTheme.colors.BackgroundCard,
             focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
@@ -1056,3 +1067,8 @@ private fun EpisodeItem(
 internal object NuvioCEpisodeRatingsHolder {
     var map by androidx.compose.runtime.mutableStateOf<Map<Pair<Int, Int>, Double>>(emptyMap())
 }
+
+// [fork] round 74 EPISODES_PANEL_OFFICIAL_74: Modern style shows official's Episodes panel content on the fork's card; the
+// round 70 tile look only when the switch is off.
+private val nuvioCEpOfficial74: Boolean get() = com.nuvio.tv.NuvioCFeatures.EPISODES_PANEL_OFFICIAL_74 && NuvioCPanels70.on
+private val nuvioCEpTiles: Boolean get() = NuvioCPanels70.on && !com.nuvio.tv.NuvioCFeatures.EPISODES_PANEL_OFFICIAL_74

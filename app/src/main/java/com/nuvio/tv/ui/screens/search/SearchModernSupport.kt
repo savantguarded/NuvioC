@@ -155,7 +155,9 @@ internal data class SearchModernMetrics(
     val heroBackdropHeight: Dp,
     val heroMediaWidthPx: Int,
     val heroMediaHeightPx: Int,
-    val heroMetadataModifier: Modifier
+    val heroMetadataModifier: Modifier,
+    /** [fork] round 74 SEARCH_HERO_FIT_74: Home's synopsis fit widths (narrowest first); null = official line count. */
+    val nuvioCTextWidths: List<Dp>? = null
 )
 
 @Composable
@@ -219,14 +221,33 @@ internal fun rememberSearchModernMetrics(
             else heroBackdropHeight.roundToPx()
         }.coerceAtLeast(1)
     }
-    val heroMetadataModifier = remember(rowHorizontalPadding, rowsViewportHeight) {
+    // [fork] round 74 SEARCH_HERO_FIT_74: the same synopsis fit as Modern Home (ModernHomeContent: hero text width, then
+    // the narrowest step that shows the whole synopsis, up to 6 lines)
+    val nuvioCFit = com.nuvio.tv.NuvioCFeatures.SEARCH_HERO_FIT_74 && com.nuvio.tv.NuvioCFeatures.HOME_SYNOPSIS_FIT &&
+        com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled
+    val nuvioCHeroTextWidth = com.nuvio.tv.ui.components.NuvioCCardSize.heroTextWidth(landscapeCatalogCardWidth, NuvioTheme.spacing.md)
+    val nuvioCScreenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val nuvioCSpaceXxxl = NuvioTheme.spacing.xxxl
+    val nuvioCTextWidths = if (nuvioCFit) remember(nuvioCScreenWidth, rowHorizontalPadding, nuvioCHeroTextWidth) {
+        com.nuvio.tv.ui.components.NuvioCSynopsisFit.homeWidths(nuvioCScreenWidth - rowHorizontalPadding - nuvioCSpaceXxxl, nuvioCHeroTextWidth)
+    } else null
+    val nuvioCBlockMax = if (nuvioCFit) remember(nuvioCScreenWidth, rowHorizontalPadding, nuvioCHeroTextWidth) {
+        com.nuvio.tv.ui.components.NuvioCSynopsisFit.widths(nuvioCScreenWidth - rowHorizontalPadding - nuvioCSpaceXxxl, nuvioCHeroTextWidth).last()
+    } else null
+    val heroMetadataModifier = remember(rowHorizontalPadding, rowsViewportHeight, nuvioCBlockMax) {
         Modifier
             .padding(
                 start = rowHorizontalPadding,
                 end = NuvioTheme.spacing.xxxl,
                 bottom = rowsViewportHeight + NuvioTheme.spacing.lg
             )
-            .fillMaxWidth(MODERN_HERO_TEXT_WIDTH_FRACTION)
+            .then(
+                if (nuvioCBlockMax != null) Modifier
+                    .padding(top = com.nuvio.tv.ui.components.NUVIO_C_HOME_HERO_TOP)
+                    .widthIn(max = nuvioCBlockMax)
+                    .fillMaxWidth()
+                else Modifier.fillMaxWidth(MODERN_HERO_TEXT_WIDTH_FRACTION)
+            )
     }
 
     return SearchModernMetrics(
@@ -248,7 +269,8 @@ internal fun rememberSearchModernMetrics(
         heroBackdropHeight = heroBackdropHeight,
         heroMediaWidthPx = heroMediaWidthPx,
         heroMediaHeightPx = heroMediaHeightPx,
-        heroMetadataModifier = heroMetadataModifier
+        heroMetadataModifier = heroMetadataModifier,
+        nuvioCTextWidths = nuvioCTextWidths
     )
 }
 

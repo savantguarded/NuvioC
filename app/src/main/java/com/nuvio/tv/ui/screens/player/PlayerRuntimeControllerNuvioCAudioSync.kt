@@ -39,7 +39,10 @@ internal fun PlayerRuntimeController.nuvioCSyncToAudioNow(): NuvioCAudioSyncNow 
         val now = android.os.SystemClock.uptimeMillis()
         if (com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.syncPressAction(synced, now, NuvioCAudioSyncHook.alreadyNoteUntil) == com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.SyncPress.SAY_ALREADY) {
             NuvioCAudioSyncHook.alreadyNoteUntil = now + com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.ALREADY_NOTE_MS
-            NuvioCMessageSpot.post(NuvioCMessageSpot.Msg(false, NuvioCMessageSpot.Icon.OK, context.getString(com.nuvio.tv.R.string.nuvio_c_sub_already_synced), com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.ALREADY_NOTE_MS))
+            // [fork] round 74 SYNC_NOTE_EMBEDDED_74: say what it was synced to; after an embedded-subtitle sync, offer the audio
+            val nuvioCNote = if (com.nuvio.tv.NuvioCFeatures.SYNC_NOTE_EMBEDDED_74 && NuvioCSyncBy.current() == NuvioCSyncBy.Source.EMBEDDED)
+                com.nuvio.tv.R.string.nuvio_c_sub_synced_embedded_press else com.nuvio.tv.R.string.nuvio_c_sub_already_synced
+            NuvioCMessageSpot.post(NuvioCMessageSpot.Msg(false, NuvioCMessageSpot.Icon.OK, context.getString(nuvioCNote), com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.ALREADY_NOTE_MS))
             return NuvioCAudioSyncNow.ALREADY_SYNCED
         }
         NuvioCAudioSyncHook.alreadyNoteUntil = 0L
@@ -66,4 +69,25 @@ internal object NuvioCSubSyncAnnounced {
     fun seen(key: String) = key in keys
     fun add(key: String) { keys += key }
     fun forget(key: String) { keys -= key }
+}
+
+/**
+ * [fork] round 74: what the add-on subtitle on screen was last synced against. The audio sync and the saved-result restore
+ * note the status they set; any other SYNCED status came from official auto sync, which lines the subtitle up with the
+ * file's embedded subtitles.
+ */
+internal object NuvioCSyncBy {
+    enum class Source { EMBEDDED, AUDIO, SAVED }
+    @Volatile private var audio: Any? = null
+    @Volatile private var saved: Any? = null
+    fun noteAudio() { audio = com.nuvio.tv.ui.screens.player.autosync.AutoSyncSyncedSubtitle.status.value }
+    fun noteSaved() { saved = com.nuvio.tv.ui.screens.player.autosync.AutoSyncSyncedSubtitle.status.value }
+    /** For the status on screen now; null when it isn't a finished sync. */
+    fun current(): Source? = sourceOf(com.nuvio.tv.ui.screens.player.autosync.AutoSyncSyncedSubtitle.status.value)
+    fun sourceOf(status: com.nuvio.tv.ui.screens.player.autosync.AutoSyncSyncedSubtitle.Status?): Source? = when {
+        status == null || status.state != com.nuvio.tv.ui.screens.player.autosync.AutoSyncState.SYNCED -> null
+        status === audio -> Source.AUDIO
+        status === saved -> Source.SAVED
+        else -> Source.EMBEDDED
+    }
 }

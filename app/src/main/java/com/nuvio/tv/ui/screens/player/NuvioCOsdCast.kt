@@ -43,6 +43,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.rememberScrollState
@@ -466,7 +468,7 @@ internal fun NuvioCOsdCastPanel(
             val p70 = NuvioCPanels70.on // [fork] round 70: bottom right, 320-400 dp, content height (About up to about half the screen)
             AnimatedVisibility(
                 visibleState = shown,
-                enter = if (p70) fadeIn(tween(160)) + slideInHorizontally(tween(220)) { it / 6 } else slideInHorizontally(tween(220)) { it },
+                enter = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.enter(false) else if (p70) fadeIn(tween(160)) + slideInHorizontally(tween(220)) { it / 6 } else slideInHorizontally(tween(220)) { it }, // [fork] round 74
                 modifier = Modifier.align(if (p70) Alignment.BottomEnd else Alignment.CenterEnd)
             ) {
                 NuvioCPanelContent { // [fork] round 69b: shared panel scale
@@ -653,6 +655,10 @@ private fun Face(url: String?, name: String, sizeDp: Int) {
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun PersonView(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: Boolean, expanded: Boolean, onBack: (() -> Unit)? = null, onExpandedChange: (Boolean) -> Unit) {
+    if (com.nuvio.tv.NuvioCFeatures.OSD_DETAILS_74 && onBack != null && NuvioCPanels70.on) {
+        PersonView74(person, bio, loading, expanded, onBack, onExpandedChange)
+        return
+    }
     val holder = remember { FocusRequester() }
     val seeMore = remember { FocusRequester() }
     val context = LocalContext.current
@@ -760,6 +766,145 @@ private fun PersonView(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: B
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(84.dp, 126.dp).clip(RoundedCornerShape(8.dp)).background(NuvioTheme.colors.BackgroundCard)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * [fork] round 74 OSD_DETAILS_74: the person view inside the Modern panel's fixed frame. Header, then the biography in a
+ * box that takes exactly the height left (collapsed: as many whole lines as fit, ellipsis; expanded: the whole text
+ * scrolls inside the box with Up / Down, a fade at the bottom while there is more), then See more / See less, then
+ * Known For. Nothing is pushed out of the card (the round 69b expanded box was 330 dp in a 320 dp frame).
+ */
+@Composable
+private fun PersonView74(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: Boolean, expanded: Boolean, onBack: () -> Unit, onExpandedChange: (Boolean) -> Unit) {
+    val holder = remember { FocusRequester() }
+    val seeMore = remember { FocusRequester() }
+    val context = LocalContext.current
+    var truncated by remember(person, bio) { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val text = bio?.biography ?: bio?.summary
+    LaunchedEffect(truncated) { if (truncated) seeMore.requestFocusAfterFrames() else holder.requestFocusAfterFrames() }
+    LaunchedEffect(expanded) { if (!expanded) runCatching { if (truncated) seeMore.requestFocus() else holder.requestFocus() } }
+    val bodyStyle = MaterialTheme.typography.bodyMedium
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .onPreviewKeyEvent { e ->
+                if (e.key != Key.Back && e.key != Key.Escape) return@onPreviewKeyEvent false
+                if (e.type == KeyEventType.KeyUp) onBack()
+                true
+            }
+            .focusRequester(holder)
+            .focusable(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Face(person.photo, person.name, if (expanded) 40 else 60)
+            Spacer(Modifier.width(12.dp))
+            if (expanded) {
+                Text(
+                    listOfNotNull(person.name, person.character?.let { stringResource(R.string.nuvio_c_osd_cast_as, it) }).joinToString(" · "),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            } else Column {
+                Text(person.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                person.character?.let {
+                    Text(stringResource(R.string.nuvio_c_osd_cast_as, it), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        val bodyText = when {
+            text != null -> text
+            loading -> " "
+            else -> stringResource(R.string.nuvio_c_osd_cast_no_bio)
+        }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val lineDp = with(LocalDensity.current) { bodyStyle.lineHeight.toDp() }.takeIf { it.value > 0f } ?: 20.dp
+            val lines = (maxHeight / lineDp).toInt().coerceAtLeast(1)
+            if (expanded) {
+                val more by remember { androidx.compose.runtime.derivedStateOf { scroll.canScrollForward } }
+                Column(
+                    Modifier.fillMaxSize()
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            if (more) drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(0.75f to Color.Black, 1f to Color.Transparent),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+                            )
+                        }
+                        .verticalScroll(scroll)
+                ) {
+                    Text(bodyText, style = bodyStyle, color = NuvioTheme.colors.TextSecondary)
+                }
+            } else {
+                Text(
+                    text = bodyText,
+                    style = bodyStyle,
+                    color = NuvioTheme.colors.TextSecondary,
+                    maxLines = lines,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { truncated = it.hasVisualOverflow }
+                )
+            }
+        }
+        if (truncated || expanded) {
+            Surface(
+                onClick = {
+                    onExpandedChange(!expanded)
+                    if (expanded) scope.launch { scroll.scrollTo(0) }
+                },
+                modifier = Modifier
+                    .padding(4.dp) // room for the grow and the ring
+                    .focusRequester(seeMore)
+                    .onPreviewKeyEvent { event ->
+                        if (!expanded || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (event.key) {
+                            Key.DirectionDown -> { scope.launch { scroll.animateScrollBy(120f) }; true }
+                            Key.DirectionUp -> { scope.launch { scroll.animateScrollBy(-120f) }; true }
+                            else -> false
+                        }
+                    },
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = Color.White.copy(alpha = 0.10f),
+                    contentColor = NuvioTheme.colors.TextPrimary,
+                    focusedContainerColor = NuvioCPanels70.focusFill,
+                    focusedContentColor = NuvioCPanels70.ink
+                ),
+                border = ClickableSurfaceDefaults.border(focusedBorder = NuvioCPanels70.focusBorder(RoundedCornerShape(50)))
+            ) {
+                Text(
+                    text = stringResource(if (expanded) R.string.nuvio_c_osd_cast_see_less else R.string.nuvio_c_osd_cast_see_more),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+                )
+            }
+        }
+        if (!bio?.knownFor.isNullOrEmpty()) {
+            Text(
+                stringResource(R.string.nuvio_c_osd_cast_known_for).uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = NuvioTheme.colors.TextSecondary
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                bio!!.knownFor.take(4).forEach { url ->
+                    val w = with(LocalDensity.current) { 60.dp.roundToPx() }
+                    val h = with(LocalDensity.current) { 90.dp.roundToPx() }
+                    val request = remember(url) { ImageRequest.Builder(context).data(url).size(w, h).crossfade(150).build() }
+                    AsyncImage(
+                        model = request,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(60.dp, 90.dp).clip(RoundedCornerShape(8.dp)).background(NuvioTheme.colors.BackgroundCard)
                     )
                 }
             }

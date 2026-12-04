@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` round 73, official base `1.2.0-beta.4` (`77cc0bb5`), 2026-12-03.
+Last verified against: branch `nuvio-c` round 74, official base `1.2.0-beta.5` (`9ba270d6`), 2026-12-04.
 
 ## 1. What this is
 
@@ -99,7 +99,7 @@ Details then `ui/screens/stream/StreamScreen.kt` (`StreamRepositoryImpl` asks ad
 `core/tracking/Tracking*Provider.kt` abstract Trakt (`data/repository/Trakt*`), Simkl (`data/simkl/`), MDBList (`data/mdblist/`). Nuvio account sync (library, progress, settings incl. Calendar settings since round 66b, profiles) in `core/sync/*SyncService.kt` over Supabase (`data/remote/supabase/`). Profiles: `core/profile/ProfileManager.kt`; per-profile stores are profile-scoped.
 
 **Calendar / Upcoming**
-`core/calendar/` (refresh, merge, reminders, TVDB/TVMaze/MDBList/TMDB sources) feeds `ui/screens/calendar/` and the Home Upcoming row (`ui/screens/home/HomeComingUp.kt`). Originally ported from ysosrs123; since 2026-11-20 it is fully Nuvio C code (no longer synced with his fork), edit it like any other fork file.
+Official beta.5 ships its own Calendar (PR #4945); it is left out of Nuvio C (round 74 decision): its screen files lost to ours, its repository / store / Supabase sync / Continue Watching premieres were removed in the merge, only its data models (`domain/model/CalendarModels.kt`) and the add-on meta schedule call stay, unused. `core/calendar/` (refresh, merge, reminders, TVDB/TVMaze/MDBList/TMDB sources) feeds `ui/screens/calendar/` and the Home Upcoming row (`ui/screens/home/HomeComingUp.kt`). Originally ported from ysosrs123; since 2026-11-20 it is fully Nuvio C code (no longer synced with his fork), edit it like any other fork file.
 
 **Fork-only screens**
 Roulette `ui/screens/shuffle/` + `data/nuvioc/NuvioCShuffle*.kt`, `NuvioCRoulette*.kt`. Taste `ui/screens/taste/` + `data/nuvioc/NuvioCTaste*.kt`. Ratings `data/nuvioc/NuvioCRatingService.kt`. Sidebar pages keep their view model between visits (`restoreState`); to reset one on a fresh sidebar entry, reach its view model from the back stack entry in `MainActivity` after `navigate` (Taste resets to This month that way; Calendar does the same for "today" on a repeat press).
@@ -110,11 +110,11 @@ Official gives the local (Nuvio Sync) source no list tabs. `LibraryViewModel` sw
 ## 7. Build, run, test
 
 **How releases are made (CI, `nuvio-c.yml`)**
-1. Hourly (or manual "force"): reads the official release with the highest version number (betas included; not the newest by date, so a hotfix on an older line such as 1.1.1 is ignored).
+1. Manual runs only (round 74 retired the hourly schedule; `force` rebuilds the same release): reads the official release with the highest version number (betas included; not the newest by date, so a hotfix on an older line such as 1.1.1 is ignored).
 2. Takes the diff of `nuvio-c` against official and replays it onto that release as patches: a core patch plus three optional patches (trailer, IMDb backup, cast filmography; file lists in the workflow's `TRAILER_PATHS` / `IMDB_PATHS` / `FILMOGRAPHY_PATHS`). An optional patch that conflicts is dropped, not the build.
 3. Applies branding (name, `com.nuvio.tv.c`, updater points at this repo, `armeabi-v7a` only) and the `NUVIO_C_OFF` switch list.
 4. `./gradlew :app:assembleFullRelease -x lintVitalFullRelease` (CI-only speed-ups in `gradle.properties`: build cache, parallel, 6 GB Gradle + 6 GB Kotlin compiler since round 67), publishes release tag `<official>+nuvioc` with the APK and a one-line note ("Nuvio C, a personal fork of NuvioTV, based on official <tag>.", since round 66c) plus the hidden run number.
-5. Opens an issue if upstream edited OSD files listed in `OSD_FILES`.
+5. Opens an issue if upstream edited OSD files listed in `OSD_FILES` (only on a manual run now).
 CI does not run unit tests. Run them locally before pushing.
 
 Manual build: `gh workflow run nuvio-c.yml -R savantguarded/NuvioTV --ref nuvio-c -f force=true`
@@ -122,9 +122,9 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 
 **Local compile in a Claude session (about 7 GB RAM)**
 - SDK into `/home/claude/android-sdk` (`platforms;android-36`, `build-tools;36.0.0`, `platform-tools`), `local.properties`: `sdk.dir=...`. Dummy `TRAKT_CLIENT_ID` / `TRAKT_CLIENT_SECRET` needed for Trakt tests. Keys list: `local.example.properties`.
-- Compile: `./gradlew :app:compileFullDebugKotlin --no-daemon -q --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"`
+- Compile: `./gradlew :app:compileFullDebugKotlin --no-daemon -q --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=768m -XX:+UseSerialGC -Dfile.encoding=UTF-8"`
 - Tests (same flags): `:app:testFullDebugUnitTest --tests '*NuvioC*' --tests '*Calendar*' --tests '*Search*'` (the Search tests come from PR #4981)
-- Known noise: Maven Central 429 on cold cache (retry, `--max-workers=1`); `checkFullDebugAarMetadata` "path is null" once (retry).
+- Known noise: Maven Central 429 in Claude sessions: a Gradle init script (home Gradle folder, init.d) pointing repo.maven.apache.org at Google's mirror `maven-central.storage-download.googleapis.com/maven2` fixes it (round 74); use `--max-workers=1` and `-Xmx4g` (the shell is OOM-killed above ~6 GB); `checkFullDebugAarMetadata` "path is null" once (retry).
 
 **TV checks**: adb from the owner's PC folder `nuvio-debug`, TV `<TV LAN address>:5555`, `adb connect` on every call. Run perfetto on the TV with `--background` (a client killed with the shell call loses the trace); map the obfuscated res file names in a trace with `aapt2 dump resources` on the pulled APK.
 **Installing over adb**: always `adb install-multiple -r <apk> <same-name>.dm` with the release's `-api31.dm` (renamed to match the APK), then `cmd package compile -m speed-profile -f com.nuvio.tv.c`. A bare `adb install` drops the baseline profile: the details page opened with ~1.4 s frames and JIT work (measured 2026-11-22), against ~0.3 s with the profile. The in-app updater already sends the .dm.
@@ -174,7 +174,9 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Roulette | `ui/screens/shuffle/`, `data/nuvioc/NuvioCShuffle*.kt`, `NuvioCRoulette*.kt` |
 | Taste page | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`; card pages `NuvioCTastePages65.kt` + `data/nuvioc/NuvioCTasteCards.kt` |
 | Profile screen | `ui/screens/profile/` (`NuvioCProfile*.kt`; shade stops in `NuvioCProfileLayout.kt`, round 73 `nuvioCProfileShadeStops73`), `ui/components/NuvioCProfileBg.kt` |
-| Details opening speed (traces) | `ui/screens/detail/NuvioCDetailOpen.kt`, `MetaDetailsViewModel.kt` (`nuvioCDeferGate`), `data/mdblist/MdbListUserRatings.kt` (index cache) |
+| Details opening speed (traces) | `ui/screens/detail/NuvioCDetailOpen.kt`, `MetaDetailsViewModel.kt` (`nuvioCDeferGate`), `data/mdblist/MdbListUserRatings.kt` (official projection) |
+| Details episodes row (round 74: official beta.5 row + fork guards) | `MetaDetailsScreen.kt` item `episodes` (`nuvioCRow`, `EPISODE_ROW_V74`), `EpisodesSection.kt` (`onSeasonEdgeReached`, `isInteractive`) |
+| Modern Subtitles rows / sync footer (round 74) | `player/NuvioCSubRows74.kt`, `SubtitleSelectionOverlay.kt` (`nuvioCRows74`, `displayOptions`, `lazyOfRow`), sync source `NuvioCSyncBy` in `PlayerRuntimeControllerNuvioCAudioSync.kt` |
 | Startup / splash / jank | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `core/NuvioCPerf.kt` |
 | Sidebar | `ui/components/SidebarNavigation.kt`, `NuvioCSidebarSettle.kt`, `src/ModernSidebarBlurPanel.kt`; round 69 Fade style `src/NuvioCFadeSidebar.kt` (drawn inside `MainActivity.ModernSidebarScaffold`, which keeps the keys and focus) + choice `ui/components/NuvioCSidebarStyle.kt`; round 70 Compact rail `src/NuvioCCompactSidebar.kt` (`NuvioCCompactRail.atTop` set by `ModernHomeContent.kt`; unused since round 73: Modern is official again via `nuvioCOfficial` / `NuvioCModernTweaks73` in `MainActivity.kt`) |
 | Settings UI for a fork option | `ui/screens/settings/NuvioC*Settings.kt`, then the matching `Layout*Settings.kt` / `Playback*Settings.kt` |
@@ -186,7 +188,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Build robot / releases | `.github/workflows/nuvio-c.yml` |
 | Merging a new official release | `docs/FORK_CHANGES.md` (hotspot files), then `git diff <old-tag> <new-tag> --stat` |
 
-**Hotspots** (official files with the most fork lines, check these first after any upstream merge): `PlayerScreen.kt` (~1,750), `SubtitleSelectionOverlay.kt` (~580), `MainActivity.kt` (~440), `HeroSection.kt`, `ProfileSelectionScreen.kt`, `MetaDetailsScreen.kt` (~270 each), `AudioSelectionOverlay.kt` (~200).
+**Hotspots** (official files with the most fork lines; round 74's beta.5 merge conflicted in 32 files, the hardest `MetaDetailsScreen.kt` (episodes row) and the Calendar files, check these first after any upstream merge): `PlayerScreen.kt` (~1,750), `SubtitleSelectionOverlay.kt` (~580), `MainActivity.kt` (~440), `HeroSection.kt`, `ProfileSelectionScreen.kt`, `MetaDetailsScreen.kt` (~270 each), `AudioSelectionOverlay.kt` (~200).
 
 ## 10. Keeping this file true
 

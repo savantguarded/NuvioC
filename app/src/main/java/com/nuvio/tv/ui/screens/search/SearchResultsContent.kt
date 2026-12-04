@@ -762,6 +762,7 @@ internal fun ModernSearchResults(
             showImdbRatings = uiState.homeImdbRatingsVisibility.showRatings,
             mdbListShowOnHero = uiState.mdbListShowOnHero,
             mdbListRatingOrder = uiState.mdbListRatingOrder,
+            nuvioCTextWidths = metrics.nuvioCTextWidths, // [fork] round 74 SEARCH_HERO_FIT_74
             descriptionAutoScrollEnabled = uiState.heroDescriptionAutoScrollEnabled,
             modifier = Modifier.align(Alignment.BottomStart).then(metrics.heroMetadataModifier)
         )

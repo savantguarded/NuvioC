@@ -61,7 +61,12 @@ internal object NuvioCPanels70 {
     // [fork] round 73 PANEL_ROWS_DARK_73: rows a dark tint so they hold up over bright scenes (the card is unchanged)
     private val TILE_LIGHT = Color.White.copy(alpha = 0.06f)
     private val TILE_DARK = Color.Black.copy(alpha = 0.34f)
-    val TILE: Color get() = if (com.nuvio.tv.NuvioCFeatures.PANEL_ROWS_DARK_73) TILE_DARK else TILE_LIGHT
+    private val TILE_DARK_74 = Color.Black.copy(alpha = 0.46f) // [fork] round 74 PANEL_READABLE_74 (option B)
+    val TILE: Color get() = when {
+        com.nuvio.tv.NuvioCFeatures.PANEL_ROWS_DARK_73 && com.nuvio.tv.NuvioCFeatures.PANEL_READABLE_74 -> TILE_DARK_74
+        com.nuvio.tv.NuvioCFeatures.PANEL_ROWS_DARK_73 -> TILE_DARK
+        else -> TILE_LIGHT
+    }
     val TILE_RADIUS = 12.dp
     val TILE_SHAPE = RoundedCornerShape(TILE_RADIUS)
     val GAP: Dp get() = if (rows72) 8.dp else 4.dp // [fork] round 72 PANEL_ROWS_72: official's 8 dp
@@ -266,3 +271,29 @@ internal val LocalNuvioCPanelScaled = androidx.compose.runtime.staticComposition
 
 /** True inside a round 70 panel whose buttons are tiles (Watch Party, the delay panels). */
 internal val LocalNuvioCPanelTiles70 = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * [fork] round 74 PANEL_MOTION_74: every Modern panel opens and closes like Sources: a fade plus a slide of a sixth of the
+ * panel layer's width (the full-screen box the panel sits in), left panels from the left, right panels from the right.
+ */
+internal object NuvioCPanelMotion74 {
+    val on: Boolean get() = com.nuvio.tv.NuvioCFeatures.PANEL_MOTION_74 && NuvioCPanels70.on
+    /** A sixth of the screen width, so every panel moves the same distance whatever box it animates in. */
+    @Composable
+    private fun distancePx(): Int {
+        val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+        return with(LocalDensity.current) { (w / 6).roundToPx() }
+    }
+    @Composable
+    fun enter(fromLeft: Boolean): androidx.compose.animation.EnterTransition {
+        val d = distancePx()
+        return androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) +
+            androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(220)) { if (fromLeft) -d else d }
+    }
+    @Composable
+    fun exit(toLeft: Boolean): androidx.compose.animation.ExitTransition {
+        val d = distancePx()
+        return androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)) +
+            androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(200)) { if (toLeft) -d else d }
+    }
+}

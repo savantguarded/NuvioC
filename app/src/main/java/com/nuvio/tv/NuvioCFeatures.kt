@@ -1388,4 +1388,34 @@ object NuvioCFeatures {
     const val INFO_NO_FAILED_CACHE = true
     /** Profile / splash shade: back to round 69's shade (no round 70 picture mask, no round 71 / 72 noise or curve: the stacked fades banded); the box edge is hidden by the shade staying solid for the box's first 2%. Off = round 72 shade. */
     const val PROFILE_SHADE_V73 = true
+
+    // ---- Round 74 ----
+    /** Details episodes row: official beta.5's row (seasons slide in, Left / Right past the row's end changes season, season tabs and episodes scroll into view together, Up from an off-screen row brings the hero back) with the fork's focus-return guards. Off = round 73 row (one list item per season). */
+    const val EPISODE_ROW_V74 = true
+    /** Modern player panels open and close with Sources' motion (fade + a sixth of the width slide, 220 ms): left panels from the left, right panels from the right. Off = round 73 (Subtitles / Audio fade, right panels full-width slide). */
+    const val PANEL_MOTION_74 = true
+    /** Modern Episodes panel: official's panel (full height, 520 dp, flush right, official header, season pills and cards) on the fork's see-through card. Off = round 73 tile panel. */
+    const val EPISODES_PANEL_OFFICIAL_74 = true
+    /** Modern Subtitles panel: language-first rows under Built in / Add-ons headings (tag and format chips, source / release line), and the auto sync status as a footer inside the card. Off = round 73 rows, status at the screen corner. */
+    const val SUB_ROWS_74 = true
+    /** Modern Details panel: opening it hides the controls like the other panels (they come back with focus on the button when it closes); the person view keeps See more / See less and Known For inside the frame. Off = round 73. */
+    const val OSD_DETAILS_74 = true
+    /** Modern controls: More gets its own round backing after the right icon pill. Off = More inside the pill. */
+    const val CLEAN_MORE_CIRCLE_74 = true
+    /** Modern player panels: card 90% and rows black 46% (option B) so they read over bright scenes. Off = round 73 (78% / 34%). */
+    const val PANEL_READABLE_74 = true
+    /** Badges: resolutions read 1080p / 720p / 480p (small p); display only. Off = 1080P. */
+    const val BADGE_LOWER_P_74 = true
+    /** Search Modern hero: Home's synopsis fit (up to 6 lines, narrowest width that shows it all). Off = official line count. */
+    const val SEARCH_HERO_FIT_74 = true
+    /** Fade sidebar: page names 16 sp (was 14), profile name 18 sp (was 16). Off = round 73. */
+    const val FADE_NAMES_74 = true
+    /** Stream info HUD: 10 sp text on 13 sp lines (was 11 / 14). Off = round 70 size. */
+    const val HUD_TEXT_74 = true
+    /** Details Information: a page left before its info finished shows it on return (the view model keeps the last result and republishes it). Off = round 73. */
+    const val INFO_RETURN_74 = true
+    /** Settings > Subtitles "Show sync status" travels with the profile's fork settings. Off = this TV only. */
+    const val SYNC_PILL_CLOUD_74 = true
+    /** Sync subtitles to audio: when auto sync matched the embedded subtitles, the first press says so and offers the audio sync. Off = "Already synced". */
+    const val SYNC_NOTE_EMBEDDED_74 = true
 }

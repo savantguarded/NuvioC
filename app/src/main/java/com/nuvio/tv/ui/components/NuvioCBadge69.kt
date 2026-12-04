@@ -92,7 +92,7 @@ fun NuvioCBadge69(label: String, color: Color = Color.White, logo: String? = Nuv
     val logoH = if (com.nuvio.tv.NuvioCFeatures.BADGES_V70) height - 4.dp else s.LOGO
     Box(Modifier.height(height).then(box).padding(horizontal = s.PAD), contentAlignment = Alignment.Center) {
         if (logo == null) {
-            Text(label.uppercase(), style = style, color = if (filled) (if (com.nuvio.tv.NuvioCFeatures.OSD_4K_DIM_72) s.DARK else s.DARK.copy(alpha = if (dim < 1f) 0.4f + 0.6f * dim else 1f)) else color, maxLines = 1, softWrap = false)
+            Text(nuvioCBadgeText(label.uppercase()), style = style, color = if (filled) (if (com.nuvio.tv.NuvioCFeatures.OSD_4K_DIM_72) s.DARK else s.DARK.copy(alpha = if (dim < 1f) 0.4f + 0.6f * dim else 1f)) else color, maxLines = 1, softWrap = false)
         } else {
             val painter = painterResource(s.logoRes(logo))
             val ratio = painter.intrinsicSize.let { if (it.height > 0f) it.width / it.height else 2.5f }
@@ -109,3 +109,9 @@ fun NuvioCBadge69(label: String, color: Color = Color.White, logo: String? = Nuv
         }
     }
 }
+
+/** [fork] round 74 BADGE_LOWER_P_74: resolutions read 1080p / 720p / 480p (display only; saved badge results keep their labels). */
+fun nuvioCBadgeText(label: String): String =
+    if (!com.nuvio.tv.NuvioCFeatures.BADGE_LOWER_P_74) label else NUVIO_C_RES_P.replace(label) { it.groupValues[1] + "p" }
+
+private val NUVIO_C_RES_P = Regex("""\b(\d{3,4})P\b""")

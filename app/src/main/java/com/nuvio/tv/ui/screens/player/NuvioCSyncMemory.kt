@@ -115,7 +115,7 @@ internal object NuvioCSyncMemory {
             }
             val retimed = original.mapIndexed { i, c -> CuesWithTiming(c.cues, saved.starts[i], saved.durations[i]) }
             val ok = runtime.commitPreparedSidecarSubtitle(subtitle.url, subtitle.url, retimed, generation)
-            if (ok) AutoSyncSyncedSubtitle.mark(subtitle.url, AutoSyncState.SYNCED) else AutoSyncSyncedSubtitle.end(run)
+            if (ok) { AutoSyncSyncedSubtitle.mark(subtitle.url, AutoSyncState.SYNCED); NuvioCSyncBy.noteSaved() } else AutoSyncSyncedSubtitle.end(run) // [fork] round 74: source noted
             Log.d(TAG, "restored saved timing for ${subtitle.url}: $ok")
         }
         return true

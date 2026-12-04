@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import com.nuvio.tv.data.remote.api.ImdbTapframeApi
 import com.nuvio.tv.data.remote.api.SeriesGraphApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +17,6 @@ import javax.inject.Singleton
 
 @Singleton
 class ImdbEpisodeRatingsRepository @Inject constructor(
-    private val imdbTapframeApi: ImdbTapframeApi,
     private val seriesGraphApi: SeriesGraphApi,
     @ApplicationContext private val context: Context
 ) {
@@ -33,16 +31,6 @@ class ImdbEpisodeRatingsRepository @Inject constructor(
     private val inFlight = mutableMapOf<String, kotlinx.coroutines.Deferred<List<ExternalEpisodeRating>>>()
     private val inFlightMutex = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    // [fork] round 50 imdb_ratings_lean: the primary host is skipped for a day once it fails to answer at all
-    // (DNS gone, refused, timed out), instead of failing once per show before the fallback answers.
-    @Volatile private var primaryDownUntilMs = 0L
-    private fun primaryUsable(): Boolean =
-        !com.nuvio.tv.NuvioCFeatures.IMDB_RATINGS_LEAN || System.currentTimeMillis() >= primaryDownUntilMs
-    private fun primaryFailedHard(e: Exception) {
-        if (!com.nuvio.tv.NuvioCFeatures.IMDB_RATINGS_LEAN) return
-        if (e is java.io.IOException) primaryDownUntilMs = System.currentTimeMillis() + 24L * 60L * 60L * 1000L
-    }
 
     // [fork] round 50 imdb_ratings_lean: a show's ratings are kept on disk for 24 h (nothing is written for an empty
     // answer), so a cold start reads Continue Watching's ratings from disk instead of downloading every show again.
@@ -120,10 +108,7 @@ class ImdbEpisodeRatingsRepository @Inject constructor(
         val deferred = inFlightMutex.withLock {
             inFlight[cacheKey] ?: scope.async {
                 try {
-                    fetchEpisodeRatings(
-                        imdbId = normalizedImdbId,
-                        tmdbId = normalizedTmdbId
-                    ).also { result ->
+                    fetchEpisodeRatings(tmdbId = normalizedTmdbId).also { result ->
                         writeDisk(cacheKey, result)
                         cache[cacheKey] = CacheEntry(
                             episodes = result,
@@ -146,36 +131,12 @@ class ImdbEpisodeRatingsRepository @Inject constructor(
         return deferred.await()
     }
 
-    private suspend fun fetchEpisodeRatings(
-        imdbId: String?,
-        tmdbId: Int?
-    ): List<ExternalEpisodeRating> {
-        if (!imdbId.isNullOrBlank() && primaryUsable()) {
-            val primary = fetchFromImdbTapframe(imdbId)
-            if (primary.any { it.rating != null }) return primary
-            Log.w(tag, "Primary episode ratings empty for imdbId=$imdbId, trying fallback.")
-        }
-
+    private suspend fun fetchEpisodeRatings(tmdbId: Int?): List<ExternalEpisodeRating> {
         if (tmdbId != null && tmdbId > 0) {
             return fetchFromSeriesGraph(tmdbId)
         }
 
         return emptyList()
-    }
-
-    private suspend fun fetchFromImdbTapframe(imdbId: String): List<ExternalEpisodeRating> {
-        return try {
-            val response = imdbTapframeApi.getSeasonRatings(imdbId)
-            if (!response.isSuccessful) {
-                Log.w(tag, "Failed primary season ratings for imdbId=$imdbId (${response.code()})")
-                return emptyList()
-            }
-            toEpisodeRatings(response.body().orEmpty())
-        } catch (e: Exception) {
-            primaryFailedHard(e)
-            Log.w(tag, "Error fetching primary season ratings for imdbId=$imdbId" + if (com.nuvio.tv.NuvioCFeatures.IMDB_RATINGS_LEAN) " (skipped for a day)" else "", if (com.nuvio.tv.NuvioCFeatures.IMDB_RATINGS_LEAN) null else e)
-            emptyList()
-        }
     }
 
     private suspend fun fetchFromSeriesGraph(tmdbId: Int): List<ExternalEpisodeRating> {

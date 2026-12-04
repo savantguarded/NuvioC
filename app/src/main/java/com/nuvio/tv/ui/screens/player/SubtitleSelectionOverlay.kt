@@ -12,6 +12,7 @@ import androidx.compose.foundation.focusGroup
 import com.nuvio.tv.ui.components.nuvioCFocusRoom // [fork] focus room
 import com.nuvio.tv.ui.components.nuvioCSwatchRing // [fork] focus ring shape
 
+import com.nuvio.tv.ui.util.isRtlLayout
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import android.util.Log
@@ -130,7 +131,7 @@ internal fun SubtitleSelectionOverlay(
     var persistedStyleFocusKey by rememberSaveable { mutableStateOf<String?>(null) }
     val sessionPreferredLanguage = remember(visible) { subtitleStyle.preferredLanguage }
     val sessionSecondaryPreferredLanguage = remember(visible) { subtitleStyle.secondaryPreferredLanguage }
-    val sessionShowOnlyPreferredLanguages = remember(visible) { subtitleStyle.showOnlyPreferredLanguages }
+    val sessionShowOnlyPreferredLanguages = remember(visible) { subtitleStyle.filtersToPreferredLanguages }
     val sessionSelectedInternalIndex = remember(visible) { selectedInternalIndex }
     val sessionInternalTracks = remember(visible) { internalTracks.map(TrackInfo::copy) }
     val sessionAddonSubtitles = remember(visible, addonSubtitles) { addonSubtitles.map(Subtitle::copy) }
@@ -417,7 +418,8 @@ internal fun SubtitleSelectionOverlay(
         modifier = modifier,
         captureKeys = false,
         contentPadding = if (NuvioCPanels70.on && NuvioCPanelLook.v3) PaddingValues(top = 36.dp, bottom = NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE) else PaddingValues(start = 52.dp, end = 52.dp, top = 36.dp, bottom = 76.dp), // [fork] round 70: 20 dp in, above the pills
-        nuvioCNoShade = NuvioCPanels69.active && NuvioCPanelLook.v3 // [fork] round 69
+        nuvioCNoShade = NuvioCPanels69.active && NuvioCPanelLook.v3, // [fork] round 69
+        nuvioCFromLeft = if (NuvioCPanels70.on && NuvioCPanelLook.v3) true else null // [fork] round 74: Subtitles sits left
     ) {
         LaunchedEffect(visible) {
             if (!visible) return@LaunchedEffect
@@ -593,6 +595,7 @@ internal fun SubtitleSelectionOverlay(
                     SubtitleOptionsRail(
                         selectedLanguageKey = selectedLanguageKey,
                         options = subtitleOptions,
+                        hasAvailableLanguages = languageItems.size > 1,
                         isLoadingAddons = sessionIsLoadingAddons,
                         listState = optionListState,
                         itemFocusRequesters = optionItemRequesters,
@@ -665,7 +668,8 @@ internal fun SubtitleSelectionOverlay(
             }
         }
 
-        AutoSyncStatusIndicator(
+        // [fork] round 74 SUB_ROWS_74: in the Modern panel the status is a footer inside the card (no longer at the screen edge)
+        if (!(com.nuvio.tv.NuvioCFeatures.SUB_ROWS_74 && NuvioCPanels70.on && NuvioCPanelLook.v3)) AutoSyncStatusIndicator(
             subtitleUrl = selectedAddonSubtitle?.url,
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -760,6 +764,7 @@ private fun SubtitleLanguageRail(
 private fun SubtitleOptionsRail(
     selectedLanguageKey: String,
     options: List<SubtitleOptionRailItem>,
+    hasAvailableLanguages: Boolean,
     isLoadingAddons: Boolean,
     listState: LazyListState,
     itemFocusRequesters: Map<String, FocusRequester>,
@@ -816,16 +821,16 @@ private fun SubtitleOptionsRail(
 
     RailColumn(width = 300.dp, title = stringResource(R.string.subtitle_dialog_title)) {
         when {
-            selectedLanguageKey == SubtitleOffLanguageKey -> {
+            selectedLanguageKey == SubtitleOffLanguageKey && hasAvailableLanguages -> {
                 OverlayEmptyCard(text = stringResource(R.string.subtitle_none))
             }
 
             options.isEmpty() && isLoadingAddons -> {
-                OverlayLoadingCard(text = stringResource(R.string.subtitle_loading_addon))
+                OverlayLoadingCard()
             }
 
             options.isEmpty() -> {
-                OverlayEmptyCard(text = stringResource(R.string.subtitle_no_addon))
+                OverlayEmptyCard(text = stringResource(R.string.subtitle_no_subtitles_found))
             }
 
             else -> {
@@ -882,7 +887,7 @@ private fun SubtitleStyleRail(
     nuvioCTitle: Boolean = true, // [fork] round 52: the tab already names it
     supportsAssStyleCustomization: Boolean = false
 ) {
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val moveLeftKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
     val dispatchStyleEvent: (PlayerEvent) -> Unit = { event ->
         if (!isStyleDisabledByLibass) {
@@ -1250,7 +1255,7 @@ private fun SubtitleLanguageCard(
     onFocused: () -> Unit
 ) {
     val textColor = if (isSelected) NuvioTheme.colors.OnSecondary else Color.White
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val moveToOptionsKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT
 
     Card(
@@ -1333,7 +1338,7 @@ private fun SubtitleOptionCard(
     } else {
         NuvioTheme.colors.TextTertiary
     }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val moveLeftKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
     val moveRightKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_LEFT else android.view.KeyEvent.KEYCODE_DPAD_RIGHT
     var nuvioCFocused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) } // [fork] round 40 subtitle_meta_marquee
@@ -1577,24 +1582,14 @@ private fun SubtitleFormatBadge(label: String, selected: Boolean) {
 }
 
 @Composable
-private fun OverlayLoadingCard(text: String) {
+private fun OverlayLoadingCard() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 6.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            LoadingIndicator(modifier = Modifier.size(NuvioTheme.spacing.xl))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = NuvioTheme.colors.TextTertiary
-            )
-        }
+        LoadingIndicator(modifier = Modifier.size(NuvioTheme.spacing.xl))
     }
 }
 
@@ -1697,7 +1692,7 @@ private fun StepperButton(
     onFocused: ((String) -> Unit)? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val moveLeftKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
 
     IconButton(
@@ -1762,7 +1757,7 @@ internal fun ToggleChip(
     onFocused: ((String) -> Unit)? = null,
     onClick: () -> Unit
 ) {
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val moveLeftKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
     val switchSemantics = Modifier.semantics {
         role = Role.Switch
@@ -1873,7 +1868,7 @@ private fun ColorChip(
     onClick: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val moveLeftKey = if (isRtl) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
 
     val swatchLabel = stringResource(R.string.cd_color_swatch, overlaySwatchColorLabel(color))
@@ -2157,7 +2152,9 @@ private fun buildSubtitleLanguageRailItems(
     val languageEntries = if (showOnlyPreferredLanguages) {
         val preferredKeys = preferredOrder.toSet()
         counts.entries.filter { entry ->
-            entry.key in preferredKeys || entry.key == currentLanguageKey
+            entry.key in preferredKeys ||
+                entry.key == currentLanguageKey ||
+                entry.key == SubtitleUnknownLanguageKey
         }
     } else {
         counts.entries
@@ -2363,7 +2360,7 @@ private fun streamProvidedSubtitleTitle(subtitle: Subtitle): String {
 }
 
 private fun normalizeOverlayLanguageKey(language: String?): String {
-    if (language.isNullOrBlank()) return SubtitleUnknownLanguageKey
+    if (language == null || PlayerSubtitleUtils.isUnknownLanguage(language)) return SubtitleUnknownLanguageKey
     val normalized = PlayerSubtitleUtils.normalizeLanguageCode(language)
     return when (normalized) {
         "pt-br", "es-419", "sr-me" -> normalized
@@ -2385,6 +2382,7 @@ private fun normalizeOverlayLanguageKeyForTrack(track: TrackInfo): String {
         name = track.name,
         trackId = track.trackId
     )
+    if (PlayerSubtitleUtils.isUnknownLanguage(variant)) return SubtitleUnknownLanguageKey
     return when (variant) {
         "pt-br", "es-419", "sr-me" -> variant
         else -> variant
@@ -2463,6 +2461,16 @@ private fun NuvioCSubtitleTabsPanel(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val rowFocus = remember(visible) { HashMap<Int, FocusRequester>() } // [fork] round 53c: one per Tracks row
     fun rowReq(i: Int) = rowFocus.getOrPut(i) { FocusRequester() }
+    // [fork] round 74 SUB_ROWS_74: built-in tracks first under a BUILT IN heading, add-on subtitles under ADD-ONS; rows keep
+    // their own index (Off = 0) for focus, the list's item index adds the headings in front of them
+    val nuvioCRows74 = com.nuvio.tv.NuvioCFeatures.SUB_ROWS_74 && NuvioCPanels70.on && com.nuvio.tv.NuvioCFeatures.SUB_PANEL_NO_TABS
+    val nuvioCBuiltIns = remember(allOptions) { allOptions.filter { (_, it) -> it.kind == SubtitleOptionKind.INTERNAL || it.addonSubtitle?.isStreamProvided == true } }
+    val displayOptions = if (nuvioCRows74) remember(allOptions, nuvioCBuiltIns) { nuvioCBuiltIns + allOptions.filter { it !in nuvioCBuiltIns } } else allOptions
+    val nuvioCBuiltInCount = if (nuvioCRows74) nuvioCBuiltIns.size else 0
+    val nuvioCHasAddons = nuvioCRows74 && displayOptions.size > nuvioCBuiltInCount
+    /** The list's item index of a row (row 0 = Off). */
+    fun lazyOfRow(row: Int): Int = if (!nuvioCRows74 || row <= 0) row
+        else row + (if (nuvioCBuiltInCount > 0) 1 else 0) // the ADD-ONS heading is drawn inside the first add-on row's item
 
     LaunchedEffect(visible) {
         if (!visible) return@LaunchedEffect
@@ -2472,7 +2480,7 @@ private fun NuvioCSubtitleTabsPanel(
             // [fork] round 54 sub_panel_entry_fix: the active track can sit far down the list (an add-on subtitle
             // was row 40-something of 47); it wasn't composed, the request failed and the panel opened with no focus
             // at all, so nothing could be changed. Scroll it into view first, retry, then fall back to the top row.
-            val idx = if (off) 0 else (allOptions.indexOfFirst { it.second.id == selectedId } + 1).coerceAtLeast(0)
+            val idx = if (off) 0 else lazyOfRow((displayOptions.indexOfFirst { it.second.id == selectedId } + 1).coerceAtLeast(0))
             runCatching { tracksState.scrollToItem((idx - 1).coerceAtLeast(0)) }
             repeat(6) {
                 if (trackEntry.requestFocusAfterFrames(frames = 1)) return@LaunchedEffect
@@ -2527,7 +2535,7 @@ private fun NuvioCSubtitleTabsPanel(
                 state = tracksState,
                 verticalArrangement = Arrangement.spacedBy(if (p70) NuvioCPanels70.GAP else 2.dp),
                 contentPadding = PaddingValues(vertical = if (p70) NuvioCPanels70.LIST_PAD else 2.dp),
-                modifier = if (p70) Modifier.fillMaxWidth().nuvioCListCap70(tracksState, 44.dp) else Modifier.fillMaxWidth().heightIn(max = NuvioCPanelLook.listMax)
+                modifier = if (p70) Modifier.fillMaxWidth().then(if (nuvioCRows74) Modifier.weight(1f) else Modifier).nuvioCListCap70(tracksState, 44.dp) else Modifier.fillMaxWidth().heightIn(max = NuvioCPanelLook.listMax)
             ) {
                 item(key = "off") {
                     NuvioCPanelRow(
@@ -2537,11 +2545,40 @@ private fun NuvioCSubtitleTabsPanel(
                         focusRequester = if (off || allOptions.none { it.second.id == selectedId }) trackEntry else null,
                         onClick = { off = true; selectedId = null; onDisableSubtitles() },
                         modifier = Modifier.focusRequester(rowReq(0)).nuvioCRowUp(0, rowFocus, tracksState, if (noTabs) rowReq(0) else tabRequesters[0], scope),
-                        pill = stringResource(R.string.nuvio_c_panel_pill_off)
+                        pill = if (nuvioCRows74) null else stringResource(R.string.nuvio_c_panel_pill_off)
                     )
                 }
-                items(allOptions.size, key = { allOptions[it].second.id }) { i ->
-                    val (language, item) = allOptions[i]
+                if (nuvioCRows74 && nuvioCBuiltInCount > 0) item(key = "nuvioc_h_builtin") { NuvioCSubHeading74(stringResource(R.string.nuvio_c_sub_heading_builtin)) }
+                items(displayOptions.size, key = { displayOptions[it].second.id }) { i ->
+                    val (language, item) = displayOptions[i]
+                    if (nuvioCRows74 && i == nuvioCBuiltInCount && nuvioCHasAddons) NuvioCSubHeading74(stringResource(R.string.nuvio_c_sub_heading_addons))
+                    if (nuvioCRows74) {
+                        // [fork] round 74 SUB_ROWS_74: language first, tag and format chips, then source and release
+                        val builtIn = item.kind == SubtitleOptionKind.INTERNAL || item.addonSubtitle?.isStreamProvided == true
+                        val second = if (item.kind == SubtitleOptionKind.INTERNAL && item.internalTrackIndex != null)
+                            stringResource(R.string.nuvio_c_sub_track_from_file, item.internalTrackIndex + 1)
+                        else listOfNotNull(
+                            item.sourceLabel.takeIf { it.isNotBlank() && !builtIn },
+                            item.meta?.takeIf { it.isNotBlank() } ?: item.title.takeIf { it.isNotBlank() && !it.equals(language, true) }
+                        ).distinct().joinToString(" · ").ifBlank { item.sourceLabel }
+                        NuvioCSubTile74(
+                            language = language,
+                            chips = listOfNotNull(item.nuvioCTag, item.formatBadge),
+                            detail = second,
+                            selected = !off && item.id == selectedId,
+                            focusRequester = if (!off && item.id == selectedId) trackEntry else null,
+                            modifier = Modifier.focusRequester(rowReq(i + 1)).nuvioCRowUp(i + 1, rowFocus, tracksState, rowReq(i + 1), scope, ::lazyOfRow),
+                            onClick = {
+                                off = false
+                                selectedId = item.id
+                                when (item.kind) {
+                                    SubtitleOptionKind.INTERNAL -> item.internalTrackIndex?.let(onInternalTrackSelected)
+                                    SubtitleOptionKind.ADDON -> item.addonSubtitle?.let(onAddonSubtitleSelected)
+                                }
+                            }
+                        )
+                        return@items
+                    }
                     // three lines on every track: source pill, language, description
                     val detail = listOfNotNull(
                         item.title.takeIf { it.isNotBlank() && !it.equals(language, true) },
@@ -2594,6 +2631,7 @@ private fun NuvioCSubtitleTabsPanel(
                 }
             ) { styleContent(cardWidth - NuvioCPanelLook.padH * 2) }
         }
+        if (nuvioCRows74 && !off) NuvioCSubSyncFooter74(allOptions.firstOrNull { it.second.id == selectedId }?.second?.addonSubtitle?.url)
     }
 }
 
@@ -2788,16 +2826,18 @@ internal fun Modifier.nuvioCRowUp(
     rows: Map<Int, FocusRequester>,
     listState: LazyListState,
     tab: FocusRequester,
-    scope: kotlinx.coroutines.CoroutineScope
+    scope: kotlinx.coroutines.CoroutineScope,
+    lazyOf: (Int) -> Int = { it } // [fork] round 74: row -> list item index when headings sit between rows
 ): Modifier = if (!NuvioCPanelLook.v3) this else this.onPreviewKeyEvent { e ->
     if (e.nativeKeyEvent.keyCode != android.view.KeyEvent.KEYCODE_DPAD_UP) return@onPreviewKeyEvent false
     if (e.nativeKeyEvent.action != android.view.KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent true
     if (index <= 0) { runCatching { tab.requestFocus() }; return@onPreviewKeyEvent true }
     val target = rows[index - 1]
+    val lazyTarget = lazyOf(index - 1)
     scope.launch {
-        if (listState.layoutInfo.visibleItemsInfo.none { it.index == index - 1 } ||
-            (listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index - 1 }?.offset ?: 0) < 0) {
-            listState.scrollToItem((index - 1).coerceAtLeast(0))
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == lazyTarget } ||
+            (listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == lazyTarget }?.offset ?: 0) < 0) {
+            listState.scrollToItem(if (lazyTarget == index - 1) (index - 1).coerceAtLeast(0) else (lazyTarget - 1).coerceAtLeast(0)) // a heading above stays in view
         }
         target?.requestFocusAfterFrames(1)
     }

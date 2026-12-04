@@ -1,7 +1,9 @@
 # Nuvio C: official NuvioTV releases + the Nuvio C commits on this branch.
 #
-# Every hour it asks: has NuvioMedia/NuvioTV published a new release (betas included)?
-# If not, it stops in seconds. If yes:
+# Runs only when started by hand (Actions > Nuvio C build > Run workflow, or gh workflow run): the hourly run was
+# retired in round 74 so every build is a deliberate one that can be compared with the last. It asks: which official
+# release is the base (the highest NuvioMedia/NuvioTV version, betas included, or the "release" input)?
+# If that release was already built and "force" is off, it stops in seconds. Otherwise:
 #   1. fetches the code of exactly that official release
 #   2. replays this branch's own commits on top of it (locally, nothing is pushed)
 #   3. applies build-time branding (name "Nuvio C", separate package id, updater reads this repo)
@@ -19,8 +21,7 @@
 name: Nuvio C build
 
 on:
-  schedule:
-    - cron: "23 * * * *" # hourly, at :23 past (avoids the busy top of the hour)
+  # [fork] round 74: no schedule (was hourly at :23); manual runs only
   workflow_dispatch:
     inputs:
       force:

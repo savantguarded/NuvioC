@@ -79,8 +79,6 @@ internal fun ModernSidebarBlurPanel(
     sidebarLabelAlpha: Float,
     sidebarIconScale: Float,
     sidebarExpandProgress: Float,
-    isSidebarExpanded: Boolean,
-    sidebarCollapsePending: Boolean,
     blurEnabled: Boolean,
     sidebarHazeState: HazeState,
     panelShape: RoundedCornerShape,
@@ -97,10 +95,9 @@ internal fun ModernSidebarBlurPanel(
 ) {
     val delayedBlurProgress =
         ((sidebarExpandProgress - 0.34f) / 0.66f).coerceIn(0f, 1f)
-    val showPanelBlur = blurEnabled &&
-        // [fork] sidebar_close_smooth: keep the blur while closing; its radius already shrinks with the panel
-        ((com.nuvio.tv.NuvioCFeatures.SIDEBAR_CLOSE_SMOOTH && !nuvioCOfficial) || (isSidebarExpanded && !sidebarCollapsePending)) &&
-        delayedBlurProgress > 0f
+    // official beta.5 keeps the blur while the panel closes (its radius shrinks with it), which is what the fork's
+    // sidebar_close_smooth did, so the fork condition is gone
+    val showPanelBlur = blurEnabled && delayedBlurProgress > 0f
     val expandedPanelBlurModifier = if (showPanelBlur) {
         Modifier.hazeEffect(state = sidebarHazeState) {
             blurRadius = NuvioTheme.effects.blurPanel * delayedBlurProgress

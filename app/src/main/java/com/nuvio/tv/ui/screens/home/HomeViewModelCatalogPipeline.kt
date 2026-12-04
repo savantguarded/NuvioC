@@ -304,11 +304,21 @@ internal suspend fun HomeViewModel.loadAllCatalogsPipeline(
             _uiState.first { it.layoutPreferencesReady }
         }
         val isGridLayout = _uiState.value.homeLayout == HomeLayout.GRID
-        // [fork] round 27 home_catalog_sweep: rows load in the order they appear on Home (official: addon order)
+        // [fork] round 27 home_catalog_sweep: rows load in the order they appear on Home (official: addon order);
+        // official beta.5: hero catalogs always load eagerly too
         val nuvioCOrdered = if (isGridLayout) catalogsToLoad else nuvioCDisplayOrder(catalogsToLoad)
         val nuvioCEager = if (com.nuvio.tv.NuvioCFeatures.HOME_CATALOG_SWEEP) NUVIO_C_EAGER_CATALOGS else eagerCatalogLoadCount
-        val eagerHomeCatalogs = if (isGridLayout) catalogsToLoad else nuvioCOrdered.take(nuvioCEager)
-        val lazyHomeCatalogs = if (isGridLayout) emptyList() else nuvioCOrdered.drop(nuvioCEager)
+        val (eagerHomeCatalogs, lazyHomeCatalogs) = if (isGridLayout) {
+            catalogsToLoad to emptyList()
+        } else {
+            nuvioCOrdered.withIndex()
+                .partition { (index, entry) ->
+                    val (addon, catalog) = entry
+                    index < nuvioCEager ||
+                        catalogKey(addonId = addon.id, type = catalog.apiType, catalogId = catalog.id) in heroCatalogSet
+                }
+                .let { (eager, lazy) -> eager.map { it.value } to lazy.map { it.value } }
+        }
 
         // Build placeholder descriptors for lazy catalogs
         synchronized(catalogStateLock) {

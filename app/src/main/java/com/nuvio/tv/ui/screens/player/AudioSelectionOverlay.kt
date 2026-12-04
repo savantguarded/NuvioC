@@ -182,7 +182,8 @@ internal fun AudioSelectionOverlay(
         modifier = modifier,
         captureKeys = false,
         contentPadding = if (NuvioCPanels70.on && NuvioCPanelLook.v3) PaddingValues(top = 28.dp, bottom = NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE) else PaddingValues(start = 44.dp, end = 44.dp, top = 28.dp, bottom = 64.dp), // [fork] round 70: 20 dp in, above the pills
-        nuvioCNoShade = NuvioCPanels69.active && NuvioCPanelLook.v3 // [fork] round 69
+        nuvioCNoShade = NuvioCPanels69.active && NuvioCPanelLook.v3, // [fork] round 69
+        nuvioCFromLeft = if (NuvioCPanels70.on && NuvioCPanelLook.v3) true else null // [fork] round 74: Audio sits left
     ) {
         if (com.nuvio.tv.NuvioCFeatures.TRACK_PANELS_V2 && nuvioCModernPanels()) { // [fork] round 54: new panels in Modern only
             // [fork] round 52 track_panels_v2: one card on the left with Tracks / Sound tabs
@@ -436,7 +437,7 @@ private fun AudioTrackCard(
                 this.selected = isSelected
             }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .focusProperties { right = rightFocusRequester }
+            .focusProperties { end = rightFocusRequester }
             .onFocusChanged { if (it.isFocused) onFocused() },
         colors = CardDefaults.colors(
             containerColor = if (isSelected) NuvioTheme.colors.Secondary else Color.Transparent,
@@ -805,7 +806,7 @@ private fun AudioControlsContent(
                         .fillMaxWidth()
                         .focusRequester(nightModeFocusRequester)
                         .focusProperties {
-                            left = persistLeftFocusRequester
+                            start = persistLeftFocusRequester
                             up = persistUpFocusRequester
                             down = persistFocusRequester
                         },
@@ -849,7 +850,7 @@ private fun AudioControlsContent(
                         }
                     }
                     .focusProperties {
-                        left = persistLeftFocusRequester
+                        start = persistLeftFocusRequester
                         up = if (nuvioCOfficialNight) nightModeFocusRequester else nuvioCPersistUp // [fork] round 32
                     },
                 colors = CardDefaults.colors(
@@ -1017,8 +1018,8 @@ private fun StepCard(
             .focusRequester(focusRequester)
             .focusProperties {
                 canFocus = enabled
-                left = leftFocusRequester
-                right = rightFocusRequester
+                start = leftFocusRequester
+                end = rightFocusRequester
                 upFocusRequester?.let { up = it }
                 downFocusRequester?.let { down = it }
             },

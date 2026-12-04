@@ -448,6 +448,13 @@
     <string name="nuvio_c_info_where_to_watch">Where to watch</string>
     <string name="nuvio_c_osd_btn_audio">Audio</string>
     <string name="nuvio_c_sub_already_synced">Subtitles already synced</string>
+    <string name="nuvio_c_sub_synced_embedded_press">Synced to the embedded subtitles. Press again to sync to the audio</string>
+    <string name="nuvio_c_sub_status_embedded">Synced to the embedded subtitles</string>
+    <string name="nuvio_c_sub_status_audio">Synced to the audio</string>
+    <string name="nuvio_c_sub_status_saved">Synced (saved timing)</string>
+    <string name="nuvio_c_sub_heading_builtin">BUILT IN</string>
+    <string name="nuvio_c_sub_heading_addons">ADD-ONS</string>
+    <string name="nuvio_c_sub_track_from_file">Track %1$d · from the file</string>
     <string name="nuvio_c_more_sync_audio_v70">Sync subtitles to audio</string>
     <string name="nuvio_c_sidebar_style">Sidebar style</string>
     <string name="nuvio_c_sidebar_style_sub">Classic, Modern, or Fade (a dark fade from the left, no box)</string>

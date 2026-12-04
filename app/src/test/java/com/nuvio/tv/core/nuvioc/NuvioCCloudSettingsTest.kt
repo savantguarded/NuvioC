@@ -30,6 +30,6 @@ class NuvioCCloudSettingsTest {
     fun defaultsCoverEveryTravellingSetting() {
         val keys = NuvioCCloudSettings.decode(NuvioCCloudSettings.DEFAULTS)!!.keys
         // 14 settings + version (round 30: calendar_tmdb_soon), + 6 (round 51 cloud_settings_all), + 8 (round 52 cloud_settings_more)
-        assertEquals(29 + (if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE) 1 else 0) + (if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) 1 else 0), keys.size) // round 69: + sidebar_fade; 69b: + comment_sources
+        assertEquals(29 + (if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE) 1 else 0) + (if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) 1 else 0) + (if (com.nuvio.tv.NuvioCFeatures.SYNC_PILL_CLOUD_74) 1 else 0), keys.size) // round 69: + sidebar_fade; 69b: + comment_sources; 74: + sub_sync_pill
     }
 }

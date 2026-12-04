@@ -40,12 +40,14 @@ internal fun PlayerOverlayScaffold(
     contentPadding: PaddingValues = PaddingValues(),
     topEndContent: (@Composable () -> Unit)? = null,
     nuvioCNoShade: Boolean = false, // [fork] round 69 OSD_PANELS_V69: no full-screen dark layer behind the Modern card
+    nuvioCFromLeft: Boolean? = null, // [fork] round 74 PANEL_MOTION_74: a Modern side panel's side (null = official fade)
     content: @Composable BoxScope.() -> Unit
 ) {
+    val nuvioCMotion = nuvioCFromLeft != null && NuvioCPanelMotion74.on
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = tween(250)),
-        exit = fadeOut(animationSpec = tween(200)),
+        enter = if (nuvioCMotion) NuvioCPanelMotion74.enter(nuvioCFromLeft == true) else fadeIn(animationSpec = tween(250)),
+        exit = if (nuvioCMotion) NuvioCPanelMotion74.exit(nuvioCFromLeft == true) else fadeOut(animationSpec = tween(200)),
         modifier = modifier
     ) {
         val focusRequester = remember { FocusRequester() }
@@ -107,11 +109,16 @@ internal fun PlayerOverlayScaffold(
                 modifier = Modifier
                     .fillMaxSize()
                     .drawWithCache {
+                        // The scrim is darkest behind the content, which sits at the start edge:
+                        // the left in LTR, the right in RTL (drawing is not mirrored automatically).
+                        val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
                         val horizontalGradient = Brush.horizontalGradient(
                             colors = listOf(
                                 Color.Black.copy(alpha = 0.88f),
                                 Color.Transparent
-                            )
+                            ),
+                            startX = if (rtl) size.width else 0f,
+                            endX = if (rtl) 0f else size.width
                         )
                         val verticalGradient = Brush.verticalGradient(
                             colorStops = arrayOf(

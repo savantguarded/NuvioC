@@ -393,7 +393,7 @@ private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) 
     val lines = remember(sections) { nuvioCHudLines69(sections) }
     val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusRing
     val v70 = com.nuvio.tv.NuvioCFeatures.HUD_V70 // [fork] round 70: 300 dp, 11 sp, long names scroll sideways on their own
-    val textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = if (v70) 11.sp else 13.sp, lineHeight = if (v70) 14.sp else 16.sp, fontFeatureSettings = "tnum")
+    val textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = if (v70) (if (com.nuvio.tv.NuvioCFeatures.HUD_TEXT_74) 10.sp else 11.sp) else 13.sp, lineHeight = if (v70) (if (com.nuvio.tv.NuvioCFeatures.HUD_TEXT_74) 13.sp else 14.sp) else 16.sp, fontFeatureSettings = "tnum") // [fork] round 74 HUD_TEXT_74
     Column(
         modifier = modifier
             .width(if (v70) (if (com.nuvio.tv.NuvioCFeatures.PANEL_WIDTHS_72) 400.dp else if (com.nuvio.tv.NuvioCFeatures.HUD_WIDE_71) 360.dp else 300.dp) else 440.dp) // [fork] round 71: 360 dp

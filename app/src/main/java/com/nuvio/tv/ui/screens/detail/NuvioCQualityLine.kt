@@ -462,7 +462,7 @@ private fun Pill(label: String, style: TextStyle, color: Color, height: androidx
         Modifier.height(height).background(color.copy(alpha = QL_FILL_ALPHA), RoundedCornerShape(QL_RADIUS)).padding(horizontal = QL_PAD),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = label, style = style, maxLines = 1, softWrap = false)
+        Text(text = com.nuvio.tv.ui.components.nuvioCBadgeText(label), style = style, maxLines = 1, softWrap = false)
     }
 }
 
@@ -543,7 +543,7 @@ private fun FilledTile66c(label: String, style: TextStyle) {
         Modifier.height(QL_HEIGHT).background(Color(0xFFDCDCDC), RoundedCornerShape(QL_RADIUS)).padding(horizontal = QL_PAD),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = label, style = style.copy(color = Color(0xFF151515), fontWeight = FontWeight.Bold), maxLines = 1, softWrap = false)
+        Text(text = com.nuvio.tv.ui.components.nuvioCBadgeText(label), style = style.copy(color = Color(0xFF151515), fontWeight = FontWeight.Bold), maxLines = 1, softWrap = false)
     }
 }
 
@@ -578,7 +578,7 @@ private fun CompactBadge66d(label: String, style: TextStyle, color: Color) {
             Modifier.height(QL_HEIGHT_66D).background(Color(0xFFDCDCDC), RoundedCornerShape(2.dp)).padding(horizontal = QL_PAD_66D),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = label, style = small.copy(color = Color(0xFF151515), fontWeight = FontWeight.ExtraBold), maxLines = 1, softWrap = false)
+            Text(text = com.nuvio.tv.ui.components.nuvioCBadgeText(label), style = small.copy(color = Color(0xFF151515), fontWeight = FontWeight.ExtraBold), maxLines = 1, softWrap = false)
         }
         return
     }
@@ -587,7 +587,7 @@ private fun CompactBadge66d(label: String, style: TextStyle, color: Color) {
         contentAlignment = Alignment.Center
     ) {
         if (res == null) {
-            Text(text = label, style = small, maxLines = 1, softWrap = false)
+            Text(text = com.nuvio.tv.ui.components.nuvioCBadgeText(label), style = small, maxLines = 1, softWrap = false)
         } else {
             val painter = androidx.compose.ui.res.painterResource(res)
             val size = painter.intrinsicSize

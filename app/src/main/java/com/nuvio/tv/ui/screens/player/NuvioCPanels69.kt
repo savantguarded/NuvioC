@@ -29,7 +29,9 @@ internal object NuvioCPanels69 {
     val WIDE = 400.dp
     val EDGE = 20.dp
     val RADIUS = 18.dp
-    val FILL = Color(0xC70E0F13) // rgba(14,15,19,.78)
+    private val FILL_69 = Color(0xC70E0F13) // rgba(14,15,19,.78)
+    private val FILL_74 = Color(0xE60E0F13) // [fork] round 74 PANEL_READABLE_74: rgba(14,15,19,.90), option B
+    val FILL: Color get() = if (com.nuvio.tv.NuvioCFeatures.PANEL_READABLE_74) FILL_74 else FILL_69
     val BORDER = Color.White.copy(alpha = 0.10f)
     val SHAPE = RoundedCornerShape(RADIUS)
 
@@ -58,8 +60,8 @@ internal fun Modifier.nuvioCSidePanel69(width: Dp, fullHeight: Boolean = true, m
 
 /** [fork] round 69b: the panel's content at [NuvioCPanels69.CONTENT_SCALE] (sizes inside are scaled; use [NuvioCPanels69.real] for real ones). */
 @Composable
-internal fun NuvioCPanelContent(content: @Composable () -> Unit) {
-    if (!NuvioCPanels69.scaled) { content(); return }
+internal fun NuvioCPanelContent(scaled: Boolean = true, content: @Composable () -> Unit) { // [fork] round 74: scaled = false draws at 1:1
+    if (!NuvioCPanels69.scaled || !scaled) { content(); return }
     val d = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(d.density * NuvioCPanels69.CONTENT_SCALE, d.fontScale), LocalNuvioCPanelScaled provides true) { content() } // [fork] round 72: panels know they are scaled
 }

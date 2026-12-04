@@ -197,6 +197,7 @@ class NuvioCCloudSettings @Inject constructor(
         "calendar_mdblist" to JsonPrimitive(cal.useMdbListCalendar),
         "calendar_tmdb_soon" to JsonPrimitive(cal.useTmdbSoonCalendar)
     ) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) extraLocal() else emptyMap()) +
+        (if (NuvioCFeatures.SYNC_PILL_CLOUD_74) mapOf("sub_sync_pill" to JsonPrimitive(prefs.getBoolean("sub_sync_pill", true))) else emptyMap()) + // [fork] round 74
         (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, false))) else emptyMap()) + // [fork] round 69
         (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive(prefs.getString(com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.KEY, null) ?: "trakt,imdb,tmdb")) else emptyMap()) // [fork] round 69b
 
@@ -290,6 +291,7 @@ class NuvioCCloudSettings @Inject constructor(
             v["prefer_imdb_trailers"]?.booleanOrNull?.let { putBoolean("prefer_imdb_trailers", it) }
             v["prefer_sdh_subtitles"]?.booleanOrNull?.let { putBoolean("prefer_sdh_subtitles", it) }
             v["subtitle_font"]?.contentOrNull?.let { putString("subtitle_font", it) }
+            if (NuvioCFeatures.SYNC_PILL_CLOUD_74) v["sub_sync_pill"]?.booleanOrNull?.let { putBoolean("sub_sync_pill", it) } // [fork] round 74
             if (NuvioCFeatures.SIDEBAR_FADE) v["sidebar_fade"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, it) } // [fork] round 69
             if (NuvioCFeatures.COMMENTS_V69B) v["comment_sources"]?.contentOrNull?.let { putString(com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.KEY, it) } // [fork] round 69b
         }
@@ -374,6 +376,12 @@ class NuvioCCloudSettings @Inject constructor(
             else -> decode(DEFAULTS)?.filterKeys { !it.startsWith("calendar_") && !it.startsWith("roulette_") }
         }
 
+        /**
+         * [fork] round 74: keys of the fork's own settings files that stay on this TV on purpose (tests check every
+         * setting key in NuvioCPrefs is either travelling, in [DEFAULTS], or listed here).
+         */
+        val THIS_TV_ONLY: Set<String> = emptySet()
+
         /** Every travelling setting at its default (fresh install). */
         val DEFAULTS: String = encode(
             sortedMapOf(
@@ -391,7 +399,8 @@ class NuvioCCloudSettings @Inject constructor(
                 "calendar_coming_up_row" to JsonPrimitive(CalendarSettings().comingUpRow),
                 "calendar_mdblist" to JsonPrimitive(CalendarSettings().useMdbListCalendar),
                 "calendar_tmdb_soon" to JsonPrimitive(CalendarSettings().useTmdbSoonCalendar)
-            ) + (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(false)) else emptyMap()) + (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive("trakt,imdb,tmdb")) else emptyMap()) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) mapOf(
+            ) + (if (NuvioCFeatures.SYNC_PILL_CLOUD_74) mapOf("sub_sync_pill" to JsonPrimitive(true)) else emptyMap()) +
+                (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(false)) else emptyMap()) + (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive("trakt,imdb,tmdb")) else emptyMap()) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) mapOf(
                 "osd_style" to JsonPrimitive("nuvio_c"),
                 "osd_order" to JsonPrimitive(""),
                 "clean_order" to JsonPrimitive(""),

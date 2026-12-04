@@ -302,7 +302,7 @@ private fun NuvioCBadgeText(text: String, style: androidx.compose.ui.text.TextSt
     val capEm = rememberNuvioCCapHeightEm(style)
     Box(modifier = modifier.height(BADGE_HEIGHT)) {
         Text(
-            text = text,
+            text = com.nuvio.tv.ui.components.nuvioCBadgeText(text), // [fork] round 74: 1080p
             style = style,
             color = color,
             maxLines = 1,

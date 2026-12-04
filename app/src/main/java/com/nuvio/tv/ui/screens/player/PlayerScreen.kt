@@ -6,6 +6,8 @@
 package com.nuvio.tv.ui.screens.player
 
 
+import com.nuvio.tv.ui.util.towardEnd
+import com.nuvio.tv.ui.util.isRtlLayout
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.layout.boundsInWindow
 import android.graphics.RectF
@@ -269,7 +271,7 @@ fun PlayerScreen(
     val effectiveAutoplayEnabled by viewModel.effectiveAutoplayEnabled.collectAsState(initial = false)
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val isRtl = isRtlLayout()
     val containerFocusRequester = remember { FocusRequester() }
     val playPauseFocusRequester = remember { FocusRequester() }
     val nuvioCFocus = remember { NuvioCFocusMemory() } // [fork] focus returns to the button that opened a panel
@@ -1001,7 +1003,7 @@ fun PlayerScreen(
                             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
                             KeyEvent.KEYCODE_MEDIA_PLAY -> {
                                 // Resume directly from pause overlay in one click.
-                                viewModel.onEvent(PlayerEvent.OnPlayPause)
+                                viewModel.onEvent(PlayerEvent.OnSetPlaybackPaused(paused = false))
                             }
                             KeyEvent.KEYCODE_MEDIA_PAUSE,
                             KeyEvent.KEYCODE_MEDIA_STOP -> {
@@ -1080,15 +1082,11 @@ fun PlayerScreen(
                             true
                         }
                         KeyEvent.KEYCODE_MEDIA_PLAY -> {
-                            if (!uiState.isPlaying) {
-                                viewModel.onEvent(PlayerEvent.OnPlayPause)
-                            }
+                            viewModel.onEvent(PlayerEvent.OnSetPlaybackPaused(paused = false))
                             true
                         }
                         KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                            if (uiState.isPlaying) {
-                                viewModel.onEvent(PlayerEvent.OnPlayPause)
-                            }
+                            viewModel.onEvent(PlayerEvent.OnSetPlaybackPaused(paused = true))
                             true
                         }
                         KeyEvent.KEYCODE_MEDIA_STOP -> {
@@ -1218,7 +1216,8 @@ fun PlayerScreen(
             !uiState.showSubtitleOverlay &&
             !(uiState.showSpeedDialog || uiState.showDiscTitlesDialog) &&
             !postPlayRecommendationState.isVisible &&
-            uiState.postPlayMode !is PostPlayMode.StillWatching
+            uiState.postPlayMode !is PostPlayMode.StillWatching &&
+            !(com.nuvio.tv.NuvioCFeatures.OSD_DETAILS_74 && NuvioCPanels70.on && nuvioCCast.open) // [fork] round 74: Details hides the controls like the other panels
         val latestPlayerControlsVisible by rememberUpdatedState(playerControlsVisible)
         LaunchedEffect(playerControlsVisible) {
             if (!playerControlsVisible) {
@@ -2141,8 +2140,8 @@ fun PlayerScreen(
         }
         AnimatedVisibility(
             visible = uiState.showChaptersPanel && uiState.chapters.isNotEmpty() && uiState.error == null,
-            enter = slideInHorizontally(animationSpec = tween(220), initialOffsetX = { it }),
-            exit = slideOutHorizontally(animationSpec = tween(220), targetOffsetX = { it }),
+            enter = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.enter(false) else slideInHorizontally(animationSpec = tween(220), initialOffsetX = { it.towardEnd(isRtl) }), // [fork] round 74
+            exit = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.exit(false) else slideOutHorizontally(animationSpec = tween(220), targetOffsetX = { it.towardEnd(isRtl) }),
             modifier = playerControlsDim
         ) {
             val chaptersTimeline by viewModel.playbackTimeline.collectAsState()
@@ -2208,13 +2207,13 @@ fun PlayerScreen(
         AnimatedVisibility(
             visible = uiState.showEpisodesPanel && uiState.error == null &&
                 !uiState.showEpisodeAutoPlayLoadingOverlay,
-            enter = slideInHorizontally(
+            enter = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.enter(false) else slideInHorizontally( // [fork] round 74
                 animationSpec = tween(220),
-                initialOffsetX = { it }
+                initialOffsetX = { it.towardEnd(isRtl) }
             ),
-            exit = slideOutHorizontally(
+            exit = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.exit(false) else slideOutHorizontally(
                 animationSpec = tween(220),
-                targetOffsetX = { it }
+                targetOffsetX = { it.towardEnd(isRtl) }
             ),
             modifier = playerControlsDim
         ) {
@@ -2226,7 +2225,8 @@ fun PlayerScreen(
                     val nuvioCEpRatings by nuvioCInfo.state.collectAsState()
                     LaunchedEffect(nuvioCEpRatings.allEpisodeRatings) { NuvioCEpisodeRatingsHolder.map = nuvioCEpRatings.allEpisodeRatings }
                 }
-                NuvioCPanelContent { // [fork] round 69b: shared panel scale
+                val nuvioCEpOfficial74 = com.nuvio.tv.NuvioCFeatures.EPISODES_PANEL_OFFICIAL_74 && NuvioCPanels70.on // [fork] round 74: official size, no panel scale
+                NuvioCPanelContent(scaled = !nuvioCEpOfficial74) { // [fork] round 69b: shared panel scale
                 EpisodesSidePanel(
                     uiState = uiState,
                     episodesFocusRequester = episodesFocusRequester,
@@ -2241,7 +2241,7 @@ fun PlayerScreen(
                         viewModel.onEvent(PlayerEvent.OnEpisodeSelected(it, manualSelection = true))
                     },
                     onStreamSelected = { viewModel.onEvent(PlayerEvent.OnEpisodeStreamSelected(it)) },
-                    modifier = (if (NuvioCPanels70.on) Modifier.align(Alignment.BottomEnd).padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)) else Modifier.align(Alignment.CenterEnd)).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork]; round 70 bottom right
+                    modifier = (if (NuvioCPanels70.on && !nuvioCEpOfficial74) Modifier.align(Alignment.BottomEnd).padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)) else Modifier.align(Alignment.CenterEnd)).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork]; round 70 bottom right
                 )
                 }
             }
@@ -2264,13 +2264,13 @@ fun PlayerScreen(
         val nuvioCSourcesLeft = NuvioCPanels70.on // [fork] round 70: Sources sits bottom left, above its pill
         AnimatedVisibility(
             visible = uiState.showSourcesPanel && uiState.error == null,
-            enter = if (nuvioCSourcesLeft) fadeIn(tween(160)) + slideInHorizontally(animationSpec = tween(220), initialOffsetX = { -it / 6 }) else slideInHorizontally(
+            enter = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.enter(true) else if (nuvioCSourcesLeft) fadeIn(tween(160)) + slideInHorizontally(animationSpec = tween(220), initialOffsetX = { -it / 6 }) else slideInHorizontally(
                 animationSpec = tween(220),
-                initialOffsetX = { it }
+                initialOffsetX = { it.towardEnd(isRtl) }
             ),
-            exit = if (nuvioCSourcesLeft) fadeOut(tween(140)) + slideOutHorizontally(animationSpec = tween(200), targetOffsetX = { -it / 6 }) else slideOutHorizontally(
+            exit = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.exit(true) else if (nuvioCSourcesLeft) fadeOut(tween(140)) + slideOutHorizontally(animationSpec = tween(200), targetOffsetX = { -it / 6 }) else slideOutHorizontally(
                 animationSpec = tween(220),
-                targetOffsetX = { it }
+                targetOffsetX = { it.towardEnd(isRtl) }
             ),
             modifier = playerControlsDim
         ) {
@@ -2313,13 +2313,13 @@ fun PlayerScreen(
 
         AnimatedVisibility(
             visible = uiState.showPartyPanel && uiState.error == null,
-            enter = slideInHorizontally(
+            enter = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.enter(false) else slideInHorizontally( // [fork] round 74
                 animationSpec = tween(220),
-                initialOffsetX = { it }
+                initialOffsetX = { it.towardEnd(isRtl) }
             ),
-            exit = slideOutHorizontally(
+            exit = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.exit(false) else slideOutHorizontally(
                 animationSpec = tween(220),
-                targetOffsetX = { it }
+                targetOffsetX = { it.towardEnd(isRtl) }
             ),
             modifier = playerControlsDim
         ) {
@@ -3504,11 +3504,12 @@ private fun PlayerControlsOverlay(
                             !it.searching && it.countdownSec == null
                         } != false
 
+                    val canPause = uiState.isPlaying || uiState.isExoBufferingWithPlayIntent
                     val nuvioCPlayButton: @Composable () -> Unit = {
                     ControlButton(
-                        icon = if (uiState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        iconPainter = if (uiState.isPlaying) customPausePainter else customPlayPainter,
-                        contentDescription = if (uiState.isPlaying) stringResource(R.string.cd_pause) else stringResource(R.string.cd_play),
+                        icon = if (canPause) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        iconPainter = if (canPause) customPausePainter else customPlayPainter,
+                        contentDescription = if (canPause) stringResource(R.string.cd_pause) else stringResource(R.string.cd_play),
                         onClick = onPlayPause,
                         focusRequester = playPauseFocusRequester,
                         upFocusRequester = progressUpTarget,
@@ -3769,15 +3770,16 @@ private fun PlayerControlsOverlay(
                         )
                     }
 
+                    val moreDialogRtl = isRtlLayout()
                     AnimatedVisibility(
                         visible = uiState.showMoreDialog,
                         enter = slideInHorizontally(
                             animationSpec = tween(NuvioMotion.tokens.durations.fast),
-                            initialOffsetX = { it / 2 }
+                            initialOffsetX = { (it / 2).towardEnd(moreDialogRtl) }
                         ) + fadeIn(animationSpec = tween(NuvioMotion.tokens.durations.fast)),
                         exit = slideOutHorizontally(
                             animationSpec = tween(160),
-                            targetOffsetX = { it / 2 }
+                            targetOffsetX = { (it / 2).towardEnd(moreDialogRtl) }
                         ) + fadeOut(animationSpec = tween(160))
                     ) {
                         Row(
@@ -4314,10 +4316,11 @@ private fun NuvioCCleanControlsV2(
                         )
                     }
                 }
+                val nuvioCCanPause = uiState.isPlaying || uiState.isExoBufferingWithPlayIntent // official beta.5 #4982
                 ControlButton(
-                    icon = if (uiState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    iconPainter = if (uiState.isPlaying) pausePainter else playPainter,
-                    contentDescription = if (uiState.isPlaying) stringResource(R.string.cd_pause) else stringResource(R.string.cd_play),
+                    icon = if (nuvioCCanPause) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    iconPainter = if (nuvioCCanPause) pausePainter else playPainter,
+                    contentDescription = if (nuvioCCanPause) stringResource(R.string.cd_pause) else stringResource(R.string.cd_play),
                     onClick = onPlayPause,
                     focusRequester = playPauseFocusRequester,
                     upFocusRequester = progressUpTarget,
@@ -4368,6 +4371,16 @@ private fun NuvioCCleanControlsV2(
                     // [fork] round 54 more_ring_match: More's focus circle is the same 32 dp, no-zoom circle as the
                     // buttons in the right pill
                     val matchRing = com.nuvio.tv.NuvioCFeatures.MORE_RING_MATCH && com.nuvio.tv.NuvioCFeatures.CLEAN_PILL_HEIGHT_MATCH && nuvioCPillFix && com.nuvio.tv.NuvioCFeatures.CLEAN_RIGHT_PILL
+                    // [fork] round 74 CLEAN_MORE_CIRCLE_74: More on its own round backing (the pill's tint and 2 dp padding),
+                    // 14 dp after the pill; painted only, never clipped, so the focus circle and the name under it stay whole
+                    val nuvioCMoreCircle = com.nuvio.tv.NuvioCFeatures.CLEAN_MORE_CIRCLE_74 && matchRing
+                    Box(
+                        if (nuvioCMoreCircle) Modifier
+                            .padding(start = if (items.isNotEmpty()) 6.dp else 0.dp)
+                            .background(nuvioCOsd(Color(0xFF3A3A3A)).copy(alpha = 0.6f), androidx.compose.foundation.shape.CircleShape)
+                            .padding(2.dp)
+                        else Modifier
+                    ) {
                     androidx.compose.runtime.CompositionLocalProvider(
                         LocalNuvioCNoZoom provides (matchRing || LocalNuvioCNoZoom.current),
                         LocalNuvioCPillButton provides (if (matchRing) 32.dp else LocalNuvioCPillButton.current)
@@ -4376,6 +4389,7 @@ private fun NuvioCCleanControlsV2(
                             Icons.Default.Settings, moreLabel, { sheet.open = true }, painter = morePainter,
                             focusRequester = if (infoOnSide) gearFocus else streamInfoFocusRequester
                         )
+                    }
                     }
                 }
             }
@@ -5549,7 +5563,7 @@ private fun ErrorOverlay(
                             .onPlaced { targetButtonPlaced = true }
                             .onFocusChanged { mpvFocused = it.isFocused }
                             .focusProperties {
-                                right = if (showReportAction) reportFocusRequester else exitFocusRequester
+                                end = if (showReportAction) reportFocusRequester else exitFocusRequester
                             }
                     )
                 }
@@ -5568,8 +5582,8 @@ private fun ErrorOverlay(
                             .focusRequester(reportFocusRequester)
                             .onFocusChanged { reportFocused = it.isFocused }
                             .focusProperties {
-                                if (onSwitchMpvAction != null) left = mpvFocusRequester
-                                right = exitFocusRequester
+                                if (onSwitchMpvAction != null) start = mpvFocusRequester
+                                end = exitFocusRequester
                             }
                     )
                 }
@@ -5584,7 +5598,7 @@ private fun ErrorOverlay(
                         }
                         .onFocusChanged { exitFocused = it.isFocused }
                         .focusProperties {
-                            left = if (showReportAction) {
+                            start = if (showReportAction) {
                                 reportFocusRequester
                             } else if (onSwitchMpvAction != null) {
                                 mpvFocusRequester

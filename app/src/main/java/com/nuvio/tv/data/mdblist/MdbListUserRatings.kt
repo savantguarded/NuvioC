@@ -28,7 +28,13 @@ class MdbListUserRatings internal constructor(
 
     override fun supports(media: TrackingMediaReference): Boolean = media.ids.toMdbListIds() != null
 
-    override fun rating(media: TrackingMediaReference): Double? = sync.currentSnapshot()?.userRating(media)
+    override fun rating(media: TrackingMediaReference): Double? {
+        val snapshot = sync.currentSnapshot() ?: return null
+        // Reuse the media index the sync keeps per snapshot. Lookups run on the main thread (details page,
+        // again on every sync state change), and building an index walks the whole watch history.
+        val projection = sync.currentProjection().takeIf { it !== MdbListProgressProjection.Empty }
+        return snapshot.userRating(media, projection)
+    }
 
     override suspend fun rate(profileId: Int, media: TrackingMediaReference, rating: Int?): TrackingMutationResult {
         val scope = sync.currentScope()
@@ -59,11 +65,12 @@ class MdbListUserRatings internal constructor(
     }
 }
 
-internal fun MdbListSyncSnapshot.userRating(reference: TrackingMediaReference): Double? {
+internal fun MdbListSyncSnapshot.userRating(
+    reference: TrackingMediaReference,
+    projection: MdbListProgressProjection? = null
+): Double? {
     val ratings = ratings ?: return null
-    // [fork] round 61c detail_open_smooth: one media index per snapshot, not one per lookup. Each lookup built an index over
-    // the whole watch history, several times while a details page opened, on the main thread (~180 ms on the TV).
-    val target = (if (com.nuvio.tv.NuvioCFeatures.DETAIL_OPEN_FAST) mutationTarget(reference, mediaIndex = nuvioCIndexFor(this)) else mutationTarget(reference)) ?: return null
+    val target = mutationTarget(reference, projection) ?: return null
     return ratings.firstOrNull { it.matches(target) }?.rating
 }
 
@@ -103,10 +110,3 @@ private fun ratingItems(ids: JsonObject, rating: Int?): JsonArray = JsonArray(li
 private fun MdbListMutationTarget.rated(rating: Double, at: String) = MdbListRatingRecord(
     type, media, rating, at, season, episode, episodeTmdbId, episodeTvdbId
 )
-
-// [fork] round 61c: the index for the last snapshot asked about (snapshots are immutable; a new sync = a new snapshot).
-@Volatile private var nuvioCLastIndex: Pair<MdbListSyncSnapshot, MdbListMediaIndex>? = null
-private fun nuvioCIndexFor(snapshot: MdbListSyncSnapshot): MdbListMediaIndex {
-    nuvioCLastIndex?.let { (s, i) -> if (s === snapshot) return i }
-    return MdbListMediaIndex(snapshot).also { nuvioCLastIndex = snapshot to it }
-}

@@ -78,6 +78,9 @@ import kotlinx.coroutines.launch
 private val FADE_ROW = 40.dp
 private val FADE_SETTINGS_GAP = 18.dp
 private val FADE_WIDTH = 160.dp
+// [fork] round 74 FADE_NAMES_74: page names 16 sp (was 14), profile name 18 sp (was 16)
+private val FADE_PAGE_SP: Int get() = if (NuvioCFeatures.FADE_NAMES_74) 16 else 14
+private val FADE_PROFILE_SP: Int get() = if (NuvioCFeatures.FADE_NAMES_74) 18 else 16
 private val FADE_START = 30.dp
 private val FADE_ICON = 22.dp
 private val FADE_SLIDE = 16.dp
@@ -315,7 +318,7 @@ private fun FadeCluster70(
         var slot = 0
         if (hasProfile) {
             val s = slot++
-            FadeRow70(s, FADE_PROFILE_ROW_70, 16, focusEnabled && dark == null, openClock, closeP, slideMax, profileName, dark,
+            FadeRow70(s, FADE_PROFILE_ROW_70, FADE_PROFILE_SP, focusEnabled && dark == null, openClock, closeP, slideMax, profileName, dark,
                 leading = { ProfileAvatarCircle(name = profileName, colorHex = profileColorHex, size = FADE_AVATAR_70, avatarImageUrl = profileAvatar, imageCrossfade = false) },
                 requester = if (dark == null) profileRequester else null,
                 onFocused = { onFocusedSlot(s, drawerCount) }, onBlur = { onBlurSlot(s) }, onClick = onSwitchProfile,
@@ -325,7 +328,7 @@ private fun FadeCluster70(
         pages.forEachIndexed { i, item ->
             if (i > 0 && v71 && NuvioCFeatures.SIDEBAR_FADE_V72) Spacer(Modifier.height(com.nuvio.tv.core.nuvioc.NuvioCRound72Rules.FADE_PAGE_GAP_DP.dp)) // [fork] round 72
             val s = slot++
-            FadeRow70(s, FADE_ROW, 14, focusEnabled && dark == null, openClock, closeP, slideMax, item.label, dark,
+            FadeRow70(s, FADE_ROW, FADE_PAGE_SP, focusEnabled && dark == null, openClock, closeP, slideMax, item.label, dark,
                 leading = { FadeIcon(item) }, requester = if (dark == null) requesters[item.route] else null,
                 onFocused = { onFocusedSlot(s, i) }, onBlur = { onBlurSlot(s) }, onClick = { onDrawerItemClick(item.route) },
                 v71 = v71, selected = item.route == selectedRoute, focused = focusedSlot == s)
@@ -333,7 +336,7 @@ private fun FadeCluster70(
         if (settings != null) {
             hair(FADE_SETTINGS_GAP)
             val s = slot
-            FadeRow70(s, FADE_ROW, 14, focusEnabled && dark == null, openClock, closeP, slideMax, settings.label, dark,
+            FadeRow70(s, FADE_ROW, FADE_PAGE_SP, focusEnabled && dark == null, openClock, closeP, slideMax, settings.label, dark,
                 leading = { FadeIcon(settings) }, requester = if (dark == null) requesters[settings.route] else null,
                 onFocused = { onFocusedSlot(s, drawerCount - 1) }, onBlur = { onBlurSlot(s) }, onClick = { onDrawerItemClick(settings.route) },
                 v71 = v71, selected = settings.route == selectedRoute, focused = focusedSlot == s)
