@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` round 74, official base `1.2.0-beta.5` (`9ba270d6`), 2026-12-04.
+Last verified against: branch `nuvio-c` round 75, official base `1.2.0-beta.5` (`9ba270d6`), 2026-12-05.
 
 ## 1. What this is
 
@@ -175,7 +175,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Taste page | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`; card pages `NuvioCTastePages65.kt` + `data/nuvioc/NuvioCTasteCards.kt` |
 | Profile screen | `ui/screens/profile/` (`NuvioCProfile*.kt`; shade stops in `NuvioCProfileLayout.kt`, round 73 `nuvioCProfileShadeStops73`), `ui/components/NuvioCProfileBg.kt` |
 | Details opening speed (traces) | `ui/screens/detail/NuvioCDetailOpen.kt`, `MetaDetailsViewModel.kt` (`nuvioCDeferGate`), `data/mdblist/MdbListUserRatings.kt` (official projection) |
-| Details episodes row (round 74: official beta.5 row + fork guards) | `MetaDetailsScreen.kt` item `episodes` (`nuvioCRow`, `EPISODE_ROW_V74`), `EpisodesSection.kt` (`onSeasonEdgeReached`, `isInteractive`) |
+| Details episodes row (round 74: official beta.5 row + fork guards) | `MetaDetailsScreen.kt` item `episodes` (`nuvioCRow`, `EPISODE_ROW_V74`; round 75 per-row requester maps `EPISODE_REQUESTERS_PER_ROW_75`), `EpisodesSection.kt` (`onSeasonEdgeReached`, `isInteractive`) |
 | Modern Subtitles rows / sync footer (round 74) | `player/NuvioCSubRows74.kt`, `SubtitleSelectionOverlay.kt` (`nuvioCRows74`, `displayOptions`, `lazyOfRow`), sync source `NuvioCSyncBy` in `PlayerRuntimeControllerNuvioCAudioSync.kt` |
 | Startup / splash / jank | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `core/NuvioCPerf.kt` |
 | Sidebar | `ui/components/SidebarNavigation.kt`, `NuvioCSidebarSettle.kt`, `src/ModernSidebarBlurPanel.kt`; round 69 Fade style `src/NuvioCFadeSidebar.kt` (drawn inside `MainActivity.ModernSidebarScaffold`, which keeps the keys and focus) + choice `ui/components/NuvioCSidebarStyle.kt`; round 70 Compact rail `src/NuvioCCompactSidebar.kt` (`NuvioCCompactRail.atTop` set by `ModernHomeContent.kt`; unused since round 73: Modern is official again via `nuvioCOfficial` / `NuvioCModernTweaks73` in `MainActivity.kt`) |

@@ -1418,4 +1418,12 @@ object NuvioCFeatures {
     const val SYNC_PILL_CLOUD_74 = true
     /** Sync subtitles to audio: when auto sync matched the embedded subtitles, the first press says so and offers the audio sync. Off = "Already synced". */
     const val SYNC_NOTE_EMBEDDED_74 = true
+
+    // ---- Round 75 ----
+    /** Modern Search rows use Home's Nuvio C card-size rules (rows area height, row gap, focus line, landscape width), so the next row peeks in like on Home. Off = official Search spacing. */
+    const val SEARCH_PEEK_75 = true
+    /** Modern OSD: the focused button's white circle fills the group pill's and More's full 36 dp height (no grey ring). Pill, buttons and icons unchanged. Off = 32 dp circle inside the pill. */
+    const val PILL_FOCUS_FLUSH_75 = true
+    /** Details episodes row: every row (also the one sliding out on a season change) works on its own season's focus requesters, so the outgoing row no longer wipes the incoming season's (Down from the season tabs got stuck). Off = round 74. */
+    const val EPISODE_REQUESTERS_PER_ROW_75 = true
 }

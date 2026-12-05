@@ -423,7 +423,12 @@ internal fun ModernSearchResults(
         )
     }
 
-    val topInsetPx = rememberModernRowHeaderFocusInsetPx()
+    // [fork] round 75 SEARCH_PEEK_75: Home's focus line for the card size (ModernHomeContent nuvioCFocusInset)
+    val nuvioCMeasuredInsetPx = rememberModernRowHeaderFocusInsetPx()
+    val nuvioCPeekDensity = androidx.compose.ui.platform.LocalDensity.current
+    val topInsetPx = if (com.nuvio.tv.NuvioCFeatures.SEARCH_PEEK_75 && com.nuvio.tv.ui.components.NuvioCCardSize.isBig(uiState.posterCardWidthDp)) {
+        with(nuvioCPeekDensity) { com.nuvio.tv.ui.components.NuvioCCardSize.focusInset(uiState.posterCardWidthDp, com.nuvio.tv.ui.screens.home.MODERN_ROW_HEADER_FOCUS_INSET).toPx() }
+    } else nuvioCMeasuredInsetPx
     val verticalRowBringIntoViewSpec = remember(topInsetPx, defaultBringIntoViewSpec, verticalRowListState) {
         @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
         object : BringIntoViewSpec {
@@ -854,6 +859,7 @@ internal fun ModernSearchResults(
             onFastScrollingChanged = onFastScrollingChangedLambda,
             contentFocusRequester = resultsContentFocusRequester,
             rowsViewportHeight = metrics.rowsViewportHeight,
+            nuvioCCardWidthSetting = if (com.nuvio.tv.NuvioCFeatures.SEARCH_PEEK_75) uiState.posterCardWidthDp else 0, // [fork] round 75: Home's row gap / title spacing
             catalogBottomPadding = NuvioTheme.spacing.none,
             verticalRowBringIntoViewSpec = verticalRowBringIntoViewSpec,
             onRowItemFocusedInternal = onRowItemFocusedInternalLambda,

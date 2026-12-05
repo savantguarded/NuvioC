@@ -3030,7 +3030,11 @@ private fun MetaDetailsContent(
                                 onMarkPreviousEpisodesWatched = onMarkPreviousEpisodesWatched,
                                 upFocusRequester = if (showSeasonTabs) selectedSeasonFocusRequester else (heroPlayFocusRequester ?: heroPlayButtonFocusRequester),
                                 downFocusRequester = episodesDownFocusRequester,
-                                episodeFocusRequesters = seasonEpisodeFocusRequesters,
+                                // [fork] round 75 EPISODE_REQUESTERS_PER_ROW_75: the row sliding out on a season change got the incoming
+                                // season's map, and the row's official clean-up (keep only its own ids) emptied it, so Down from the
+                                // season tabs found no card; each row now works on its own season's map (same map for the current row)
+                                episodeFocusRequesters = if (com.nuvio.tv.NuvioCFeatures.EPISODE_REQUESTERS_PER_ROW_75 && !isCurrentRow)
+                                    episodeFocusRequestersBySeason.getOrPut(rowSeason) { mutableMapOf() } else seasonEpisodeFocusRequesters,
                                 onSeasonEdgeReached = onSeasonEdgeReached@{ direction ->
                                     if (!com.nuvio.tv.NuvioCFeatures.EPISODE_ROW_V74) return@onSeasonEdgeReached false
                                     if (pendingRestoreType == RestoreTarget.EPISODE || pendingSeasonEdgeFocus != null) {

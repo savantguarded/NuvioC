@@ -4613,12 +4613,19 @@ private fun ControlButton(
     var isFocused by remember { mutableStateOf(false) }
     val nuvioCFocus = LocalNuvioCFocusMemory.current // [fork] focus returns here after its panel closes
     val nuvioCRequester = nuvioCFocus?.requester(contentDescription, focusRequester) ?: focusRequester // [fork]
+    // [fork] round 75 PILL_FOCUS_FLUSH_75: inside the group pill / More circle (32 dp button + 2 dp padding) the white focus
+    // circle is drawn 36 dp, flush with the pill's edges; the button itself (and the pill) keep their size
+    val nuvioCFlush = com.nuvio.tv.NuvioCFeatures.PILL_FOCUS_FLUSH_75 && LocalNuvioCPillButton.current != null
+    val nuvioCFlushColor = nuvioCOsd(Color.White)
 
     IconButton(
         onClick = { nuvioCFocus?.onClick(contentDescription); onClick() }, // [fork] was onClick
         enabled = enabled,
         modifier = Modifier
             .size(LocalNuvioCPillButton.current ?: nuvioCSize ?: NuvioTheme.spacing.xxxl) // [fork] round 53c: smaller inside the group pill
+            .then(if (nuvioCFlush) Modifier.drawBehind {
+                if (isFocused) drawCircle(nuvioCFlushColor, radius = size.minDimension / 2f + 2.dp.toPx())
+            } else Modifier)
             .nuvioCFocusLabel(isFocused, nuvioCLabel ?: contentDescription) // [fork]
             .then(
                 if (nuvioCRequester != null) Modifier.focusRequester(nuvioCRequester) // [fork] was focusRequester
@@ -4658,7 +4665,7 @@ private fun ControlButton(
             },
         colors = IconButtonDefaults.colors(
             containerColor = Color.Transparent,
-            focusedContainerColor = nuvioCOsd(Color.White), // [fork] HDR dim (was Color.White)
+            focusedContainerColor = if (nuvioCFlush) Color.Transparent else nuvioCOsd(Color.White), // [fork] HDR dim (was Color.White); round 75: drawn 36 dp behind
             contentColor = nuvioCOsd(contentColor), // [fork] HDR dim
             focusedContentColor = Color.Black
         ),

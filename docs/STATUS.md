@@ -2,15 +2,16 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-04 (round 74)
+Updated: 2026-12-05 (round 75)
 
 ## Where things stand
-- Branch `nuvio-c` = round 74 on official `1.2.0-beta.5` (merged this round; 32 conflicts, every keep / drop decided by the owner, list in the merge commit).
+- Branch `nuvio-c` = round 75 on official `1.2.0-beta.5` (merged in round 74; upstream checked 2026-12-05: nothing newer).
+- Round 75 (owner feedback on round 74, 2026-12-05): three fixes, each behind its own switch in the `// ---- Round 75 ----` block: Search peek (`SEARCH_PEEK_75`), flush pill focus circle (`PILL_FOCUS_FLUSH_75`), season tabs stuck (`EPISODE_REQUESTERS_PER_ROW_75`). Embedded-subtitle audio sync (MKV timings + one delay) discussed and left for later by the owner.
 - Round 74 (plan: project doc claude/round74-build-plan.md, canvas "Nuvio C: Round 74"): beta.5 merge plus 15 items, each behind its own switch in the `// ---- Round 74 ----` block; details in FORK_CHANGES.md.
 - Official's own Calendar (PR #4945, in beta.5) is left out; ours stays. Its data models and the add-on meta schedule call came in with the merge and are unused.
 - Details episodes row = official beta.5's (season slide, Left / Right past the end changes season) with the fork's focus-return guards (`EPISODE_ROW_V74`, off = round 73 row).
 - CI builds only when started by hand (hourly schedule retired): `gh workflow run nuvio-c.yml -R savantguarded/NuvioTV --ref nuvio-c -f force=true`.
-- Local: compiled and tested this session (NuvioC*, Calendar*, Search*, plus Home / details / episodes / MDBList / IMDb tests): all pass.
+- Local: compiled and tested this session (NuvioC*, Calendar*, Search*): all pass.
 
 ## Known gaps (owner accepted)
 - Collection covers / backdrops reload on a cold start when their host is slow; owner chose not to add caching.
@@ -20,6 +21,7 @@ Updated: 2026-12-04 (round 74)
 - With no hourly build there is no automatic issue when upstream edits OSD files: check upstream at the start of each session (step 2 below).
 
 ## Still to check on the TV
+- Round 75: Modern Search shows a strip of the next row (poster size unchanged); Modern group pill / More focus circle flush with the pill edge; open a show from Continue Watching, go Up to the season tabs and Down again: one press lands on the episodes (if not, turn on `DETAIL_FOCUS_LOG` and trace).
 - Details: focus back on the right episode after playback, after Sources, after a season change; season slide and Left / Right past the row's end.
 - Panels: all slide and fade like Sources; card / rows darker (option B); Episodes panel official size on our card; Subtitles rows, headings, chips, sync footer wording; Details panel hides the controls, person view never clips (See more / See less, Known For); More on its own circle.
 - Badges read 1080p / 720p; Search Modern hero synopsis like Home; Fade sidebar names bigger; HUD text smaller.
