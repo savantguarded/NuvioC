@@ -169,7 +169,8 @@ internal fun SearchViewModel.ensureDiscoverModernObserversPipeline() {
     val visualPrefsFlow = combine(
         layoutPreferenceDataStore.modernLandscapePostersEnabled,
         layoutPreferenceDataStore.alwaysShowLandscapeClearlogo,
-        layoutPreferenceDataStore.posterLabelsEnabled, // [fork] round 71: beta.4 has one poster-labels setting
+        // [fork] round 71: beta.4 had one poster-labels setting; round 75 SEARCH_MODERN_LABELS_75: Modern Home's own setting (beta.5)
+        if (com.nuvio.tv.NuvioCFeatures.SEARCH_MODERN_LABELS_75) layoutPreferenceDataStore.modernPosterLabelsEnabled else layoutPreferenceDataStore.posterLabelsEnabled,
         layoutPreferenceDataStore.modernHeroFullScreenBackdropEnabled,
         layoutPreferenceDataStore.heroDescriptionAutoScrollEnabled
     ) { landscape, alwaysLogo, labels, fullScreen, autoScroll ->

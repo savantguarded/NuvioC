@@ -1301,6 +1301,7 @@ class SearchDiscoverModernTest {
         every { prefs.modernLandscapePostersEnabled } returns flowOf(landscapePosters)
         every { prefs.alwaysShowLandscapeClearlogo } returns flowOf(false)
         every { prefs.posterLabelsEnabled } returns flowOf(modernLabels) // [fork] beta.4 has one poster-labels setting
+        every { prefs.modernPosterLabelsEnabled } returns flowOf(modernLabels) // [fork] round 75: Modern Search reads Modern Home's setting
         every { prefs.modernHeroFullScreenBackdropEnabled } returns flowOf(fullScreenHero)
         every { prefs.searchModernHeroFullScreenBackdropEnabled } returns flowOf(searchFullScreenHero)
         every { prefs.discoverModernHeroFullScreenBackdropEnabled } returns flowOf(discoverFullScreenHero)

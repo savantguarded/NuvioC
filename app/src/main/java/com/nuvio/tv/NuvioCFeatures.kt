@@ -1426,4 +1426,8 @@ object NuvioCFeatures {
     const val PILL_FOCUS_FLUSH_75 = true
     /** Details episodes row: every row (also the one sliding out on a season change) works on its own season's focus requesters, so the outgoing row no longer wipes the incoming season's (Down from the season tabs got stuck). Off = round 74. */
     const val EPISODE_REQUESTERS_PER_ROW_75 = true
+    /** Modern Search reads Modern Home's own poster-labels setting (official `modern_poster_labels_enabled`), not Classic's, so labels match Home and don't eat the next row's peek. Off = Classic's setting (round 71). */
+    const val SEARCH_MODERN_LABELS_75 = true
+    /** Modern Subtitles panel: BUILT IN sits inside its first row like ADD-ONS (same small gap under both headings); built-in rows read "Track 2" without "from the file". Off = round 74. */
+    const val SUB_HEADINGS_75 = true
 }

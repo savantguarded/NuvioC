@@ -455,6 +455,7 @@
     <string name="nuvio_c_sub_heading_builtin">BUILT IN</string>
     <string name="nuvio_c_sub_heading_addons">ADD-ONS</string>
     <string name="nuvio_c_sub_track_from_file">Track %1$d · from the file</string>
+    <string name="nuvio_c_sub_track_number">Track %1$d</string>
     <string name="nuvio_c_more_sync_audio_v70">Sync subtitles to audio</string>
     <string name="nuvio_c_sidebar_style">Sidebar style</string>
     <string name="nuvio_c_sidebar_style_sub">Classic, Modern, or Fade (a dark fade from the left, no box)</string>

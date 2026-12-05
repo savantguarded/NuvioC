@@ -2470,7 +2470,7 @@ private fun NuvioCSubtitleTabsPanel(
     val nuvioCHasAddons = nuvioCRows74 && displayOptions.size > nuvioCBuiltInCount
     /** The list's item index of a row (row 0 = Off). */
     fun lazyOfRow(row: Int): Int = if (!nuvioCRows74 || row <= 0) row
-        else row + (if (nuvioCBuiltInCount > 0) 1 else 0) // the ADD-ONS heading is drawn inside the first add-on row's item
+        else row + (if (nuvioCBuiltInCount > 0 && !com.nuvio.tv.NuvioCFeatures.SUB_HEADINGS_75) 1 else 0) // the ADD-ONS heading is drawn inside the first add-on row's item (round 75: BUILT IN too)
 
     LaunchedEffect(visible) {
         if (!visible) return@LaunchedEffect
@@ -2548,15 +2548,17 @@ private fun NuvioCSubtitleTabsPanel(
                         pill = if (nuvioCRows74) null else stringResource(R.string.nuvio_c_panel_pill_off)
                     )
                 }
-                if (nuvioCRows74 && nuvioCBuiltInCount > 0) item(key = "nuvioc_h_builtin") { NuvioCSubHeading74(stringResource(R.string.nuvio_c_sub_heading_builtin)) }
+                if (nuvioCRows74 && nuvioCBuiltInCount > 0 && !com.nuvio.tv.NuvioCFeatures.SUB_HEADINGS_75) item(key = "nuvioc_h_builtin") { NuvioCSubHeading74(stringResource(R.string.nuvio_c_sub_heading_builtin)) }
                 items(displayOptions.size, key = { displayOptions[it].second.id }) { i ->
                     val (language, item) = displayOptions[i]
+                    // [fork] round 75 SUB_HEADINGS_75: BUILT IN inside its first row's item, like ADD-ONS (no list gap under it)
+                    if (nuvioCRows74 && com.nuvio.tv.NuvioCFeatures.SUB_HEADINGS_75 && i == 0 && nuvioCBuiltInCount > 0) NuvioCSubHeading74(stringResource(R.string.nuvio_c_sub_heading_builtin))
                     if (nuvioCRows74 && i == nuvioCBuiltInCount && nuvioCHasAddons) NuvioCSubHeading74(stringResource(R.string.nuvio_c_sub_heading_addons))
                     if (nuvioCRows74) {
                         // [fork] round 74 SUB_ROWS_74: language first, tag and format chips, then source and release
                         val builtIn = item.kind == SubtitleOptionKind.INTERNAL || item.addonSubtitle?.isStreamProvided == true
                         val second = if (item.kind == SubtitleOptionKind.INTERNAL && item.internalTrackIndex != null)
-                            stringResource(R.string.nuvio_c_sub_track_from_file, item.internalTrackIndex + 1)
+                            stringResource(if (com.nuvio.tv.NuvioCFeatures.SUB_HEADINGS_75) R.string.nuvio_c_sub_track_number else R.string.nuvio_c_sub_track_from_file, item.internalTrackIndex + 1)
                         else listOfNotNull(
                             item.sourceLabel.takeIf { it.isNotBlank() && !builtIn },
                             item.meta?.takeIf { it.isNotBlank() } ?: item.title.takeIf { it.isNotBlank() && !it.equals(language, true) }
