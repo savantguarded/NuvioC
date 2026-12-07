@@ -1405,7 +1405,7 @@ internal fun PlayerRuntimeController.loadStreamsForEpisode(
             installedAddons
         )
 
-        streamRepository.getStreamsFromAllAddons(
+        ((if (!forceRefresh) nuvioCKeptNextFlow(video.id) else null) ?: streamRepository.getStreamsFromAllAddons( // [fork] round 76 next_early_76
             type = type,
             videoId = video.id,
             season = video.season,
@@ -1413,7 +1413,7 @@ internal fun PlayerRuntimeController.loadStreamsForEpisode(
             forceRefresh = forceRefresh,
             priorityBingeGroup = currentStreamBingeGroup,
             contentId = contentId
-        ).collect { result ->
+        )).collect { result ->
             when (result) {
                 is NetworkResult.Success -> {
                     val addonStreams = StreamAutoPlaySelector.orderAddonStreams(result.data, sourceOrder, preferredServerNames)
@@ -2064,6 +2064,7 @@ internal fun PlayerRuntimeController.preloadNextEpisodeSources() {
 }
 
 internal fun PlayerRuntimeController.cancelNextEpisodePreload() {
+    if (com.nuvio.tv.NuvioCFeatures.NEXT_EARLY_76) nuvioCNextReset() // [fork] round 76
     nextEpisodePreloadJob?.cancel()
     nextEpisodePreloadJob = null
     nextEpisodePreloadTriggered = false
@@ -2133,7 +2134,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                         postPlayDismissedForCurrentEpisode = true,
                     )
                 }
-                showEpisodeStreamPicker(video = nextVideo, forceRefresh = true)
+                showEpisodeStreamPicker(video = nextVideo, forceRefresh = !nuvioCHasKeptNext(nextVideo.id)) // [fork] round 76: kept list instead of a new search
                 return@launch
             }
 
@@ -2275,7 +2276,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
 
             val continuingPlugin = scraperIdFromPluginBingeGroup(currentStreamBingeGroup) != null
             val innerJob = launch {
-                streamRepository.getStreamsFromAllAddons(
+                (nuvioCKeptNextFlow(nextVideo.id) ?: streamRepository.getStreamsFromAllAddons( // [fork] round 76 next_early_76: the kept list, no new search
                     type = type,
                     videoId = nextVideo.id,
                     season = nextVideo.season,
@@ -2284,7 +2285,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                     preferredPluginOnly = continuingPlugin,
                     continuePluginOnly = continuingPlugin,
                     contentId = contentId
-                ).collect { result ->
+                )).collect { result ->
                     when (result) {
                         is NetworkResult.Success -> {
                             lastSuccessData = result.data
@@ -2554,7 +2555,8 @@ private fun PlayerRuntimeController.playNextCloudLibraryFile(
     }
 }
 
-private fun List<AddonStreams>.withoutAddonsWhenContinuingPlugin(bingeGroup: String?): List<AddonStreams> {
+internal fun List<AddonStreams>.withoutAddonsWhenContinuingPlugin( // [fork] round 76: used by NuvioCNextUp76
+bingeGroup: String?): List<AddonStreams> {
     if (scraperIdFromPluginBingeGroup(bingeGroup) == null) return this
     return mapNotNull { group ->
         val streams = group.streams.filter { stream ->

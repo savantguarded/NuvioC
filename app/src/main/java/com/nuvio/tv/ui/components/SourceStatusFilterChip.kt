@@ -45,7 +45,8 @@ fun SourceStatusFilterChip(
     isSelectable: Boolean = true,
     onClick: () -> Unit,
     onFocusSelect: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    nuvioCSelectedWhite: Boolean = false // [fork] round 76 OSD_ACCENT_TABS_76: Modern OSD panels
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val isError = status == SourceChipStatus.ERROR
@@ -78,6 +79,7 @@ fun SourceStatusFilterChip(
 
     val textColor = when {
         isError -> NuvioTheme.colors.Error
+        nuvioCSelectedWhite && isSelected && !isFocused -> androidx.compose.ui.graphics.Color.Black // [fork] round 76: selected, not focused = white chip
         isFocused || isSelected -> NuvioTheme.colors.OnSecondary
         else -> NuvioTheme.colors.TextSecondary
     }
@@ -100,7 +102,7 @@ fun SourceStatusFilterChip(
         colors = FilterChipDefaults.colors(
             containerColor = if (shouldUseNormalColors) NuvioTheme.colors.BackgroundCard else NuvioTheme.colors.Error.copy(alpha = 0.05f),
             focusedContainerColor = if (shouldUseNormalColors) NuvioTheme.colors.Secondary else NuvioTheme.colors.Error.copy(alpha = 0.08f),
-            selectedContainerColor = if (shouldUseNormalColors) NuvioTheme.colors.Secondary else NuvioTheme.colors.Error.copy(alpha = 0.07f),
+            selectedContainerColor = if (shouldUseNormalColors) (if (nuvioCSelectedWhite) androidx.compose.ui.graphics.Color.White else NuvioTheme.colors.Secondary) else NuvioTheme.colors.Error.copy(alpha = 0.07f),
             focusedSelectedContainerColor = if (shouldUseNormalColors) NuvioTheme.colors.Secondary else NuvioTheme.colors.Error.copy(alpha = 0.09f),
             contentColor = textColor,
             focusedContentColor = textColor,
@@ -121,7 +123,7 @@ fun SourceStatusFilterChip(
                 shape = RoundedCornerShape(20.dp)
             ),
             selectedBorder = Border(
-                border = BorderStroke(NuvioTheme.spacing.hairline, if (isError) NuvioTheme.colors.Error.copy(alpha = 0.75f) else NuvioTheme.colors.Primary),
+                border = BorderStroke(NuvioTheme.spacing.hairline, if (isError) NuvioTheme.colors.Error.copy(alpha = 0.75f) else if (nuvioCSelectedWhite) androidx.compose.ui.graphics.Color.White else NuvioTheme.colors.Primary), // [fork] round 76: no grey outline
                 shape = RoundedCornerShape(20.dp)
             ),
             focusedSelectedBorder = Border(

@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` round 75, official base `1.2.0-beta.5` (`9ba270d6`), 2026-12-05.
+Last verified against: branch `nuvio-c` round 76, official base `1.2.0-beta.5` (`9ba270d6`), 2026-12-07.
 
 ## 1. What this is
 
@@ -149,6 +149,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Subtitle sync (official auto sync, audio sync, Sync to audio now) | `player/autosync/`, `player/audiosync/`, `PlayerRuntimeControllerAutomaticSubtitleSync.kt`, `PlayerRuntimeControllerNuvioCAudioSync.kt` |
 | Audio, passthrough, night mode | `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`, `AudioSelectionOverlay.kt`, `GainAudioProcessor.kt` |
 | HDR / Dolby Vision dim or detection | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
+| Next episode ready early (round 76: kept list, pick unlocked ahead) | `player/NuvioCNextUp76.kt` (`nuvioCNextEarlyTick`, `nuvioCKeptNextFlow`), hooks in `PlayerRuntimeControllerStreams.kt` (`playNextEpisode`, `loadStreamsForEpisode`) and `…Metadata.kt` (`evaluatePostPlayOverlayVisibility`) |
 | Playback start, sources, engine | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
 | Stats / info panel | `player/NuvioCStatsPanel.kt` (round 69 `NuvioCHud69`, `nuvioCHudLines69`), `NuvioCPlayerInfo.kt`, `NuvioCPlaybackStats.kt` |
 | Modern player panels (card look) | round 70 tiles and sizes `player/NuvioCPanels70.kt` (`nuvioCPanel70`, `NuvioCPanelTile70`, `NuvioCPanelScroll70`; round 71 one frame `NuvioCPanels70.FRAME_H`, accent focus `focusFill` / `ink` / `focusBorder`, `NuvioCPanels70.ROOM`; round 72 real-dp slot in `nuvioCPanel70` + `LocalNuvioCPanelScaled`, row gap `GAP`; round 73 `BOTTOM` 80 dp and dark `TILE`), Skip Intro hide in `PlayerScreen.kt` (skip interval), older card `player/NuvioCPanels69.kt` (`nuvioCSidePanel69`), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details / Crew tab `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt` |

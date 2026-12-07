@@ -3904,7 +3904,7 @@ private fun BackdropLayer(
             AsyncImage(
                 model = heroBackdropRequest,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlphaState.value }, // [fork] draw-time alpha
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlphaState.value; if (com.nuvio.tv.NuvioCFeatures.BACKDROP_MODULATE_76) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }, // [fork] draw-time alpha; round 76: no full-screen off-screen copy while faded
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopEnd
             )
@@ -3912,7 +3912,7 @@ private fun BackdropLayer(
         AsyncImage(
             model = backdropRequest,
             contentDescription = null,
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlphaState.value }, // [fork] draw-time alpha: the 800 ms crossfade no longer recomposes the backdrop and trailer layer
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlphaState.value; if (com.nuvio.tv.NuvioCFeatures.BACKDROP_MODULATE_76) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }, // [fork] draw-time alpha; round 76: no full-screen off-screen copy while faded: the 800 ms crossfade no longer recomposes the backdrop and trailer layer
             onSuccess = { showHeroBackdropUnderlay = false },
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopEnd

@@ -358,6 +358,7 @@ internal fun StreamSourcesSidePanel(
             ) {
                 Box(modifier = Modifier.onFocusChanged { chipsHasFocus = it.hasFocus }) {
                     AddonFilterChips(
+                        nuvioCPanelLook = NuvioCPanels70.on, // [fork] round 76
                         addons = uiState.sourceAvailableAddons,
                         sourceChips = uiState.sourceChips,
                         selectedAddon = uiState.sourceSelectedAddonFilter,

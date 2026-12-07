@@ -385,6 +385,7 @@ private fun EpisodeStreamsView(
     ) {
         Box(modifier = Modifier.onFocusChanged { chipsHasFocus = it.hasFocus }) {
             AddonFilterChips(
+                        nuvioCPanelLook = NuvioCPanels70.on, // [fork] round 76
                 addons = uiState.episodeAvailableAddons,
                 sourceChips = uiState.episodeSourceChips,
                 selectedAddon = uiState.episodeSelectedAddonFilter,
@@ -965,7 +966,7 @@ private fun EpisodeItem(
                         Icon(
                             imageVector = Icons.Default.Visibility,
                             contentDescription = stringResource(R.string.cd_current),
-                            tint = NuvioTheme.colors.Primary,
+                            tint = if (com.nuvio.tv.NuvioCFeatures.OSD_ACCENT_TABS_76 && NuvioCPanels70.on) NuvioTheme.colors.Secondary else NuvioTheme.colors.Primary, // [fork] round 76: accent marks
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -982,7 +983,7 @@ private fun EpisodeItem(
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
-                            tint = NuvioTheme.colors.Primary,
+                            tint = if (com.nuvio.tv.NuvioCFeatures.OSD_ACCENT_TABS_76 && NuvioCPanels70.on) NuvioTheme.colors.Secondary else NuvioTheme.colors.Primary, // [fork] round 76: accent marks
                             modifier = Modifier.size(14.dp)
                         )
                     }

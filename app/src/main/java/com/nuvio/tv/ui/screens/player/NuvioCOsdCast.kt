@@ -195,7 +195,15 @@ class NuvioCOsdCastViewModel @Inject constructor(
     private var loadedKey: String? = null
 
     fun load(cast: List<MetaCastMember>, contentId: String?, season: Int?, episode: Int?) {
-        val regulars = cast.map { NuvioCCastPerson(it.name, it.character?.takeIf(String::isNotBlank), it.photo, it.tmdbId) }
+        // [fork] round 76 OSD_CAST_NO_CREW_76: the add-on's people list puts directors, writers and creators before the
+        // actors (official MetaMapper / TMDB enrichment force those roles); with Crew as its own tab they stay out of Cast.
+        val nuvioCCrewRoles = setOf("director", "writer", "creator")
+        val castOnly = if (NuvioCFeatures.OSD_CAST_NO_CREW_76 && NuvioCFeatures.OSD_CREW && NuvioCFeatures.OSD_PANELS_V69)
+            cast.filter { it.character?.trim()?.lowercase() !in nuvioCCrewRoles } else cast
+        nuvioCCreators = if (NuvioCFeatures.OSD_CAST_NO_CREW_76 && season != null)
+            cast.filter { it.character?.trim()?.equals("Creator", ignoreCase = true) == true }
+                .map { NuvioCCastPerson(it.name, "Creator", it.photo, it.tmdbId) } else emptyList()
+        val regulars = castOnly.map { NuvioCCastPerson(it.name, it.character?.takeIf(String::isNotBlank), it.photo, it.tmdbId) }
         val titleKey = "$contentId:$season:$episode"
         val previous = _ui.value
         val same = loadedKey == titleKey
@@ -211,7 +219,7 @@ class NuvioCOsdCastViewModel @Inject constructor(
         if (contentId == null || season == null || episode == null) return
         val key = "$contentId:$season:$episode"
         episodeCache[key]?.let { cached ->
-            _ui.value = _ui.value.copy(guests = cached.notIn(regulars), crew = if (NuvioCFeatures.OSD_CREW) crewCache[key].orEmpty() else emptyList())
+            _ui.value = _ui.value.copy(guests = cached.notIn(regulars), crew = if (NuvioCFeatures.OSD_CREW) nuvioCWithCreators(crewCache[key].orEmpty()) else emptyList())
             return
         }
         viewModelScope.launch {
@@ -226,7 +234,7 @@ class NuvioCOsdCastViewModel @Inject constructor(
                 (root["guest_stars"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.toPerson() }
             }.getOrDefault(emptyList())
             episodeCache[key] = guests
-            _ui.value = _ui.value.copy(guests = guests.notIn(regulars), crew = if (NuvioCFeatures.OSD_CREW) crewCache[key].orEmpty() else _ui.value.crew)
+            _ui.value = _ui.value.copy(guests = guests.notIn(regulars), crew = if (NuvioCFeatures.OSD_CREW) nuvioCWithCreators(crewCache[key].orEmpty()) else _ui.value.crew)
         }
     }
 
@@ -235,6 +243,14 @@ class NuvioCOsdCastViewModel @Inject constructor(
     // without an id were then found by name, which could pick a namesake. TMDB's own cast for the title is now
     // the base list; the add-on only fills in people TMDB doesn't list. Cached per title.
     private val tmdbCastCache = HashMap<String, List<NuvioCCastPerson>>()
+    /** [fork] round 76: the show's creators (from the add-on list), shown first in Crew. */
+    private var nuvioCCreators: List<NuvioCCastPerson> = emptyList()
+    private fun nuvioCWithCreators(crew: List<NuvioCCastPerson>): List<NuvioCCastPerson> {
+        if (nuvioCCreators.isEmpty()) return crew
+        val names = nuvioCCreators.map { it.name.lowercase() }.toSet()
+        return nuvioCCreators + crew.filter { it.name.lowercase() !in names }
+    }
+
     /** [fork] round 46 osd_crew: crew per episode key or per film base key. */
     private val crewCache = HashMap<String, List<NuvioCCastPerson>>()
 

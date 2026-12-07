@@ -86,7 +86,7 @@ internal fun LayoutHomeLayoutSection(
         }
     }
 
-    if (uiState.selectedLayout == HomeLayout.MODERN) {
+    if (uiState.selectedLayout == HomeLayout.MODERN && !com.nuvio.tv.NuvioCFeatures.HERO_BACKDROP_ONCE_76) { // [fork] round 76: the per-layout block below already draws it
         SettingsToggleRow(
             title = stringResource(R.string.layout_fullscreen_hero_backdrop),
             subtitle = stringResource(R.string.layout_fullscreen_hero_backdrop_sub),

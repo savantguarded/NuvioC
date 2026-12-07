@@ -184,6 +184,13 @@ internal fun NuvioCReviews70Row(
         repeat(6) { if (cardReqs[id]?.let { r -> runCatching { r.requestFocus(); true }.getOrDefault(false) } == true) return@LaunchedEffect; withFrameNanos { } }
     }
 
+    // [fork] round 76 REVIEWS_TAB_START_76: a new tab shows its first review (the row kept the old tab's scroll) and Down lands there
+    LaunchedEffect(shownSource) {
+        if (!com.nuvio.tv.NuvioCFeatures.REVIEWS_TAB_START_76) return@LaunchedEffect
+        lastFocused.remove(shownSource)
+        runCatching { listState.scrollToItem(0) }
+    }
+
     val emptyReq = remember { FocusRequester() } // [fork] round 71: the empty row's card
     val v71 = com.nuvio.tv.NuvioCFeatures.REVIEWS_V71
     fun downIntoCards(): Boolean {
@@ -221,7 +228,11 @@ internal fun NuvioCReviews70Row(
                 .padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin)
                 // [fork] round 72 REVIEWS_V72: Down from the row above moves by position and used to land on whichever
                 // pill sat under the old focus (the second tab); entering the line always lands on the open control
-                .then(if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V72) Modifier.focusProperties { onEnter = { runCatching { selectedControl.requestFocus() } } }.focusGroup() else Modifier)
+                .then(
+                    // [fork] round 76 REVIEWS_ENTRY_76: a request made inside onEnter could be dropped, and the move then went by
+                    // position (the second tab, e.g. TMDB); the group's entry target is now the open control itself
+                    if (com.nuvio.tv.NuvioCFeatures.REVIEWS_ENTRY_76) Modifier.nuvioCEnterOn(selectedControl).focusGroup()
+                    else if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V72) Modifier.focusProperties { onEnter = { runCatching { selectedControl.requestFocus() } } }.focusGroup() else Modifier)
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (e.key) {
@@ -658,3 +669,8 @@ private fun Modifier.nuvioCEmptyFocus70(): Modifier {
     return this.onFocusChanged { f = it.isFocused }.focusable()
         .then(if (f) Modifier.border(2.dp, ring, RoundedCornerShape(14.dp)) else Modifier)
 }
+
+/** [fork] round 76 REVIEWS_ENTRY_76: the group's entry target (Compose's enter property). */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Suppress("DEPRECATION")
+private fun Modifier.nuvioCEnterOn(target: FocusRequester): Modifier = this.focusProperties { enter = { target } }

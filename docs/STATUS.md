@@ -2,16 +2,15 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-05 (round 75)
+Updated: 2026-12-07 (round 76)
 
 ## Where things stand
-- Branch `nuvio-c` = round 75 on official `1.2.0-beta.5` (merged in round 74; upstream checked 2026-12-05: nothing newer).
-- Round 75 (owner feedback on round 74, 2026-12-05): three fixes, each behind its own switch in the `// ---- Round 75 ----` block: Search peek (`SEARCH_PEEK_75`), flush pill focus circle (`PILL_FOCUS_FLUSH_75`), season tabs stuck (`EPISODE_REQUESTERS_PER_ROW_75`); round 75b (owner TV feedback): Search labels follow Modern Home's setting (`SEARCH_MODERN_LABELS_75`), Subtitles heading gaps and "Track N" (`SUB_HEADINGS_75`). Embedded-subtitle audio sync (MKV timings + one delay) discussed and left for later by the owner.
-- Round 74 (plan: project doc claude/round74-build-plan.md, canvas "Nuvio C: Round 74"): beta.5 merge plus 15 items, each behind its own switch in the `// ---- Round 74 ----` block; details in FORK_CHANGES.md.
-- Official's own Calendar (PR #4945, in beta.5) is left out; ours stays. Its data models and the add-on meta schedule call came in with the merge and are unused.
-- Details episodes row = official beta.5's (season slide, Left / Right past the end changes season) with the fork's focus-return guards (`EPISODE_ROW_V74`, off = round 73 row).
-- CI builds only when started by hand (hourly schedule retired): `gh workflow run nuvio-c.yml -R savantguarded/NuvioTV --ref nuvio-c -f force=true`.
-- Local: compiled and tested this session (NuvioC*, Calendar*, Search*): all pass.
+- Branch `nuvio-c` = round 76 on official `1.2.0-beta.5` (upstream checked 2026-12-07: nothing newer).
+- Round 76 (owner asks 2026-12-07, canvas "Nuvio C: Round 76"): nine switches in the `// ---- Round 76 ----` block: next episode ready early (`NEXT_EARLY_76`), details episode cards and backdrop lighter (`EPISODE_CARD_LEAN_76`, `BACKDROP_MODULATE_76`), Modern OSD accent tabs / chips / marks (`OSD_ACCENT_TABS_76`), crew out of the OSD Cast tab (`OSD_CAST_NO_CREW_76`), Fullscreen Hero Backdrop once (`HERO_BACKDROP_ONCE_76`), Reviews tab start and entry (`REVIEWS_TAB_START_76`, `REVIEWS_ENTRY_76`), parental guide colours (`PARENTAL_COLOURS_76`). Details in FORK_CHANGES.md.
+- Decided, not built: carousel streamer / studio logo (owner wants to see real logos first; option A on the canvas is the lead), start-up left as is (fixed waits only ~2.3 s), MDBList cache and PR #5068 preloads set aside.
+- Round 75 / 74: see FORK_CHANGES.md. Official's own Calendar (PR #4945) stays out; ours stays.
+- CI builds only when started by hand: `gh workflow run nuvio-c.yml -R savantguarded/NuvioTV --ref nuvio-c -f force=true`.
+- Local: compiled and tested this session (NuvioC*, Calendar*, Search*).
 
 ## Known gaps (owner accepted)
 - Collection covers / backdrops reload on a cold start when their host is slow; owner chose not to add caching.
@@ -21,6 +20,7 @@ Updated: 2026-12-05 (round 75)
 - With no hourly build there is no automatic issue when upstream edits OSD files: check upstream at the start of each session (step 2 below).
 
 ## Still to check on the TV
+- Round 76: Next mid-episode (after ~1 min of play) starts the next episode in ~1–2 s with no searching card (adb: `NuvioCNextUp` lines "Kept N sources", "Unlocked the next pick ahead", "Next uses the kept list"); near the end of a long episode a refresh line; Modern OSD Details tabs: focus solid accent, selected white; Sources chips: selected white once focus leaves the row; Cast tab without directors / writers, Crew starts with the creators; Reviews: switching tab shows the first review, entering from above lands on the open tab; parental guide severities in yellow / orange / red; details series page scroll feels lighter (trace before / after if unsure).
 - Round 75: Modern Search shows a strip of the next row after the results load (labels follow Modern Home's setting); Subtitles: same gap under BUILT IN and ADD-ONS, built-in rows "Track N"; Modern group pill / More focus circle flush with the pill edge; open a show from Continue Watching, go Up to the season tabs and Down again: one press lands on the episodes (if not, turn on `DETAIL_FOCUS_LOG` and trace).
 - Details: focus back on the right episode after playback, after Sources, after a season change; season slide and Left / Right past the row's end.
 - Panels: all slide and fade like Sources; card / rows darker (option B); Episodes panel official size on our card; Subtitles rows, headings, chips, sync footer wording; Details panel hides the controls, person view never clips (See more / See less, Known For); More on its own circle.

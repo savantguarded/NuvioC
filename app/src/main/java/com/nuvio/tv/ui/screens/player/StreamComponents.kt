@@ -290,7 +290,8 @@ internal fun AddonFilterChips(
     onUpKey: (() -> Unit)? = null,
     onFocusIndexChanged: (Int) -> Unit = {},
     chipListState: LazyListState = rememberLazyListState(),
-    debugTag: String = "AddonFilterChips"
+    debugTag: String = "AddonFilterChips",
+    nuvioCPanelLook: Boolean = false // [fork] round 76 OSD_ACCENT_TABS_76: Modern OSD panels
 ) {
     val isRtl = isRtlLayout()
     val chipMap = sourceChips.associateBy { it.name }
@@ -478,6 +479,7 @@ internal fun AddonFilterChips(
             val isAllSelected = selectedAddon == null && !refreshHasFocus
             val allChipIndex = if (hasRefresh) 1 else 0
             SourceStatusFilterChip(
+                nuvioCSelectedWhite = nuvioCPanelLook && com.nuvio.tv.NuvioCFeatures.OSD_ACCENT_TABS_76,
                 name = stringResource(R.string.stream_filter_all),
                 isSelected = isAllSelected,
                 status = SourceChipStatus.SUCCESS,
@@ -501,6 +503,7 @@ internal fun AddonFilterChips(
             val isSelectable = addon in addons && chipStatus == SourceChipStatus.SUCCESS
             val requesterIdx = if (hasRefresh) i + 2 else i + 1
             SourceStatusFilterChip(
+                nuvioCSelectedWhite = nuvioCPanelLook && com.nuvio.tv.NuvioCFeatures.OSD_ACCENT_TABS_76,
                 name = addon,
                 isSelected = selectedAddon == addon || (hideAll && selectedAddon == null && !refreshHasFocus), // [fork] single_source_no_all
                 status = chipStatus,

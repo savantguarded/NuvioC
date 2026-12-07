@@ -1179,39 +1179,65 @@ private fun EpisodeCard(
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer {
-                        compositingStrategy =
-                            CompositingStrategy.Offscreen
-                    }
-                    .clipToBounds()
+                    .then(
+                        // [fork] round 76 EPISODE_CARD_LEAN_76: the shade is a plain draw over the picture, so no
+                        // off-screen copy per card, and its gradient is built once per size, not every frame.
+                        if (com.nuvio.tv.NuvioCFeatures.EPISODE_CARD_LEAN_76) Modifier
+                            .clipToBounds()
+                            .drawWithCache {
+                                val shade = Brush.verticalGradient(
+                                    colorStops = arrayOf(
+                                        0.0f to Color.Transparent,
+                                        0.20f to Color.Black.copy(alpha = 0.04f),
+                                        0.38f to Color.Black.copy(alpha = 0.26f),
+                                        0.54f to Color.Black.copy(alpha = 0.56f),
+                                        0.70f to Color.Black.copy(alpha = 0.76f),
+                                        0.86f to Color.Black.copy(alpha = 0.88f),
+                                        1.0f to Color.Black.copy(alpha = 0.95f)
+                                    ),
+                                    startY = 0f,
+                                    endY = size.height
+                                )
+                                onDrawWithContent {
+                                    drawContent()
+                                    drawRect(brush = shade, alpha = if (isFocusedState.value) 1f else 0.94f)
+                                }
+                            }
+                        else Modifier
+                        .graphicsLayer {
+                            compositingStrategy =
+                                CompositingStrategy.Offscreen
+                        }
+                        .clipToBounds()
 
-                    //Gradient for text legibility
-                    .drawWithContent {
-                        drawContent()
+                        //Gradient for text legibility
+                        .drawWithContent {
+                            drawContent()
 
-                        // Floor-fade text-protection scrim across the whole card: fully transparent
-                        // over the artwork up top, easing in gradually (no abrupt onset, which banded
-                        // into a visible "line" over smooth/blurred thumbnails) and ramping to ~95%
-                        // black in the bottom strip where the text sits. The scrim — not the shadow —
-                        // carries legibility (WCAG 3:1 title / ~4.5:1 description).
-                        val localBrush = Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color.Transparent,
-                                0.20f to Color.Black.copy(alpha = 0.04f),
-                                0.38f to Color.Black.copy(alpha = 0.26f),
-                                0.54f to Color.Black.copy(alpha = 0.56f),
-                                0.70f to Color.Black.copy(alpha = 0.76f),
-                                0.86f to Color.Black.copy(alpha = 0.88f),
-                                1.0f to Color.Black.copy(alpha = 0.95f)
-                            ),
-                            startY = 0f,
-                            endY = size.height
-                        )
-                        drawRect(
-                            brush = localBrush,
-                            alpha = if (isFocusedState.value) 1f else 0.94f
-                        )
-                    },
+                            // Floor-fade text-protection scrim across the whole card: fully transparent
+                            // over the artwork up top, easing in gradually (no abrupt onset, which banded
+                            // into a visible "line" over smooth/blurred thumbnails) and ramping to ~95%
+                            // black in the bottom strip where the text sits. The scrim — not the shadow —
+                            // carries legibility (WCAG 3:1 title / ~4.5:1 description).
+                            val localBrush = Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to Color.Transparent,
+                                    0.20f to Color.Black.copy(alpha = 0.04f),
+                                    0.38f to Color.Black.copy(alpha = 0.26f),
+                                    0.54f to Color.Black.copy(alpha = 0.56f),
+                                    0.70f to Color.Black.copy(alpha = 0.76f),
+                                    0.86f to Color.Black.copy(alpha = 0.88f),
+                                    1.0f to Color.Black.copy(alpha = 0.95f)
+                                ),
+                                startY = 0f,
+                                endY = size.height
+                            )
+                            drawRect(
+                                brush = localBrush,
+                                alpha = if (isFocusedState.value) 1f else 0.94f
+                            )
+                        }
+                    ),
                 contentScale = ContentScale.Crop,
                 placeholder = bgPainter,
                 error = bgPainter,

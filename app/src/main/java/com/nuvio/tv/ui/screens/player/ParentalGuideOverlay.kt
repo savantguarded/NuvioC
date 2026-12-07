@@ -153,10 +153,23 @@ fun ParentalGuideOverlay(
                     Text(
                         text = warning.severity,
                         fontSize = 11.sp,
-                        color = Color.White.copy(alpha = 0.5f),
+                        color = nuvioCSeverityColor(warning.severity) ?: Color.White.copy(alpha = 0.5f), // [fork] round 76 PARENTAL_COLOURS_76
+                        fontWeight = if (com.nuvio.tv.NuvioCFeatures.PARENTAL_COLOURS_76) FontWeight.SemiBold else null,
                     )
                 }
             }
         }
+    }
+}
+
+/** [fork] round 76 PARENTAL_COLOURS_76: severity in a traffic-light colour (mild yellow, moderate orange, severe red); null = official grey. */
+internal fun nuvioCSeverityColor(severity: String): Color? {
+    if (!com.nuvio.tv.NuvioCFeatures.PARENTAL_COLOURS_76) return null
+    val s = severity.trim().lowercase()
+    return when {
+        s.startsWith("severe") || s.startsWith("high") -> Color(0xFFFF6B5E)
+        s.startsWith("moderate") || s.startsWith("medium") -> Color(0xFFFFA94D)
+        s.startsWith("mild") || s.startsWith("low") -> Color(0xFFFFD866)
+        else -> null
     }
 }

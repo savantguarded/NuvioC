@@ -1430,4 +1430,24 @@ object NuvioCFeatures {
     const val SEARCH_MODERN_LABELS_75 = true
     /** Modern Subtitles panel: BUILT IN sits inside its first row like ADD-ONS (same small gap under both headings); built-in rows read "Track 2" without "from the file". Off = round 74. */
     const val SUB_HEADINGS_75 = true
+
+    // ---- Round 76 ----
+    /** Player: about 1 min into smooth playback the next episode's sources are searched once and kept for the whole episode; the stream Next would pick (same release group / next file first) is unlocked ahead (debrid resolver, re-warmed every 12 min; add-on links with a 1-byte request), a list older than 30 min is searched again in the last 3 min, and Next / auto-play / the episode list use the kept list instead of searching. Off = official (search when Next is pressed, or official's preload just before the card). */
+    const val NEXT_EARLY_76 = true
+    /** Details episode cards: the text shade is drawn straight over the picture (no off-screen copy per card) with its gradient built once per size. Off = official card drawing. */
+    const val EPISODE_CARD_LEAN_76 = true
+    /** Details backdrop and hand-over picture fade with ModulateAlpha (no full-screen off-screen copy while faded, e.g. scrolled past the hero at 15%). Off = default layer. */
+    const val BACKDROP_MODULATE_76 = true
+    /** Modern OSD: Details panel tabs take official's tab look (focus = solid accent, selected = white); Sources / episode add-on chips show the selected chip white without the grey outline, so it no longer looks focused; Episodes panel playing / watched marks in the accent. Off = round 74 look. */
+    const val OSD_ACCENT_TABS_76 = true
+    /** Modern OSD Details panel: people the add-on lists as Director / Writer / Creator stay out of the Cast tab (Crew has its own tab); a show's creators lead the Crew tab. Off = round 69. */
+    const val OSD_CAST_NO_CREW_76 = true
+    /** Settings > Layout > Home: Fullscreen Hero Backdrop shows once (the per-layout block draws it; the extra copy is skipped). Off = shown twice. */
+    const val HERO_BACKDROP_ONCE_76 = true
+    /** Details Reviews: switching tab scrolls the row back to its first review, and Down from the tabs lands on it. Off = the row keeps the previous tab's scroll. */
+    const val REVIEWS_TAB_START_76 = true
+    /** Details Reviews: entering the tab line from above always lands on the open tab (entry target set on the group, no request inside onEnter that could be dropped and fall back to the tab under the old focus). Off = round 72. */
+    const val REVIEWS_ENTRY_76 = true
+    /** Player parental guide (shown as playback starts): severity in colour, mild yellow, moderate orange, severe red. Off = official grey. */
+    const val PARENTAL_COLOURS_76 = true
 }

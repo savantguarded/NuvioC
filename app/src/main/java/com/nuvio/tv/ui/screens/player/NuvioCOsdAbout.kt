@@ -152,6 +152,29 @@ internal fun NuvioCAboutCastTabs(
 @Composable
 private fun NuvioCTabPill(label: String, selected: Boolean, requester: FocusRequester, onClick: () -> Unit) {
     val p70 = NuvioCPanels70.on // [fork] round 70: small pills (selected 24% white, focus white)
+    // [fork] round 76 OSD_ACCENT_TABS_76: official's tab look, focus = solid accent, selected = white
+    if (p70 && com.nuvio.tv.NuvioCFeatures.OSD_ACCENT_TABS_76) {
+        Surface(
+            onClick = onClick,
+            modifier = Modifier.focusRequester(requester),
+            shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = if (selected) Color.White else NuvioCPanels70.TILE,
+                contentColor = if (selected) Color.Black else Color.White,
+                focusedContainerColor = NuvioTheme.colors.Secondary,
+                focusedContentColor = NuvioTheme.colors.OnSecondary
+            ),
+            border = ClickableSurfaceDefaults.border(focusedBorder = androidx.tv.material3.Border.None)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 5.dp)
+            )
+        }
+        return
+    }
     Surface(
         onClick = onClick,
         modifier = Modifier.focusRequester(requester),
