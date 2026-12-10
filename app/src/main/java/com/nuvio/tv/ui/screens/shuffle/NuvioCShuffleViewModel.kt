@@ -100,7 +100,8 @@ class NuvioCShuffleViewModel @Inject constructor(
     private val pool: NuvioCShufflePool,
     private val prefs: NuvioCShufflePrefs,
     private val mdbList: com.nuvio.tv.data.repository.MDBListRepository,
-    private val tmdbMetadata: com.nuvio.tv.core.tmdb.TmdbMetadataService // [fork] round 77: Starring, Tonight fit, Spin similar
+    private val tmdbMetadata: com.nuvio.tv.core.tmdb.TmdbMetadataService, // [fork] round 77: Starring, Tonight fit, Spin similar
+    private val tmdbService: com.nuvio.tv.core.tmdb.TmdbService // [fork] round 80: TMDB id from IMDb for Starring
 ) : ViewModel() {
 
     private val _ui = MutableStateFlow(fromPrefs(NuvioCShuffleUi()))
@@ -420,9 +421,13 @@ class NuvioCShuffleViewModel @Inject constructor(
         com.nuvio.tv.data.nuvioc.NuvioCSpinHistory77.add(context, item, state.mood)
         _ui.update { it.copy(starring = null, extrasFor = item.id, tonightEpisodes = null, tonightMinutes = null) }
         extrasJob?.cancel()
-        val id = item.tmdbId ?: return
         extrasJob = viewModelScope.launch {
-            val e = runCatching { tmdbMetadata.fetchEnrichment(id.toString(), contentTypeOf(item)) }.getOrNull()
+            // [fork] round 80 ROULETTE_STARRING_IMDB_80: library / Trakt picks often carry only an IMDb id
+            val id = item.tmdbId?.toString()
+                ?: item.imdbId?.takeIf { com.nuvio.tv.NuvioCFeatures.ROULETTE_STARRING_IMDB_80 && it.startsWith("tt") }
+                    ?.let { imdb -> runCatching { tmdbService.ensureTmdbId(imdb, if (item.isShow) "series" else "movie") }.getOrNull() }
+                ?: return@launch
+            val e = runCatching { tmdbMetadata.fetchEnrichment(id, contentTypeOf(item)) }.getOrNull()
             val starring = com.nuvio.tv.ui.components.NuvioCStarring77.line(e?.castMembers?.map { it.name })
             val fit = if (state.refine.tonight > 0 && pick.episode == null && e != null)
                 com.nuvio.tv.data.nuvioc.NuvioCRouletteTonight77.fit(item.isShow, e.runtimeMinutes, e.nuvioCSeasonEpisodes) else null

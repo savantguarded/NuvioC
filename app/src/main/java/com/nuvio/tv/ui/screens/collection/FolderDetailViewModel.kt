@@ -1419,6 +1419,10 @@ class FolderDetailViewModel @Inject constructor(
                             status = finalEnrichment.status ?: result.status
                         )
                     }
+                    // [fork] round 80 STARRING_COLLECTIONS_80: cast names for the hero's Starring line
+                    if (com.nuvio.tv.NuvioCFeatures.STARRING_COLLECTIONS_80 && finalEnrichment.castMembers.isNotEmpty()) {
+                        result = result.copy(nuvioCCast = finalEnrichment.castMembers.take(6).map { it.name })
+                    }
                     // Propagate TMDB-fetched localized trailer YT ids onto the item
                     // so the trailer pipeline can use them as a fallback when the
                     // direct TMDB videos lookup misses the user locale (e.g. Trakt
@@ -1756,6 +1760,10 @@ class FolderDetailViewModel @Inject constructor(
                                         ageRating = enrichment.ageRating ?: result.ageRating,
                                         status = enrichment.status ?: result.status
                                     )
+                                }
+                                // [fork] round 80 STARRING_COLLECTIONS_80
+                                if (com.nuvio.tv.NuvioCFeatures.STARRING_COLLECTIONS_80 && enrichment.castMembers.isNotEmpty()) {
+                                    result = result.copy(nuvioCCast = enrichment.castMembers.take(6).map { it.name })
                                 }
                                 result
                             }

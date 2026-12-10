@@ -769,7 +769,7 @@ private fun HeroTitleContent(
         }
 
         // [fork] round 77 STARRING_77: synopsis plus a Starring line (not in the Featured layout)
-        val nuvioCStarring = if (LocalNuvioCHomeDetailText.current) null else preview.nuvioCStarring
+        val nuvioCStarring = if (LocalNuvioCHomeDetailText.current && !com.nuvio.tv.NuvioCFeatures.STARRING_FEATURED_ROWS_80) null else preview.nuvioCStarring // [fork] round 80: rows hero in Featured too
         val nuvioCSynopsisBlock: @Composable () -> Unit = {
         preview.description?.let { if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) com.nuvio.tv.ui.components.NuvioCHeroSpec.homeSynopsis(it) else it }?.takeIf { it.isNotBlank() }?.let { description -> // [fork] hero spec: no blank lines
             val nuvioCStyle = scaledDescriptionStyle.copy(textDirection = description.contentTextDirection())

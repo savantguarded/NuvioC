@@ -2,11 +2,12 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-10 (round 79)
+Updated: 2026-12-11 (round 80)
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.6` merged + rounds 77, 78 and 79 (round 79 compiled and tested in this build; `NuvioC*`, `Calendar*`, `Search*` tests pass). GitHub build started by hand after the push.
+- Branch `nuvio-c` = official `1.2.0-beta.6` merged + rounds 77 to 80 (round 80 compiled and tested in this build; `NuvioC*`, `Calendar*`, `Search*` tests pass). GitHub build started by hand after the push.
 - Repo renamed to `savantguarded/NuvioC` with a fork About line (2026-12-10). GitHub redirects the old name, so installed builds still update; new builds read the repository name themselves.
+- Round 80: Starring on Modern Home with the Featured carousel on (rows hero only, not the carousel) and in Collections; Roulette Starring for IMDb-only picks; names comma-separated, smaller, grey. Details in FORK_CHANGES.md.
 - Round 79: Last played saved at player start, Episodes panel heading, Starring option E, Home keeps cast names on catalog reload, Search hero on the 40 dp margin, Roulette Tonight removed, premieres only for saved or belled shows. Details in FORK_CHANGES.md.
 - Round 78 + beta.6 merge (owner's picks 2026-12-10): our Calendar kept, official's Calendar / premieres code left out; official's Trakt snapshot engine taken; official In Library badge on by default (official hides it on the Library screen itself, by design); season-switch slide and focus fix, Read more sizing, paused hero trailer hold, hero index clamp taken; our idle hero auto-advance kept; search cursor fix with our empty-query guard.
 - README lists fork features only (owner picked items 2026-12-10).
@@ -21,6 +22,7 @@ Updated: 2026-12-10 (round 79)
 - With no hourly build there is no automatic issue when upstream edits OSD files: check upstream at the start of each session (step 2 below).
 
 ## Still to check on the TV
+- Round 80: Starring line under the synopsis on Home rows (Featured carousel still without it) and in Collections; names grey, smaller, with commas; Roulette picks from the library show it too.
 - Round 79: auto-played title shows "Last played" next time in the stream list and in the player's Sources; Episodes panel heading matches Sources / Chapters, no Close button; Starring line style E on Home, Search, Roulette and it stays on Home after returning from a title; Search hero logo / synopsis line up with the posters; no Tonight chip in Roulette; Continue Watching premieres only for library or belled shows.
 - Round 78: Calendar settings: Extended off leaves only show episodes, on shows Films / lists / MDBList / Coming Soon rows; How picky / Leave out genres / Show open official dialogs and the Coming Soon row shows a title count after the refresh; reminder pop-up: OK on a row opens details, no Film button, See all only with "and N more", dates no longer cut; month view: focused day grows, month slides, selected day outlined while in the day panel, nothing clipped; a far-off belled film with no art shows the accent title card (side card, cells, pop-up), poster-only titles show the poster whole; Chapters panel rows (play mark, accent title, time left); panel headings the same size in Subtitles, Sources, Episodes, Chapters, Watch Party; a new show's episode 1 in Continue Watching; In Library badges on posters; Trakt-based Calendar entries still appear (new Trakt engine).
 - Round 77: Search row title reads "Movies · results for “dune”" only on the focused row; Starring under the 4-line synopsis, next row still peeks, nothing shifts with TMDB enrichment off; logos fill spare top space, never closer than 24 dp to the top; More like this from Trakt has 8+ titles ("Powered by Trakt · TMDB"); pause screen over a bright frame; profile glow subtler; stream list starts on "Last played"; Refine multi-picks, Origin headers, count by Done; Tonight, Spin similar, Recent spins.

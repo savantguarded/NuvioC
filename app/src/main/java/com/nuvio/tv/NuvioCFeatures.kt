@@ -1504,4 +1504,14 @@ object NuvioCFeatures {
     const val ROULETTE_NO_TONIGHT_79 = true
     /** Premieres in Continue Watching: only shows you saved (library, watchlist, your own lists) or belled; titles in the Calendar only through Extended (Coming Soon, MDBList / Trakt calendars) and dropped shows are left out. Off = every Calendar show (round 78). */
     const val PREMIERES_FOLLOWED_79 = true
+
+    // ---- Round 80 ----
+    /** Modern Home with the Featured carousel on: the rows' hero shows the Starring line too (round 77 left it out of the whole Featured layout, so Home never showed it). The carousel itself stays without Starring (round 66b). Off = round 77. */
+    const val STARRING_FEATURED_ROWS_80 = true
+    /** Roulette: a pick with only an IMDb id (library, watchlist, Trakt) looks up its TMDB id first, so its Starring line can load. Off = round 77 (no Starring without a TMDB id). */
+    const val ROULETTE_STARRING_IMDB_80 = true
+    /** Starring line: names split by commas, 10.5 sp, grey (55% white) instead of 11.5 sp, 88% white split by dots. Label unchanged. Off = round 79 option E. */
+    const val STARRING_GREY_80 = true
+    /** Collections (Modern folder page): titles keep their TMDB cast names, so the hero shows the Starring line like Modern Home. Off = no Starring in Collections. */
+    const val STARRING_COLLECTIONS_80 = true
 }
