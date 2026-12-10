@@ -8,11 +8,11 @@ Updated: 2026-12-10 (round 78 + official 1.2.0-beta.6 merge)
 - Branch `nuvio-c` = official `1.2.0-beta.6` merged + rounds 77 and 78 (both compiled and tested in this build; `NuvioC*`, `Calendar*`, `Search*` tests pass). GitHub build started by hand after the push.
 - Merge (owner's picks 2026-12-10): our Calendar kept, official's Calendar / premieres code left out again; official's Trakt snapshot engine taken (our Calendar reads watched / dropped shows from it); official In Library badge on by default as official ships it; season-switch slide and focus fix taken with our round 67 / 75 guards; synopsis Read more sizing, paused hero trailer hold, hero index clamp taken; our idle hero auto-advance kept (official loop when off); search cursor fix combined with our empty-query guard. Official locale files' Calendar strings that clashed with ours were dropped (ours win).
 - Round 78 (canvas "Nuvio C: Round 78"): Extended calendar, Coming Soon filters, Digital release wording, reminder pop-up rows, month motion, art fallbacks, Chapters official content, one panel heading size, premieres in Continue Watching. Details in FORK_CHANGES.md.
-- Not done this round: the Home Upcoming row's cards still use the Continue Watching card's own placeholder (not the new title card).
-- README rewrite drafted for the owner (features only); goes in once approved.
+- README rewritten (fork features only, official credit), pushed 2026-12-10.
 - CI builds only when started by hand: `gh workflow run nuvio-c.yml -R savantguarded/NuvioTV --ref nuvio-c -f force=true`. Pushing does not start it.
 
 ## Known gaps (owner accepted)
+- Home Upcoming cards keep the Continue Watching card's own placeholder for missing art, not the round 78 title card (titles that close to release nearly always have art).
 - Collection covers / backdrops reload on a cold start when their host is slow; owner chose not to add caching.
 - Awards come from Wikidata only (patchy for shows and new titles); OMDb declined by the owner.
 - Sync memory covers ExoPlayer add-on (sidecar) subtitles only.
