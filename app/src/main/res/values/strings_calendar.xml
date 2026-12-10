@@ -23,7 +23,7 @@
     <string name="calendar_episode_code">S%1$d E%2$d</string>
     <string name="calendar_line_join">%1$s · %2$s</string>
     <string name="calendar_film_cinema">In cinemas</string>
-    <string name="calendar_film_digital">Streaming and digital release</string>
+    <string name="calendar_film_digital">Digital release</string>
     <string name="calendar_show_returning">Returning series</string>
     <string name="calendar_show_in_production">In production</string>
     <string name="calendar_show_next_unknown">Next episode not dated yet</string>

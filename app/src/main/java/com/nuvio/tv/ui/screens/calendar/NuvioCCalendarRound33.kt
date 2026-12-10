@@ -48,7 +48,8 @@ internal fun nuvioCCardHue(name: String?): Float {
 @Composable
 internal fun NuvioCCalendarTitleCard(card: NuvioCCalendarCard, modifier: Modifier = Modifier) {
     val hue = nuvioCCardHue(card.name)
-    val brush = remember(hue) {
+    val nuvioCAccent = if (com.nuvio.tv.NuvioCFeatures.ART_FALLBACK_78) nuvioCFallbackBrush() else null // [fork] round 78: accent card everywhere
+    val brush = nuvioCAccent ?: remember(hue) {
         Brush.linearGradient(
             colors = listOf(
                 Color.hsl(hue, 0.45f, 0.30f),

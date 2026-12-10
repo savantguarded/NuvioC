@@ -43,6 +43,9 @@ internal fun HomeViewModel.createShuffleHomeState(): StateFlow<HomeUiState> {
                     season = video.season, episode = video.episode, overview = video.overview, available = video.available)
             }
         }
+    }.let { shuffled -> // [fork] round 78 PREMIERES_CW_78: premiere cards from our Calendar
+        if (!com.nuvio.tv.NuvioCFeatures.PREMIERES_CW_78) shuffled
+        else combine(shuffled, nuvioCPremiereCardsFlow()) { state, premieres -> nuvioCApplyPremieres(state, premieres, continueWatchingSortMode) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())
 }
 

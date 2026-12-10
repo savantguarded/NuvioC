@@ -153,7 +153,7 @@ internal fun EpisodesSidePanel(
                 ) {
                     Text(
                         text = (if (uiState.showEpisodeStreams) stringResource(R.string.episodes_panel_streams_title) else stringResource(R.string.episodes_panel_title)).let { if (p70) it.uppercase() else it },
-                        style = if (p70) NuvioCPanels70.headingStyle else MaterialTheme.typography.headlineSmall,
+                        style = if (p70) com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle() else MaterialTheme.typography.headlineSmall,
                         color = if (p70) NuvioCPanels70.headingStyle.color else NuvioTheme.colors.TextPrimary,
                         modifier = if (p70) Modifier.padding(start = 4.dp) else Modifier
                     )

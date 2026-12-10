@@ -2499,7 +2499,7 @@ private fun NuvioCSubtitleTabsPanel(
         modifier = if (p70) modifier.nuvioCPanel70(w70) else modifier.nuvioCPanelCard(),
         verticalArrangement = Arrangement.spacedBy(if (p70) 6.dp else NuvioCPanelLook.gap)
     ) {
-        if (p70) Text(stringResource(R.string.subtitle_dialog_title).uppercase(), style = NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+        if (p70) Text(stringResource(R.string.subtitle_dialog_title).uppercase(), style = com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle(), modifier = Modifier.padding(start = 4.dp, top = 2.dp))
         else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.subtitle_dialog_title),
                 style = if (NuvioCPanelLook.v3) MaterialTheme.typography.titleMedium.copy(shadow = NuvioCPanelLook.textShadow) else MaterialTheme.typography.headlineSmall, color = Color.White)

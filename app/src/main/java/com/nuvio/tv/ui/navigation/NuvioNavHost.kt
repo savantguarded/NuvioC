@@ -373,6 +373,10 @@ private fun PlaybackNavHost(
                     nullable = true
                     defaultValue = null
                 },
+                navArgument("returnFocusAllowSeasonAdvance") {
+                    type = NavType.BoolType
+                    defaultValue = true
+                },
                 navArgument("returnToHomeOnBack") {
                     type = NavType.StringType
                     nullable = true
@@ -410,6 +414,10 @@ private fun PlaybackNavHost(
             val returnFocusEpisode by savedState.getStateFlow(
                 "returnFocusEpisode", detailArgs?.getString("returnFocusEpisode")?.toIntOrNull()
             ).collectAsState()
+            val returnFocusAllowSeasonAdvance by savedState.getStateFlow(
+                "returnFocusAllowSeasonAdvance",
+                detailArgs?.getBoolean("returnFocusAllowSeasonAdvance", true) ?: true
+            ).collectAsState()
             val heroRestoreToken by savedState.getStateFlow(
                 "heroRestoreToken", 0
             ).collectAsState()
@@ -420,6 +428,7 @@ private fun PlaybackNavHost(
             MetaDetailsScreen(
                 returnFocusSeason = returnFocusSeason,
                 returnFocusEpisode = returnFocusEpisode,
+                returnFocusAllowSeasonAdvance = returnFocusAllowSeasonAdvance,
                 heroRestoreToken = heroRestoreToken,
                 heroBackdropUrl = heroBackdropUrl,
                 playOnLoad = playOnLoad,
@@ -427,6 +436,7 @@ private fun PlaybackNavHost(
                 onReturnFocusConsumed = {
                     savedState["returnFocusSeason"] = null
                     savedState["returnFocusEpisode"] = null
+                    savedState["returnFocusAllowSeasonAdvance"] = true
                 },
                 onBackPress = {
                     if (returnToHomeOnBack) {
@@ -654,6 +664,7 @@ private fun PlaybackNavHost(
                         if (detailEntry != null) {
                             detailEntry.savedStateHandle["returnFocusSeason"] = season
                             detailEntry.savedStateHandle["returnFocusEpisode"] = episode
+                            detailEntry.savedStateHandle["returnFocusAllowSeasonAdvance"] = false
                             navController.popBackStack(Screen.Detail.route, inclusive = false)
                         } else {
                             navController.navigate(
@@ -663,6 +674,7 @@ private fun PlaybackNavHost(
                                     addonBaseUrl = null,
                                     returnFocusSeason = season,
                                     returnFocusEpisode = episode,
+                                    returnFocusAllowSeasonAdvance = false,
                                     returnToHomeOnBack = returnToHomeOnBack,
                                     heroBackdropUrl = streamArgs?.getString("backdrop")
                                 )
@@ -1016,6 +1028,7 @@ private fun PlaybackNavHost(
                         if (detailEntry != null) {
                             detailEntry.savedStateHandle["returnFocusSeason"] = focusSeason
                             detailEntry.savedStateHandle["returnFocusEpisode"] = focusEpisode
+                            detailEntry.savedStateHandle["returnFocusAllowSeasonAdvance"] = playbackCompleted
                             navController.popBackStack(Screen.Detail.route, inclusive = false)
                         } else {
                             navController.navigate(
@@ -1025,6 +1038,7 @@ private fun PlaybackNavHost(
                                     addonBaseUrl = null,
                                     returnFocusSeason = focusSeason,
                                     returnFocusEpisode = focusEpisode,
+                                    returnFocusAllowSeasonAdvance = playbackCompleted,
                                     returnToHomeOnBack = returnToHomeOnBack,
                                     heroBackdropUrl = args?.getString("backdrop")
                                 )
@@ -1056,6 +1070,7 @@ private fun PlaybackNavHost(
                                     ?.let { state ->
                                         state["returnFocusSeason"] = focusSeason
                                         state["returnFocusEpisode"] = focusEpisode
+                                        state["returnFocusAllowSeasonAdvance"] = playbackCompleted
                                     }
                             } else {
                                 navController.popBackStack()
@@ -1141,6 +1156,7 @@ private fun PlaybackNavHost(
                             if (detailEntry != null) {
                                 detailEntry.savedStateHandle["returnFocusSeason"] = null
                                 detailEntry.savedStateHandle["returnFocusEpisode"] = null
+                                detailEntry.savedStateHandle["returnFocusAllowSeasonAdvance"] = true
                                 val token = (detailEntry.savedStateHandle.get<Int>("heroRestoreToken") ?: 0) + 1
                                 detailEntry.savedStateHandle["heroRestoreToken"] = token
                                 navController.popBackStack(Screen.Detail.route, inclusive = false)
@@ -1188,6 +1204,7 @@ private fun PlaybackNavHost(
                                 if (detailEntry != null) {
                                     detailEntry.savedStateHandle["returnFocusSeason"] = focusSeason
                                     detailEntry.savedStateHandle["returnFocusEpisode"] = focusEpisode
+                                    detailEntry.savedStateHandle["returnFocusAllowSeasonAdvance"] = true
                                     navController.popBackStack(Screen.Detail.route, inclusive = false)
                                 } else {
                                     navController.navigate(

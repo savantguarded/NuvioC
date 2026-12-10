@@ -78,7 +78,8 @@ data class NuvioCCalendarSoonMovie(
 @JsonClass(generateAdapter = true)
 data class NuvioCCalendarNamed(
     @Json(name = "id") val id: Int? = null,
-    @Json(name = "name") val name: String? = null
+    @Json(name = "name") val name: String? = null,
+    @Json(name = "provider_name") val providerName: String? = null // [fork] round 78: watch providers name it so
 )
 
 @JsonClass(generateAdapter = true)

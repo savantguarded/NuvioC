@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -305,6 +306,15 @@ class CalendarComingUpSource @Inject constructor(
 ) {
     private var localized: Pair<String, Context>? = null
 
+    /** [fork] round 78 PREMIERES_CW_78: the Calendar's state for premiere cards; starts the Calendar after Home settles. */
+    fun calendarState(): Flow<com.nuvio.tv.core.calendar.CalendarState> = flow {
+        kotlinx.coroutines.delay(PREMIERE_START_DELAY_MS)
+        emitAll(refresher.get().also { it.start() }.state)
+    }
+
+    /** [fork] round 78: the Calendar's time zone (box or override). */
+    fun zone(): Flow<java.time.ZoneId> = zoneProvider.zones
+
     /**
      * [continueWatching] is what the Continue Watching row shows, [upcoming] what the Upcoming row would show, and
      * [active] is true while Home is in front. Until the Calendar knows what has been watched only the Upcoming
@@ -442,6 +452,7 @@ internal fun HomeViewModel.hideFromComingUp(card: ContinueWatchingItem) {
 private const val COMING_UP_WAIT_MS = 10_000L
 private const val WATCH_PROGRESS_SETTLE_MS = 2_000L
 private const val COMING_UP_START_DELAY_MS = 1_500L
+private const val PREMIERE_START_DELAY_MS = 6_000L // [fork] round 78: after the first Continue Watching load
 
 /**
  * [fork] Nuvio C: the single Upcoming row. The Calendar's cards come first; then the Upcoming episodes it could not place

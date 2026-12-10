@@ -865,12 +865,17 @@ private fun CalendarStatus(row: CalendarRow, size: Dp, showBellOff: Boolean, onB
 }
 
 @Composable
-internal fun CalendarPoster(url: String?, width: Dp, height: Dp, modifier: Modifier = Modifier) {
+internal fun CalendarPoster(url: String?, width: Dp, height: Dp, modifier: Modifier = Modifier, name: String? = null) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val shape = RoundedCornerShape(NuvioTheme.spacing.xs)
+    // [fork] round 78 ART_FALLBACK_78: no poster, or one that fails to load, shows the title tile (never a blank box)
+    val nuvioCTile = com.nuvio.tv.NuvioCFeatures.ART_FALLBACK_78 && name != null
+    var nuvioCFailed by remember(url) { mutableStateOf(false) }
     Box(modifier.size(width, height).clip(shape)) {
-        if (url.isNullOrBlank()) {
+        if (nuvioCTile && (url.isNullOrBlank() || nuvioCFailed)) {
+            NuvioCPosterTile78(name)
+        } else if (url.isNullOrBlank()) {
             MonochromePosterPlaceholder()
         } else {
             val widthPx = with(density) { width.roundToPx() }.coerceAtLeast(1)
@@ -887,6 +892,7 @@ internal fun CalendarPoster(url: String?, width: Dp, height: Dp, modifier: Modif
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                onError = { if (nuvioCTile) nuvioCFailed = true },
                 modifier = Modifier.fillMaxSize().background(NuvioTheme.colors.BackgroundCard)
             )
         }

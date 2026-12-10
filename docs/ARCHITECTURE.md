@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` round 76, official base `1.2.0-beta.5` (`9ba270d6`), 2026-12-07.
+Last verified against: branch `nuvio-c` round 78, official base `1.2.0-beta.6`, 2026-12-10.
 
 ## 1. What this is
 
@@ -99,7 +99,7 @@ Details then `ui/screens/stream/StreamScreen.kt` (`StreamRepositoryImpl` asks ad
 `core/tracking/Tracking*Provider.kt` abstract Trakt (`data/repository/Trakt*`), Simkl (`data/simkl/`), MDBList (`data/mdblist/`). Nuvio account sync (library, progress, settings incl. Calendar settings since round 66b, profiles) in `core/sync/*SyncService.kt` over Supabase (`data/remote/supabase/`). Profiles: `core/profile/ProfileManager.kt`; per-profile stores are profile-scoped.
 
 **Calendar / Upcoming**
-Official beta.5 ships its own Calendar (PR #4945); it is left out of Nuvio C (round 74 decision): its screen files lost to ours, its repository / store / Supabase sync / Continue Watching premieres were removed in the merge, only its data models (`domain/model/CalendarModels.kt`) and the add-on meta schedule call stay, unused. `core/calendar/` (refresh, merge, reminders, TVDB/TVMaze/MDBList/TMDB sources) feeds `ui/screens/calendar/` and the Home Upcoming row (`ui/screens/home/HomeComingUp.kt`). Originally ported from ysosrs123; since 2026-11-20 it is fully Nuvio C code (no longer synced with his fork), edit it like any other fork file.
+Official ships its own Calendar (since beta.5, PR #4945); it is left out of Nuvio C (rounds 74 and 78): its screen files lost to ours, its repository / store / Supabase sync / premieres code were removed in the merges, only its data models (`domain/model/CalendarModels.kt`) and the add-on meta schedule call stay, unused. Official's "Show Premieres in Continue Watching" is fed from our Calendar (`ui/screens/home/NuvioCPremieres78.kt`). Trakt watched / dropped shows come from official beta.6's snapshot engine (`data/trakt/TraktSyncRepository.projection`, fork accessors `nuvioCWatchedShowSeeds` / `nuvioCDroppedShowIds` in `TraktSnapshotProjection.kt`). `core/calendar/` (refresh, merge, reminders, TVDB/TVMaze/MDBList/TMDB sources) feeds `ui/screens/calendar/` and the Home Upcoming row (`ui/screens/home/HomeComingUp.kt`). Originally ported from ysosrs123; since 2026-11-20 it is fully Nuvio C code (no longer synced with his fork), edit it like any other fork file.
 
 **Fork-only screens**
 Roulette `ui/screens/shuffle/` + `data/nuvioc/NuvioCShuffle*.kt`, `NuvioCRoulette*.kt`. Taste `ui/screens/taste/` + `data/nuvioc/NuvioCTaste*.kt`. Ratings `data/nuvioc/NuvioCRatingService.kt`. Sidebar pages keep their view model between visits (`restoreState`); to reset one on a fresh sidebar entry, reach its view model from the back stack entry in `MainActivity` after `navigate` (Taste resets to This month that way; Calendar does the same for "today" on a repeat press).
@@ -169,7 +169,8 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Details quality badges, editions | `data/quality/` (parser incl. editions, plan, cache, Torrentio / QualiCache, `NuvioCEditionBlocklist.kt`), `ui/screens/detail/NuvioCQualityLine.kt`, digital gate `data/quality/NuvioCDigitalGate.kt` (round 67), logos `res/drawable/nuvio_c_logo_*.xml` (OSD reuses them) |
 | Background trailers | `ui/components/BackgroundTrailerLayer.kt`, `NuvioCTrailer*.kt`, `core/player/BackgroundTrailerController.kt`, `data/trailer/` |
 | Ratings dialog / sync to trackers | `data/nuvioc/NuvioCRatingService.kt`, `core/tracking/TrackingRatings.kt` |
-| Calendar / Upcoming row | `core/calendar/`, `ui/screens/calendar/` (List rows / side card `CalendarScreen.kt`, round 68 sizes and focus room `NuvioCCalendarRound68.kt`, Month cell posters `CalendarMonthView.kt` `NuvioCPosterRow71`), `ui/screens/home/HomeComingUp.kt` |
+| Calendar / Upcoming row | `core/calendar/`, `ui/screens/calendar/` (List rows / side card `CalendarScreen.kt`, round 68 sizes and focus room `NuvioCCalendarRound68.kt`, Month cell posters and round 78 motion `CalendarMonthView.kt`, art fallbacks `NuvioCCalendarFallback78.kt`), `ui/screens/home/HomeComingUp.kt` |
+| Extended calendar, Coming Soon filters (round 78) | rules `core/calendar/NuvioCCalendar78.kt`, Coming Soon client `core/calendar/NuvioCTmdbSoonCalendar.kt` (levels, Trakt anticipated), gate in `CalendarRefresher.kt`, settings `ui/screens/settings/NuvioCCalendarSettings78.kt` + `CalendarSettingsSection.kt` |
 | Cast page / filmography | `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
 | Collections (folder pages, title info order) | `ui/screens/collection/FolderDetailViewModel.kt` (`onItemFocused`), `NuvioCFolderMetaOrder.kt` (round 67) |
 | Roulette | `ui/screens/shuffle/`, `data/nuvioc/NuvioCShuffle*.kt`, `NuvioCRoulette*.kt` |
@@ -189,7 +190,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Build robot / releases | `.github/workflows/nuvio-c.yml` |
 | Merging a new official release | `docs/FORK_CHANGES.md` (hotspot files), then `git diff <old-tag> <new-tag> --stat` |
 
-**Hotspots** (official files with the most fork lines; round 74's beta.5 merge conflicted in 32 files, the hardest `MetaDetailsScreen.kt` (episodes row) and the Calendar files, check these first after any upstream merge): `PlayerScreen.kt` (~1,750), `SubtitleSelectionOverlay.kt` (~580), `MainActivity.kt` (~440), `HeroSection.kt`, `ProfileSelectionScreen.kt`, `MetaDetailsScreen.kt` (~270 each), `AudioSelectionOverlay.kt` (~200).
+**Hotspots** (official files with the most fork lines; round 78's beta.6 merge conflicted in 20 files: MainActivity (Calendar menu), the official Calendar and premieres files, the Trakt progress service (removed upstream), `MetaDetailsScreen.kt`, `ModernHomeHero.kt`, `Synopsis.kt`, `SearchScreen.kt`; round 74's beta.5 merge conflicted in 32 files, the hardest `MetaDetailsScreen.kt` (episodes row) and the Calendar files, check these first after any upstream merge): `PlayerScreen.kt` (~1,750), `SubtitleSelectionOverlay.kt` (~580), `MainActivity.kt` (~440), `HeroSection.kt`, `ProfileSelectionScreen.kt`, `MetaDetailsScreen.kt` (~270 each), `AudioSelectionOverlay.kt` (~200).
 
 ## 10. Keeping this file true
 

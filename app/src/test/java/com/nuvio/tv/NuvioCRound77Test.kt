@@ -17,6 +17,7 @@ import com.nuvio.tv.data.nuvioc.NuvioCSpinHistory77
 import com.nuvio.tv.data.nuvioc.NuvioCSpinOutcome77
 import com.nuvio.tv.data.nuvioc.NuvioCStreamMark77
 import com.nuvio.tv.domain.model.ContentType
+import com.nuvio.tv.ui.screens.player.NuvioCPauseShade77
 import com.nuvio.tv.domain.model.MetaPreview
 import com.nuvio.tv.domain.model.PosterShape
 import com.nuvio.tv.ui.components.NuvioCLogoGrow77
@@ -75,8 +76,13 @@ class NuvioCRound77Test {
 
     // ---- Pause screen ----
     @Test fun pauseShadeAndLuminance() {
-        assertEquals(NuvioCPauseBright77.NORMAL, NuvioCPauseBright77.shade(0f))
-        assertEquals(NuvioCPauseBright77.BRIGHT, NuvioCPauseBright77.shade(1f))
+        // float steps: compare every field with a tolerance
+        fun same(a: NuvioCPauseShade77, b: NuvioCPauseShade77) =
+            listOf(a.all to b.all, a.left0 to b.left0, a.left1 to b.left1, a.left2 to b.left2, a.bottomStart to b.bottomStart,
+                a.bottom to b.bottom, a.corner to b.corner, a.kicker to b.kicker, a.meta to b.meta)
+                .forEach { (x, y) -> assertEquals(x, y, 0.001f) }
+        same(NuvioCPauseBright77.NORMAL, NuvioCPauseBright77.shade(0f))
+        same(NuvioCPauseBright77.BRIGHT, NuvioCPauseBright77.shade(1f))
         assertEquals(0.46f, NuvioCPauseBright77.shade(0.5f).all, 0.001f)
         assertEquals(1f, NuvioCPauseBright77.meanLuminance(IntArray(4) { 0xFFFFFFFF.toInt() }), 0.001f)
         assertEquals(0f, NuvioCPauseBright77.meanLuminance(IntArray(4) { 0xFF000000.toInt() }), 0.001f)

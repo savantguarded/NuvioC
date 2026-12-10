@@ -9,4 +9,38 @@
     <string name="nuvio_c_calendar_mdblist_sub">When signed in to MDBList, follows what your MDBList calendar shows (set under Preferences &gt; Calendar on mdblist.com) and uses its release dates.</string>
     <string name="nuvio_c_calendar_tmdb_soon">Show coming soon titles</string>
     <string name="nuvio_c_calendar_tmdb_soon_sub">Adds films and shows coming in the next 30 days (from TMDB) to the Calendar. Not shown in the Upcoming row.</string>
+    <!-- [fork] round 78 -->
+    <string name="nuvio_c_calendar_extended">Extended calendar</string>
+    <string name="nuvio_c_calendar_extended_sub">Adds films, Coming Soon, the MDBList calendar and your own lists. Off: episodes of shows you follow.</string>
+    <string name="nuvio_c_calendar_films">Films</string>
+    <string name="nuvio_c_calendar_films_sub">Release dates of films in your library and watchlists</string>
+    <string name="nuvio_c_calendar_soon_78">Coming Soon</string>
+    <string name="nuvio_c_calendar_soon_sub_78">New films and shows you don\'t follow yet, from TMDB</string>
+    <plurals name="nuvio_c_soon_count">
+        <item quantity="one">%1$d title now</item>
+        <item quantity="other">%1$d titles now</item>
+    </plurals>
+    <string name="nuvio_c_soon_picky">How picky</string>
+    <string name="nuvio_c_soon_picky_big">Big releases</string>
+    <string name="nuvio_c_soon_picky_big_sub">Notable, and either popular on TMDB or among Trakt\'s most anticipated</string>
+    <string name="nuvio_c_soon_picky_notable">Notable</string>
+    <string name="nuvio_c_soon_picky_notable_sub">Cinema releases, streamer originals and titles on major services</string>
+    <string name="nuvio_c_soon_picky_everything">Everything</string>
+    <string name="nuvio_c_soon_picky_everything_sub">Every digital release that passes the basic rules, small services included</string>
+    <string name="nuvio_c_soon_genres">Leave out genres</string>
+    <string name="nuvio_c_soon_genres_sub">Coming Soon titles in these genres are skipped</string>
+    <string name="nuvio_c_soon_genre_tv_movie">TV Movie</string>
+    <string name="nuvio_c_soon_genre_horror">Horror</string>
+    <string name="nuvio_c_soon_genre_animation">Animation</string>
+    <string name="nuvio_c_soon_genre_documentary">Documentary</string>
+    <string name="nuvio_c_soon_genre_family">Family</string>
+    <string name="nuvio_c_soon_genre_romance">Romance</string>
+    <string name="nuvio_c_soon_genre_music">Music</string>
+    <string name="nuvio_c_soon_show">Show</string>
+    <string name="nuvio_c_soon_show_sub">Which kinds of new titles Coming Soon lists</string>
+    <string name="nuvio_c_soon_show_both">Films and shows</string>
+    <string name="nuvio_c_soon_show_films">Films</string>
+    <string name="nuvio_c_soon_show_shows">Shows</string>
+    <string name="nuvio_c_fallback_film">Film</string>
+    <string name="nuvio_c_fallback_series">Series</string>
 </resources>

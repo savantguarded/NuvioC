@@ -21,7 +21,10 @@ data class TmdbSoonItem(
     val title: String?,
     val poster: String?,
     val popularity: Double,
-    val year: Int? = null
+    val year: Int? = null,
+    /** [fork] round 78: TMDB genre ids and the rules level ([NuvioCSoonLevel]) for the profile's filters. */
+    val genreIds: List<Int> = emptyList(),
+    val level: Int = NuvioCSoonLevel.NOTABLE
 )
 
 internal const val TMDB_SOON_DAYS = 30L
@@ -37,13 +40,35 @@ private const val TMDB_SOON_SKIP_GENRES = "10762,10763,10764,10766,10767"
 class TmdbSoonClient @Inject constructor(
     private val api: NuvioCCalendarTmdbApi,
     private val tmdbService: TmdbService,
+    private val traktCalendarApi: com.nuvio.tv.data.remote.api.NuvioCCalendarTraktApi, // [fork] round 78: most anticipated
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) {
     private val apiKey: String get() = tmdbService.apiKey()
 
     /** Tomorrow to 30 days on, in popularity order; null when TMDB could not be read at all. */
-    suspend fun items(today: LocalDate, region: String): List<TmdbSoonItem>? =
-        if (com.nuvio.tv.NuvioCFeatures.TMDB_SOON_TOP20_RULES) top20Items(today) else round30Items(today, region)
+    suspend fun items(today: LocalDate, region: String, filter: NuvioCSoonFilter = NuvioCSoonFilter()): List<TmdbSoonItem>? {
+        val all = if (com.nuvio.tv.NuvioCFeatures.TMDB_SOON_TOP20_RULES) top20Items(today) else round30Items(today, region)
+        if (all == null || !com.nuvio.tv.NuvioCFeatures.SOON_FILTERS_78) return all
+        // [fork] round 78 SOON_FILTERS_78: the profile's filters; Big releases also asks Trakt what people await.
+        val anticipated = if (filter.picky == NuvioCSoonPicky.BIG) anticipatedTmdbIds() else emptySet()
+        return all.filter { item ->
+            nuvioCSoonPasses(item.type, item.genreIds, item.level, item.popularity,
+                item.ids.tmdb?.let { "${item.type.name}:$it" in anticipated } == true, filter)
+        }.take(TOP20_MAX_TITLES)
+    }
+
+    /** [fork] round 78: TMDB ids of Trakt's 100 most anticipated films and shows ("MOVIE:123" / "SERIES:456"), 6 h. */
+    @Volatile private var anticipated: Pair<Long, Set<String>>? = null
+    private suspend fun anticipatedTmdbIds(): Set<String> {
+        anticipated?.takeIf { System.currentTimeMillis() - it.first < CALENDAR_TMDB_SOON_REFRESH.toMillis() }?.let { return it.second }
+        val ids = linkedSetOf<String>()
+        runCatching {
+            traktCalendarApi.anticipatedMovies().body().orEmpty().forEach { row -> row.movie?.ids?.tmdb?.let { ids += "MOVIE:$it" } }
+            traktCalendarApi.anticipatedShows().body().orEmpty().forEach { row -> row.show?.ids?.tmdb?.let { ids += "SERIES:$it" } }
+        }.onFailure { if (it is CancellationException) throw it; Log.w(TAG, "Trakt anticipated skipped: ${it.message}") }
+        if (ids.isNotEmpty()) anticipated = System.currentTimeMillis() to ids
+        return ids
+    }
 
     private suspend fun round30Items(today: LocalDate, region: String): List<TmdbSoonItem>? = try {
         val from = today.plusDays(1)
@@ -93,11 +118,11 @@ class TmdbSoonClient @Inject constructor(
     // and something starts in the window: a premiere, a new season (episode 1 of season 2+) or the next episode
     // after a break of more than 14 days. Up to 5 pages of each discover list, each title's check kept 24 h.
 
-    private class Checked(val at: Long, val keep: Boolean)
+    private class Checked(val at: Long, val keep: Boolean, val level: Int = if (keep) NuvioCSoonLevel.NOTABLE else NuvioCSoonLevel.NO)
     private val checks = java.util.concurrent.ConcurrentHashMap<String, Checked>()
     // [fork] round 42 tmdb_soon_all: the yes / no checks survive a restart (the TV often kills the app), so every
     // candidate gets checked over a pass or two instead of the same 70 most popular each cold start.
-    private val checksFile by lazy { java.io.File(context.filesDir, "nuvio_c_tmdb_soon_checks.txt") }
+    private val checksFile by lazy { java.io.File(context.filesDir, if (com.nuvio.tv.NuvioCFeatures.SOON_FILTERS_78) "nuvio_c_tmdb_soon_checks78.txt" else "nuvio_c_tmdb_soon_checks.txt") } // [fork] round 78: levels, so one fresh pass
     @Volatile private var checksLoaded = false
     private fun loadChecks() {
         if (checksLoaded || !com.nuvio.tv.NuvioCFeatures.TMDB_SOON_ALL) return
@@ -106,7 +131,10 @@ class TmdbSoonClient @Inject constructor(
             if (!checksFile.exists()) return
             checksFile.readLines().forEach { line ->
                 val parts = line.split('|')
-                if (parts.size == 3) checks.putIfAbsent(parts[0], Checked(parts[1].toLongOrNull() ?: return@forEach, parts[2] == "1"))
+                if (parts.size == 3) {
+                    val level = parts[2].toIntOrNull() ?: 0 // [fork] round 78: 0 no, 1 everything, 2 notable
+                    checks.putIfAbsent(parts[0], Checked(parts[1].toLongOrNull() ?: return@forEach, level > 0, level))
+                }
             }
         }
     }
@@ -115,15 +143,15 @@ class TmdbSoonClient @Inject constructor(
         runCatching {
             val now = System.currentTimeMillis()
             checksFile.writeText(checks.entries.filter { now - it.value.at < CHECK_TTL_MS }
-                .joinToString("\n") { "${it.key}|${it.value.at}|${if (it.value.keep) 1 else 0}" })
+                .joinToString("\n") { "${it.key}|${it.value.at}|${it.value.level}" })
         }
     }
 
-    private fun cached(key: String): Boolean? = checks[key]?.takeIf {
+    private fun cached(key: String): Int? = checks[key]?.takeIf {
         // [fork] round 32 tmdb_soon_recheck: a show's "no" is kept 6 h (a new season can be dated later that day)
         val ttl = if (com.nuvio.tv.NuvioCFeatures.TMDB_SOON_RECHECK && key.startsWith("s") && !it.keep) SHOW_NO_TTL_MS else CHECK_TTL_MS
         System.currentTimeMillis() - it.at < ttl
-    }?.keep
+    }?.level
 
     private suspend fun top20Items(today: LocalDate): List<TmdbSoonItem>? = try {
         loadChecks()
@@ -145,12 +173,12 @@ class TmdbSoonClient @Inject constructor(
             val item = raw.toItem(CalendarTitleType.MOVIE) ?: continue
             if (!raw.originalLanguage.equals("en", true) && (raw.voteCount ?: 0) < TMDB_SOON_FOREIGN_MIN_VOTES) continue
             val id = raw.id ?: continue
-            val keep = cached("m$id") ?: run {
+            val level = cached("m$id") ?: run {
                 filmChecks++
                 val details = api.getSoonMovie(id, apiKey).takeIf { it.isSuccessful }?.body() ?: return@run null
-                top20KeepFilm(details, raw.popularity ?: 0.0, from, to).also { checks["m$id"] = Checked(System.currentTimeMillis(), it) }
+                nuvioCSoonFilmLevel(details, raw.popularity ?: 0.0, from, to).also { checks["m$id"] = Checked(System.currentTimeMillis(), it > 0, it) }
             } ?: continue
-            if (keep) films += item
+            if (level > NuvioCSoonLevel.NO) films += item.copy(genreIds = raw.genreIds.orEmpty(), level = level)
         }
         val showRaw = mutableListOf<NuvioCCalendarDiscoverItem>()
         for (first in listOf(true, false)) {
@@ -171,15 +199,15 @@ class TmdbSoonClient @Inject constructor(
             if (!top20WantedShow(raw.originalLanguage, raw.genreIds.orEmpty(), raw.originCountry.orEmpty())) continue
             val item = raw.toItem(CalendarTitleType.SERIES) ?: continue
             val id = raw.id ?: continue
-            val keep = cached("s$id") ?: run {
+            val level = cached("s$id") ?: run {
                 showChecks++
                 val details = api.getTvDetails(id, apiKey).takeIf { it.isSuccessful }?.body() ?: return@run null
                 top20KeepShow(details, today, from, to).also {
                     checks["s$id"] = Checked(System.currentTimeMillis(), it)
                     if (!it && com.nuvio.tv.NuvioCFeatures.TMDB_SOON_RECHECK) Log.d(TAG, "Coming soon: left out ${details.name} (${top20ShowReason(details, today, from, to)})")
-                }
+                }.let { if (it) NuvioCSoonLevel.NOTABLE else NuvioCSoonLevel.NO }
             } ?: continue
-            if (keep) shows += item
+            if (level > NuvioCSoonLevel.NO) shows += item.copy(genreIds = raw.genreIds.orEmpty(), level = level)
         }
         Log.i(TAG, "Top 20 rules: ${films.size} films, ${shows.size} shows (checked $filmChecks + $showChecks new)")
         if (filmChecks + showChecks > 0) saveChecks()
@@ -263,6 +291,21 @@ internal fun top20WantedShow(language: String?, genreIds: List<Int>, originCount
 }
 
 private fun String?.date(): LocalDate? = this?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+/**
+ * [fork] round 78: a film's level. Everything = today's rules; Notable also needs the release to be a real one
+ * without leaning on a niche service: a US cinema run, a streamer as studio, or a major outlet among its US
+ * subscription services (today any subscription service passed, which let small services' filler in).
+ */
+internal fun nuvioCSoonFilmLevel(details: com.nuvio.tv.data.remote.api.NuvioCCalendarSoonMovie, popularity: Double, from: LocalDate, to: LocalDate): Int {
+    if (!top20KeepFilm(details, popularity, from, to)) return NuvioCSoonLevel.NO
+    val us = details.releaseDates?.results.orEmpty().firstOrNull { it.iso31661 == "US" }?.releaseDates.orEmpty()
+    val types = us.mapNotNull { it.type }
+    val cinema = popularity >= TOP20_THEATRICAL_MIN_POPULARITY && (3 in types || 2 in types)
+    val studio = details.productionCompanies.orEmpty().any { TOP20_STREAMER_STUDIOS.containsMatchIn(it.name.orEmpty()) }
+    val major = details.watchProviders?.results?.get("US")?.flatrate.orEmpty().any { top20MajorOutlet(it.providerName ?: it.name) }
+    return if (cinema || studio || major) NuvioCSoonLevel.NOTABLE else NuvioCSoonLevel.EVERYTHING
+}
 
 internal fun top20KeepFilm(details: com.nuvio.tv.data.remote.api.NuvioCCalendarSoonMovie, popularity: Double, from: LocalDate, to: LocalDate): Boolean {
     val us = details.releaseDates?.results.orEmpty().firstOrNull { it.iso31661 == "US" }?.releaseDates.orEmpty()

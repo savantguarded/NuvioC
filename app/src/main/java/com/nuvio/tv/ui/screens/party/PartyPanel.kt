@@ -92,7 +92,7 @@ fun PartyPanel(
             .background(NuvioTheme.colors.BackgroundElevated),
     ) {
         Column(modifier = Modifier.padding(if (p70) 0.dp else NuvioTheme.spacing.xl)) {
-            if (p70) Text(stringResource(R.string.party_title).uppercase(), style = com.nuvio.tv.ui.screens.player.NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 8.dp))
+            if (p70) Text(stringResource(R.string.party_title).uppercase(), style = com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle(), modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 8.dp))
             else Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

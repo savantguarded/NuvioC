@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.R
+import com.nuvio.tv.core.build.AppFeaturePolicy
 import com.nuvio.tv.domain.model.ContentType
 import com.nuvio.tv.domain.model.CardDepthSurface
 import com.nuvio.tv.domain.model.MetaPreview
@@ -56,6 +57,7 @@ private data class TrailerListItem(
 fun TrailerSection(
     trailers: List<MetaTrailer>,
     listState: LazyListState,
+    fallbackThumbnail: String? = null,
     posterCardCornerRadius: Dp = NuvioTheme.spacing.md,
     upFocusRequester: FocusRequester? = null,
     downFocusRequester: FocusRequester? = null,
@@ -72,10 +74,15 @@ fun TrailerSection(
     if (trailers.isEmpty()) return
 
     val trailerFallbackTitle = stringResource(R.string.detail_tab_trailer)
-    val trailerItems = remember(trailers, trailerFallbackTitle) {
-        trailers.mapNotNull { trailer ->
-            val ytId = trailer.ytId?.trim().orEmpty()
-            if (ytId.isBlank()) return@mapNotNull null
+    val trailerItems = remember(trailers, trailerFallbackTitle, fallbackThumbnail) {
+        val orderedTrailers = if (AppFeaturePolicy.youTubeTrailerPlaybackEnabled) {
+            trailers
+        } else {
+            trailers.sortedByDescending { it.ytId.isNullOrBlank() && !it.url.isNullOrBlank() }
+        }
+        orderedTrailers.mapNotNull { trailer ->
+            val key = trailer.playbackKey ?: return@mapNotNull null
+            val ytId = trailer.ytId?.trim()?.takeIf { it.isNotBlank() }
             val title = trailer.name?.takeIf { it.isNotBlank() }
                 ?: trailer.type?.takeIf { it.isNotBlank() }
                 ?: trailerFallbackTitle
@@ -87,10 +94,12 @@ fun TrailerSection(
             TrailerListItem(
                 trailer = trailer,
                 preview = MetaPreview(
-                    id = ytId,
+                    id = key,
                     type = ContentType.MOVIE,
                     name = title,
-                    poster = "https://img.youtube.com/vi/$ytId/hqdefault.jpg",
+                    poster = ytId?.let { "https://img.youtube.com/vi/$it/hqdefault.jpg" }
+                        ?: trailer.thumbnail
+                        ?: fallbackThumbnail,
                     posterShape = PosterShape.LANDSCAPE,
                     background = null,
                     logo = null,
@@ -98,7 +107,8 @@ fun TrailerSection(
                     releaseInfo = subtitle.ifBlank { null },
                     imdbRating = null,
                     genres = emptyList(),
-                    trailerYtIds = listOf(ytId),
+                    trailerYtIds = listOfNotNull(ytId),
+                    trailerUrls = listOfNotNull(trailer.url?.takeIf { ytId == null }),
                     trailers = listOf(trailer)
                 )
             )

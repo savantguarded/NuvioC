@@ -110,7 +110,7 @@ interface CalendarRefreshInputs {
     suspend fun imdbForTmdb(type: String, tmdb: Long): String? = null
 
     /** [fork] calendar_tmdb_soon: TMDB's coming-soon films and shows; null when they could not be read. */
-    suspend fun tmdbSoon(today: LocalDate, region: String): List<TmdbSoonItem>? = null
+    suspend fun tmdbSoon(today: LocalDate, region: String, filter: NuvioCSoonFilter = NuvioCSoonFilter()): List<TmdbSoonItem>? = null
 
     /** The ids in a title's details from the add-ons; empty when it has none, null when they could not be read. */
     suspend fun lookupIds(type: CalendarTitleType, contentId: String): CalendarIds? = null
@@ -145,7 +145,7 @@ class DefaultCalendarRefreshInputs @Inject constructor(
     override suspend fun refreshConcurrency() = deviceTier.refreshConcurrency()
     override fun zone(): ZoneId = zoneProvider.zone()
 
-    override suspend fun tmdbSoon(today: LocalDate, region: String) = tmdbSoonClient.items(today, region) // [fork] calendar_tmdb_soon
+    override suspend fun tmdbSoon(today: LocalDate, region: String, filter: NuvioCSoonFilter) = tmdbSoonClient.items(today, region, filter) // [fork] calendar_tmdb_soon, round 78 filters
 
     // [fork] calendar_mdblist
     override fun mdbListSignedIn() = trackingProviders.isAuthenticated(TrackingProviderId.MDBLIST)
@@ -405,7 +405,8 @@ class CalendarRefresher internal constructor(
                 }
             }
             // [fork] calendar_mdblist: MDBList's own calendar, every 6 hours or at once after a Library or settings change.
-            val mdbListOn = com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST && (settings.useMdbListCalendar || com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_MDBLIST_SWITCH) && inputs.mdbListSignedIn()
+            val nuvioCExtended = settings.extended || !com.nuvio.tv.NuvioCFeatures.CALENDAR_EXTENDED_78 // [fork] round 78
+            val mdbListOn = nuvioCExtended && com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST && (settings.useMdbListCalendar || com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_MDBLIST_SWITCH) && inputs.mdbListSignedIn()
             val mdbListDue = reason == CalendarRefreshReason.SETTINGS_CHANGED || reason == CalendarRefreshReason.LIBRARY_CHANGED ||
                 reason == CalendarRefreshReason.MANUAL || // [fork] calendar_refresh_button
                 now.toEpochMilli() - snapshot.mdbListCalendarFetchedAtMs >= CALENDAR_MDBLIST_REFRESH.toMillis()
@@ -427,11 +428,11 @@ class CalendarRefresher internal constructor(
                 }
             }
             // [fork] calendar_tmdb_soon: TMDB's coming-soon list, every 6 hours or at once after a settings change.
-            val tmdbSoonOn = com.nuvio.tv.NuvioCFeatures.CALENDAR_TMDB_SOON && settings.useTmdbSoonCalendar
+            val tmdbSoonOn = nuvioCExtended && com.nuvio.tv.NuvioCFeatures.CALENDAR_TMDB_SOON && settings.useTmdbSoonCalendar
             val tmdbSoonDue = reason == CalendarRefreshReason.SETTINGS_CHANGED || reason == CalendarRefreshReason.MANUAL ||
                 now.toEpochMilli() - snapshot.tmdbSoonFetchedAtMs >= CALENDAR_TMDB_SOON_REFRESH.toMillis()
             val tmdbSoonItems = if (tmdbSoonOn && tmdbSoonDue && !inputs.playbackActive.value) { // [fork] round 31: see mdbListItems
-                inputs.tmdbSoon(now.atZone(inputs.zone()).toLocalDate(), inputs.region())?.let { items ->
+                inputs.tmdbSoon(now.atZone(inputs.zone()).toLocalDate(), inputs.region(), settings.soonFilter)?.let { items ->
                     bridgeTmdbSoonIds(
                         items,
                         sources.candidates.map { it.ids } + traktCandidates.map { it.ids } + mdbListCandidates.map { it.ids } + snapshot.titles.map { it.ids }
@@ -454,7 +455,7 @@ class CalendarRefresher internal constructor(
             val rules = CalendarFollowRules(
                 // [fork] round 52 calendar_rules: a show left for six months (not saved) is no longer followed
                 staleAfter = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_RULES) java.time.Duration.ofDays(182) else java.time.Duration.ofDays(365),
-                includePersonalLists = settings.includePersonalLists,
+                includePersonalLists = settings.includePersonalLists && nuvioCExtended, // [fork] round 78
                 hiddenTitleKeys = settings.hiddenTitleKeys,
                 bellOn = settings.bellOn,
                 removedFromContinueWatching = sources.removedFromContinueWatching,
@@ -467,7 +468,11 @@ class CalendarRefresher internal constructor(
             )
             val unread = if (traktItems != null) sources.unreadOrigins - CalendarOrigin.TRAKT_CALENDAR else sources.unreadOrigins
             val carried = carriedCalendarCandidates(snapshot.titles, unread)
-            val result = followCalendarTitles(sources.candidates + traktCandidates + mdbListCandidates + tmdbSoonCandidates + carried, rules, now)
+            val result = followCalendarTitles(
+                (sources.candidates + traktCandidates + mdbListCandidates + tmdbSoonCandidates + carried)
+                    .filter { nuvioCExtendedKeeps(it, settings.extended, settings.films) }, // [fork] round 78 Extended calendar
+                rules, now
+            )
             val followed = result.titles.withCachedPosters(sources.cachedPosters)
 
             val due = withOwner(current) {

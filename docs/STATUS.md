@@ -2,14 +2,14 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-10 (round 77, code only)
+Updated: 2026-12-10 (round 78 + official 1.2.0-beta.6 merge)
 
 ## Where things stand
-- Branch `nuvio-c` = round 77 code on official `1.2.0-beta.5` (upstream checked 2026-12-09: nothing newer).
-- **Round 77 is NOT compiled or tested yet.** The owner asked to commit and push without building (2026-12-10) so another session could push its own work. Next build session: pull, compile, run `NuvioC*` / `Calendar*` tests (incl. new `NuvioCRound77Test`), fix anything, then start the GitHub build.
-- Round 77 (owner asks 2026-12-09, canvas "Nuvio C: Round 77"): nine switches in the `// ---- Round 77 ----` block: Search query on the focused row title, Starring line (Home, Search, Roulette), logo grows into free space, Trakt More like this topped up from TMDB, pause screen on bright scenes, subtler profile glow, Last played / Same release marks with focus jump, Roulette Refine multi-picks + Language + Leave out + live count, Roulette Tonight / Spin similar / Recent spins. Details in FORK_CHANGES.md.
-- Round 77 notes: "Limited series" was already in Refine Status, so nothing new there; Spin similar draws from TMDB recommendations for the pick (falls back to a normal spin); Tonight with shows picks limited series unless a Status is chosen, then checks the whole show's length; Recent spins sits in the result buttons and on the mood screen.
-- Round 76 and older: see FORK_CHANGES.md. Carousel streamer logo still waits on real logos.
+- Branch `nuvio-c` = official `1.2.0-beta.6` merged + rounds 77 and 78 (both compiled and tested in this build; `NuvioC*`, `Calendar*`, `Search*` tests pass). GitHub build started by hand after the push.
+- Merge (owner's picks 2026-12-10): our Calendar kept, official's Calendar / premieres code left out again; official's Trakt snapshot engine taken (our Calendar reads watched / dropped shows from it); official In Library badge on by default as official ships it; season-switch slide and focus fix taken with our round 67 / 75 guards; synopsis Read more sizing, paused hero trailer hold, hero index clamp taken; our idle hero auto-advance kept (official loop when off); search cursor fix combined with our empty-query guard. Official locale files' Calendar strings that clashed with ours were dropped (ours win).
+- Round 78 (canvas "Nuvio C: Round 78"): Extended calendar, Coming Soon filters, Digital release wording, reminder pop-up rows, month motion, art fallbacks, Chapters official content, one panel heading size, premieres in Continue Watching. Details in FORK_CHANGES.md.
+- Not done this round: the Home Upcoming row's cards still use the Continue Watching card's own placeholder (not the new title card).
+- README rewrite drafted for the owner (features only); goes in once approved.
 - CI builds only when started by hand: `gh workflow run nuvio-c.yml -R savantguarded/NuvioTV --ref nuvio-c -f force=true`. Pushing does not start it.
 
 ## Known gaps (owner accepted)
@@ -20,6 +20,7 @@ Updated: 2026-12-10 (round 77, code only)
 - With no hourly build there is no automatic issue when upstream edits OSD files: check upstream at the start of each session (step 2 below).
 
 ## Still to check on the TV
+- Round 78: Calendar settings: Extended off leaves only show episodes, on shows Films / lists / MDBList / Coming Soon rows; How picky / Leave out genres / Show open official dialogs and the Coming Soon row shows a title count after the refresh; reminder pop-up: OK on a row opens details, no Film button, See all only with "and N more", dates no longer cut; month view: focused day grows, month slides, selected day outlined while in the day panel, nothing clipped; a far-off belled film with no art shows the accent title card (side card, cells, pop-up), poster-only titles show the poster whole; Chapters panel rows (play mark, accent title, time left); panel headings the same size in Subtitles, Sources, Episodes, Chapters, Watch Party; a new show's episode 1 in Continue Watching; In Library badges on posters; Trakt-based Calendar entries still appear (new Trakt engine).
 - Round 77: Search row title reads "Movies · results for “dune”" only on the focused row; Starring under the 4-line synopsis, next row still peeks, nothing shifts with TMDB enrichment off; logos fill spare top space, never closer than 24 dp to the top; More like this from Trakt has 8+ titles ("Powered by Trakt · TMDB"); pause screen over a bright frame; profile glow subtler; stream list starts on "Last played"; Refine multi-picks, Origin headers, count by Done; Tonight, Spin similar, Recent spins.
 - Round 76: Next mid-episode (after ~1 min of play) starts the next episode in ~1–2 s with no searching card (adb: `NuvioCNextUp` lines "Kept N sources", "Unlocked the next pick ahead", "Next uses the kept list"); near the end of a long episode a refresh line; Modern OSD Details tabs: focus solid accent, selected white; Sources chips: selected white once focus leaves the row; Cast tab without directors / writers, Crew starts with the creators; Reviews: switching tab shows the first review, entering from above lands on the open tab; parental guide severities in yellow / orange / red; details series page scroll feels lighter (trace before / after if unsure).
 - Round 75: Modern Search shows a strip of the next row after the results load (labels follow Modern Home's setting); Subtitles: same gap under BUILT IN and ADD-ONS, built-in rows "Track N"; Modern group pill / More focus circle flush with the pill edge; open a show from Continue Watching, go Up to the season tabs and Down again: one press lands on the episodes (if not, turn on `DETAIL_FOCUS_LOG` and trace).
@@ -37,7 +38,7 @@ Updated: 2026-12-10 (round 77, code only)
 
 ## Start of every build session
 1. Read `docs/ARCHITECTURE.md`, `docs/FORK_CHANGES.md` and this file.
-2. Upstream check: `git ls-remote --tags https://github.com/NuvioMedia/NuvioTV`. Newer than `1.2.0-beta.5`? Scan it for new servers / hosts / secrets, then merge it first. Every conflict goes to the owner before anything is kept or dropped.
+2. Upstream check: `git ls-remote --tags https://github.com/NuvioMedia/NuvioTV`. Newer than `1.2.0-beta.6`? Scan it for new servers / hosts / secrets, then merge it first. Every conflict goes to the owner before anything is kept or dropped.
 3. Environment and commands: `docs/ARCHITECTURE.md` section 7. Attach the repo with push access, clone `nuvio-c`. Maven Central (repo.maven.apache.org) answers 429 in Claude sessions: put a Gradle init script in the home Gradle folder (init.d) that points it at Google's official mirror `https://maven-central.storage-download.googleapis.com/maven2/` (worked 2026-12-04, session only, nothing in the repo). Compile and tests need `--max-workers=1` and at most `-Xmx4g` (the shell is killed above ~6 GB).
 
 ## End of every build session

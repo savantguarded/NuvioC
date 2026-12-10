@@ -32,4 +32,12 @@ interface NuvioCCalendarTraktApi {
         @Path("season") season: Int,
         @Query("extended") extended: String = "full"
     ): Response<List<TraktCalendarEpisodeDto>>
+
+    /** [fork] round 78 SOON_FILTERS_78: Trakt's most anticipated films (public, needs only the app's client id). */
+    @GET("movies/anticipated")
+    suspend fun anticipatedMovies(@Query("limit") limit: Int = 100): Response<List<com.nuvio.tv.data.remote.dto.trakt.NuvioCTraktAnticipatedDto>>
+
+    /** [fork] round 78 SOON_FILTERS_78: Trakt's most anticipated shows. */
+    @GET("shows/anticipated")
+    suspend fun anticipatedShows(@Query("limit") limit: Int = 100): Response<List<com.nuvio.tv.data.remote.dto.trakt.NuvioCTraktAnticipatedDto>>
 }

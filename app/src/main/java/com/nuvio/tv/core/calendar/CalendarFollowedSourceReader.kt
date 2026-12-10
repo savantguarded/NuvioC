@@ -18,7 +18,7 @@ import com.nuvio.tv.data.mdblist.MdbListItemType
 import com.nuvio.tv.data.mdblist.MdbListSyncRepository
 import com.nuvio.tv.data.mdblist.isMdbListReadOnlyListKey
 import com.nuvio.tv.data.repository.TraktLibraryService
-import com.nuvio.tv.data.repository.TraktProgressService
+import com.nuvio.tv.data.trakt.TraktSyncRepository
 import com.nuvio.tv.domain.model.LibrarySourceMode
 import com.nuvio.tv.domain.repository.MetaRepository
 import com.nuvio.tv.data.simkl.SimklListStatus
@@ -227,7 +227,7 @@ class CalendarFollowedSourceReader @Inject constructor(
     private val watchProgressPreferences: WatchProgressPreferences,
     private val watchedItemsPreferences: WatchedItemsPreferences,
     private val traktLibraryService: TraktLibraryService,
-    private val traktProgressService: TraktProgressService,
+    private val traktSyncRepository: TraktSyncRepository, // [fork] official beta.6 snapshot engine (was TraktProgressService)
     private val simklSyncRepository: SimklSyncRepository,
     private val mdbListSyncRepository: MdbListSyncRepository,
     private val traktSettingsDataStore: TraktSettingsDataStore,
@@ -289,10 +289,11 @@ class CalendarFollowedSourceReader @Inject constructor(
         val traktProgress = TrackingProviderId.TRAKT in plan.progressFrom
         var traktWatchedLoaded = !traktProgress
         if (traktProgress) unread.part("trakt", *TRAKT_PROGRESS_ORIGINS) {
-            val seeds = traktProgressService.currentWatchedShowSeeds()
+            val projection = traktSyncRepository.projection.value
+            val seeds = if (traktSyncRepository.state.value.hasLoaded) projection.nuvioCWatchedShowSeeds else null
             traktWatchedLoaded = seeds != null
             if (seeds == null) unread.notLoaded("trakt", *TRAKT_PROGRESS_ORIGINS)
-            traktProgressService.currentDroppedShowIds().forEach { contentId ->
+            projection.nuvioCDroppedShowIds.forEach { contentId ->
                 candidates += CalendarTitleCandidate(CalendarIds.fromContentId(contentId), CalendarTitleType.SERIES, CalendarOrigin.DROPPED)
             }
             seeds.orEmpty().forEach { seed ->
@@ -302,7 +303,7 @@ class CalendarFollowedSourceReader @Inject constructor(
                     seed.lastWatched.toInstantOrNull(), seed.name, seed.contentId, seed.poster
                 )
             }
-            watched.addAll(traktProgressService.getWatchedShowEpisodes())
+            watched.addAll(projection.watchedShowEpisodes)
         }
         if (TrackingProviderId.TRAKT in plan.libraryFrom) unread.part("trakt lists", *TRAKT_LIBRARY_ORIGINS) {
             val listed = traktLibraryService.currentItemsOrNull()

@@ -43,6 +43,8 @@ import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -98,6 +100,13 @@ class CalendarSettingsViewModel @Inject constructor(
     fun setFollowOtherServices(follow: Boolean) = viewModelScope.launch { data.setFollowOtherServices(follow) }
     fun setUseMdbListCalendar(use: Boolean) = viewModelScope.launch { data.setUseMdbListCalendar(use) } // [fork] calendar_mdblist
     fun setUseTmdbSoonCalendar(use: Boolean) = viewModelScope.launch { data.setUseTmdbSoonCalendar(use) } // [fork] calendar_tmdb_soon
+    fun setExtended(on: Boolean) = viewModelScope.launch { data.setExtended(on) } // [fork] round 78
+    fun setFilms(on: Boolean) = viewModelScope.launch { data.setFilms(on) } // [fork] round 78
+    fun setSoonFilter(filter: com.nuvio.tv.core.calendar.NuvioCSoonFilter) = viewModelScope.launch { data.setSoonFilter(filter) } // [fork] round 78
+    /** [fork] round 78: Coming Soon titles in the Calendar now; null until the Calendar has been read. */
+    val soonCount: StateFlow<Int?> = data.state.map { state ->
+        if (!state.loaded) null else state.titles.count { com.nuvio.tv.core.calendar.CalendarOrigin.TMDB_SOON in it.origins }
+    }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), null)
     suspend fun librarySource(): TrackingProviderId? = data.librarySource()
     fun setComingUpRow(enabled: Boolean) = viewModelScope.launch { data.setComingUpRow(enabled) }
     fun unhide(titleKey: String) = viewModelScope.launch { data.setHidden(titleKey, hidden = false, name = null) }
@@ -245,7 +254,7 @@ internal fun LayoutCalendarSection(viewModel: CalendarSettingsViewModel = hiltVi
         checked = current.cornerMessage,
         onToggle = { viewModel.setCornerMessage(!current.cornerMessage) }
     )
-    SettingsToggleRow(
+    if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_EXTENDED_78) SettingsToggleRow(
         title = stringResource(R.string.calendar_setting_lists),
         subtitle = stringResource(R.string.calendar_setting_lists_sub),
         checked = current.includePersonalLists,
@@ -259,21 +268,25 @@ internal fun LayoutCalendarSection(viewModel: CalendarSettingsViewModel = hiltVi
         checked = current.followOtherServices,
         onToggle = { viewModel.setFollowOtherServices(!current.followOtherServices) }
     )
-    if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST && !com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_MDBLIST_SWITCH && viewModel.mdbListSignedIn()) { // [fork] round 51: no switch, always on when connected // [fork] calendar_mdblist: only on profiles connected to MDBList
-        SettingsToggleRow(
-            title = stringResource(R.string.nuvio_c_calendar_mdblist),
-            subtitle = stringResource(R.string.nuvio_c_calendar_mdblist_sub),
-            checked = current.useMdbListCalendar,
-            onToggle = { viewModel.setUseMdbListCalendar(!current.useMdbListCalendar) }
-        )
-    }
-    if (com.nuvio.tv.NuvioCFeatures.CALENDAR_TMDB_SOON) { // [fork] calendar_tmdb_soon
-        SettingsToggleRow(
-            title = stringResource(R.string.nuvio_c_calendar_tmdb_soon),
-            subtitle = stringResource(R.string.nuvio_c_calendar_tmdb_soon_sub),
-            checked = current.useTmdbSoonCalendar,
-            onToggle = { viewModel.setUseTmdbSoonCalendar(!current.useTmdbSoonCalendar) }
-        )
+    if (com.nuvio.tv.NuvioCFeatures.CALENDAR_EXTENDED_78) { // [fork] round 78: Extended calendar and what it adds
+        NuvioCCalendarExtendedRows(viewModel, current) { dialog = it }
+    } else {
+        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST && !com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_MDBLIST_SWITCH && viewModel.mdbListSignedIn()) { // [fork] round 51: no switch, always on when connected // [fork] calendar_mdblist: only on profiles connected to MDBList
+            SettingsToggleRow(
+                title = stringResource(R.string.nuvio_c_calendar_mdblist),
+                subtitle = stringResource(R.string.nuvio_c_calendar_mdblist_sub),
+                checked = current.useMdbListCalendar,
+                onToggle = { viewModel.setUseMdbListCalendar(!current.useMdbListCalendar) }
+            )
+        }
+        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_TMDB_SOON) { // [fork] calendar_tmdb_soon
+            SettingsToggleRow(
+                title = stringResource(R.string.nuvio_c_calendar_tmdb_soon),
+                subtitle = stringResource(R.string.nuvio_c_calendar_tmdb_soon_sub),
+                checked = current.useTmdbSoonCalendar,
+                onToggle = { viewModel.setUseTmdbSoonCalendar(!current.useTmdbSoonCalendar) }
+            )
+        }
     }
     val hiddenCount = current.hiddenTitleKeys.size
     SettingsActionRow(
@@ -310,6 +323,7 @@ internal fun LayoutCalendarSection(viewModel: CalendarSettingsViewModel = hiltVi
             locale = locale,
             onDismiss = { dialog = null }
         )
+        "soon_picky", "soon_genres", "soon_show" -> NuvioCSoonFilterDialog(dialog!!, current.soonFilter, viewModel::setSoonFilter) { dialog = null } // [fork] round 78
         "hidden" -> CalendarHiddenDialog(
             settings = current,
             onUnhide = { key ->

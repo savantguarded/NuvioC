@@ -71,6 +71,7 @@ import androidx.tv.material3.Text
 import com.nuvio.tv.R
 import com.nuvio.tv.data.local.NightMode
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
+import com.nuvio.tv.ui.util.dpadRepeatThrottle
 import com.nuvio.tv.ui.util.languageCodeToName
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -201,7 +202,7 @@ internal fun AudioSelectionOverlay(
                     .then(if (p70) Modifier.nuvioCPanel70(w70) else Modifier.nuvioCPanelCard()), // [fork] round 53 track_panels_v3: slimmer, see-through
                 verticalArrangement = Arrangement.spacedBy(if (p70) 6.dp else NuvioCPanelLook.gap)
             ) {
-                if (p70) Text(stringResource(R.string.audio_dialog_title).uppercase(), style = NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+                if (p70) Text(stringResource(R.string.audio_dialog_title).uppercase(), style = com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle(), modifier = Modifier.padding(start = 4.dp, top = 2.dp))
                 else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.audio_dialog_title),
                         style = MaterialTheme.typography.titleMedium.copy(shadow = NuvioCPanelLook.textShadow), color = Color.White)
@@ -393,6 +394,9 @@ private fun AudioTracksContent(
         modifier = Modifier
             .heightIn(max = 620.dp)
             .fillMaxWidth()
+            // A held key repeats faster than a slow box moves focus here over playback, which
+            // starves frames: the list freezes, then jumps on release.
+            .dpadRepeatThrottle()
     ) {
         items(items = tracks, key = { track -> track.index }) { track ->
             AudioTrackCard(

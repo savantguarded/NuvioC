@@ -70,6 +70,9 @@ interface CalendarScreenData {
     suspend fun setFollowOtherServices(follow: Boolean)
     suspend fun setUseMdbListCalendar(use: Boolean) {} // [fork] calendar_mdblist
     suspend fun setUseTmdbSoonCalendar(use: Boolean) {} // [fork] calendar_tmdb_soon
+    suspend fun setExtended(on: Boolean) {} // [fork] round 78
+    suspend fun setFilms(on: Boolean) {} // [fork] round 78
+    suspend fun setSoonFilter(filter: com.nuvio.tv.core.calendar.NuvioCSoonFilter) {} // [fork] round 78
     /** The service the library comes from now, or null for the Nuvio library. */
     suspend fun librarySource(): TrackingProviderId? = null
     suspend fun setComingUpRow(enabled: Boolean)
@@ -173,10 +176,27 @@ class DefaultCalendarScreenData @Inject constructor(
         settingsStore.setUseTmdbSoonCalendar(use)
         refresher.requestRefresh(CalendarRefreshReason.SETTINGS_CHANGED)
     }
+    override suspend fun setExtended(on: Boolean) { // [fork] round 78
+        settingsStore.setExtended(on)
+        refresher.requestRefresh(CalendarRefreshReason.SETTINGS_CHANGED)
+    }
+    override suspend fun setFilms(on: Boolean) { // [fork] round 78
+        settingsStore.setFilms(on)
+        refresher.requestRefresh(CalendarRefreshReason.SETTINGS_CHANGED)
+    }
+    override suspend fun setSoonFilter(filter: com.nuvio.tv.core.calendar.NuvioCSoonFilter) { // [fork] round 78
+        settingsStore.setSoonFilter(filter)
+        refresher.requestRefresh(CalendarRefreshReason.SETTINGS_CHANGED)
+    }
 
     override suspend fun details(row: CalendarRow, fetch: Boolean): CalendarRowDetails? {
         val ids = rowContentIds(row)
-        val meta = ids.firstNotNullOfOrNull { metaRepository.getCachedMeta(row.apiType, it) }
+        val cachedMeta = ids.firstNotNullOfOrNull { metaRepository.getCachedMeta(row.apiType, it) }
+        // [fork] round 78 ART_FALLBACK_78: a title whose saved details have no logo and no backdrop (far-off films)
+        // is asked for again at most once a day, so real art replaces the fallback once it exists.
+        val artRetry = fetch && com.nuvio.tv.NuvioCFeatures.ART_FALLBACK_78 && cachedMeta != null &&
+            cachedMeta.logo.isNullOrBlank() && cachedMeta.background.isNullOrBlank() && NuvioCArtRetry.due(row.apiType + ids.joinToString(","))
+        val meta = (if (artRetry) fetchMeta(row.apiType, ids) else null) ?: cachedMeta
             ?: if (fetch) fetchMeta(row.apiType, ids) else null
         val video = meta?.videos?.firstOrNull { it.season == row.season && it.episode == row.episode && row.season != null }
         val (nextUp, inProgress) = cachedSnapshots()

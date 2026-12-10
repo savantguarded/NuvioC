@@ -65,6 +65,11 @@ internal fun CalendarArtImage(
             else MonochromePosterPlaceholder()
             return@Box
         }
+        // [fork] round 78 ART_FALLBACK_78: the poster as the last picture left is shown whole on its own blur
+        if (com.nuvio.tv.NuvioCFeatures.ART_FALLBACK_78 && chosen == fallback && index == candidates.lastIndex && candidates.size >= 1) {
+            NuvioCPosterOnBlur78(chosen, onError = { index++ })
+            return@Box
+        }
         val request = remember(chosen) { ImageRequest.Builder(context).data(chosen).crossfade(false).build() }
         AsyncImage(
             model = request,

@@ -425,6 +425,12 @@ internal fun LayoutSidebarSection(
         rememberedLocation = uiState.lastNonOffDiscoverLocation,
         onLocationSelected = { location -> onEvent(LayoutSettingsEvent.SetDiscoverLocation(location)) }
     )
+    if (!com.nuvio.tv.NuvioCFeatures.LIBRARY_CALENDAR) SettingsToggleRow( // [fork] round 78: our Calendar has its own "Show Calendar in the menu"
+        title = stringResource(R.string.layout_hide_calendar),
+        subtitle = stringResource(R.string.layout_hide_calendar_sub),
+        checked = uiState.hideCalendar,
+        onToggle = { onEvent(LayoutSettingsEvent.SetHideCalendar(!uiState.hideCalendar)) }
+    )
 }
 
 @Composable

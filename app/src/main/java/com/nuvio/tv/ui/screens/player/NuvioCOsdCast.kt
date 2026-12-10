@@ -572,7 +572,7 @@ private fun CastList(
     }
     val p70 = NuvioCPanels70.on // [fork] round 70: tiles, three and a half rows
     Column(if (p70) Modifier.fillMaxWidth() else Modifier.fillMaxSize().padding(if (showHeader) NuvioTheme.spacing.xl else 0.dp)) {
-        if (showHeader && p70) Text(stringResource(R.string.nuvio_c_osd_cast).uppercase(), style = NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+        if (showHeader && p70) Text(stringResource(R.string.nuvio_c_osd_cast).uppercase(), style = com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle(), modifier = Modifier.padding(start = 4.dp, top = 2.dp))
         else if (showHeader) {
             Text(
                 text = stringResource(R.string.nuvio_c_osd_cast),

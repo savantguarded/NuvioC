@@ -328,7 +328,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NuvioCMoreMainList(st
                 if (p70 && i == 0 && key.removePrefix("h:").isBlank()) return@items
                 Text(
                     key.removePrefix("h:").uppercase(java.util.Locale.ROOT),
-                    style = if (p70) NuvioCPanels70.headingStyle else MaterialTheme.typography.labelMedium,
+                    style = if (p70) com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle() else MaterialTheme.typography.labelMedium,
                     color = if (p70) NuvioCPanels70.headingStyle.color else NuvioTheme.colors.TextTertiary,
                     modifier = Modifier.padding(start = if (p70) 10.dp else 12.dp, top = if (i == 0) 4.dp else 14.dp, bottom = 4.dp)
                 )
@@ -427,7 +427,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NuvioCMoreSubList(sta
     val selectedIndex = choice.options.indexOfFirst { it.selected }.coerceAtLeast(0)
     LaunchedEffect(choice.key) { target.requestFocusAfterFrames() }
     if (NuvioCPanels70.on) { // [fork] round 70: a choice uses the tiles, in the same card (MORE › SPEED)
-        Text(("$title  ›  " + choice.label).uppercase(), style = NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 4.dp))
+        Text(("$title  ›  " + choice.label).uppercase(), style = com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle(), modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 4.dp))
         val subState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 1).coerceAtLeast(0))
         NuvioCPanelScroll70(subState, 36.dp) { LazyColumn(
             state = subState,

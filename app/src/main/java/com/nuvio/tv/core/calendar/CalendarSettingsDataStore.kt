@@ -44,7 +44,13 @@ data class CalendarSettings(
     /** [fork] calendar_mdblist: use MDBList's own release calendar when signed in to MDBList. */
     val useMdbListCalendar: Boolean = true,
     /** [fork] calendar_tmdb_soon: list TMDB's coming-soon films and shows in the Calendar. */
-    val useTmdbSoonCalendar: Boolean = true
+    val useTmdbSoonCalendar: Boolean = true,
+    /** [fork] round 78 CALENDAR_EXTENDED_78: off = only episodes of shows you follow. */
+    val extended: Boolean = true,
+    /** [fork] round 78: release dates of films from your library and watchlists (part of Extended). */
+    val films: Boolean = true,
+    /** [fork] round 78 SOON_FILTERS_78: Coming Soon filters. */
+    val soonFilter: NuvioCSoonFilter = NuvioCSoonFilter()
 )
 
 internal object CalendarSettingsKeys {
@@ -63,6 +69,11 @@ internal object CalendarSettingsKeys {
     val viewMode = stringPreferencesKey("calendar_view_mode")
     val useMdbListCalendar = booleanPreferencesKey("nuvio_c_calendar_mdblist") // [fork] calendar_mdblist
     val useTmdbSoonCalendar = booleanPreferencesKey("nuvio_c_calendar_tmdb_soon") // [fork] calendar_tmdb_soon
+    val extended = booleanPreferencesKey("nuvio_c_calendar_extended") // [fork] round 78
+    val films = booleanPreferencesKey("nuvio_c_calendar_films") // [fork] round 78
+    val soonPicky = stringPreferencesKey("nuvio_c_soon_picky") // [fork] round 78
+    val soonLeaveOut = stringSetPreferencesKey("nuvio_c_soon_leave_out") // [fork] round 78
+    val soonShow = stringPreferencesKey("nuvio_c_soon_show") // [fork] round 78
 }
 
 private const val NAME_SEPARATOR = '\u001F'
@@ -100,7 +111,14 @@ internal fun Preferences.toCalendarSettings() = CalendarSettings(
         .filterKeys { it in this[CalendarSettingsKeys.comingUpHiddenKeys].orEmpty() },
     viewMode = this[CalendarSettingsKeys.viewMode],
     useMdbListCalendar = this[CalendarSettingsKeys.useMdbListCalendar] ?: true,
-    useTmdbSoonCalendar = this[CalendarSettingsKeys.useTmdbSoonCalendar] ?: true
+    useTmdbSoonCalendar = this[CalendarSettingsKeys.useTmdbSoonCalendar] ?: true,
+    extended = this[CalendarSettingsKeys.extended] ?: true,
+    films = this[CalendarSettingsKeys.films] ?: true,
+    soonFilter = NuvioCSoonFilter.read(
+        this[CalendarSettingsKeys.soonPicky],
+        this[CalendarSettingsKeys.soonLeaveOut],
+        this[CalendarSettingsKeys.soonShow]
+    )
 )
 
 /** Turning a title off also removes keys that name the same title by another of its ids. */
@@ -181,6 +199,16 @@ class CalendarSettingsDataStore @Inject constructor(
 
     suspend fun setUseTmdbSoonCalendar(use: Boolean) = // [fork] calendar_tmdb_soon
         store().edit { it[CalendarSettingsKeys.useTmdbSoonCalendar] = use }
+
+    suspend fun setExtended(on: Boolean) = store().edit { it[CalendarSettingsKeys.extended] = on } // [fork] round 78
+
+    suspend fun setFilms(on: Boolean) = store().edit { it[CalendarSettingsKeys.films] = on } // [fork] round 78
+
+    suspend fun setSoonFilter(filter: NuvioCSoonFilter) = store().edit { // [fork] round 78
+        it[CalendarSettingsKeys.soonPicky] = filter.picky.key
+        it[CalendarSettingsKeys.soonLeaveOut] = filter.leaveOut.mapTo(linkedSetOf()) { genre -> genre.key }
+        it[CalendarSettingsKeys.soonShow] = filter.show.key
+    }
 
     suspend fun setTitleHidden(titleKey: String, hidden: Boolean, name: String? = null) = store().edit {
         it.toggleNamed(CalendarSettingsKeys.hiddenTitleKeys, CalendarSettingsKeys.hiddenTitleNames, titleKey, hidden, name)

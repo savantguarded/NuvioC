@@ -572,7 +572,7 @@ internal fun PlayerRuntimeController.applyPendingMpvSeekIfNeeded(
         }
         savedResume != null -> {
             val requiresDurationForPercentResume = savedResume.progressPercent != null &&
-                savedResume.duration <= 0L
+                (savedResume.duration <= 0L || savedResume.isPercentOnlyResume())
             if (requiresDurationForPercentResume) {
                 return
             }

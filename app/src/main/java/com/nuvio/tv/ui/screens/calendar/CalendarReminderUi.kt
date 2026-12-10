@@ -184,7 +184,7 @@ private fun CalendarCornerCard(message: CalendarCornerMessage) {
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CalendarPoster(url = first.title.poster, width = 40.dp, height = 60.dp)
+        CalendarPoster(url = first.title.poster, width = 40.dp, height = 60.dp, name = first.title.name)
         Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xxs)) {
             Text(
                 text = calendarReminderTitle(message.items, message.count),
@@ -240,7 +240,7 @@ private fun CalendarReminderDialog(
         if (card.single && com.nuvio.tv.NuvioCFeatures.CALENDAR_REMINDER_BUTTONS) { // [fork] calendar_reminder_buttons: full-width button row, labels never cut off
             val reminder = card.items.first()
             Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)) {
-                CalendarPoster(url = reminder.title.poster, width = 96.dp, height = 144.dp)
+                CalendarPoster(url = reminder.title.poster, width = 96.dp, height = 144.dp, name = reminder.title.name)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)) {
                     Text(
                         text = reminder.title.name ?: stringResource(R.string.calendar_unknown_title),
@@ -289,7 +289,7 @@ private fun CalendarReminderDialog(
         } else if (card.single) {
             val reminder = card.items.first()
             Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)) {
-                CalendarPoster(url = reminder.title.poster, width = 96.dp, height = 144.dp)
+                CalendarPoster(url = reminder.title.poster, width = 96.dp, height = 144.dp, name = reminder.title.name)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)) {
                     Text(
                         text = reminder.title.name ?: stringResource(R.string.calendar_unknown_title),
@@ -345,7 +345,7 @@ private fun CalendarReminderDialog(
                         reminder = reminder,
                         aired = calendarAiredText(reminder, formats, card.zone, card.now),
                         focusRequester = if (index == 0) first else null,
-                        onWatch = { onWatch(reminder) },
+                        onWatch = if (com.nuvio.tv.NuvioCFeatures.REMINDER_ROWS_78) ({ onOpenTitle(reminder) }) else ({ onWatch(reminder) }), // [fork] round 78: OK opens details
                         onOpenTitle = { onOpenTitle(reminder) }
                     )
                 }
@@ -359,7 +359,7 @@ private fun CalendarReminderDialog(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
-                DialogButton(
+                if (!com.nuvio.tv.NuvioCFeatures.REMINDER_ROWS_78 || card.more > 0) DialogButton( // [fork] round 78: only when titles did not fit
                     text = stringResource(R.string.calendar_reminder_see_all),
                     onClick = onSeeAll,
                     isPrimary = false
@@ -415,7 +415,7 @@ private fun CalendarReminderRow(
                 horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CalendarPoster(url = reminder.title.poster, width = 40.dp, height = 60.dp)
+                CalendarPoster(url = reminder.title.poster, width = 40.dp, height = 60.dp, name = reminder.title.name) // [fork] round 78: title tile when missing
                 Column(Modifier.weight(1f)) {
                     if (com.nuvio.tv.NuvioCFeatures.MARQUEE_MORE) com.nuvio.tv.ui.components.FocusMarqueeText( // [fork] round 60 marquee_more
                         text = reminder.title.name ?: stringResource(R.string.calendar_unknown_title),
@@ -440,7 +440,7 @@ private fun CalendarReminderRow(
                 }
             }
         }
-        DialogButton(
+        if (!com.nuvio.tv.NuvioCFeatures.REMINDER_ROWS_78) DialogButton( // [fork] round 78: the row itself opens the title
             text = stringResource(
                 if (reminder.title.type == CalendarTitleType.MOVIE) R.string.calendar_reminder_row_film
                 else R.string.calendar_reminder_row_show

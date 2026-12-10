@@ -86,7 +86,7 @@ internal fun ChaptersSidePanel(
             .background(NuvioTheme.colors.BackgroundElevated)
     ) {
         Column(modifier = Modifier.padding(if (p70) 0.dp else NuvioTheme.spacing.xl)) {
-            if (p70) Text(stringResource(R.string.player_chapters_title, chapters.size).uppercase(), style = NuvioCPanels70.headingStyle, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
+            if (p70) Text(stringResource(R.string.player_chapters_title, chapters.size).uppercase(), style = com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle(), modifier = Modifier.padding(start = 4.dp, top = 2.dp))
             else Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -106,11 +106,11 @@ internal fun ChaptersSidePanel(
 
             Spacer(modifier = Modifier.height(if (p70) 6.dp else NuvioTheme.spacing.lg))
 
-            NuvioCPanelScroll70(listState, 40.dp) { LazyColumn(
+            NuvioCPanelScroll70(listState, if (com.nuvio.tv.NuvioCFeatures.CHAPTERS_OFFICIAL_78) 46.dp else 40.dp) { LazyColumn(
                 state = listState,
                 verticalArrangement = Arrangement.spacedBy(if (p70) NuvioCPanels70.GAP else NuvioTheme.spacing.sm),
                 contentPadding = PaddingValues(vertical = if (p70) NuvioCPanels70.LIST_PAD else NuvioTheme.spacing.xs),
-                modifier = if (p70) Modifier.nuvioCListCap70(listState, 40.dp) else Modifier.fillMaxHeight()
+                modifier = if (p70) Modifier.nuvioCListCap70(listState, if (com.nuvio.tv.NuvioCFeatures.CHAPTERS_OFFICIAL_78) 46.dp else 40.dp) else Modifier.fillMaxHeight()
             ) {
                 itemsIndexed(chapters, key = { _, chapter -> chapter.startMs }) { index, chapter ->
                     val endMs = chapters.getOrNull(index + 1)?.startMs ?: durationMs
@@ -162,6 +162,42 @@ private fun ChapterItem(
         scale = CardDefaults.scale(focusedScale = if (p70) NuvioCPanels70.GROW else 1.01f),
         shape = CardDefaults.shape(shape = if (p70) NuvioCPanels70.TILE_SHAPE else RoundedCornerShape(NuvioTheme.radii.xl))
     ) {
+        if (p70 && com.nuvio.tv.NuvioCFeatures.CHAPTERS_OFFICIAL_78) {
+            // [fork] round 78 CHAPTERS_OFFICIAL_78: official's row content (number slot with a play mark on the current
+            // chapter, title in the accent colour, start time, bar plus "N left") on our tile, focus and spacing.
+            val accent = if (NuvioCPanels70.accent) NuvioTheme.focusRing.solidColor else NuvioTheme.colors.Primary
+            val markColor = if (focused && !NuvioCPanels70.accent) dark else accent
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+                        if (isCurrent) Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.cd_current), tint = markColor, modifier = Modifier.size(20.dp))
+                        else Text(number.toString(), style = MaterialTheme.typography.labelLarge, color = if (focused) dark.copy(alpha = 0.6f) else NuvioTheme.extendedColors.textTertiary)
+                    }
+                    Text(
+                        chapter.title ?: stringResource(R.string.player_chapter_number, number),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = when { isCurrent -> markColor; focused -> dark; else -> Color.White },
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                    )
+                    Text(formatTime(chapter.startMs), style = MaterialTheme.typography.bodyMedium, color = if (focused) dark.copy(alpha = 0.7f) else NuvioTheme.extendedColors.textSecondary)
+                }
+                if (progress != null && remainingMs != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(start = 38.dp)) {
+                        Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(if (focused) dark.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.2f))) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(accent))
+                        }
+                        Text(
+                            stringResource(R.string.player_chapter_remaining, formatTime(remainingMs)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (focused) dark.copy(alpha = 0.7f) else NuvioTheme.extendedColors.textSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+            return@Card
+        }
         if (p70) {
             Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

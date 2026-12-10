@@ -1470,4 +1470,22 @@ object NuvioCFeatures {
     const val REFINE_V77 = true
     /** Roulette result: Tonight time chip (what fits the time you have), Spin similar round button, Starring line, and Recent spins (last 20 picks per profile). Off = round 69 result. */
     const val ROULETTE_EXTRAS_77 = true
+
+    // ---- Round 78 ----
+    /** Calendar settings: one Extended calendar switch (on by default, per profile, synced). Off = only episodes of shows you follow (films, Coming Soon, the MDBList calendar list and your own lists are left out); bells, reminders, Upcoming and the time zone keep their own switches. On = everything, each part with its own row under "What Extended adds" (Films is new). Off = no switch, all parts as before. */
+    const val CALENDAR_EXTENDED_78 = true
+    /** Coming Soon filters in Calendar settings (official rows and choice dialogs): How picky (Big releases / Notable / Everything, default Notable), Leave out genres (several, TV Movie ticked on a fresh profile) and Show (Films and shows / Films / Shows), plus the title count. Notable closes the niche-service leak (a film's US subscription service must be a major one); Big also needs TMDB popularity 30+ or a place in Trakt's 100 most anticipated. Off = round 31 rules, no filters. */
+    const val SOON_FILTERS_78 = true
+    /** Calendar reminder pop-up with several titles: one target per row (OK opens the title's details page), no Film / Show button so the date line gets the full width, See all in Calendar only when some titles did not fit. Off = row plays, Film / Show button, See all always. */
+    const val REMINDER_ROWS_78 = true
+    /** Calendar month view: official beta.6 motion. The focused day grows 6% with the focus ring, the month slides and fades on a change (direction of travel), and the selected day keeps a soft accent outline while focus is in the day panel. Off = no motion. */
+    const val MONTH_MOTION_78 = true
+    /** Calendar art fallbacks: a title card in the accent colour (kind and year on top, the name big at the bottom) wherever a Calendar picture is missing (side card, day panel, month cells, list rows, Upcoming, pop-up rows); a poster that is the only picture shows whole over a blurred copy of itself instead of a zoomed crop; no-logo stays the name. Titles still missing art are re-read once a day. Off = round 33 hued card where it existed, blank elsewhere. */
+    const val ART_FALLBACK_78 = true
+    /** Modern OSD Chapters panel: our card, frame, rows and accent focus, with official's row content (number slot with a play mark on the current chapter, its title in the accent colour, start time, bar plus "N left"). Off = round 70 rows. */
+    const val CHAPTERS_OFFICIAL_78 = true
+    /** Modern OSD panels: every panel heading uses one style (NuvioCPanels70.headingStyle: 10 sp bold, 1.2 sp letter spacing, 55% white, capitals). Off = each panel's own heading. */
+    const val PANEL_HEADINGS_78 = true
+    /** Premieres in Continue Watching (official beta.6 setting "Show Premieres in Continue Watching", on by default): episode 1 of a new show you follow, once out, joins Continue Watching, read from our Calendar data. Off = the setting is hidden and nothing is added. */
+    const val PREMIERES_CW_78 = true
 }

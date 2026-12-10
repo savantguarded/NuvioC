@@ -53,6 +53,7 @@ internal fun BoxScope.NuvioCCalendarSteadyArt(row: CalendarRow, details: Calenda
     var pick by remember(row.key) { mutableStateOf<NuvioCPanelPick?>(null) }
     // The last picture that actually decoded, kept on screen under the next one until that one is ready.
     var shown by remember { mutableStateOf<String?>(null) }
+    var nuvioCCardShown by remember(row.key) { mutableStateOf(false) } // [fork] round 78: title card on screen
     LaunchedEffect(row.key) {
         withTimeoutOrNull(NUVIO_C_PANEL_WAIT_MS) { snapshotFlow { latestDetails }.first { it != null } }
         pick = nuvioCPanelPick(row, latestDetails)
@@ -73,7 +74,14 @@ internal fun BoxScope.NuvioCCalendarSteadyArt(row: CalendarRow, details: Calenda
         if (current != null) {
             var index by remember(current) { mutableStateOf(0) }
             val chosen = current.pictures.getOrNull(index)
-            if (chosen != null && chosen != shown) {
+            // [fork] round 78 ART_FALLBACK_78: the poster as the only picture shows whole on its blur; nothing at all
+            // shows the title card (the logo spot then stays empty: the card already carries the name).
+            if (com.nuvio.tv.NuvioCFeatures.ART_FALLBACK_78 && chosen != null && chosen == row.poster && current.pictures.size == index + 1) {
+                NuvioCPosterOnBlur78(chosen, onSuccess = { shown = null }, onError = { index++ })
+            } else if (com.nuvio.tv.NuvioCFeatures.ART_FALLBACK_78 && chosen == null) {
+                LaunchedEffect(current, index) { shown = null; nuvioCCardShown = true }
+                NuvioCTitleCard78(row.name, nuvioCFallbackCaption(row))
+            } else if (chosen != null && chosen != shown) {
                 val request = remember(chosen) { ImageRequest.Builder(context).data(chosen).crossfade(false).build() }
                 AsyncImage(
                     model = request,
@@ -92,7 +100,8 @@ internal fun BoxScope.NuvioCCalendarSteadyArt(row: CalendarRow, details: Calenda
     }
     Box(Modifier.fillMaxSize().background(calendarArtScrim()))
     val current = pick
-    if (current != null) {
+    val nuvioCNoArt = com.nuvio.tv.NuvioCFeatures.ART_FALLBACK_78 && nuvioCCardShown // [fork] round 78
+    if (current != null && !nuvioCNoArt) {
         CalendarLogo(
             logo = current.logo,
             name = row.name,

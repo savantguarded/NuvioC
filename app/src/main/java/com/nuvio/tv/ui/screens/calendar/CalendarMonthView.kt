@@ -31,6 +31,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -87,6 +89,17 @@ internal fun CalendarMonthView(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val grid = remember(month, formats.firstDayOfWeek) { calendarMonthGrid(month, formats.firstDayOfWeek) }
     val dayRows = uiState.days[focusedDay].orEmpty()
+    // [fork] round 78 MONTH_MOTION_78: official beta.6's month slide (220 ms, 32 dp, emphasized easing, fade to 40%)
+    val nuvioCSlide = remember { androidx.compose.animation.core.Animatable(0f) }
+    var nuvioCShownMonth by remember { mutableStateOf(month) }
+    LaunchedEffect(month) {
+        val direction = month.compareTo(nuvioCShownMonth).let { if (it > 0) 1 else if (it < 0) -1 else 0 }
+        nuvioCShownMonth = month
+        if (!com.nuvio.tv.NuvioCFeatures.MONTH_MOTION_78 || direction == 0) return@LaunchedEffect
+        nuvioCSlide.snapTo(direction.toFloat())
+        nuvioCSlide.animateTo(0f, androidx.compose.animation.core.tween(220, easing = NuvioTheme.motion.easings.emphasized))
+    }
+    val nuvioCSlidePx = with(androidx.compose.ui.platform.LocalDensity.current) { 32.dp.toPx() }
 
     LaunchedEffect(Unit) { gridRequester.requestFocusAfterFrames() }
     LaunchedEffect(focusedDay, dayRows.firstOrNull()) {
@@ -200,9 +213,13 @@ internal fun CalendarMonthView(
                         }
                     }
                     .focusable()
+                    .graphicsLayer { // [fork] round 78 MONTH_MOTION_78
+                        translationX = nuvioCSlide.value * nuvioCSlidePx
+                        alpha = 1f - kotlin.math.abs(nuvioCSlide.value) * 0.6f
+                    }
             ) {
                 nuvioCMonthWeeks(grid, month).forEach { week -> // [fork] round 32 calendar_month_fill
-                    Row(Modifier.fillMaxWidth().weight(1f)) {
+                    Row(Modifier.fillMaxWidth().weight(1f).zIndex(if (com.nuvio.tv.NuvioCFeatures.MONTH_MOTION_78 && focusedDay in week) 1f else 0f)) {
                         week.forEach { date ->
                             CalendarMonthCell(
                                 date = date,
@@ -251,10 +268,21 @@ private fun CalendarMonthCell(
     val v2 = LocalV2Appearance.current != null
     val shape = RoundedCornerShape(NuvioTheme.radii.sm)
     if (!inMonth && !nuvioCMonthShowsOtherMonths) { Box(modifier); return } // [fork] calendar_month_wide: only this month's days
-    Box(modifier.padding(NuvioTheme.spacing.xxs)) {
+    // [fork] round 78 MONTH_MOTION_78: official's focus grow (6%) and the selected day's soft outline while focus is
+    // in the day panel; the focused cell sits above its neighbours so the grown edge is never covered.
+    val nuvioCMotion = com.nuvio.tv.NuvioCFeatures.MONTH_MOTION_78
+    val nuvioCScale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (nuvioCMotion && focused) 1.06f else 1f,
+        animationSpec = com.nuvio.tv.ui.theme.NuvioMotion.focusTween(),
+        label = "nuvioCMonthCellScale"
+    )
+    val nuvioCOutline = NuvioTheme.focusRing.solidColor.copy(alpha = 0.7f)
+    Box(modifier.zIndex(if (nuvioCMotion && focused) 1f else 0f).padding(NuvioTheme.spacing.xxs)) {
         Box(
             Modifier
                 .fillMaxSize()
+                .graphicsLayer { scaleX = nuvioCScale; scaleY = nuvioCScale }
+                .then(if (nuvioCMotion && selected && !focused) Modifier.border(1.5.dp, nuvioCOutline, shape) else Modifier)
                 .nuvioV2Focus(focused, shape, stationary = true)
                 .then(
                     when {
@@ -332,10 +360,13 @@ private fun NuvioCPosterRow71(mosaic: CalendarMosaic, modifier: Modifier) {
                         .background(NuvioTheme.colors.SurfaceVariant).border(1.dp, outline, shape)
                 ) {
                     val url = row.poster
-                    if (url != null) coil3.compose.AsyncImage(
+                    var nuvioCFailed by remember(url) { mutableStateOf(false) } // [fork] round 78 ART_FALLBACK_78
+                    if (com.nuvio.tv.NuvioCFeatures.ART_FALLBACK_78 && (url.isNullOrBlank() || nuvioCFailed)) NuvioCPosterTile78(row.name)
+                    else if (url != null) coil3.compose.AsyncImage(
                         model = remember(url, wPx, hPx) { coil3.request.ImageRequest.Builder(context).data(url).size(wPx, hPx).build() },
                         contentDescription = null,
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        onError = { nuvioCFailed = true },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -375,7 +406,8 @@ private fun NuvioCPosterStack70(mosaic: CalendarMosaic, modifier: Modifier) {
                     .border(0.5.dp, Color.Black.copy(alpha = 0.5f), RoundedCornerShape(3.dp))
             ) {
                 val url = row.poster
-                if (url != null) coil3.compose.AsyncImage(
+                if (com.nuvio.tv.NuvioCFeatures.ART_FALLBACK_78 && url.isNullOrBlank()) NuvioCPosterTile78(row.name) // [fork] round 78
+                else if (url != null) coil3.compose.AsyncImage(
                     model = coil3.request.ImageRequest.Builder(context).data(url)
                         .size(with(density) { b.w.dp.roundToPx() }, with(density) { b.h.dp.roundToPx() }).build(),
                     contentDescription = row.name,

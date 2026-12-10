@@ -269,6 +269,18 @@ internal fun NuvioCPanelTile70(
 /** [fork] round 72: true inside [NuvioCPanelContent] (the 0.85 content scale). */
 internal val LocalNuvioCPanelScaled = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+/**
+ * [fork] round 78 PANEL_HEADINGS_78: one heading look for every Modern panel. Panels drawn at the shared 85% scale
+ * (Sources, Episodes, Chapters, Details) get the style sized back up, so every heading is 10 sp bold, 1.2 sp apart
+ * and 55% white on screen, whichever panel it heads.
+ */
+@androidx.compose.runtime.Composable
+internal fun nuvioCPanelHeadingStyle(): TextStyle {
+    if (!com.nuvio.tv.NuvioCFeatures.PANEL_HEADINGS_78 || !LocalNuvioCPanelScaled.current) return NuvioCPanels70.headingStyle
+    val k = 1f / NuvioCPanels69.CONTENT_SCALE
+    return NuvioCPanels70.headingStyle.copy(fontSize = (NuvioCPanels70.HEADING_SP.value * k).sp, letterSpacing = (1.2f * k).sp)
+}
+
 /** True inside a round 70 panel whose buttons are tiles (Watch Party, the delay panels). */
 internal val LocalNuvioCPanelTiles70 = androidx.compose.runtime.staticCompositionLocalOf { false }
 

@@ -55,7 +55,7 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 internal fun NuvioCSubHeading74(text: String) {
     Text(
         text,
-        style = NuvioCPanels70.headingStyle,
+        style = com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle(),
         modifier = Modifier.padding(start = NuvioCPanels70.ROOM + 4.dp, top = 6.dp, bottom = 2.dp)
     )
 }

@@ -94,6 +94,7 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsNone
@@ -430,7 +431,7 @@ fun HeroContentSection(
 
                         NuvioCLift(nuvioCBlockLift) { // [fork] round 61 trailer_block_dim: focused button back to full
                             ActionIconButton(
-                                icon = if (isInLibrary) Icons.Default.Check else null,
+                                icon = if (isInLibrary) Icons.Default.Bookmark else null, // official beta.6: bookmark
                                 painter = if (!isInLibrary) {
                                     libraryAddPainter
                                 } else {

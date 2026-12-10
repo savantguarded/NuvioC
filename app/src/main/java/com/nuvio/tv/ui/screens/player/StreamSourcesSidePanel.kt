@@ -301,7 +301,7 @@ internal fun StreamSourcesSidePanel(
             ) {
                 Text(
                     text = if (p70) stringResource(R.string.sources_title).uppercase() else stringResource(R.string.sources_title),
-                    style = if (p70) NuvioCPanels70.headingStyle else MaterialTheme.typography.headlineSmall,
+                    style = if (p70) com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle() else MaterialTheme.typography.headlineSmall,
                     color = if (p70) NuvioCPanels70.headingStyle.color else NuvioTheme.colors.TextPrimary,
                     modifier = if (p70) Modifier.padding(start = 4.dp) else Modifier
                 )
