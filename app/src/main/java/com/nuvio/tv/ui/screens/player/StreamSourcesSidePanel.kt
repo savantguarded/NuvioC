@@ -78,6 +78,13 @@ internal fun StreamSourcesSidePanel(
     nuvioCFileSize: Long? = null // [fork] playing_tag_match
 ) {
     val isRtl = isRtlLayout()
+    // [fork] round 77 STREAM_LAST_USED_77: Last played / Same release on the panel's streams (not on the playing one)
+    val nuvioCEntry77 = if (com.nuvio.tv.NuvioCFeatures.STREAM_LAST_USED_77) com.nuvio.tv.data.nuvioc.NuvioCLastStream77.get(com.nuvio.tv.data.nuvioc.NuvioCLastStream77.playerContentId) else null
+    val nuvioCMark77 = remember(uiState.sourceFilteredStreams, nuvioCEntry77, uiState.currentVideoId) {
+        com.nuvio.tv.data.nuvioc.NuvioCLastStream77.pick(nuvioCEntry77, uiState.currentVideoId, uiState.sourceFilteredStreams.map { Triple(it.behaviorHints?.bingeGroup, it.behaviorHints?.filename, it.infoHash) })
+    }
+    val nuvioCLastPlayedText = androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_stream_last_played)
+    val nuvioCSameReleaseText = androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_stream_same_release)
     val streamListState = rememberLazyListState()
     var userMovedFromFirstResult by remember { mutableStateOf(false) }
     var firstResultFocusAssigned by remember { mutableStateOf(false) }
@@ -529,6 +536,9 @@ internal fun StreamSourcesSidePanel(
                             streamKeys[index]
                         }) { index, stream ->
                             StreamItem(
+                                nuvioCMark77 = nuvioCMark77?.takeIf { it.first == index && index != currentStreamIndex }?.second?.let { // [fork] round 77
+                                    if (it == com.nuvio.tv.data.nuvioc.NuvioCStreamMark77.LAST_PLAYED) nuvioCLastPlayedText else nuvioCSameReleaseText
+                                },
                                 stream = stream,
                                 focusRequester = if (index == 0) {
                                     streamsFocusRequester

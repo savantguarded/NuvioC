@@ -294,10 +294,12 @@ internal fun Modifier.nuvioCProfileGlow(color: Color, ring: androidx.compose.ui.
         // alpha follows focus, instead of a new gradient on every frame of every profile while the screen opens.
         drawWithCache {
             val ringR = ring.toPx() / 2f
-            val outer = ringR + 10.dp.toPx()
+            // [fork] round 77 PROFILE_GLOW_SUBTLE_77: peak 30%, 7 dp past the ring (was 55%, 10 dp)
+            val subtle = com.nuvio.tv.NuvioCFeatures.PROFILE_GLOW_SUBTLE_77
+            val outer = ringR + (if (subtle) 7.dp else 10.dp).toPx()
             val brush = Brush.radialGradient(
                 0f to color.copy(alpha = 0f),
-                (ringR / outer) * 0.92f to color.copy(alpha = 0.55f),
+                (ringR / outer) * 0.92f to color.copy(alpha = if (subtle) 0.30f else 0.55f),
                 1f to color.copy(alpha = 0f),
                 center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f),
                 radius = outer
@@ -311,11 +313,12 @@ internal fun Modifier.nuvioCProfileGlow(color: Color, ring: androidx.compose.ui.
     val p = progress()
     if (p <= 0.01f) return@drawBehind
     val ringR = ring.toPx() / 2f
-    val outer = ringR + 10.dp.toPx() // round 36c: 10 dp so the 1.04 focus zoom still stays inside the list's 12 dp room
+    val subtle = com.nuvio.tv.NuvioCFeatures.PROFILE_GLOW_SUBTLE_77 // [fork] round 77
+    val outer = ringR + (if (subtle) 7.dp else 10.dp).toPx() // round 36c: 10 dp so the 1.04 focus zoom still stays inside the list's 12 dp room
     drawCircle(
         brush = Brush.radialGradient(
             0f to color.copy(alpha = 0f),
-            (ringR / outer) * 0.92f to color.copy(alpha = 0.55f * p),
+            (ringR / outer) * 0.92f to color.copy(alpha = (if (subtle) 0.30f else 0.55f) * p),
             1f to color.copy(alpha = 0f),
             center = center,
             radius = outer

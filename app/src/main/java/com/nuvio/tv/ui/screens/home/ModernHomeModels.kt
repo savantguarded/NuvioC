@@ -68,7 +68,8 @@ data class HeroPreview(
      *  even after navigation away and back. */
     val frozenBackdropUrl: String? = null,
     /** Same idea for the logo URL. */
-    val frozenLogoUrl: String? = null
+    val frozenLogoUrl: String? = null,
+    val nuvioCStarring: String? = null // [fork] round 77 STARRING_77: "A, B, C" from TMDB cast
 )
 
 @Immutable
@@ -553,7 +554,8 @@ internal fun buildCatalogItem(
         mdbListRatings = item.mdbListRatings,
         mdbListRatingOrder = item.mdbListRatingOrder,
         frozenBackdropUrl = frozenBackdrop,
-        frozenLogoUrl = frozenLogo
+        frozenLogoUrl = frozenLogo,
+        nuvioCStarring = com.nuvio.tv.ui.components.NuvioCStarring77.line(item.nuvioCCast) // [fork] round 77
     )
 
     return ModernCarouselItem(

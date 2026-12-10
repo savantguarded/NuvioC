@@ -436,6 +436,7 @@ fun StreamScreen(
 
     val showOverlay = uiState.showDirectAutoPlayOverlay || uiState.externalPlayerOverlayVisible
 
+    androidx.compose.runtime.CompositionLocalProvider(LocalNuvioCLastStream77 provides (viewModel.nuvioCLastStreamKey to uiState.videoId)) { // [fork] round 77 STREAM_LAST_USED_77
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -616,6 +617,7 @@ fun StreamScreen(
         }
 
     }
+    } // [fork] round 77
 }
 
 @Composable
@@ -1196,6 +1198,28 @@ private fun StreamsList(
 
     var focusedStreamKey by remember { mutableStateOf<String?>(null) }
     val prevStreamKeysRef = remember { mutableStateOf(streamKeys) }
+    // [fork] round 77 STREAM_LAST_USED_77: mark the release played last, start focus on it when picking by hand
+    val nuvioCLast = LocalNuvioCLastStream77.current
+    val nuvioCEntry = if (com.nuvio.tv.NuvioCFeatures.STREAM_LAST_USED_77) nuvioCLast?.let { com.nuvio.tv.data.nuvioc.NuvioCLastStream77.get(it.first) } else null
+    val nuvioCMark = remember(streams, nuvioCEntry, nuvioCLast?.second) {
+        com.nuvio.tv.data.nuvioc.NuvioCLastStream77.pick(nuvioCEntry, nuvioCLast?.second, streams.map { Triple(it.behaviorHints?.bingeGroup, it.behaviorHints?.filename, it.infoHash) })
+    }
+    val nuvioCLastPlayedText = stringResource(R.string.nuvio_c_stream_last_played)
+    val nuvioCSameReleaseText = stringResource(R.string.nuvio_c_stream_same_release)
+    var nuvioCJumpDone by remember { mutableStateOf(shouldRestoreFocusedStream) }
+    var nuvioCUserMoved by remember { mutableStateOf(false) }
+    LaunchedEffect(nuvioCMark?.first, firstCardHasFocus) {
+        val target = nuvioCMark?.first ?: return@LaunchedEffect
+        if (nuvioCJumpDone || nuvioCUserMoved || target <= 0 || !firstCardHasFocus || sharedStream != null) return@LaunchedEffect
+        val key = streamKeys.getOrNull(target) ?: return@LaunchedEffect
+        nuvioCJumpDone = true
+        runCatching { streamListState.scrollToItem(target) }
+        repeat(10) {
+            withFrameNanos { }
+            if (focusedStreamKey == key) return@LaunchedEffect
+            runCatching { streamFocusRequesters.getOrPut(key) { FocusRequester() }.requestFocus() }
+        }
+    }
 
     LaunchedEffect(streamKeys) {
         val prevKeys = prevStreamKeysRef.value
@@ -1290,6 +1314,7 @@ private fun StreamsList(
                     if (now - lastKeyRepeatDispatchRef.get() < 112L) return@onKeyEvent true
                     lastKeyRepeatDispatchRef.set(now)
                 }
+                nuvioCUserMoved = true // [fork] round 77: no focus jump once you move
                 if (event.key == Key.DirectionDown) {
                     onUserNavigatedFromFirstResult()
                 }
@@ -1366,6 +1391,9 @@ private fun StreamsList(
                     badgePlacement = badgePlacement,
                     reserveBadgeSpace = hasBadgeRules && stream.badges.isEmpty(),
                     label = partySourceLabel.takeIf { isPartySource },
+                    nuvioCMark77 = nuvioCMark?.takeIf { it.first == index }?.second?.let { // [fork] round 77
+                        if (it == com.nuvio.tv.data.nuvioc.NuvioCStreamMark77.LAST_PLAYED) nuvioCLastPlayedText else nuvioCSameReleaseText
+                    },
                     onClick = { onStreamSelected(stream) },
                     focusRequester = when {
                         shouldRestoreFocusedStream && index == focusedStreamIndex.coerceIn(0, (streams.lastIndex).coerceAtLeast(0)) -> restoreFocusRequester
@@ -1418,7 +1446,8 @@ private fun StreamCard(
     onFocusChanged: ((Boolean) -> Unit)? = null,
     onUpKey: (() -> Unit)? = null,
     outlined: Boolean = false,
-    label: String? = null
+    label: String? = null,
+    nuvioCMark77: String? = null // [fork] round 77 STREAM_LAST_USED_77
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -1529,6 +1558,15 @@ private fun StreamCard(
                             style = MaterialTheme.typography.labelMedium,
                             color = NuvioTheme.colors.Secondary,
                             maxLines = 1
+                        )
+                    }
+                    if (nuvioCMark77 != null) { // [fork] round 77: Last played / Same release in the accent
+                        Text(
+                            text = nuvioCMark77,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                            color = NuvioTheme.focusRing.solidColor,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -1708,3 +1746,6 @@ internal fun PlayerChoiceDialog(
         }
     }
 }
+
+/** [fork] round 77 STREAM_LAST_USED_77: (title key, video id) for the last-used mark. */
+private val LocalNuvioCLastStream77 = androidx.compose.runtime.compositionLocalOf<Pair<String?, String>?> { null }

@@ -55,6 +55,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.nuvio.tv.ui.util.nuvioCLogoContrast
+import com.nuvio.tv.ui.components.nuvioCLogoGrow77 // [fork] round 77
 import coil3.request.crossfade
 import com.nuvio.tv.ui.util.LocalRecompositionHighlighterEnabled
 import com.nuvio.tv.ui.util.contentTextDirection
@@ -464,8 +465,8 @@ private fun HeroTitleContent(
     val bodyMedium = MaterialTheme.typography.bodyMedium
     val nuvioCLogoWidth = if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) com.nuvio.tv.ui.components.NuvioCHeroSpec.logoMaxWidth else 220.dp // [fork] hero spec
     val nuvioCLogoHeight = if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) com.nuvio.tv.ui.components.NuvioCHeroSpec.logoHeight else 100.dp // [fork] hero spec
-    val logoMaxWidthPx = remember(density, nuvioCLogoWidth) { with(density) { nuvioCLogoWidth.roundToPx() } }
-    val logoHeightPx = remember(density, nuvioCLogoHeight) { with(density) { nuvioCLogoHeight.roundToPx() } }
+    val logoMaxWidthPx = remember(density, nuvioCLogoWidth) { with(density) { (if (com.nuvio.tv.NuvioCFeatures.LOGO_GROW_77) 360.dp else nuvioCLogoWidth).roundToPx() } } // [fork] round 77: decoded for the grown size
+    val logoHeightPx = remember(density, nuvioCLogoHeight) { with(density) { (if (com.nuvio.tv.NuvioCFeatures.LOGO_GROW_77) 140.dp else nuvioCLogoHeight).roundToPx() } } // [fork] round 77
 
     val logoModel = remember(context, preview.logo, logoMaxWidthPx, logoHeightPx) {
         preview.logo?.let {
@@ -509,7 +510,9 @@ private fun HeroTitleContent(
                 contentDescription = preview.title,
                 onError = { logoLoadFailed = true },
                 onSuccess = { nuvioCLogoAspect = com.nuvio.tv.ui.components.NuvioCLogoSize.aspectOf(it) }, // [fork] logo weight
-                modifier = if (com.nuvio.tv.ui.components.NuvioCLogoSize.enabled) Modifier // [fork] logo weight: same visual weight for every logo
+                modifier = if (com.nuvio.tv.ui.components.NuvioCLogoSize.enabled && com.nuvio.tv.NuvioCFeatures.LOGO_GROW_77 && !LocalNuvioCHomeDetailText.current) Modifier // [fork] round 77: grows into free height
+                    .nuvioCLogoGrow77(nuvioCLogoAspect)
+                else if (com.nuvio.tv.ui.components.NuvioCLogoSize.enabled) Modifier // [fork] logo weight: same visual weight for every logo
                     .size(com.nuvio.tv.ui.components.NuvioCLogoSize.HOME.sizeFor(nuvioCLogoAspect))
                 else if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) Modifier // [fork] hero spec: only the height the logo needs (bottom-anchored, so text never moves)
                     .heightIn(max = nuvioCLogoHeight)
@@ -726,6 +729,9 @@ private fun HeroTitleContent(
             }
         }
 
+        // [fork] round 77 STARRING_77: synopsis plus a Starring line (not in the Featured layout)
+        val nuvioCStarring = if (LocalNuvioCHomeDetailText.current) null else preview.nuvioCStarring
+        val nuvioCSynopsisBlock: @Composable () -> Unit = {
         preview.description?.let { if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) com.nuvio.tv.ui.components.NuvioCHeroSpec.homeSynopsis(it) else it }?.takeIf { it.isNotBlank() }?.let { description -> // [fork] hero spec: no blank lines
             val nuvioCStyle = scaledDescriptionStyle.copy(textDirection = description.contentTextDirection())
                 .let { if (com.nuvio.tv.NuvioCFeatures.HOME_SYNOPSIS_FIT) it.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph) else it } // [fork] even line lengths
@@ -763,6 +769,15 @@ private fun HeroTitleContent(
             )
             } // [fork]
         }
+        }
+        if (nuvioCStarring != null) {
+            com.nuvio.tv.ui.components.NuvioCSynopsisWithStarring77(
+                gap = titleSpacing,
+                starringWidth = nuvioCTextWidths?.maxOrNull(),
+                synopsis = nuvioCSynopsisBlock,
+                starring = { com.nuvio.tv.ui.components.NuvioCStarringLine77(nuvioCStarring, Modifier.graphicsLayer { alpha = metaAlpha }) }
+            )
+        } else nuvioCSynopsisBlock()
     }
 
     val columnModifier = if (highlighterEnabled) Modifier.recompositionHighlighter() else Modifier
@@ -834,3 +849,4 @@ private fun HeroMetaDivider(
 internal const val HOME_HERO_TRAILER_OWNER = "home_hero"
 internal const val DISCOVER_HERO_TRAILER_OWNER = "discover_hero"
 internal const val SEARCH_HERO_TRAILER_OWNER = "search_hero"
+

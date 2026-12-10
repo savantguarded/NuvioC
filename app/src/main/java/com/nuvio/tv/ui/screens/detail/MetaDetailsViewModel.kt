@@ -1503,13 +1503,33 @@ class MetaDetailsViewModel @Inject constructor(
                 }
             }
 
+            // [fork] round 77 RELATED_TOPUP_77: Trakt sent fewer than 8, TMDB recommendations fill the row (Trakt's first)
+            var nuvioCToppedUp = false
+            val nuvioCRaw = if (com.nuvio.tv.NuvioCFeatures.RELATED_TOPUP_77 && source == MoreLikeThisSource.TRAKT &&
+                rawRecommendations.size < com.nuvio.tv.data.nuvioc.NuvioCRelatedTopUp77.MIN_FROM_TRAKT) {
+                val extra = runCatching {
+                    val settings = tmdbSettingsDataStore.settings.first()
+                    val tmdbContentType = resolveTmdbContentType(meta)
+                    val tmdbId = tmdbService.ensureTmdbId(meta.id, tmdbContentType.toApiString(), fallbackImdbId = meta.imdbId)
+                        ?: tmdbService.ensureTmdbId(itemId, itemType, fallbackImdbId = meta.imdbId)
+                    if (tmdbId.isNullOrBlank()) emptyList()
+                    else tmdbMetadataService.fetchMoreLikeThis(tmdbId = tmdbId, contentType = tmdbContentType, language = settings.language)
+                }.getOrElse {
+                    Log.w(TAG, "Round 77 TMDB top-up failed for ${meta.id}: ${it.message}")
+                    emptyList()
+                }
+                val merged = com.nuvio.tv.data.nuvioc.NuvioCRelatedTopUp77.merge(rawRecommendations, extra, selfId = meta.id, selfImdb = meta.imdbId)
+                nuvioCToppedUp = merged.size > rawRecommendations.size
+                merged
+            } else rawRecommendations
+
             val pattern = layoutPreferenceDataStore.customPosterUrlPattern.first()
             val enabledScreens = layoutPreferenceDataStore.customPosterEnabledScreens.first()
             val recommendations = if (hideUnreleasedContent) {
                 val today = LocalDate.now()
-                rawRecommendations.filterNot { it.isUnreleased(today) }
+                nuvioCRaw.filterNot { it.isUnreleased(today) }
             } else {
-                rawRecommendations
+                nuvioCRaw
             }.withCustomPosterUrls(
                 com.nuvio.tv.core.poster.patternForScreen(pattern, com.nuvio.tv.core.poster.CustomPosterScreen.DETAILS, enabledScreens)
             )
@@ -1518,7 +1538,8 @@ class MetaDetailsViewModel @Inject constructor(
                 if (state.meta == null || state.meta.id == meta.id) {
                     state.copy(
                         moreLikeThis = recommendations,
-                        moreLikeThisSource = source.takeIf { recommendations.isNotEmpty() }
+                        moreLikeThisSource = source.takeIf { recommendations.isNotEmpty() },
+                        nuvioCMoreLikeThisToppedUp = nuvioCToppedUp && recommendations.isNotEmpty() // [fork] round 77
                     )
                 } else {
                     state

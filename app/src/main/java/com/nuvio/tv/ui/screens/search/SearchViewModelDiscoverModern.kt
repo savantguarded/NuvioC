@@ -603,6 +603,10 @@ private fun MetaPreview.mergeDiscoverTmdbEnrichment(
     if (enrichedYtIds.isNotEmpty() && merged.trailerYtIds.isEmpty()) {
         merged = merged.copy(trailerYtIds = enrichedYtIds)
     }
+    // [fork] round 77 STARRING_77: cast names for the hero's Starring line
+    if (com.nuvio.tv.NuvioCFeatures.STARRING_77 && enrichment.castMembers.isNotEmpty()) {
+        merged = merged.copy(nuvioCCast = enrichment.castMembers.take(6).map { it.name })
+    }
     return merged
 }
 

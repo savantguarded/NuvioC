@@ -114,6 +114,14 @@ private fun NuvioCPauseContent(
     // Logo (and the block) slide down into place once, as the screen fades in.
     val slide = remember { Animatable(1f) }
     LaunchedEffect(Unit) { slide.animateTo(0f, tween(650, easing = FastOutSlowInEasing)) }
+    // [fork] round 77 PAUSE_BRIGHT_77: stronger shade; stronger again over a bright paused frame (sampled once)
+    val r77 = com.nuvio.tv.NuvioCFeatures.PAUSE_BRIGHT_77
+    val hostView = androidx.compose.ui.platform.LocalView.current
+    val brightT = remember { Animatable(0f) }
+    if (r77) LaunchedEffect(Unit) {
+        if (NuvioCPauseBright77.isBright(hostView)) brightT.animateTo(1f, tween(300))
+    }
+    val shadow77 = if (r77) NuvioCPauseBright77.textShadow else null
 
     Box(
         modifier = Modifier
@@ -121,6 +129,23 @@ private fun NuvioCPauseContent(
             .drawBehind {
                 // Gentle all-over darkening, heavier on the left where the text sits, and a soft
                 // bottom band for the progress line.
+                if (r77) {
+                    val sh = NuvioCPauseBright77.shade(brightT.value)
+                    drawRect(Color.Black.copy(alpha = sh.all))
+                    drawRect(Brush.horizontalGradient(0f to Color.Black.copy(alpha = sh.left0), 0.55f to Color.Black.copy(alpha = sh.left1), 1f to Color.Black.copy(alpha = sh.left2)))
+                    drawRect(Brush.verticalGradient(sh.bottomStart to Color.Transparent, 1f to Color.Black.copy(alpha = sh.bottom)))
+                    // corner shade under the clock (260 x 120 dp at 960 x 540 scale)
+                    val cw = size.width * 0.27f
+                    val ch = size.height * 0.22f
+                    drawRect(
+                        Brush.radialGradient(
+                            0f to Color.Black.copy(alpha = sh.corner), 0.7f to Color.Transparent,
+                            center = androidx.compose.ui.geometry.Offset(size.width, 0f), radius = maxOf(cw, ch)
+                        ),
+                        topLeft = androidx.compose.ui.geometry.Offset(size.width - cw, 0f),
+                        size = androidx.compose.ui.geometry.Size(cw, ch)
+                    )
+                } else {
                 drawRect(Color.Black.copy(alpha = 0.38f))
                 drawRect(
                     Brush.horizontalGradient(
@@ -135,9 +160,10 @@ private fun NuvioCPauseContent(
                         1f to Color.Black.copy(alpha = 0.35f)
                     )
                 )
+                } // [fork] round 77
             }
     ) {
-        if (!isLive) NuvioCPauseClock(Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 48.dp))
+        if (!isLive) NuvioCPauseClock(Modifier.align(Alignment.TopEnd).padding(top = 32.dp, end = 48.dp), shadow77)
 
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -151,8 +177,8 @@ private fun NuvioCPauseContent(
         ) {
             Text(
                 text = stringResource(R.string.nuvio_c_pause_watching),
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                color = nuvioCOsd(Color.White.copy(alpha = 0.62f))
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, shadow = shadow77),
+                color = nuvioCOsd(Color.White.copy(alpha = if (r77) NuvioCPauseBright77.shade(brightT.value).kicker else 0.62f))
             )
             var logoFailed by remember(logo) { mutableStateOf(false) }
             var aspect by remember(logo) { mutableStateOf(NuvioCLogoSize.known(logo)) }
@@ -173,7 +199,7 @@ private fun NuvioCPauseContent(
             } else {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.displaySmall,
+                    style = MaterialTheme.typography.displaySmall.copy(shadow = shadow77),
                     color = nuvioCOsd(Color.White),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -190,7 +216,7 @@ private fun NuvioCPauseContent(
             if (line != null) {
                 Text(
                     text = line,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(shadow = shadow77),
                     color = nuvioCOsd(Color.White.copy(alpha = 0.9f)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -202,6 +228,8 @@ private fun NuvioCPauseContent(
             NuvioCPauseProgress(
                 viewModel = viewModel,
                 liftState = liftState,
+                shadow77 = shadow77,
+                metaAlpha = if (r77) NuvioCPauseBright77.shade(brightT.value).meta else 0.7f,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -212,7 +240,7 @@ private fun NuvioCPauseContent(
 }
 
 @Composable
-private fun NuvioCPauseProgress(viewModel: PlayerViewModel, liftState: NuvioCOsdState, modifier: Modifier) {
+private fun NuvioCPauseProgress(viewModel: PlayerViewModel, liftState: NuvioCOsdState, modifier: Modifier, shadow77: androidx.compose.ui.graphics.Shadow? = null, metaAlpha: Float = 0.7f) {
     androidx.compose.runtime.DisposableEffect(liftState) { onDispose { liftState.pauseTop = Float.NaN } }
     val timeline by viewModel.playbackTimeline.collectAsState()
     val duration = timeline.duration
@@ -250,20 +278,20 @@ private fun NuvioCPauseProgress(viewModel: PlayerViewModel, liftState: NuvioCOsd
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 text = "${nuvioCPauseTime(position)} / ${nuvioCPauseTime(duration)}",
-                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                color = nuvioCOsd(Color.White.copy(alpha = 0.7f))
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum", shadow = shadow77),
+                color = nuvioCOsd(Color.White.copy(alpha = metaAlpha))
             )
             Text(
                 text = stringResource(R.string.nuvio_c_pause_paused) + " · " + stringResource(R.string.player_ends_at, endsAt),
-                style = MaterialTheme.typography.labelLarge,
-                color = nuvioCOsd(Color.White.copy(alpha = 0.7f))
+                style = MaterialTheme.typography.labelLarge.copy(shadow = shadow77),
+                color = nuvioCOsd(Color.White.copy(alpha = metaAlpha))
             )
         }
     }
 }
 
 @Composable
-private fun NuvioCPauseClock(modifier: Modifier) {
+private fun NuvioCPauseClock(modifier: Modifier, shadow77: androidx.compose.ui.graphics.Shadow? = null) {
     val context = LocalContext.current
     val formatter = remember(context) { DateFormat.getTimeFormat(context) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -275,7 +303,7 @@ private fun NuvioCPauseClock(modifier: Modifier) {
     }
     Text(
         text = formatter.format(Date(now)),
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.headlineSmall.copy(shadow = shadow77),
         color = nuvioCOsd(Color.White.copy(alpha = 0.85f)),
         modifier = modifier
     )

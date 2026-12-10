@@ -695,6 +695,8 @@ private fun PlayerRuntimeController.applyStreamMetadata(stream: Stream) {
     currentVideoHeight = null
     currentVideoBitrate = null
     persistBingeGroup(stream.behaviorHints?.bingeGroup, stream.behaviorHints?.filename, stream.infoHash)
+    com.nuvio.tv.data.nuvioc.NuvioCLastStream77.playerContentId = contentId // [fork] round 77 STREAM_LAST_USED_77
+    com.nuvio.tv.data.nuvioc.NuvioCLastStream77.remember(contentId, currentVideoId, stream)
 }
 
 // Persist binge group per content so subsequent episode plays

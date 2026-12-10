@@ -74,7 +74,12 @@ data class NuvioCShuffleUi(
     /** [fork] round 37 roulette_refine: Refine panel choices (pool size included). */
     val refine: com.nuvio.tv.data.nuvioc.NuvioCRouletteRefine = com.nuvio.tv.data.nuvioc.NuvioCRouletteRefine(),
     /** [fork] round 57 roulette_hold: the filters differ from the ones the shown pick was spun with (Shuffle again uses them). */
-    val changed: Boolean = false
+    val changed: Boolean = false,
+    /** [fork] round 77 ROULETTE_EXTRAS_77: "A, B, C" for the pick (TMDB), and how it fits Tonight (episodes, minutes). */
+    val starring: String? = null,
+    val extrasFor: String? = null,
+    val tonightEpisodes: Int? = null,
+    val tonightMinutes: Int? = null
 )
 
 /** The backdrop request used both to fetch it early (during the reel) and to draw it, so it's a memory hit. */
@@ -94,7 +99,8 @@ class NuvioCShuffleViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val pool: NuvioCShufflePool,
     private val prefs: NuvioCShufflePrefs,
-    private val mdbList: com.nuvio.tv.data.repository.MDBListRepository
+    private val mdbList: com.nuvio.tv.data.repository.MDBListRepository,
+    private val tmdbMetadata: com.nuvio.tv.core.tmdb.TmdbMetadataService // [fork] round 77: Starring, Tonight fit, Spin similar
 ) : ViewModel() {
 
     private val _ui = MutableStateFlow(fromPrefs(NuvioCShuffleUi()))
@@ -147,6 +153,7 @@ class NuvioCShuffleViewModel @Inject constructor(
             val current = prefs.config.value.refine
             if (current.active > 0) prefs.setRefine(current.cleared())
         }
+        if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && prefs.config.value.refine.tonight != 0) prefs.setRefine(prefs.config.value.refine.copy(tonight = 0)) // [fork] round 77: a new evening
         visit++ // [fork] round 36 roulette_copy
         _ui.update { fromPrefs(it).copy(phase = NuvioCShufflePhase.MOOD, pick = null, spin = null, landed = false, nothingLeft = false, empty = null, visit = visit, spins = 0, poolSize = null) }
         loadFans()
@@ -260,7 +267,10 @@ class NuvioCShuffleViewModel @Inject constructor(
             .filter { !it.isNullOrBlank() }.distinct().take(16)
 
     /** Rolls with the current choices. The reel shows the poster on screen now and then lands on the pick. */
-    fun roll() {
+    fun roll() = roll(null)
+
+    /** [fork] round 77: [provider] = where the pick comes from instead of the pool (Spin similar). */
+    private fun roll(provider: (suspend (NuvioCShuffleUi) -> NuvioCShuffleOutcome)?) {
         rollJob?.cancel()
         val state = _ui.value
         spunWith = filtersOf(state) // [fork] round 57 roulette_hold
@@ -287,7 +297,8 @@ class NuvioCShuffleViewModel @Inject constructor(
         val nuvioCPendingSince = android.os.SystemClock.elapsedRealtime() // [fork] round 66 reel_v66
         rollJob = viewModelScope.launch {
             val watchedOnly = com.nuvio.tv.NuvioCFeatures.ROULETTE_WATCHED_CYCLE && state.watchFilter == com.nuvio.tv.data.nuvioc.NuvioCWatchFilter.WATCHED
-            when (val outcome = pool.roll(state.kind, state.mood, state.unwatched, state.refine, watchedOnly)) {
+            val outcome = provider?.invoke(state) ?: nuvioCRollFitting(state, watchedOnly) // [fork] round 77
+            when (outcome) {
                 is NuvioCShuffleOutcome.Picked -> {
                     val pick = outcome.pick
                     pick.item.background?.let { context.imageLoader.enqueue(shuffleBackdropRequest(context, it)) }
@@ -303,6 +314,7 @@ class NuvioCShuffleViewModel @Inject constructor(
                         else it.copy(pick = pick, spin = nuvioCReelSpin(myToken, pick.item.poster, strip, from))
                     }
                     loadRatings(pick) // [fork] round 35
+                    nuvioCAfterPick(pick, state) // [fork] round 77
                 }
                 NuvioCShuffleOutcome.NothingLeft -> {
                     _ui.update { it.copy(phase = NuvioCShufflePhase.MOOD, nothingLeft = true, spin = null, pick = null) }
@@ -336,7 +348,7 @@ class NuvioCShuffleViewModel @Inject constructor(
     /** [fork] round 40 roulette_popularity: load the per-level counts when Refine opens with an Origin set. */
     fun loadPopularityCounts() {
         val state = _ui.value
-        if (!com.nuvio.tv.NuvioCFeatures.ROULETTE_POPULARITY || state.refine.region == com.nuvio.tv.data.nuvioc.NuvioCRouletteRegion.ANY ||
+        if (!com.nuvio.tv.NuvioCFeatures.ROULETTE_POPULARITY || state.refine.regionPicks.isEmpty() || // [fork] round 77
             state.kind == NuvioCShuffleKind.EPISODES) {
             _ui.update { it.copy(popularityCounts = emptyMap()) }
             return
@@ -366,6 +378,103 @@ class NuvioCShuffleViewModel @Inject constructor(
     fun onOpenTitle() {
         titleOpened = true
     }
+
+    // ---- [fork] round 77 ROULETTE_EXTRAS_77 ------------------------------------------------------------------
+
+    private val extras77 get() = com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77
+    private var extrasJob: Job? = null
+    private val fitCache = HashMap<Int, Pair<Int, Int>?>() // tmdb id -> (episodes, minutes)
+
+    private fun contentTypeOf(item: com.nuvio.tv.data.nuvioc.NuvioCShuffleItem) =
+        if (item.isShow) com.nuvio.tv.domain.model.ContentType.SERIES else com.nuvio.tv.domain.model.ContentType.MOVIE
+
+    /** (episodes, total minutes) of a title from TMDB; a film is (null-ish) 1 x runtime. Cached for the visit. */
+    private suspend fun fitOf(item: com.nuvio.tv.data.nuvioc.NuvioCShuffleItem): Pair<Int, Int>? {
+        val id = item.tmdbId ?: return null
+        if (fitCache.containsKey(id)) return fitCache[id]
+        val e = runCatching { tmdbMetadata.fetchEnrichment(id.toString(), contentTypeOf(item)) }.getOrNull()
+        val r = e?.let { com.nuvio.tv.data.nuvioc.NuvioCRouletteTonight77.fit(item.isShow, it.runtimeMinutes, it.nuvioCSeasonEpisodes) }
+        fitCache[id] = r
+        return r
+    }
+
+    /** A pool roll; with Tonight set, a show that doesn't fit whole is set aside and rolled again (a few times). */
+    private suspend fun nuvioCRollFitting(state: NuvioCShuffleUi, watchedOnly: Boolean): NuvioCShuffleOutcome {
+        var outcome = pool.roll(state.kind, state.mood, state.unwatched, state.refine, watchedOnly)
+        val tonight = state.refine.tonight
+        if (!extras77 || tonight <= 0 || state.kind == NuvioCShuffleKind.EPISODES) return outcome
+        repeat(6) {
+            val pick = (outcome as? NuvioCShuffleOutcome.Picked)?.pick ?: return outcome
+            if (!pick.item.isShow) return outcome
+            val fit = fitOf(pick.item) ?: return outcome // unknown: keep it
+            if (fit.second <= tonight) return outcome
+            outcome = pool.roll(state.kind, state.mood, state.unwatched, state.refine, watchedOnly)
+        }
+        return outcome
+    }
+
+    /** After a landing: history, Starring and the Tonight line. */
+    private fun nuvioCAfterPick(pick: NuvioCShufflePick, state: NuvioCShuffleUi) {
+        if (!extras77) return
+        val item = pick.item
+        com.nuvio.tv.data.nuvioc.NuvioCSpinHistory77.add(context, item, state.mood)
+        _ui.update { it.copy(starring = null, extrasFor = item.id, tonightEpisodes = null, tonightMinutes = null) }
+        extrasJob?.cancel()
+        val id = item.tmdbId ?: return
+        extrasJob = viewModelScope.launch {
+            val e = runCatching { tmdbMetadata.fetchEnrichment(id.toString(), contentTypeOf(item)) }.getOrNull()
+            val starring = com.nuvio.tv.ui.components.NuvioCStarring77.line(e?.castMembers?.map { it.name })
+            val fit = if (state.refine.tonight > 0 && pick.episode == null && e != null)
+                com.nuvio.tv.data.nuvioc.NuvioCRouletteTonight77.fit(item.isShow, e.runtimeMinutes, e.nuvioCSeasonEpisodes) else null
+            _ui.update {
+                if (it.extrasFor != item.id) it
+                else it.copy(starring = starring, tonightEpisodes = fit?.first, tonightMinutes = fit?.second)
+            }
+        }
+    }
+
+    /** Tonight chip: the time you have (minutes, 0 = any). */
+    fun setTonight(minutes: Int) {
+        val r = _ui.value.refine
+        if (r.tonight == minutes) return
+        setRefine(r.copy(tonight = minutes), reroll = false)
+    }
+
+    /** Spin similar: one random title from TMDB's recommendations for the pick (not seen in your recent spins). */
+    fun spinSimilar() {
+        val current = _ui.value.pick?.item ?: return
+        val id = current.tmdbId ?: return roll()
+        roll { state ->
+            val type = contentTypeOf(current)
+            val recent = com.nuvio.tv.data.nuvioc.NuvioCSpinHistory77.ids(context) + current.id
+            val candidates = runCatching { tmdbMetadata.fetchMoreLikeThis(id.toString(), type, maxItems = 20) }.getOrNull().orEmpty()
+                .mapNotNull { m -> com.nuvio.tv.data.nuvioc.NuvioCRouletteTonight77.itemOf(m) }
+                .filter { it.id !in recent }
+                .shuffled()
+            for (c in candidates.take(8)) {
+                if (state.unwatched && pool.nuvioCIsWatched77(c)) continue
+                val t = state.refine.tonight
+                if (t > 0 && c.isShow) { val f = fitOf(c); if (f != null && f.second > t) continue }
+                return@roll NuvioCShuffleOutcome.Picked(NuvioCShufflePick(c, runtime = null))
+            }
+            pool.roll(state.kind, state.mood, state.unwatched, state.refine) // nothing similar left: a normal spin
+        }
+    }
+
+    /** Refine's live count: titles matching these choices with the current type and mood (TMDB totals, cached). */
+    suspend fun matchCount(refine: com.nuvio.tv.data.nuvioc.NuvioCRouletteRefine): Int? {
+        val state = _ui.value
+        if (state.kind == NuvioCShuffleKind.EPISODES) return null
+        return pool.poolSize(state.kind, state.mood, refine) ?: 0
+    }
+
+    /** Recent spins (newest first) and what happened to each. */
+    fun spinHistory(): List<com.nuvio.tv.data.nuvioc.NuvioCSpinEntry77> = com.nuvio.tv.data.nuvioc.NuvioCSpinHistory77.list(context)
+
+    fun clearSpinHistory() = com.nuvio.tv.data.nuvioc.NuvioCSpinHistory77.clear(context)
+
+    fun markSpin(id: String, outcome: com.nuvio.tv.data.nuvioc.NuvioCSpinOutcome77) =
+        com.nuvio.tv.data.nuvioc.NuvioCSpinHistory77.mark(context, id, outcome)
 }
 
 /** [fork] round 39 taste_page: a one-shot Roulette starting point handed over by the Taste page. */

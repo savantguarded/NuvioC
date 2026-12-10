@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -105,6 +106,7 @@ fun NuvioCShuffleScreen(
     BackHandler(enabled = ui.phase != NuvioCShufflePhase.MOOD) { viewModel.backToMood() }
     var sourcesOpen by remember { mutableStateOf(false) }
     var refineOpen by remember { mutableStateOf(false) } // [fork] round 37 roulette_refine
+    var historyOpen by remember { mutableStateOf(false) } // [fork] round 77 ROULETTE_EXTRAS_77
 
     Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
         if (ui.phase == NuvioCShufflePhase.MOOD) {
@@ -115,7 +117,9 @@ fun NuvioCShuffleScreen(
                 onUnwatched = { viewModel.toggleUnwatched() },
                 onWatch = { viewModel.setWatchFilter(it) },
                 onSources = { sourcesOpen = true },
-                onRefine = { refineOpen = true }
+                onRefine = { refineOpen = true },
+                onTonight = viewModel::setTonight, // [fork] round 77
+                onHistory = { historyOpen = true }
             )
         } else {
             ShuffleStage(
@@ -129,14 +133,19 @@ fun NuvioCShuffleScreen(
                 onOpen = {
                     val item = ui.pick?.item ?: return@ShuffleStage
                     viewModel.onOpenTitle()
+                    viewModel.markSpin(item.id, com.nuvio.tv.data.nuvioc.NuvioCSpinOutcome77.OPENED) // [fork] round 77
                     onOpenTitle(item.id, item.type)
                 },
+                onTonight = viewModel::setTonight, // [fork] round 77
+                onSimilar = viewModel::spinSimilar,
+                onHistory = { historyOpen = true },
                 onKind = viewModel::chooseKind,
                 onMood = { viewModel.setMood(it, reroll = true) },
                 onRefine = { refineOpen = true },
                 onPlay = { manual ->
                     val pick = ui.pick ?: return@ShuffleStage
                     viewModel.onOpenTitle() // back from playback keeps the result, like Open
+                    viewModel.markSpin(pick.item.id, com.nuvio.tv.data.nuvioc.NuvioCSpinOutcome77.PLAYED) // [fork] round 77
                     onPlayEpisode(pick, manual)
                 }
             )
@@ -149,7 +158,8 @@ fun NuvioCShuffleScreen(
             kind = ui.kind,
             initial = ui.refine,
             popularityCounts = ui.popularityCounts,
-            focusPopularity = refineFocusPopularity
+            focusPopularity = refineFocusPopularity,
+            countFor = if (com.nuvio.tv.NuvioCFeatures.REFINE_V77) ({ r -> viewModel.matchCount(r) }) else null // [fork] round 77
         ) { chosen ->
             refineOpen = false
             refineFocusPopularity = false
@@ -167,6 +177,21 @@ fun NuvioCShuffleScreen(
                 refineOpen = true
             },
             onDismiss = viewModel::dismissEmpty
+        )
+    }
+    if (historyOpen && com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77) { // [fork] round 77: Recent spins
+        var entries by remember { mutableStateOf(viewModel.spinHistory()) }
+        RouletteHistoryDialog77(
+            entries = entries,
+            moodName = { key -> runCatching { NuvioCShuffleMood.valueOf(key) }.getOrNull()?.let { moodLabel(it) }.orEmpty() },
+            onOpen = { e ->
+                historyOpen = false
+                viewModel.onOpenTitle()
+                viewModel.markSpin(e.id, com.nuvio.tv.data.nuvioc.NuvioCSpinOutcome77.OPENED)
+                onOpenTitle(e.id, e.type)
+            },
+            onClear = { viewModel.clearSpinHistory(); entries = emptyList() },
+            onDismiss = { historyOpen = false }
         )
     }
     if (sourcesOpen) {
@@ -187,7 +212,9 @@ private fun ShuffleMood(
     onUnwatched: () -> Unit,
     onWatch: (com.nuvio.tv.data.nuvioc.NuvioCWatchFilter) -> Unit = {},
     onSources: () -> Unit,
-    onRefine: () -> Unit = {}
+    onRefine: () -> Unit = {},
+    onTonight: (Int) -> Unit = {}, // [fork] round 77
+    onHistory: () -> Unit = {}
 ) {
     val tileRequesters = remember { NuvioCShuffleKind.entries.associateWith { FocusRequester() } }
     LaunchedEffect(Unit) { tileRequesters.getValue(NuvioCShuffleKind.MOVIES).requestFocusAfterFrames() } // [fork] roulette_page: always lands on Movies
@@ -211,9 +238,17 @@ private fun ShuffleMood(
             } else {
             ShuffleChip(label = stringResource(R.string.nuvio_c_shuffle_unwatched), selected = ui.unwatched, dot = ui.unwatched, onClick = onUnwatched)
             }
+            if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && ui.kind != NuvioCShuffleKind.EPISODES) { // [fork] round 77: Tonight
+                Spacer(Modifier.width(8.dp))
+                RouletteTonightChip77(ui.refine.tonight, onTonight)
+            }
             if (nuvioCRefineOn) { // [fork] round 37 roulette_refine
                 Spacer(Modifier.width(8.dp))
                 RouletteRefineChip(refine = ui.refine, onClick = onRefine)
+            }
+            if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77) { // [fork] round 77: Recent spins
+                Spacer(Modifier.width(8.dp))
+                RouletteToggleChip(label = stringResource(R.string.nuvio_c_spins_button), on = false, onClick = onHistory, offLikeDropdown = true)
             }
             if (!com.nuvio.tv.NuvioCFeatures.ROULETTE_RAW) { // [fork] round 34: no Blend with the raw TMDB shuffle
             Spacer(Modifier.width(8.dp))
@@ -442,7 +477,10 @@ private fun ShuffleStage(
     onKind: (NuvioCShuffleKind) -> Unit = {},
     onMood: (NuvioCShuffleMood) -> Unit = {},
     onRefine: () -> Unit = {},
-    onPlay: (manual: Boolean) -> Unit = {}
+    onPlay: (manual: Boolean) -> Unit = {},
+    onTonight: (Int) -> Unit = {}, // [fork] round 77
+    onSimilar: () -> Unit = {},
+    onHistory: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val reelFocus = remember { FocusRequester() }
@@ -554,6 +592,7 @@ private fun ShuffleStage(
                     onSelect = { if (it != ui.mood) onMood(it) }
                 )
                 RouletteWatchChip(ui, onUnwatched, onWatch) // [fork] round 39
+                if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && ui.kind != NuvioCShuffleKind.EPISODES) RouletteTonightChip77(ui.refine.tonight, onTonight) // [fork] round 77
                 if (nuvioCRefineOn) RouletteRefineChip(refine = ui.refine, onClick = onRefine)
             } else {
             ShuffleChip(label = kindLabel(ui.kind), selected = true, onClick = onCycleKind)
@@ -578,9 +617,18 @@ private fun ShuffleStage(
                     },
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (com.nuvio.tv.NuvioCFeatures.ROULETTE_COPY) { // [fork] round 36: small kicker above the logo
+                val nuvioCFitsLine = if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && ui.refine.tonight > 0 && ui.extrasFor == item.id) { // [fork] round 77
+                    val mins = ui.tonightMinutes
+                    val eps = ui.tonightEpisodes
+                    when {
+                        mins == null -> null
+                        item.isShow && eps != null -> stringResource(R.string.nuvio_c_tonight_fits_show, eps, com.nuvio.tv.data.nuvioc.NuvioCRouletteTonight77.duration(mins))
+                        else -> stringResource(R.string.nuvio_c_tonight_fits_film, com.nuvio.tv.data.nuvioc.NuvioCRouletteTonight77.duration(mins))
+                    }?.uppercase()
+                } else null
+                if (com.nuvio.tv.NuvioCFeatures.ROULETTE_COPY || nuvioCFitsLine != null) { // [fork] round 36: small kicker above the logo
                     Text(
-                        text = NuvioCRouletteCopy.kicker(ui),
+                        text = nuvioCFitsLine ?: NuvioCRouletteCopy.kicker(ui),
                         style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.SemiBold),
                         color = Color.White.copy(alpha = 0.72f),
                         maxLines = 1
@@ -628,6 +676,9 @@ private fun ShuffleStage(
                     val style = if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) com.nuvio.tv.ui.components.NuvioCHeroSpec.detailSynopsisStyle(base) else base
                     Text(it, style = style, color = Color.White.copy(alpha = 0.66f), maxLines = 6, overflow = TextOverflow.Ellipsis)
                 }
+                if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && pick.episode == null && ui.extrasFor == item.id) ui.starring?.let { // [fork] round 77 Starring
+                    com.nuvio.tv.ui.components.NuvioCStarringLine77(it, Modifier.fillMaxWidth())
+                }
                 nuvioCBecauseText(item.because)?.let { reason -> // [fork] roulette_v2: why this pick
                     Text(reason, style = MaterialTheme.typography.labelLarge, color = NuvioTheme.colors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -654,7 +705,7 @@ private fun ShuffleStage(
                 }
                 // [fork] round 65 hero_row_v65: the details hero's pill size (44 dp, 16 dp sides, 8 dp apart)
                 val nuvioCPill = if (com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.on) com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.buttonPadding else ButtonDefaults.ContentPadding
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.pillGap)) { // [fork] round 67: pills 14 dp apart
+                Row(Modifier.padding(top = 6.dp).then(if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77) Modifier.wrapContentWidth(Alignment.Start, unbounded = true) else Modifier), horizontalArrangement = Arrangement.spacedBy(com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.pillGap)) { // [fork] round 67: pills 14 dp apart; round 77: may run past the text column
                     if (pick.episode != null) {
                         // [fork] round 37 roulette_episodes: Play follows the app's playback rule; hold = pick the source
                         Button(
@@ -706,6 +757,10 @@ private fun ShuffleStage(
                             Spacer(Modifier.width(8.dp))
                             Box(Modifier.size(7.dp).background(Color(0xFFE8B04B), androidx.compose.foundation.shape.CircleShape))
                         }
+                    }
+                    if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77) { // [fork] round 77: Spin similar, Recent spins
+                        if (pick.episode == null && item.tmdbId != null) RouletteRoundButton77(stringResource(R.string.nuvio_c_spin_similar), painterResource(R.drawable.nuvio_c_ic_spin_similar)) { if (landed) onSimilar() }
+                        RouletteRoundButton77(stringResource(R.string.nuvio_c_spins_button), painterResource(R.drawable.nuvio_c_ic_history)) { onHistory() }
                     }
                 }
                 if (com.nuvio.tv.NuvioCFeatures.ROULETTE_COPY) NuvioCRouletteCopy.spinsLine(ui)?.let { // [fork] round 36: quiet line after a few spins
@@ -838,11 +893,14 @@ internal fun RouletteWatchChip(ui: NuvioCShuffleUi, onClick: () -> Unit, onSelec
 private fun RouletteRefineSummary(refine: com.nuvio.tv.data.nuvioc.NuvioCRouletteRefine, kind: NuvioCShuffleKind) {
     if (refine.active == 0) return
     val parts = buildList {
-        if (refine.decade != com.nuvio.tv.data.nuvioc.NuvioCRouletteDecade.ANY) add(decadeLabel(refine.decade))
-        if (refine.region != com.nuvio.tv.data.nuvioc.NuvioCRouletteRegion.ANY) add(regionLabel(refine.region))
-        if (refine.length != com.nuvio.tv.data.nuvioc.NuvioCRouletteLength.ANY) add(lengthLabel(refine.length, kind))
-        if (refine.acclaim != com.nuvio.tv.data.nuvioc.NuvioCRouletteAcclaim.ANY) add(acclaimLabel(refine.acclaim))
-        if (refine.theme != com.nuvio.tv.data.nuvioc.NuvioCRouletteTheme.ANY) add(themeLabel(refine.theme))
+        // [fork] round 77 REFINE_V77: every pick of each row
+        refine.decadePicks.forEach { add(decadeLabel(it)) }
+        refine.regionPicks.forEach { add(regionLabel(it)) }
+        refine.languages.forEach { add(languageLabel(it)) }
+        if (refine.leaveOut.isNotEmpty()) add("−" + refine.leaveOut.map { leaveOutLabel(it) }.joinToString(", "))
+        refine.lengthPicks.forEach { add(lengthLabel(it, kind)) }
+        refine.acclaimPicks.forEach { add(acclaimLabel(it)) }
+        refine.themePicks.forEach { add(themeLabel(it)) }
         if (refine.audience != com.nuvio.tv.data.nuvioc.NuvioCRouletteAudience.ANY && kind == NuvioCShuffleKind.MOVIES) add(audienceLabel(refine.audience))
         if (refine.status != com.nuvio.tv.data.nuvioc.NuvioCRouletteStatus.ANY && kind == NuvioCShuffleKind.SHOWS) add(statusLabel(refine.status))
     }

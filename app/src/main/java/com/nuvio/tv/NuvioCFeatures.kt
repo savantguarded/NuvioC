@@ -1450,4 +1450,24 @@ object NuvioCFeatures {
     const val REVIEWS_ENTRY_76 = true
     /** Player parental guide (shown as playback starts): severity in colour, mild yellow, moderate orange, severe red. Off = official grey. */
     const val PARENTAL_COLOURS_76 = true
+
+    // ---- Round 77 ----
+    /** Modern Search: the row holding focus says what you searched for after its title ("Movies · results for “dune”", smaller and dimmer); the hero is untouched. Off = plain row titles. */
+    const val SEARCH_ROW_QUERY_77 = true
+    /** Modern Home, Modern Search and the Roulette result: a one-line "Starring" + three TMDB cast names under the synopsis (12 sp, cut neatly). Only with TMDB enrichment; without it nothing is drawn or reserved. The synopsis keeps its 4 lines; the room comes out of the logo. Off = no line. */
+    const val STARRING_77 = true
+    /** Modern Home / Search hero logo: when the text leaves free height above it, the logo grows into it (up to 120 dp tall, 320 dp wide, at most 1.4x), still 24 dp from the top; it is decoded larger so it stays sharp. Off = round 59 area box only. */
+    const val LOGO_GROW_77 = true
+    /** Details More like this from Trakt: under 8 titles from Trakt and the row is topped up from TMDB recommendations (Trakt's first, in order, no repeats by IMDb / TMDB id, up to 20); header source reads "Trakt · TMDB". Off = Trakt only. */
+    const val RELATED_TOPUP_77 = true
+    /** Player pause screen: stronger left and bottom shade, a corner shade under the clock and a soft text shadow; on bright frames (sampled once as the screen opens) the shade gets stronger again. Off = round 69 look. */
+    const val PAUSE_BRIGHT_77 = true
+    /** Profile screen: the focused profile's glow is subtler (peak 30% instead of 55%, reaching 7 dp past the ring instead of 10). Off = round 68 glow. */
+    const val PROFILE_GLOW_SUBTLE_77 = true
+    /** Stream list and player Sources: the release you last played for this title is marked "Last played" (same episode / film) or "Same release" (same release group on another episode) in the accent colour, and focus starts on it when you pick by hand. Per profile, on this TV. Off = no mark. */
+    const val STREAM_LAST_USED_77 = true
+    /** Roulette Refine: Decade, Origin (Regions + Countries), Language (new), Leave out (new), Length, Acclaim and Theme take several picks (OK ticks, Back closes); more countries, themes and Limited series; live match count; values cut on one line. Off = round 69 single-choice Refine. */
+    const val REFINE_V77 = true
+    /** Roulette result: Tonight time chip (what fits the time you have), Spin similar round button, Starring line, and Recent spins (last 20 picks per profile). Off = round 69 result. */
+    const val ROULETTE_EXTRAS_77 = true
 }

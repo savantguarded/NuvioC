@@ -109,6 +109,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         com.nuvio.tv.ui.components.NuvioCTrendingBg.onAppStart(this) // [fork] round 52 profile_bg_builtin
         runCatching { com.nuvio.tv.core.nuvioc.NuvioCApiKeys.ensureLoaded(this) } // [fork] round 37 api_keys: one small private file
         runCatching { com.nuvio.tv.data.nuvioc.NuvioCJustFinished.init(this) } // [fork] round 47 rating_reliable: the pending rating note
+        runCatching { com.nuvio.tv.data.nuvioc.NuvioCLastStream77.init(this) } // [fork] round 77 STREAM_LAST_USED_77
         runCatching { nuvioCCatalogRefresh.start(this) } // [fork] round 47 catalog_refresh: re-read add-on manifests after time away
         // Load locale synchronously so it's available before Activity.attachBaseContext.
         // SharedPreferences reads are fast (cached in memory after first access).

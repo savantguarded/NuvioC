@@ -807,7 +807,8 @@ fun ModernHomeContent(
                             mdbListRatings = enrichedItem.mdbListRatings,
                             mdbListRatingOrder = enrichedItem.mdbListRatingOrder,
                             frozenBackdropUrl = activeCarouselItem?.heroPreview?.frozenBackdropUrl,
-                            frozenLogoUrl = activeCarouselItem?.heroPreview?.frozenLogoUrl
+                            frozenLogoUrl = activeCarouselItem?.heroPreview?.frozenLogoUrl,
+                            nuvioCStarring = com.nuvio.tv.ui.components.NuvioCStarring77.line(enrichedItem.nuvioCCast) // [fork] round 77
                         )
                     } else null
 

@@ -91,7 +91,8 @@ internal fun StreamItem(
     badgePlacement: StreamBadgePlacement = StreamBadgePlacement.BOTTOM,
     onClick: () -> Unit,
     onFocusChanged: ((Boolean) -> Unit)? = null,
-    onUpKey: (() -> Unit)? = null
+    onUpKey: (() -> Unit)? = null,
+    nuvioCMark77: String? = null // [fork] round 77 STREAM_LAST_USED_77
 ) {
     if (NuvioCPanels70.on && !com.nuvio.tv.NuvioCFeatures.SOURCES_OFFICIAL_CARD) { // [fork] round 70: the panel tile look; same focus modifiers (round 71: official card again)
         StreamItemTile70(stream, focusRequester, requestInitialFocus, isCurrentStream, showFileSizeBadges, showAddonLogo, onClick, onFocusChanged, onUpKey)
@@ -202,6 +203,15 @@ internal fun StreamItem(
                                     color = NuvioTheme.colors.Primary
                                 )
                             }
+                        }
+                        if (nuvioCMark77 != null && !isCurrentStream) { // [fork] round 77: Last played / Same release
+                            Text(
+                                text = nuvioCMark77,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                                color = NuvioTheme.focusRing.solidColor,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }

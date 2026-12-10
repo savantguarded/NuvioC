@@ -152,6 +152,8 @@ class StreamScreenViewModel @Inject constructor(
     private val genres: String? = savedStateHandle.getOptionalString("genres")
     private val year: String? = savedStateHandle.getOptionalString("year")
     private val contentId: String? = savedStateHandle.getOptionalString("contentId")
+    /** [fork] round 77 STREAM_LAST_USED_77: the title the last-used mark is kept under. */
+    val nuvioCLastStreamKey: String? get() = contentId?.takeIf { it.isNotBlank() } ?: videoId.substringBefore(":").takeIf { it.isNotBlank() }
     private val contentName: String? = savedStateHandle.getOptionalString("contentName")
     private val contentLanguage: String? = savedStateHandle.getOptionalString("contentLanguage")
     private val playbackProfileId: Int = savedStateHandle.get<String>("profileId")?.toIntOrNull()
@@ -1995,6 +1997,7 @@ class StreamScreenViewModel @Inject constructor(
 
     private suspend fun persistBingeGroupForPlayback(playbackInfo: StreamPlaybackInfo) {
         val cid = playbackInfo.contentId?.takeIf { it.isNotBlank() } ?: return
+        com.nuvio.tv.data.nuvioc.NuvioCLastStream77.remember(cid, playbackInfo.videoId, playbackInfo.bingeGroup, playbackInfo.filename, playbackInfo.infoHash, null) // [fork] round 77
         bingeGroupCacheDataStore.replace(cid, playbackInfo.bingeGroup, playbackInfo.filename, playbackInfo.infoHash)
     }
 
@@ -2003,6 +2006,7 @@ class StreamScreenViewModel @Inject constructor(
         val bg = stream.behaviorHints?.bingeGroup
         val fn = stream.behaviorHints?.filename
         val ih = stream.infoHash
+        com.nuvio.tv.data.nuvioc.NuvioCLastStream77.remember(cid, videoId, stream) // [fork] round 77 STREAM_LAST_USED_77
         viewModelScope.launch {
             bingeGroupCacheDataStore.replace(cid, bg, fn, ih)
         }

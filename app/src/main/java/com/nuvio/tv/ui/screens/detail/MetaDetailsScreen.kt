@@ -989,6 +989,7 @@ fun MetaDetailsScreen(
                     isMovieWatchedPending = uiState.isMovieWatchedPending,
                     moreLikeThis = uiState.moreLikeThis,
                     moreLikeThisSource = uiState.moreLikeThisSource,
+                    nuvioCMoreLikeThisToppedUp = uiState.nuvioCMoreLikeThisToppedUp, // [fork] round 77
                     posterCardCornerRadiusDp = posterCardCornerRadiusDp,
                     collection = uiState.collection,
                     collectionName = uiState.collectionName,
@@ -1361,6 +1362,7 @@ private fun MetaDetailsContent(
     isMovieWatchedPending: Boolean,
     moreLikeThis: List<MetaPreview>,
     moreLikeThisSource: MoreLikeThisSource?,
+    nuvioCMoreLikeThisToppedUp: Boolean = false, // [fork] round 77
     posterCardCornerRadiusDp: Int = 12,
     collection: List<MetaPreview>,
     collectionName: String?,
@@ -2175,7 +2177,7 @@ private fun MetaDetailsContent(
     val strTabCollection = stringResource(R.string.tmdb_collections_title)
     val moreLikeThisSourceLabel = when (moreLikeThisSource) {
         MoreLikeThisSource.TMDB -> stringResource(R.string.detail_more_like_this_powered_by_tmdb)
-        MoreLikeThisSource.TRAKT -> stringResource(R.string.detail_more_like_this_powered_by_trakt)
+        MoreLikeThisSource.TRAKT -> if (nuvioCMoreLikeThisToppedUp) stringResource(R.string.nuvio_c_more_like_this_trakt_tmdb) else stringResource(R.string.detail_more_like_this_powered_by_trakt) // [fork] round 77
         MoreLikeThisSource.SIMKL -> stringResource(R.string.detail_more_like_this_powered_by_simkl)
         null -> null
     }

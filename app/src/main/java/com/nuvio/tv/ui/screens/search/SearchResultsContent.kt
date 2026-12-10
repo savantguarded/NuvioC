@@ -845,6 +845,7 @@ internal fun ModernSearchResults(
         val onFocusedHeroMediaNonceChangeLambda = remember { { nonce: Int -> focusedHeroMediaNonce.intValue = nonce } }
         val onExpansionInteractionNonceChangeLambda = remember { { nonce: Int -> expansionInteractionNonce.intValue = nonce } }
 
+        androidx.compose.runtime.CompositionLocalProvider(com.nuvio.tv.ui.components.LocalNuvioCSearchQuery77 provides uiState.query.takeIf { com.nuvio.tv.NuvioCFeatures.SEARCH_ROW_QUERY_77 }) { // [fork] round 77
         ModernHomeRowsList(
             isVerticalRowsScrollingState = isVerticalRowsScrollingState,
             carouselRows = presentation.rows,
@@ -941,6 +942,7 @@ internal fun ModernSearchResults(
                     false
                 }
         )
+        } // [fork] round 77
     }
 }
 

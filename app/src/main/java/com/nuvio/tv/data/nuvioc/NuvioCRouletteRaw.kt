@@ -33,6 +33,10 @@ import java.time.LocalDate
 internal interface NuvioCRouletteTmdbApi {
     @GET("discover/{type}")
     suspend fun discover(@Path("type") type: String, @QueryMap query: Map<String, String>): Response<ResponseBody>
+
+    /** [fork] round 77 REFINE_V77: keyword ids for the new themes (looked up once, kept on the TV). */
+    @GET("search/keyword")
+    suspend fun searchKeyword(@QueryMap query: Map<String, String>): Response<ResponseBody>
 }
 
 internal class NuvioCRouletteRaw(
@@ -54,6 +58,7 @@ internal class NuvioCRouletteRaw(
         refine: NuvioCRouletteRefine = NuvioCRouletteRefine(pool = NuvioCRoulettePool.CURATED)
     ): NuvioCShuffleItem? {
         val r = refine.effective()
+        ensureThemeKeywords(r) // [fork] round 77
         val types = when (kind) {
             NuvioCShuffleKind.MOVIES -> listOf("movie")
             NuvioCShuffleKind.SHOWS -> listOf("tv")
@@ -62,7 +67,7 @@ internal class NuvioCRouletteRaw(
         }
         for (type in types) {
             val anime = kind == NuvioCShuffleKind.ANIME
-            if (r.pool == NuvioCRoulettePool.CURATED && r.active == 0) {
+            if (r.pool == NuvioCRoulettePool.CURATED && r.active == 0 && r.tonight == 0) {
                 val query = query(type, mood, anime, r, null) ?: continue
                 draw(type, query)?.let { return it }
             } else {
@@ -79,6 +84,7 @@ internal class NuvioCRouletteRaw(
         refine: NuvioCRouletteRefine = NuvioCRouletteRefine(pool = NuvioCRoulettePool.CURATED)
     ): Int? {
         val r = refine.effective()
+        ensureThemeKeywords(r) // [fork] round 77
         val types = when (kind) {
             NuvioCShuffleKind.MOVIES -> listOf("movie")
             NuvioCShuffleKind.SHOWS -> listOf("tv")
@@ -89,7 +95,7 @@ internal class NuvioCRouletteRaw(
         var any = false
         for (type in types) {
             val anime = kind == NuvioCShuffleKind.ANIME
-            if (r.pool == NuvioCRoulettePool.CURATED && r.active == 0) {
+            if (r.pool == NuvioCRoulettePool.CURATED && r.active == 0 && r.tonight == 0) {
                 val q = query(type, mood, anime, r, null) ?: continue
                 total(type, q)?.let { sum += it; any = true }
             } else {
@@ -120,6 +126,32 @@ internal class NuvioCRouletteRaw(
             sum += total(type, q) ?: 0
         }
         return sum
+    }
+
+    // ---- [fork] round 77 REFINE_V77: theme keywords -----------------------------------------------------
+    private val keywordPrefs by lazy { context.getSharedPreferences("nuvio_c_roulette_keywords", Context.MODE_PRIVATE) }
+
+    /** TMDB keyword ids for the picked themes ("|" = any of them), null when none is known. */
+    private fun themeKeywordsOf(refine: NuvioCRouletteRefine): String? =
+        refine.themePicks.filter { it != NuvioCRouletteTheme.WAR }
+            .mapNotNull { t -> t.keyword ?: keywordPrefs.getString(t.key, null)?.takeIf { it.isNotBlank() } }
+            .distinct().takeIf { it.isNotEmpty() }?.joinToString("|")
+
+    /** Looks up (once, then kept) the keyword ids of picked themes that have only a name. */
+    private suspend fun ensureThemeKeywords(refine: NuvioCRouletteRefine) {
+        if (!com.nuvio.tv.NuvioCFeatures.REFINE_V77) return
+        for (t in refine.themePicks) {
+            val name = t.search ?: continue
+            if (t.keyword != null || keywordPrefs.contains(t.key)) continue
+            val id = runCatching {
+                val body = api.searchKeyword(mapOf("api_key" to tmdbService.apiKey(), "query" to name))
+                    .takeIf { it.isSuccessful }?.body()?.use { it.string() } ?: return@runCatching null
+                val results = json.parseToJsonElement(body).jsonObject["results"]?.jsonArray.orEmpty().mapNotNull { it as? JsonObject }
+                val exact = results.firstOrNull { (it["name"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull.equals(name, ignoreCase = true) }
+                ((exact ?: results.firstOrNull())?.get("id") as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull?.toString()
+            }.getOrNull() ?: continue
+            keywordPrefs.edit().putString(t.key, id).apply()
+        }
     }
 
     // ---- 30-day memory -------------------------------------------------------------------------------
@@ -178,14 +210,29 @@ internal class NuvioCRouletteRaw(
         q["$dateKey.lte"] = lte
         refine.decade.from?.let { q["$dateKey.gte"] = "$it-01-01" }
         if ((q["$dateKey.gte"] ?: "") > lte) return null
-        refine.region.countries?.let { q["with_origin_country"] = it }
-        val (rMin, rMax) = if (movie) refine.length.movieMin to refine.length.movieMax else refine.length.tvMin to refine.length.tvMax
+        (if (com.nuvio.tv.NuvioCFeatures.REFINE_V77) refine.originCountries() else refine.region.countries)?.let { q["with_origin_country"] = it }
+        // [fork] round 77 REFINE_V77: original language (any of) and genres left out
+        if (com.nuvio.tv.NuvioCFeatures.REFINE_V77) {
+            if (refine.languages.isNotEmpty() && !anime) q["with_original_language"] = refine.languages.joinToString("|") { it.code }
+            val out = refine.leaveOut.mapNotNull { if (movie) it.movieGenre else it.tvGenre }
+            if (out.isNotEmpty()) q["without_genres"] = (listOfNotNull(q["without_genres"]) + out).joinToString("|")
+        }
+        var (rMin, rMax) = if (movie) refine.length.movieMin to refine.length.movieMax else refine.length.tvMin to refine.length.tvMax
+        // [fork] round 77 REFINE_V77: lengths don't overlap, so several can be picked ("90 min – 2 h", "Episodes 30–60 min")
+        if (com.nuvio.tv.NuvioCFeatures.REFINE_V77 && refine.length == NuvioCRouletteLength.STANDARD) rMin = if (movie) 90 else 30
         // [fork] round 70 ROULETTE_NO_SHORTS: films start at 40 minutes
         val rMin70 = if (movie && com.nuvio.tv.NuvioCFeatures.ROULETTE_NO_SHORTS) maxOf(rMin ?: 0, com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.SHORT_MAX_MINUTES) else rMin
+        // [fork] round 77 ROULETTE_EXTRAS_77 Tonight: a film fits the time; a show's episodes do, and it is a limited
+        // series unless a Status is chosen (the whole show is checked after the pick)
+        if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && refine.tonight > 0) {
+            rMax = minOf(rMax ?: Int.MAX_VALUE, refine.tonight)
+            if (!movie && refine.status == NuvioCRouletteStatus.ANY) q["with_type"] = "2"
+        }
         rMin70?.let { q["with_runtime.gte"] = it.toString() }
         rMax?.let { q["with_runtime.lte"] = it.toString() }
+        if (rMin70 != null && rMax != null && rMin70 > rMax) return null
         // [fork] round 39 roulette_refine_more: theme (keywords, AND with the mood's), audience (films), status (shows)
-        val themeKeyword = refine.theme.keyword
+        val themeKeyword = if (com.nuvio.tv.NuvioCFeatures.REFINE_V77) themeKeywordsOf(refine) else refine.theme.keyword // [fork] round 77: any of the picked themes
         when (refine.audience) {
             NuvioCRouletteAudience.ANY -> Unit
             NuvioCRouletteAudience.FAMILY -> if (movie) { q["certification_country"] = "US"; q["certification.lte"] = "PG" }
@@ -197,7 +244,8 @@ internal class NuvioCRouletteRaw(
             NuvioCRouletteStatus.ENDED -> q["with_status"] = "3|4"
             NuvioCRouletteStatus.MINISERIES -> q["with_type"] = "2"
         }
-        val warGenre = if (refine.theme == NuvioCRouletteTheme.WAR) (if (movie) "10752" else "10768") else null
+        val warGenre = if (refine.theme == NuvioCRouletteTheme.WAR || (com.nuvio.tv.NuvioCFeatures.REFINE_V77 && refine.themes == setOf(NuvioCRouletteTheme.WAR))) (if (movie) "10752" else "10768") else null
+        if (com.nuvio.tv.NuvioCFeatures.REFINE_V77 && warGenre == null && refine.themePicks.isNotEmpty() && themeKeyword == null) return null // [fork] round 77
         if (mood == NuvioCShuffleMood.TRUE_STORY && com.nuvio.tv.NuvioCFeatures.ROULETTE_TRUE_STORY_TAG && !anime) {
             q["with_keywords"] = listOfNotNull(TRUE_STORY_KEYWORD, themeKeyword).joinToString(",") // [fork] round 37: TMDB "based on true story" (was the History genre)
             warGenre?.let { q["with_genres"] = it }
@@ -277,6 +325,15 @@ internal class NuvioCRouletteRaw(
 
     /** (query, total) per decade for these choices; null when nothing matches. Totals cached 24 h. */
     private suspend fun sliceTotals(type: String, mood: NuvioCShuffleMood, anime: Boolean, refine: NuvioCRouletteRefine): List<Pair<Map<String, String>, Int>>? {
+        // [fork] round 77 REFINE_V77: several picks = the slices of every combination, drawn from by size
+        if (com.nuvio.tv.NuvioCFeatures.REFINE_V77) {
+            val vs = refine.variants()
+            if (vs.size > 1) return vs.flatMap { sliceTotalsOne(type, mood, anime, it).orEmpty() }.distinctBy { it.first }.takeIf { it.isNotEmpty() }
+        }
+        return sliceTotalsOne(type, mood, anime, refine)
+    }
+
+    private suspend fun sliceTotalsOne(type: String, mood: NuvioCShuffleMood, anime: Boolean, refine: NuvioCRouletteRefine): List<Pair<Map<String, String>, Int>>? {
         val thisYear = LocalDate.now().year
         val dateKey = if (type == "movie") "primary_release_date" else "first_air_date"
         val first = maxOf(FIRST_DECADE, refine.decade.from?.let { it - it % 10 } ?: FIRST_DECADE)

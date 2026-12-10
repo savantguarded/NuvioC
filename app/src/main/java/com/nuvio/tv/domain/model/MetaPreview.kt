@@ -36,7 +36,8 @@ data class MetaPreview(
     val voteCount: Int? = null,
     val sourceAddonBaseUrl: String? = null,
     val mdbListRatings: MDBListRatings? = null,
-    val mdbListRatingOrder: List<String> = MDBListSettings.DEFAULT_RATING_ORDER
+    val mdbListRatingOrder: List<String> = MDBListSettings.DEFAULT_RATING_ORDER,
+    val nuvioCCast: List<String> = emptyList() // [fork] round 77 STARRING_77: TMDB cast names from enrichment
 ) {
     val apiType: String
         get() = type.toApiString(rawType)

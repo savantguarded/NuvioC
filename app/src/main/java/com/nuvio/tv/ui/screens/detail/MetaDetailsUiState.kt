@@ -82,6 +82,7 @@ data class MetaDetailsUiState(
     val showFullReleaseDate: Boolean = true,
     val moreLikeThis: List<MetaPreview> = emptyList(),
     val moreLikeThisSource: MoreLikeThisSource? = null,
+    val nuvioCMoreLikeThisToppedUp: Boolean = false, // [fork] round 77 RELATED_TOPUP_77
     val collection: List<MetaPreview> = emptyList(),
     val collectionName: String? = null,
     val relatedWatchedStatus: Map<String, Boolean> = emptyMap(),

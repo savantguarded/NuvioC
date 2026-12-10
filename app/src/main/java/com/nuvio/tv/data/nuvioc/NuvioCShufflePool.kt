@@ -709,6 +709,9 @@ class NuvioCShufflePool @Inject constructor(
         return NuvioCShuffleOutcome.Picked(found.first.copy(episode = found.second))
     }
 
+    /** [fork] round 77 ROULETTE_EXTRAS_77: Spin similar skips titles you've watched (Unwatched on). */
+    suspend fun nuvioCIsWatched77(item: NuvioCShuffleItem): Boolean = runCatching { val w = watchedIds(); item.ids().any { it in w } }.getOrDefault(false)
+
     /** Watched films and started shows (every id form), read fresh for each pick. */
     private suspend fun watchedIds(): Set<String> = withContext(Dispatchers.Default) {
         val out = HashSet<String>()

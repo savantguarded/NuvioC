@@ -96,6 +96,10 @@ class MetaPreviewEnricher @Inject constructor(
 
         if (enrichment == null) return@coroutineScope enriched
 
+        // [fork] round 77 STARRING_77: cast names for hero Starring lines
+        if (com.nuvio.tv.NuvioCFeatures.STARRING_77 && enrichment.castMembers.isNotEmpty()) {
+            enriched = enriched.copy(nuvioCCast = enrichment.castMembers.take(6).map { it.name })
+        }
         if (settings.useArtwork) {
             enriched = enriched.copy(
                 background = enrichment.backdrop ?: enriched.background,

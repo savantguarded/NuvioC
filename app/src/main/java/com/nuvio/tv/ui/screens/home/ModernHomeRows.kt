@@ -581,6 +581,33 @@ internal fun ModernRowSection(
             val textModifier = remember(rowTitleBottom) {
                 Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCHomeMargin, bottom = rowTitleBottom) // [fork] page margin (official 52.dp)
             }
+            // [fork] round 77 SEARCH_ROW_QUERY_77: the focused Search row names the query after its title
+            val nuvioCSuffix = com.nuvio.tv.ui.components.LocalNuvioCSearchQuery77.current
+                ?.takeIf { isActiveRow() }
+                ?.let { com.nuvio.tv.ui.components.NuvioCStarring77.searchSuffix(it) }
+            if (nuvioCSuffix != null) {
+                val nuvioCText = remember(rowTitle, nuvioCSuffix, rowTitleStyle) {
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        append(rowTitle)
+                        append("  ")
+                        pushStyle(androidx.compose.ui.text.SpanStyle(
+                            fontSize = rowTitleStyle.fontSize * 0.87f,
+                            fontWeight = FontWeight.Medium,
+                            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.5f)
+                        ))
+                        append(nuvioCSuffix)
+                        pop()
+                    }
+                }
+                Text(
+                    text = nuvioCText,
+                    style = rowTitleStyle.copy(textDirection = rowTitle.contentTextDirection()),
+                    color = textColor,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = textModifier
+                )
+            } else
             Text(
                 text = rowTitle,
                 style = rowTitleStyle.copy(textDirection = rowTitle.contentTextDirection()),
