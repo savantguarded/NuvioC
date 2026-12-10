@@ -9,7 +9,7 @@ Nuvio C is a personal fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) 
 ### Player
 - **Two control layouts.** Default (the official row, refined) and Modern: text pills on the left, centred transport, an icon group on the right and a More sheet. The button order in either layout can be rearranged in a real-size editor.
 - **Modern side panels.** Subtitles, Audio, Sources, Episodes, Chapters, Details, Watch Party and Delay share one card, one frame, one heading style and one slide-in, readable over bright scenes.
-- **Rich on-screen information.** Title logo, the playing release's quality badges (resolution, source, HDR / Dolby Vision, Atmos, DTS and Dolby logos, file size), the next episode's name on the Next button, and a Details panel with About, Cast and Crew.
+- **Rich on-screen information.** Title logo, the playing release's quality badges (resolution, source, HDR / Dolby Vision, Atmos, DTS and Dolby logos, file size), the focused button's name, the next episode's name on the Next button, and a Details panel with About, Cast, Crew and person pages with their best-known titles.
 - **Next episode ready in advance.** About a minute into an episode, its successor's sources are found and the chosen link is unlocked ahead of time, so Next starts in a second or two with no search screen.
 - **Last played stream.** The stream list and the player's Sources panel mark the release you last used for a title ("Last played" / "Same release") and start on it.
 - **Loading and pause screens.** Loading shows the provider, file name, ratings and synopsis; an idle pause screen shows the title's details and stays readable on bright frames.
@@ -34,7 +34,8 @@ Nuvio C is a personal fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) 
 
 ### Home and browsing
 - **Featured layout.** A full-screen carousel with contextual tags (Final season, Limited series, streamer originals, critically acclaimed), ratings and quality badges, and a smart Play button ("Resume S2 E4 · 18 min left", "Play next · S2 E5").
-- **Modern Home additions.** A "Starring" line under the synopsis, title logos that size to the space available, and an Extra large card size.
+- **Modern Home additions.** The whole synopsis fitted in (up to six lines), a "Starring" line under it, title logos that size to the space available, and an Extra large card size.
+- **Browsing touches.** A clock on browse screens and a soft glow on the focused poster.
 - **Search.** Modern and Default result layouts, with the current query shown on the focused row.
 - **Library.** List picker, Watched tab and Random pick for every source, Nuvio Sync included.
 - **Fade sidebar.** An extra sidebar style that fades in from the left over the page.
