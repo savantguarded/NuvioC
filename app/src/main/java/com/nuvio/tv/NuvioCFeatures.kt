@@ -1488,4 +1488,20 @@ object NuvioCFeatures {
     const val PANEL_HEADINGS_78 = true
     /** Premieres in Continue Watching (official beta.6 setting "Show Premieres in Continue Watching", on by default): episode 1 of a new show you follow, once out, joins Continue Watching, read from our Calendar data. Off = the setting is hidden and nothing is added. */
     const val PREMIERES_CW_78 = true
+
+    // ---- Round 79 ----
+    /** Last played / Same release: the stream that starts playing is remembered at player start, whatever started it (auto-play, Play, Continue Watching, Next, a hand pick), and the player's Sources panel knows its title from the first frame. Round 77 saved only hand picks and in-player switches. Off = round 77. */
+    const val LAST_PLAYED_START_79 = true
+    /** Modern OSD Episodes panel (official size, round 74): the shared small capitals EPISODES heading and no Close button (Back closes), like the other panels. Off = official's big "Episodes" title and Close button. */
+    const val EPISODES_HEADING_79 = true
+    /** Starring line (option E): "STARRING" in 10 sp spaced capitals at 45%, then the names at 11.5 sp, 88% white, split by faint dots. Modern Home, Modern Search, Roulette. Off = round 77 "Starring A, B, C". */
+    const val STARRING_E_79 = true
+    /** Modern Home: a catalog reload (add-on refresh) keeps each title's TMDB cast names, so the hero's Starring line stays. Before, the reload dropped them and TMDB was never asked again for that title. Off = round 77. */
+    const val HOME_CAST_KEEP_79 = true
+    /** Modern Search: the hero (logo, facts, synopsis) starts at the page margin (40 dp), on the same edge as the rows and as Modern Home. Off = 52 dp. */
+    const val SEARCH_HERO_MARGIN_79 = true
+    /** Roulette: the Tonight chip and its time filter are removed (owner, round 79). Off = round 77 Tonight. */
+    const val ROULETTE_NO_TONIGHT_79 = true
+    /** Premieres in Continue Watching: only shows you saved (library, watchlist, your own lists) or belled; titles in the Calendar only through Extended (Coming Soon, MDBList / Trakt calendars) and dropped shows are left out. Off = every Calendar show (round 78). */
+    const val PREMIERES_FOLLOWED_79 = true
 }

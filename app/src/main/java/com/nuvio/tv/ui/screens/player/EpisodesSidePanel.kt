@@ -130,6 +130,8 @@ internal fun EpisodesSidePanel(
 
     // Right panel only (scrim is handled in PlayerScreen)
     val p70 = nuvioCEpTiles // [fork] round 70: bottom-right card, width from the titles (320-400 dp), content height
+    // [fork] round 79 EPISODES_HEADING_79: the official-size Episodes panel gets the shared small capitals heading and no Close button (Back closes), like the other panels
+    val h79 = p70 || (nuvioCEpOfficial74 && com.nuvio.tv.NuvioCFeatures.EPISODES_HEADING_79)
     val w70 = if (p70 && com.nuvio.tv.NuvioCFeatures.PANEL_WIDTHS_72) 460.dp /* [fork] round 72 */ else if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.WIDE, uiState.episodes.map { it.title }, extra = 132.dp) else 0.dp
     Box(
         modifier = if (p70) modifier.nuvioCPanel70(w70)
@@ -152,20 +154,20 @@ internal fun EpisodesSidePanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = (if (uiState.showEpisodeStreams) stringResource(R.string.episodes_panel_streams_title) else stringResource(R.string.episodes_panel_title)).let { if (p70) it.uppercase() else it },
-                        style = if (p70) com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle() else MaterialTheme.typography.headlineSmall,
-                        color = if (p70) NuvioCPanels70.headingStyle.color else NuvioTheme.colors.TextPrimary,
-                        modifier = if (p70) Modifier.padding(start = 4.dp) else Modifier
+                        text = (if (uiState.showEpisodeStreams) stringResource(R.string.episodes_panel_streams_title) else stringResource(R.string.episodes_panel_title)).let { if (h79) it.uppercase() else it },
+                        style = if (h79) com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle() else MaterialTheme.typography.headlineSmall,
+                        color = if (h79) NuvioCPanels70.headingStyle.color else NuvioTheme.colors.TextPrimary,
+                        modifier = if (h79) Modifier.padding(start = 4.dp, top = if (p70) 0.dp else 2.dp) else Modifier
                     )
 
-                    if (!p70) DialogButton( // [fork] round 70: no Close button (Back closes), as the mockup
+                    if (!h79) DialogButton( // [fork] round 70: no Close button (Back closes), as the mockup
                         text = stringResource(R.string.episodes_panel_close),
                         onClick = onClose,
                         isPrimary = false
                     )
                 }
 
-                Spacer(modifier = Modifier.height(if (p70) 8.dp else NuvioTheme.spacing.lg))
+                Spacer(modifier = Modifier.height(if (h79) 8.dp else NuvioTheme.spacing.lg))
 
                 if (uiState.showEpisodeStreams) {
                     EpisodeStreamsView(

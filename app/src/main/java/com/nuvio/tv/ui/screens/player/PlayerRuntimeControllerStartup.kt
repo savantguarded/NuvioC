@@ -21,6 +21,17 @@ internal fun PlayerRuntimeController.startInitialPlaybackIfNeeded() {
             ?: com.nuvio.tv.core.player.StreamFallbackHandoff.take(key, profileId, currentStreamUrl)
     }
 
+    // [fork] round 79 LAST_PLAYED_START_79: whatever starts playing (auto-play, Play, Continue Watching, a hand pick)
+    // is remembered as "Last played", and the player's Sources panel knows its title from the first frame.
+    if (com.nuvio.tv.NuvioCFeatures.LAST_PLAYED_START_79) {
+        com.nuvio.tv.data.nuvioc.NuvioCLastStream77.playerContentId = contentId
+        runCatching {
+            com.nuvio.tv.data.nuvioc.NuvioCLastStream77.remember(
+                contentId, currentVideoId, navigationArgs.bingeGroup, navigationArgs.filename, navigationArgs.infoHash, streamName
+            )
+        }
+    }
+
     val bg = navigationArgs.bingeGroup
     val cid = contentId
     if (cid != null && bg != null) {

@@ -35,6 +35,7 @@ internal fun nuvioCPremiereCards(
     isWatched: (CalendarTitleRecord) -> Boolean
 ): List<ContinueWatchingItem.NextUp> = titles.mapNotNull { title ->
     if (title.type != CalendarTitleType.SERIES) return@mapNotNull null
+    if (!nuvioCPremiereFollowed79(title)) return@mapNotNull null
     val contentId = title.contentId?.takeIf(String::isNotBlank) ?: return@mapNotNull null
     val entry = title.sources.values.asSequence().flatten()
         .firstOrNull { it.kind == CalendarEntryKind.EPISODE && it.season == 1 && it.episode == 1 } ?: return@mapNotNull null
@@ -68,6 +69,17 @@ internal fun nuvioCPremiereCards(
             seedEpisode = 0
         )
     )
+}
+
+/**
+ * [fork] round 79 PREMIERES_FOLLOWED_79: only shows you saved (library, watchlist, your own lists) or belled
+ * become premiere cards. Titles the Calendar shows only because of the Extended parts (Coming Soon, MDBList's
+ * calendar, Trakt's calendar) and dropped shows stay out. Off = every Calendar show (round 78).
+ */
+internal fun nuvioCPremiereFollowed79(title: CalendarTitleRecord): Boolean {
+    if (!com.nuvio.tv.NuvioCFeatures.PREMIERES_FOLLOWED_79) return true
+    if (com.nuvio.tv.core.calendar.CalendarOrigin.DROPPED in title.origins) return false
+    return title.origins.any { it.savesFilms }
 }
 
 /** Adds the premiere cards the row does not already show (same id, or the same name). */

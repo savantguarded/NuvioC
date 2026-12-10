@@ -8,7 +8,7 @@ Last verified against: branch `nuvio-c` round 78, official base `1.2.0-beta.6`, 
 
 ## 1. What this is
 
-- Nuvio C = savantguarded's fork of official NuvioTV (Android TV app, `NuvioMedia/NuvioTV`).
+- Nuvio C = savantguarded's fork of official NuvioTV (Android TV app, `NuvioMedia/NuvioTV`). Repo `savantguarded/NuvioC` (renamed from NuvioTV 2026-12-10; GitHub redirects the old name, the CI reads the repository name itself).
 - Target device: TCL C655, Android 12, 2 GB RAM, `armeabi-v7a`.
 - Installs beside the official app: package `com.nuvio.tv.c`, label "Nuvio C". Both are set at build time by CI, not in the source (source still says `com.nuvio.tv`).
 - Uses official Nuvio's backend (Supabase sync, QR login) with the Nuvio team's approval.
@@ -117,7 +117,7 @@ Official gives the local (Nuvio Sync) source no list tabs. `LibraryViewModel` sw
 5. Opens an issue if upstream edited OSD files listed in `OSD_FILES` (only on a manual run now).
 CI does not run unit tests. Run them locally before pushing.
 
-Manual build: `gh workflow run nuvio-c.yml -R savantguarded/NuvioTV --ref nuvio-c -f force=true`
+Manual build: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true`
 Pinned base (optional): `-f release=<official tag>` builds on that tag instead of the highest one (added round 65; not needed since the round 66 beta.4 merge).
 
 **Local compile in a Claude session (about 7 GB RAM)**

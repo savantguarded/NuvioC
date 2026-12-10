@@ -121,13 +121,14 @@ internal fun HomeViewModel.replaceCatalogRow(key: String, row: CatalogRow) {
         val mergedItems = if (previousById != null) {
             row.items.map { newItem ->
                 val prev = previousById[newItem.id]
-                if (prev?.mdbListRatings != null && newItem.mdbListRatings == null) {
+                val rated = if (prev?.mdbListRatings != null && newItem.mdbListRatings == null) {
                     newItem.copy(
                         mdbListRatings = prev.mdbListRatings,
                         mdbListRatingOrder = prev.mdbListRatingOrder,
                         imdbRating = prev.mdbListRatings.imdb?.toFloat() ?: newItem.imdbRating
                     )
                 } else newItem
+                nuvioCKeepCast79(prev, rated)
             }
         } else row.items
         val mergedRow = if (mergedItems !== row.items) row.copy(items = mergedItems) else row
@@ -434,3 +435,13 @@ private fun findOwnerAfter(order: List<String>, index: Int, owners: Map<String, 
     }
     return null
 }
+
+/**
+ * [fork] round 79 HOME_CAST_KEEP_79: a catalog reload replaces the row with the add-on's raw items, but the title
+ * stays marked as TMDB-enriched, so TMDB is never asked again and the Starring line vanished from the Home hero.
+ * Carry the cast names over from the item being replaced (pure, unit tested).
+ */
+internal fun nuvioCKeepCast79(prev: MetaPreview?, next: MetaPreview): MetaPreview =
+    if (com.nuvio.tv.NuvioCFeatures.HOME_CAST_KEEP_79 && prev != null && prev.nuvioCCast.isNotEmpty() && next.nuvioCCast.isEmpty()) {
+        next.copy(nuvioCCast = prev.nuvioCCast)
+    } else next

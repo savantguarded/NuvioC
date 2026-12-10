@@ -2,7 +2,7 @@
 
 Nuvio C is a personal fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) for Android TV. It follows every official release, betas included, and adds a layer of features and refinements on top. Accounts, Nuvio Sync, add-ons and integrations work exactly as in the official app, and Nuvio C installs side by side with it (`com.nuvio.tv.c`).
 
-**Download:** [latest release](https://github.com/savantguarded/NuvioTV/releases/latest) (Android TV, armeabi-v7a). The app updates itself from this repository.
+**Download:** [latest release](https://github.com/savantguarded/NuvioC/releases/latest) (Android TV, armeabi-v7a). The app updates itself from this repository.
 
 ## Features
 
@@ -47,7 +47,7 @@ Nuvio C is a personal fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) 
 - **Reminders.** Bells on titles from the Calendar or the details page, a release pop-up and an Upcoming row on Home.
 
 ### Discovery
-- **Roulette.** Picks a film or show for you from a large TMDB pool: moods, a Refine dialog (decade, origin, language, genres to leave out, length, acclaim, themes) with a live match count, a "Tonight" time filter, Spin similar and recent spins.
+- **Roulette.** Picks a film or show for you from a large TMDB pool: moods, a Refine dialog (decade, origin, language, genres to leave out, length, acclaim, themes) with a live match count, Spin similar and recent spins.
 - **Taste.** Per-profile viewing statistics with Overview, Discover, Stats and Wrapped tabs; every card opens a detailed breakdown.
 
 ### Profiles and settings

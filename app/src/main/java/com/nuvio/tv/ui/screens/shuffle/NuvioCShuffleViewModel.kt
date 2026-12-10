@@ -401,7 +401,7 @@ class NuvioCShuffleViewModel @Inject constructor(
     /** A pool roll; with Tonight set, a show that doesn't fit whole is set aside and rolled again (a few times). */
     private suspend fun nuvioCRollFitting(state: NuvioCShuffleUi, watchedOnly: Boolean): NuvioCShuffleOutcome {
         var outcome = pool.roll(state.kind, state.mood, state.unwatched, state.refine, watchedOnly)
-        val tonight = state.refine.tonight
+        val tonight = if (com.nuvio.tv.NuvioCFeatures.ROULETTE_NO_TONIGHT_79) 0 else state.refine.tonight // [fork] round 79: Tonight removed
         if (!extras77 || tonight <= 0 || state.kind == NuvioCShuffleKind.EPISODES) return outcome
         repeat(6) {
             val pick = (outcome as? NuvioCShuffleOutcome.Picked)?.pick ?: return outcome

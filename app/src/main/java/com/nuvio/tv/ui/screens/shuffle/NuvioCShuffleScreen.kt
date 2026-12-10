@@ -238,7 +238,7 @@ private fun ShuffleMood(
             } else {
             ShuffleChip(label = stringResource(R.string.nuvio_c_shuffle_unwatched), selected = ui.unwatched, dot = ui.unwatched, onClick = onUnwatched)
             }
-            if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && ui.kind != NuvioCShuffleKind.EPISODES) { // [fork] round 77: Tonight
+            if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && !com.nuvio.tv.NuvioCFeatures.ROULETTE_NO_TONIGHT_79 && ui.kind != NuvioCShuffleKind.EPISODES) { // [fork] round 77: Tonight (round 79: removed)
                 Spacer(Modifier.width(8.dp))
                 RouletteTonightChip77(ui.refine.tonight, onTonight)
             }
@@ -592,7 +592,7 @@ private fun ShuffleStage(
                     onSelect = { if (it != ui.mood) onMood(it) }
                 )
                 RouletteWatchChip(ui, onUnwatched, onWatch) // [fork] round 39
-                if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && ui.kind != NuvioCShuffleKind.EPISODES) RouletteTonightChip77(ui.refine.tonight, onTonight) // [fork] round 77
+                if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && !com.nuvio.tv.NuvioCFeatures.ROULETTE_NO_TONIGHT_79 && ui.kind != NuvioCShuffleKind.EPISODES) RouletteTonightChip77(ui.refine.tonight, onTonight) // [fork] round 77
                 if (nuvioCRefineOn) RouletteRefineChip(refine = ui.refine, onClick = onRefine)
             } else {
             ShuffleChip(label = kindLabel(ui.kind), selected = true, onClick = onCycleKind)

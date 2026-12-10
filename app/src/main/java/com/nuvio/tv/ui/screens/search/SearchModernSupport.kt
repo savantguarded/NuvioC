@@ -196,7 +196,7 @@ internal fun rememberSearchModernMetrics(
     val nuvioCPeek = com.nuvio.tv.NuvioCFeatures.SEARCH_PEEK_75
     val landscapeCatalogCardWidth = (if (nuvioCPeek) com.nuvio.tv.ui.components.NuvioCCardSize.modernLandscapeBase(uiState.posterCardWidthDp).dp else portraitBaseWidth) * 1.24f * 1.34f
     val landscapeCatalogCardHeight = landscapeCatalogCardWidth / 1.77f
-    val rowHorizontalPadding = 52.dp
+    val rowHorizontalPadding = if (com.nuvio.tv.NuvioCFeatures.SEARCH_HERO_MARGIN_79) com.nuvio.tv.ui.components.nuvioCHomeMargin else 52.dp // [fork] round 79: hero starts on the rows' edge, as Modern Home
     val rowsViewportHeightFraction = if (useLandscapePosters) 0.49f else 0.52f
     val rowsViewportHeight = remember(screenHeight, rowsViewportHeightFraction, useLandscapePosters, uiState.posterCardWidthDp, uiState.posterCardHeightDp) {
         if (nuvioCPeek && com.nuvio.tv.NuvioCFeatures.CARD_SIZE_XL) com.nuvio.tv.ui.components.NuvioCCardSize.rowsViewport(screenHeight, useLandscapePosters, uiState.posterCardWidthDp, uiState.posterCardHeightDp)

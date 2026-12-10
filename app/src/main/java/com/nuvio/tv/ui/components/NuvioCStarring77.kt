@@ -50,7 +50,17 @@ val LocalNuvioCSearchQuery77 = compositionLocalOf<String?> { null }
 @Composable
 fun NuvioCStarringLine77(names: String, modifier: Modifier = Modifier) {
     val text = remember(names) {
-        buildAnnotatedString {
+        if (NuvioCFeatures.STARRING_E_79) {
+            // [fork] round 79 STARRING_E_79 (option E): small capitals label, brighter names split by faint dots
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.4.sp)) { append("STARRING") }
+                append("  ")
+                names.split(", ").forEachIndexed { i, n ->
+                    if (i > 0) withStyle(SpanStyle(color = Color.White.copy(alpha = 0.30f))) { append("  ·  ") }
+                    withStyle(SpanStyle(color = Color.White.copy(alpha = 0.88f), fontSize = 11.5.sp)) { append(n) }
+                }
+            }
+        } else buildAnnotatedString {
             withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Medium)) { append("Starring ") }
             withStyle(SpanStyle(color = Color.White.copy(alpha = 0.66f))) { append(names) }
         }

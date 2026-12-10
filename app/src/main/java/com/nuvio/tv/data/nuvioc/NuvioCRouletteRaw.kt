@@ -224,7 +224,7 @@ internal class NuvioCRouletteRaw(
         val rMin70 = if (movie && com.nuvio.tv.NuvioCFeatures.ROULETTE_NO_SHORTS) maxOf(rMin ?: 0, com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.SHORT_MAX_MINUTES) else rMin
         // [fork] round 77 ROULETTE_EXTRAS_77 Tonight: a film fits the time; a show's episodes do, and it is a limited
         // series unless a Status is chosen (the whole show is checked after the pick)
-        if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && refine.tonight > 0) {
+        if (com.nuvio.tv.NuvioCFeatures.ROULETTE_EXTRAS_77 && !com.nuvio.tv.NuvioCFeatures.ROULETTE_NO_TONIGHT_79 && refine.tonight > 0) {
             rMax = minOf(rMax ?: Int.MAX_VALUE, refine.tonight)
             if (!movie && refine.status == NuvioCRouletteStatus.ANY) q["with_type"] = "2"
         }

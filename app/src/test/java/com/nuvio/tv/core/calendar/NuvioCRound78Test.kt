@@ -73,16 +73,24 @@ class NuvioCRound78Test {
     @Test fun premiereCardForAnEpisodeOneOutThisWeek() {
         val now = 10L * 24 * 60 * 60 * 1000
         val aired = now - 2L * 24 * 60 * 60 * 1000
-        fun title(id: String, airAt: Long, season: Int = 1, episode: Int = 1) = CalendarTitleRecord(
-            key = id, type = show, ids = CalendarIds(imdb = id), name = "Show $id", contentId = id,
+        fun title(id: String, airAt: Long, season: Int = 1, episode: Int = 1, origins: Set<CalendarOrigin> = setOf(CalendarOrigin.LIBRARY)) = CalendarTitleRecord(
+            key = id, type = show, ids = CalendarIds(imdb = id), name = "Show $id", contentId = id, origins = origins,
             sources = mapOf(CalendarSource.TVMAZE to listOf(CalendarEntry(season = season, episode = episode, airInstantMs = airAt)))
         )
         val cards = nuvioCPremiereCards(
-            listOf(title("tt1", aired), title("tt2", now + 1000), title("tt3", now - 9L * 24 * 60 * 60 * 1000), title("tt4", aired, episode = 2), title("tt5", aired)),
+            listOf(
+                title("tt1", aired), title("tt2", now + 1000), title("tt3", now - 9L * 24 * 60 * 60 * 1000), title("tt4", aired, episode = 2), title("tt5", aired),
+                // round 79: Coming Soon / MDBList extra calendar / Trakt calendar only = out; belled = in; dropped = out
+                title("tt6", aired, origins = setOf(CalendarOrigin.TMDB_SOON)),
+                title("tt7", aired, origins = setOf(CalendarOrigin.BELL)),
+                title("tt8", aired, origins = setOf(CalendarOrigin.MDBLIST_CALENDAR_EXTRA, CalendarOrigin.TRAKT_CALENDAR)),
+                title("tt9", aired, origins = setOf(CalendarOrigin.LIBRARY, CalendarOrigin.DROPPED)),
+                title("tt10", aired, origins = setOf(CalendarOrigin.MDBLIST_WATCHLIST))
+            ),
             now, ZoneOffset.UTC, dismissed = setOf("tt5")
         ) { false }
-        assertEquals(listOf("tt1"), cards.map { it.info.contentId })
-        assertTrue(cards.single().info.isPremiere)
-        assertEquals(1, cards.single().info.season)
+        assertEquals(listOf("tt1", "tt7", "tt10"), cards.map { it.info.contentId })
+        assertTrue(cards.all { it.info.isPremiere })
+        assertEquals(1, cards.first().info.season)
     }
 }
