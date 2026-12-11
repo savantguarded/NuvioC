@@ -1176,7 +1176,7 @@ fun ModernHomeContent(
             val heroMetadataModifier = remember(rowHorizontalPadding, rowsViewportHeight, nuvioCHeroTextWidth, nuvioCTextWidths, nuvioCBlockMax) {
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = rowHorizontalPadding, end = NuvioTheme.spacing.xxxl, bottom = NuvioTheme.spacing.none + rowsViewportHeight + NuvioTheme.spacing.lg)
+                    .padding(start = rowHorizontalPadding, end = NuvioTheme.spacing.xxxl, bottom = NuvioTheme.spacing.none + rowsViewportHeight + (if (com.nuvio.tv.NuvioCFeatures.HERO_GAP_TIGHT_80) NuvioTheme.spacing.sm else NuvioTheme.spacing.lg)) // [fork] round 80: 8 dp more for the logo
                     .then(
                         if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) Modifier // [fork] hero spec: room above for the logo, never past the top clearance
                             .padding(top = com.nuvio.tv.ui.components.NUVIO_C_HOME_HERO_TOP)

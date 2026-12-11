@@ -307,7 +307,7 @@ internal fun RouletteRefineDialog(
                 options = com.nuvio.tv.data.nuvioc.NuvioCRouletteLanguage.entries.map { RouletteOption(languageLabel(it), it) },
                 picked = refine.languages,
                 onPicked = { refine = refine.withPicks(languages = it) },
-                badgeNew = true
+                badgeNew = !com.nuvio.tv.NuvioCFeatures.REFINE_NO_NEW_80 // [fork] round 80
             )
             RefineMultiRow77(
                 label = stringResource(R.string.nuvio_c_refine_leave_out),
@@ -317,7 +317,7 @@ internal fun RouletteRefineDialog(
                     .map { RouletteOption(leaveOutLabel(it), it) },
                 picked = refine.leaveOut,
                 onPicked = { refine = refine.withPicks(leaveOut = it) },
-                badgeNew = true
+                badgeNew = !com.nuvio.tv.NuvioCFeatures.REFINE_NO_NEW_80 // [fork] round 80
             )
             RefineMultiRow77(
                 label = stringResource(R.string.nuvio_c_refine_length),

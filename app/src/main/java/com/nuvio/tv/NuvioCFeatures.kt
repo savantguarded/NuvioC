@@ -1514,4 +1514,14 @@ object NuvioCFeatures {
     const val STARRING_GREY_80 = true
     /** Collections (Modern folder page): titles keep their TMDB cast names, so the hero shows the Starring line like Modern Home. Off = no Starring in Collections. */
     const val STARRING_COLLECTIONS_80 = true
+    /** Starring names at 65% white (were 55%), so they stand apart from the 45% STARRING label. Off = 55%. */
+    const val STARRING_NAMES_LIFT_80 = true
+    /** Starring line: when the names don't fit, the last name is dropped whole (down to one) instead of being cut with an ellipsis. Off = cut with "…". */
+    const val STARRING_WHOLE_NAMES_80 = true
+    /** Roulette Refine: no NEW tag on Language and Leave out. Off = round 77 tag. */
+    const val REFINE_NO_NEW_80 = true
+    /** Modern Home / Collections hero: 8 dp under the hero text instead of 16 dp, so the logo (which grows into free height, 24 dp top clearance kept) gets 8 dp more. Off = 16 dp. */
+    const val HERO_GAP_TIGHT_80 = true
+    /** Stream list and player Sources: "Last played" / "Same release" as a filled accent pill (history icon, dark text) in the card's bottom-right corner (option B, moved to the bottom by the owner); the card text keeps 132 dp clear on the right so nothing runs under it. Off = round 77 accent text after the name. */
+    const val STREAM_MARK_TAB_80 = true
 }

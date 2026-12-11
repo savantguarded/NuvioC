@@ -7,7 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,32 +48,59 @@ object NuvioCStarring77 {
 /** The Search query shown after the focused row's title; null outside Modern Search. */
 val LocalNuvioCSearchQuery77 = compositionLocalOf<String?> { null }
 
-/** "Starring A, B, C": 12 sp on 16 sp lines, label at 45%, names at 66%, one line cut neatly. */
+/** The line's text for [names] ("A, B, C"). */
+private fun nuvioCStarringText(names: String): AnnotatedString =
+    if (NuvioCFeatures.STARRING_E_79 && NuvioCFeatures.STARRING_GREY_80) {
+        // [fork] round 80 STARRING_GREY_80: same label, names smaller and grey, split by commas
+        // (STARRING_NAMES_LIFT_80: names at 65% so they stand apart from the 45% label)
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.4.sp)) { append("STARRING") }
+            append("  ")
+            withStyle(SpanStyle(color = Color.White.copy(alpha = if (NuvioCFeatures.STARRING_NAMES_LIFT_80) 0.65f else 0.55f), fontSize = 10.5.sp)) { append(names) }
+        }
+    } else if (NuvioCFeatures.STARRING_E_79) {
+        // [fork] round 79 STARRING_E_79 (option E): small capitals label, brighter names split by faint dots
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.4.sp)) { append("STARRING") }
+            append("  ")
+            names.split(", ").forEachIndexed { i, n ->
+                if (i > 0) withStyle(SpanStyle(color = Color.White.copy(alpha = 0.30f))) { append("  ·  ") }
+                withStyle(SpanStyle(color = Color.White.copy(alpha = 0.88f), fontSize = 11.5.sp)) { append(n) }
+            }
+        }
+    } else buildAnnotatedString {
+        withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Medium)) { append("Starring ") }
+        withStyle(SpanStyle(color = Color.White.copy(alpha = 0.66f))) { append(names) }
+    }
+
+/** Round 80 STARRING_WHOLE_NAMES_80: the most names (from the front) whose line width fits [maxWidth]; at least 1 (unit-tested). */
+internal fun nuvioCStarringFitCount(widths: List<Int>, maxWidth: Int): Int {
+    for (n in widths.size downTo 2) if (widths[n - 1] <= maxWidth) return n
+    return 1
+}
+
+/** "STARRING A, B, C" on one line. With STARRING_WHOLE_NAMES_80 a name that doesn't fit is dropped whole instead of cut. */
 @Composable
 fun NuvioCStarringLine77(names: String, modifier: Modifier = Modifier) {
-    val text = remember(names) {
-        if (NuvioCFeatures.STARRING_E_79 && NuvioCFeatures.STARRING_GREY_80) {
-            // [fork] round 80 STARRING_GREY_80: same label, names smaller and grey, split by commas
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.4.sp)) { append("STARRING") }
-                append("  ")
-                withStyle(SpanStyle(color = Color.White.copy(alpha = 0.55f), fontSize = 10.5.sp)) { append(names) }
-            }
-        } else if (NuvioCFeatures.STARRING_E_79) {
-            // [fork] round 79 STARRING_E_79 (option E): small capitals label, brighter names split by faint dots
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.4.sp)) { append("STARRING") }
-                append("  ")
-                names.split(", ").forEachIndexed { i, n ->
-                    if (i > 0) withStyle(SpanStyle(color = Color.White.copy(alpha = 0.30f))) { append("  ·  ") }
-                    withStyle(SpanStyle(color = Color.White.copy(alpha = 0.88f), fontSize = 11.5.sp)) { append(n) }
-                }
-            }
-        } else buildAnnotatedString {
-            withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Medium)) { append("Starring ") }
-            withStyle(SpanStyle(color = Color.White.copy(alpha = 0.66f))) { append(names) }
+    val style = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
+    if (NuvioCFeatures.STARRING_WHOLE_NAMES_80) {
+        val measurer = rememberTextMeasurer()
+        val candidates = remember(names) {
+            val parts = names.split(", ").filter { it.isNotBlank() }
+            parts.indices.map { nuvioCStarringText(parts.take(it + 1).joinToString(", ")) }
         }
+        if (candidates.isEmpty()) return
+        androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+            val max = if (constraints.hasBoundedWidth) constraints.maxWidth else Int.MAX_VALUE
+            val pick = remember(candidates, max) {
+                val widths = candidates.map { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }
+                candidates[nuvioCStarringFitCount(widths, max) - 1]
+            }
+            Text(text = pick, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        }
+        return
     }
+    val text = remember(names) { nuvioCStarringText(names) }
     Text(
         text = text,
         fontSize = 12.sp,

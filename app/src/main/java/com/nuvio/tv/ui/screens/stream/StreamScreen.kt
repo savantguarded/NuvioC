@@ -1520,8 +1520,10 @@ private fun StreamCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
         ) {
+            val nuvioCTab80 = if (com.nuvio.tv.NuvioCFeatures.STREAM_MARK_TAB_80) nuvioCMark77 else null // [fork] round 80: mark as a bottom-right tab
+            androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) { // [fork] round 80
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth().padding(end = if (nuvioCTab80 != null) 132.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
             ) {
                 if (hasBadges && badgePlacement == StreamBadgePlacement.TOP) {
@@ -1560,7 +1562,7 @@ private fun StreamCard(
                             maxLines = 1
                         )
                     }
-                    if (nuvioCMark77 != null) { // [fork] round 77: Last played / Same release in the accent
+                    if (nuvioCMark77 != null && nuvioCTab80 == null) { // [fork] round 77: Last played / Same release in the accent
                         Text(
                             text = nuvioCMark77,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
@@ -1599,6 +1601,8 @@ private fun StreamCard(
                     }
                 }
             }
+            if (nuvioCTab80 != null) com.nuvio.tv.ui.components.NuvioCStreamMarkTab80(nuvioCTab80, Modifier.align(Alignment.BottomEnd)) // [fork] round 80
+            } // [fork] round 80 Box
 
             if (showAddonLogo) {
                 Column(
