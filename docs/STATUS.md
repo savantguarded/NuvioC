@@ -2,12 +2,12 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-11 (round 80)
+Updated: 2026-12-11 (round 80c)
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.6` merged + rounds 77 to 80 (round 80 compiled and tested in this build; `NuvioC*`, `Calendar*`, `Search*` tests pass). GitHub build started by hand after the push.
 - Repo renamed to `savantguarded/NuvioC` with a fork About line (2026-12-10). GitHub redirects the old name, so installed builds still update; new builds read the repository name themselves.
-- Round 80: Starring on Modern Home with the Featured carousel on (rows hero only, not the carousel) and in Collections; Roulette Starring for IMDb-only picks; names comma-separated, smaller, grey; 80b: names 65%, whole names only, hero text 8 dp nearer the rows (logo room), no NEW tag in Refine, Last played / Same release pill bottom-right on stream cards. Details in FORK_CHANGES.md.
+- Round 80: Starring on Modern Home with the Featured carousel on (rows hero only, not the carousel) and in Collections; Roulette Starring for IMDb-only picks; names comma-separated, smaller, grey; 80b: names 65%, whole names only, hero text 8 dp nearer the rows (logo room), no NEW tag in Refine, Last played / Same release pill bottom-right on stream cards; 80c: Starring line on the app font again. Details in FORK_CHANGES.md.
 - Round 79: Last played saved at player start, Episodes panel heading, Starring option E, Home keeps cast names on catalog reload, Search hero on the 40 dp margin, Roulette Tonight removed, premieres only for saved or belled shows. Details in FORK_CHANGES.md.
 - Round 78 + beta.6 merge (owner's picks 2026-12-10): our Calendar kept, official's Calendar / premieres code left out; official's Trakt snapshot engine taken; official In Library badge on by default (official hides it on the Library screen itself, by design); season-switch slide and focus fix, Read more sizing, paused hero trailer hold, hero index clamp taken; our idle hero auto-advance kept; search cursor fix with our empty-query guard.
 - README lists fork features only (owner picked items 2026-12-10).

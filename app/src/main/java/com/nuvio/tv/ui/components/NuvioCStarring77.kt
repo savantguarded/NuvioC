@@ -82,7 +82,8 @@ internal fun nuvioCStarringFitCount(widths: List<Int>, maxWidth: Int): Int {
 /** "STARRING A, B, C" on one line. With STARRING_WHOLE_NAMES_80 a name that doesn't fit is dropped whole instead of cut. */
 @Composable
 fun NuvioCStarringLine77(names: String, modifier: Modifier = Modifier) {
-    val style = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
+    // [fork] round 80c: start from the app text style so the line keeps the app font (80b fell back to the system font)
+    val style = androidx.tv.material3.LocalTextStyle.current.copy(fontSize = 12.sp, lineHeight = 16.sp)
     if (NuvioCFeatures.STARRING_WHOLE_NAMES_80) {
         val measurer = rememberTextMeasurer()
         val candidates = remember(names) {
