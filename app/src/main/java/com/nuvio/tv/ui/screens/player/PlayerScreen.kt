@@ -1790,6 +1790,7 @@ fun PlayerScreen(
                 .reportSubtitleClearance(subtitleClearanceGapPx) { postPlayClearancePx = it },
         )
 
+        val nuvioCGuideUi82 = androidx.compose.runtime.rememberUpdatedState(uiState) // [fork] round 82
         // Parental guide overlay (shows when video first starts playing)
         ParentalGuideOverlay(
             warnings = uiState.parentalWarnings,
@@ -1798,6 +1799,16 @@ fun PlayerScreen(
                 viewModel.onEvent(PlayerEvent.OnParentalGuideHide)
             },
             modifier = Modifier.align(Alignment.TopStart).nuvioCHdrDim(nuvioCHdr) // [fork] HDR dim
+            , beforeShow = { // [fork] round 82 PARENTAL_HDR_WAIT_82: HDR / DV: let the TV's own badge go first
+                if (com.nuvio.tv.NuvioCFeatures.PARENTAL_HDR_WAIT_82) {
+                    // the HDR reading needs the first frame; it is normally there already
+                    var waited = 0L
+                    while (!viewModel.controller.hasRenderedFirstFrame && waited < 1_500L) { kotlinx.coroutines.delay(100L); waited += 100L }
+                    if (nuvioCIsHdrForGuide82(viewModel.controller, nuvioCGuideUi82.value)) {
+                        kotlinx.coroutines.delay((NUVIO_C_PARENTAL_HDR_WAIT_MS_82 - waited).coerceAtLeast(0L))
+                    }
+                }
+            }
         )
 
         DisplayModeOverlay(
@@ -6133,6 +6144,7 @@ private fun PlayerBufferingIndicator(
 }
 
 private const val OSD_LOGO_START_DELAY_MS = 6_000L // [fork]
+private const val NUVIO_C_PARENTAL_HDR_WAIT_MS_82 = 5_000L // [fork] round 82: TV HDR / Dolby Vision badges last ~3-5 s
 
 /** [fork] round 49 clean_icons: a Clean row icon from the Material Symbols Rounded set, or null when the switch is off. */
 @Composable

@@ -117,8 +117,10 @@ private fun NuvioCPauseContent(
     // [fork] round 77 PAUSE_BRIGHT_77: stronger shade; stronger again over a bright paused frame (sampled once)
     val r77 = com.nuvio.tv.NuvioCFeatures.PAUSE_BRIGHT_77
     val hostView = androidx.compose.ui.platform.LocalView.current
-    val brightT = remember { Animatable(0f) }
-    if (r77) LaunchedEffect(Unit) {
+    val brightT = remember { Animatable(if (com.nuvio.tv.NuvioCFeatures.PAUSE_FIXED_SHADE_82) 1f else 0f) }
+    // [fork] round 82 PAUSE_FIXED_SHADE_82: no frame copy (on the TCL / Amlogic TV it cut the video off the
+    // screen for good); the bright-scene shade is used every time instead.
+    if (r77 && !com.nuvio.tv.NuvioCFeatures.PAUSE_FIXED_SHADE_82) LaunchedEffect(Unit) {
         if (NuvioCPauseBright77.isBright(hostView)) brightT.animateTo(1f, tween(300))
     }
     val shadow77 = if (r77) NuvioCPauseBright77.textShadow else null

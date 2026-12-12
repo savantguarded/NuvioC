@@ -49,7 +49,8 @@ fun ParentalGuideOverlay(
     warnings: List<ParentalWarning>,
     isVisible: Boolean,
     onAnimationComplete: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    beforeShow: suspend () -> Unit = {} // [fork] round 82 PARENTAL_HDR_WAIT_82: waits out the TV's HDR badge
 ) {
     if (warnings.isEmpty()) return
 
@@ -65,6 +66,7 @@ fun ParentalGuideOverlay(
     LaunchedEffect(isVisible) {
         if (isVisible && !animating) {
             animating = true
+            beforeShow() // [fork] round 82: nothing drawn while it waits (containerAlpha is still 0)
 
             // FADE IN sequence
             // Container fade in

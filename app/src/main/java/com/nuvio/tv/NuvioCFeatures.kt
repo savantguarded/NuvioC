@@ -1540,4 +1540,14 @@ object NuvioCFeatures {
     const val LOGO_HIGHER_81 = true
     /** Featured carousel: the TMDB tagline in place of the 4-line synopsis (details tagline style); no tagline = the synopsis's first sentence, at most 2 lines. Off = 4-line synopsis. */
     const val FEATURED_TAGLINE_81 = true
+
+    // ---- Round 82 ----
+    /** Player pause screen: never copies the paused video frame (PixelCopy of the video surface stopped new frames reaching the screen on the TCL / Amlogic TV: picture frozen, sound on); the round 77 bright-scene shade is used every time. Off = round 77 frame sample. */
+    const val PAUSE_FIXED_SHADE_82 = true
+    /** Clearlogos: a black part boxed in by visible parts of the logo (85%+ of its edge, e.g. Dune's eclipse inside its glowing ring) is left as is instead of being lifted; parts that touch empty space (My Spy) are still lifted. Needs LOGO_DARK_LIFT. Off = round 7 rule. */
+    const val LOGO_FRAMED_KEEP_82 = true
+    /** Player parental guide: on HDR / Dolby Vision videos it waits 5 s after playback starts, so the TV's own HDR / Dolby Vision badge (top-left on TCL, top-right on Samsung) has gone; the top-left OSD logo also waits while the guide is pending. SDR unchanged. Off = guide at once. */
+    const val PARENTAL_HDR_WAIT_82 = true
+    /** Modern Subtitles panel: the card also makes room for the sync status line (within its 280 dp maximum), and a status that still doesn't fit wraps to a second line instead of being cut. Off = width from subtitle names only, one line. */
+    const val SYNC_FOOTER_FIT_82 = true
 }

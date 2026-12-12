@@ -143,9 +143,30 @@ internal fun NuvioCSubSyncFooter74(subtitleUrl: String?) {
                     Box(Modifier.size(16.dp).background(green.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.Check, contentDescription = null, tint = green, modifier = Modifier.size(11.dp))
                     }
-                    Text(stringResource(text), fontSize = 11.sp, color = green, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(text), fontSize = 11.sp, lineHeight = 14.sp, color = green, maxLines = if (com.nuvio.tv.NuvioCFeatures.SYNC_FOOTER_FIT_82) 2 else 1, overflow = TextOverflow.Ellipsis) // [fork] round 82: wraps rather than cut
                 }
             } else AutoSyncStatusIndicator(subtitleUrl)
         }
+    }
+}
+
+/**
+ * [fork] round 82 SYNC_FOOTER_FIT_82: card width the footer's longest "Synced to …" line needs on one line
+ * (text + check circle + gaps + the footer's and card's padding). The caller keeps it inside the panel's range.
+ */
+@Composable
+internal fun rememberNuvioCSyncFooterWidth82(maxWidth: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp {
+    val labels = listOf(
+        stringResource(R.string.nuvio_c_sub_status_embedded),
+        stringResource(R.string.nuvio_c_sub_status_audio),
+        stringResource(R.string.nuvio_c_sub_status_saved)
+    )
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer(cacheSize = 4)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return remember(labels, maxWidth) {
+        val style = androidx.compose.ui.text.TextStyle(fontSize = 11.sp)
+        val textPx = labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
+        val textDp = with(density) { textPx.toDp() }
+        textDp + 4.dp + 16.dp + 6.dp + NuvioCPanels70.ROOM * 2 + NuvioCPanels70.pad(maxWidth) * 2 + 2.dp
     }
 }

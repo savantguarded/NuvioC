@@ -2,10 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-12 (round 81)
+Updated: 2026-12-12 (round 82)
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.6` merged + rounds 77 to 81 (round 81 compiled and tested in this build; `NuvioC*`, `Calendar*`, `Search*` tests pass, 821). No newer upstream tag on 2026-12-12. GitHub build started by hand after the push.
+- Branch `nuvio-c` = official `1.2.0-beta.6` merged + rounds 77 to 82 (round 82 compiled and tested in this build; `NuvioC*`, `Calendar*`, `Search*` tests pass, 823). No newer upstream tag on 2026-12-12. GitHub build started by hand after the push.
+- Round 82: pause screen freeze fixed (the round 77 frame copy stopped the TCL's video reaching the screen; diagnosed over adb, logcat in the owner's nuvio-debug folder); always the stronger shade; Dune-style boxed-in black logo parts no longer lifted; parental guide waits 5 s on HDR / DV for the TV's badge; Subtitles panel makes room for the "Synced to …" line and wraps it.
 - Round 81: no "Movie" / "Series" flash in the hero while a collection loads; Search hero language from TMDB and Home's 8 dp gap; stats panel Memory on its own row (throttling joins CPU), tidy values, only the file name scrolls, same box; parental bar in the worst severity's colour; hero logos may rise to 12 dp from the top (synopsis stays 4 lines); Featured carousel tagline (else first sentence, 2 lines). Dropped by the owner: parental guide on the details page, 3-line synopsis, one-line meta, carousel slide marker, moving subtitles away from the stats panel.
 - Repo renamed to `savantguarded/NuvioC` with a fork About line (2026-12-10). GitHub redirects the old name, so installed builds still update; new builds read the repository name themselves.
 - Round 80: Starring on Modern Home with the Featured carousel on (rows hero only, not the carousel) and in Collections; Roulette Starring for IMDb-only picks; names comma-separated, smaller, grey; 80b: names 65%, whole names only, hero text 8 dp nearer the rows (logo room), no NEW tag in Refine, Last played / Same release pill bottom-right on stream cards; 80c: Starring line on the app font again. Details in FORK_CHANGES.md.
@@ -23,6 +24,7 @@ Updated: 2026-12-12 (round 81)
 - With no hourly build there is no automatic issue when upstream edits OSD files: check upstream at the start of each session (step 2 below).
 
 ## Still to check on the TV
+- Round 82: pause and leave the pause screen up, then resume: picture keeps moving (TCL); shade always the darker one; Dune logo shows a black eclipse (My Spy still lifted); an HDR / DV title: parental guide appears ~5 s in, after the TV's badge, OSD logo after it; SDR: guide at once; Subtitles panel with short names and an add-on subtitle synced to embedded: "Synced to the embedded subtitles" on one line.
 - Round 81: open a collection: no "Movie" / "Series" above the first row while it loads; Search hero shows the language (EN) and sits 8 dp nearer the rows; stats panel: CPU "9% (avg 16%) · 1.91 GHz", Memory row, nothing scrolls but the file name, box the same size; parental guide bar red / orange / yellow by the worst row; Home, Collections, Search logos bigger (up to 12 dp from the top, never under the clock) with 4 synopsis lines; Featured carousel: tagline in italics with quotes, or the synopsis's first sentence in up to 2 lines.
 - Round 80: Starring line under the synopsis on Home rows (Featured carousel still without it) and in Collections; names grey, smaller, with commas; Roulette picks from the library show it too. 80b: names easier to read than the label, a long line drops a name instead of "…"; logos (square ones too) a little bigger, never nearer than 24 dp to the top; Refine has no NEW tags; stream list and player Sources show the accent pill bottom-right on the marked stream, nothing under it.
 - Round 79: auto-played title shows "Last played" next time in the stream list and in the player's Sources; Episodes panel heading matches Sources / Chapters, no Close button; Starring line style E on Home, Search, Roulette and it stays on Home after returning from a title; Search hero logo / synopsis line up with the posters; no Tonight chip in Roulette; Continue Watching premieres only for library or belled shows.

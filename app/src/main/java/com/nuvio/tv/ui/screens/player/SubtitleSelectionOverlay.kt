@@ -2494,7 +2494,10 @@ private fun NuvioCSubtitleTabsPanel(
     }
 
     val p70 = NuvioCPanels70.on // [fork] round 70: tiles, width from the content, three and a half rows
-    val w70 = if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.TRACKS, allOptions.map { (lang, it) -> listOfNotNull(lang, it.nuvioCTag, it.formatBadge).joinToString(" · ") }, extra = 64.dp) else 0.dp
+    val w70names = if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.TRACKS, allOptions.map { (lang, it) -> listOfNotNull(lang, it.nuvioCTag, it.formatBadge).joinToString(" · ") }, extra = 64.dp) else 0.dp
+    // [fork] round 82 SYNC_FOOTER_FIT_82: room for the sync status line too (add-on subtitles only), within the panel's maximum
+    val w70 = if (p70 && nuvioCRows74 && com.nuvio.tv.NuvioCFeatures.SYNC_FOOTER_FIT_82 && allOptions.any { it.second.addonSubtitle != null })
+        maxOf(w70names, rememberNuvioCSyncFooterWidth82(NuvioCPanelKind.TRACKS.max).coerceAtMost(NuvioCPanelKind.TRACKS.max)) else w70names
     Column(
         modifier = if (p70) modifier.nuvioCPanel70(w70) else modifier.nuvioCPanelCard(),
         verticalArrangement = Arrangement.spacedBy(if (p70) 6.dp else NuvioCPanelLook.gap)

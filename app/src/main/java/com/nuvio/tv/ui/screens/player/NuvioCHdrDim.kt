@@ -108,6 +108,10 @@ internal fun rememberNuvioCHdrDim(viewModel: PlayerViewModel, uiState: PlayerUiS
  * Any HDR seen counts: the OSD's picture badge (track info, decoder, stream name) or, on mpv, mpv's
  * own decoded gamma. So whenever the badge says DV / HDR10 / HDR10+ / HLG, everything dims with it.
  */
+/** [fork] round 82 PARENTAL_HDR_WAIT_82: the same reading as the HDR dim, for the parental guide's wait (works with HDR_DIM off too). */
+internal fun nuvioCIsHdrForGuide82(controller: PlayerRuntimeController, uiState: PlayerUiState): Boolean =
+    runCatching { nuvioCIsHdrNow(controller, uiState) }.getOrDefault(false)
+
 private fun nuvioCIsHdrNow(controller: PlayerRuntimeController, uiState: PlayerUiState): Boolean {
     if (!controller.hasRenderedFirstFrame) return false
     // [fork] round 34 hdr_official_detect: official's decoder-input reading (beta.10, read only: track formats,

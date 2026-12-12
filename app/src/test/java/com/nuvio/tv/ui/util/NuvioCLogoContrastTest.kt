@@ -117,4 +117,29 @@ class NuvioCLogoContrastTest {
         val full = img(60, 20) { _, _ -> white }
         assertEquals(null, NuvioCLogoContrast.trimBounds(full, 60, 20))
     }
+
+    @Test
+    fun eclipseInsideGlowingRingIsLeftAlone() {
+        // Round 82 (Dune): a big black disc boxed in by an orange ring on a clear background.
+        val w = 120; val h = 60
+        val orange = 0xFFF08A1C.toInt()
+        val px = img(w, h) { x, y ->
+            val d = Math.hypot((x - 60).toDouble(), (y - 30).toDouble())
+            when {
+                d <= 22.0 -> black
+                d <= 27.0 -> orange
+                else -> clear
+            }
+        }
+        assertTrue(NuvioCLogoContrast.framedShare(px, w, h) >= NuvioCLogoContrast.FRAMED)
+        assertEquals(NuvioCLogoContrast.Mode.NONE, NuvioCLogoContrast.decide(px, w, h))
+    }
+
+    @Test
+    fun darkLettersOnClearAreNotFramed() {
+        // Round 82: My Spy-like black block touching empty space keeps being lifted.
+        val w = 90; val h = 30
+        val px = img(w, h) { x, y -> if (y < 20 && x < 28) black else if (y < 20 && x >= 32) red else clear }
+        assertTrue(NuvioCLogoContrast.framedShare(px, w, h) < NuvioCLogoContrast.FRAMED)
+    }
 }

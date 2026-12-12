@@ -45,6 +45,9 @@ object NuvioCLogoContrast {
     private const val VIVID_MAX = 0.55f
     private const val VIVID_CHROMA = 0.35f
     private const val VIVID_RADIUS = 0.06f
+    /** Round 82: framed share at or above which a dark part is left alone (Dune 0.94, My Spy 0.54). */
+    const val FRAMED = 0.85f
+    private const val FRAME_RADIUS = 2
     /** Largest side worked on; logos are drawn well under this, so nothing visible is lost. */
     const val MAX_SIDE = 720
 
@@ -94,6 +97,10 @@ object NuvioCLogoContrast {
         // it and the black stroke was lifted to grey, which changed the whole logo. Dark parts that
         // mostly sit next to vivid colour are decoration and the logo already reads on black.
         if (nearVividShare(px, w, h, darkSolid) > OUTLINE_LIKE) return Mode.NONE
+        // Round 82 (2026-12-12, Dune): a black part boxed in by visible parts of the logo (the eclipse
+        // inside its glowing ring) already has a visible edge on a dark screen; lifting it turned the
+        // eclipse near-white. Only dark parts whose edges touch empty space (My Spy) are lifted.
+        if (NuvioCFeatures.LOGO_FRAMED_KEEP_82 && framedShare(px, w, h) >= FRAMED) return Mode.NONE
         return if (neutralDark.toFloat() / darkSolid >= NEUTRAL_SHARE) Mode.LIFT else Mode.OUTLINE
     }
 
@@ -102,6 +109,58 @@ object NuvioCLogoContrast {
         if (a(p) < SOLID) return false
         val mx = max(r(p), max(g(p), b(p))) / 255f
         return mx >= VIVID_MAX && chroma(p) >= VIVID_CHROMA
+    }
+
+    /**
+     * Round 82: of the dark solid pixels on a dark part's edge (within [FRAME_RADIUS] px of something
+     * that isn't dark solid), the share whose surroundings are visible logo (alpha >= 0.5, not dark)
+     * rather than empty space (alpha < 0.5). An edge pixel near any empty space counts as open.
+     * Measured on the metahub logos: Dune 0.94, My Spy 0.54.
+     */
+    fun framedShare(px: IntArray, w: Int, h: Int): Float {
+        val clear = BooleanArray(px.size) { a(px[it]) < 0.5f }
+        val visible = BooleanArray(px.size) { val p = px[it]; a(p) >= 0.5f && luma(p) >= DARK }
+        val nearClear = boxNear(clear, w, h, FRAME_RADIUS)
+        val nearVisible = boxNear(visible, w, h, FRAME_RADIUS)
+        var framed = 0
+        var open = 0
+        for (i in px.indices) {
+            val p = px[i]
+            if (a(p) < SOLID || luma(p) >= DARK) continue
+            if (nearClear[i]) open++ else if (nearVisible[i]) framed++
+        }
+        val edge = framed + open
+        return if (edge == 0) 0f else framed.toFloat() / edge
+    }
+
+    /** True where [mask] has a set pixel within [rad] px (square box), rows then columns. */
+    private fun boxNear(mask: BooleanArray, w: Int, h: Int, rad: Int): BooleanArray {
+        val rowNear = BooleanArray(mask.size)
+        for (y in 0 until h) {
+            val row = y * w
+            var count = 0
+            for (x in 0..min(rad, w - 1)) if (mask[row + x]) count++
+            for (x in 0 until w) {
+                rowNear[row + x] = count > 0
+                val add = x + rad + 1
+                val drop = x - rad
+                if (add < w && mask[row + add]) count++
+                if (drop >= 0 && mask[row + drop]) count--
+            }
+        }
+        val out = BooleanArray(mask.size)
+        for (x in 0 until w) {
+            var count = 0
+            for (y in 0..min(rad, h - 1)) if (rowNear[y * w + x]) count++
+            for (y in 0 until h) {
+                out[y * w + x] = count > 0
+                val add = y + rad + 1
+                val drop = y - rad
+                if (add < h && rowNear[add * w + x]) count++
+                if (drop >= 0 && rowNear[drop * w + x]) count--
+            }
+        }
+        return out
     }
 
     /** Neighbourhood for [nearVividShare]: a stroke or bevel sits within ~6% of the logo's height. */
@@ -267,6 +326,7 @@ object NuvioCLogoContrast {
 /** Coil step for clearlogos (see [NuvioCLogoContrast]). */
 class NuvioCLogoContrastTransformation : Transformation() {
     override val cacheKey: String = "nuvio_c_logo_contrast_v3" + // v3 (round 7): coloured letters with a dark stroke left alone
+        (if (NuvioCFeatures.LOGO_FRAMED_KEEP_82) "_framed82" else "") + // round 82: boxed-in black parts kept
         (if (NuvioCFeatures.LOGO_DARK_LIFT) "_lift" else "") + (if (NuvioCFeatures.LOGO_TRIM) "_trim" else "")
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
