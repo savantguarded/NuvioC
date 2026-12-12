@@ -156,6 +156,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Details Reviews (Trakt + IMDb + TMDB) | round 70 row, cards and reader `ui/screens/detail/NuvioCReviews70.kt`; `ui/screens/detail/NuvioCComments69.kt` (leaf VM), `data/nuvioc/NuvioCCommentSources.kt` (fetch, parse, merge rules); official `CommentsSection.kt` only when `COMMENTS_V69` is off |
 | Round 69 pure rules (tests) | `core/nuvioc/NuvioCRound69Rules.kt` |
 | Library names for nameless history titles (round 73) | `data/nuvioc/NuvioCTitleNames.kt` (TMDB find by IMDb ID, `filesDir/nuvio_c_title_names.json`), hooks in `NuvioCWatchedLibrary.kt` and `LibraryViewModel.nuvioCLocalItems` |
+| Round 81 pure rules (tests) | `core/nuvioc/NuvioCRound81Rules.kt` (Featured first sentence, parental worst severity, stats panel value tidy) |
 | Round 72 pure rules (tests) | `core/nuvioc/NuvioCRound72Rules.kt` (Search layouts, compact rail, Fade highlight, profile ramp) |
 | Round 70 pure rules (tests) | `core/nuvioc/NuvioCRound70Rules.kt` (reviews, panels, message spot, sync memory, where to watch, shorts, poster stacks, re-releases) |
 | Search (from upstream PR #4981, our own code since round 72) | `ui/screens/search/SearchScreen.kt`, `SearchResultsContent.kt` (Modern and Default results; Default = `ClassicSearchResults`), `SearchViewModel.kt` + `SearchViewModelDiscoverModern.kt` (enrichment, hero, trailers), `SearchModernSupport.kt`; setting in `LayoutHomeSettings.kt` / `LayoutPreferenceDataStore.kt`; Discover still `DiscoverScreen.kt` + `SearchDiscoverSection.kt` (pre-PR) |

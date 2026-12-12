@@ -122,7 +122,12 @@ internal val NUVIO_C_HUD_MERGES: Map<String, List<NuvioCHudMerge>> = mapOf(
         NuvioCHudMerge("Cache", listOf("Cache" to null)),
         NuvioCHudMerge("Loaded", listOf("Loaded" to null, "Last request" to "last request", "Load errors" to "errors"))
     ),
-    "SYSTEM" to listOf(
+    "SYSTEM" to if (com.nuvio.tv.NuvioCFeatures.HUD_FIT_81) listOf( // [fork] round 81: Memory takes Throttle's row; throttling joins CPU
+        NuvioCHudMerge("CPU", listOf("CPU" to null, "CPU clock" to null, "Throttle" to null)),
+        NuvioCHudMerge("Memory", listOf("Memory" to null)),
+        NuvioCHudMerge("Paging", listOf("Paging" to null)),
+        NuvioCHudMerge("Thermal", listOf("Thermal" to null))
+    ) else listOf(
         NuvioCHudMerge("CPU", listOf("CPU" to null, "CPU clock" to null, "Memory" to "memory")),
         NuvioCHudMerge("Throttle", listOf("Throttle" to null)),
         NuvioCHudMerge("Paging", listOf("Paging" to null)),
@@ -138,7 +143,10 @@ internal fun nuvioCHudLines69(sections: List<NuvioCStatsSection>): List<NuvioCSt
         if (got.isEmpty()) return@mapNotNull null
         if ((m.label == "Paging" || m.label == "Thermal") && got.all { it.first.severity == DebugStatSeverity.NORMAL }) return@mapNotNull null
         val known = got.filter { it.first.value != "—" && it.first.value.isNotBlank() }
-        val value = if (known.isEmpty()) "—" else known.joinToString(" · ") { (row, suffix) -> if (suffix == null) row.value else "${row.value} $suffix" }
+        val value = if (known.isEmpty()) "—" else known.joinToString(" · ") { (row, suffix) ->
+            val v = if (com.nuvio.tv.NuvioCFeatures.HUD_FIT_81 && !row.marquee && row.label != "File") com.nuvio.tv.core.nuvioc.NuvioCRound81Rules.tidyHudValue(row.value) else row.value // [fork] round 81
+            if (suffix == null) v else "$v $suffix"
+        }
         val severity = got.map { it.first.severity }.maxByOrNull { it.ordinal } ?: DebugStatSeverity.NORMAL
         NuvioCStatsRow(m.label, value, severity, marquee = got.any { it.first.marquee })
     })
@@ -435,8 +443,8 @@ private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) 
                         fontWeight = if (row.severity == DebugStatSeverity.NORMAL) FontWeight.Normal else FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = if (row.marquee || v70) TextOverflow.Clip else TextOverflow.Ellipsis,
-                        modifier = if (v70) Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE, velocity = 24.dp, initialDelayMillis = 1500, repeatDelayMillis = 2500)
+                        overflow = if (row.marquee || (v70 && (row.label == "File" || !com.nuvio.tv.NuvioCFeatures.HUD_FIT_81))) TextOverflow.Clip else TextOverflow.Ellipsis,
+                        modifier = if (v70 && (row.marquee || row.label == "File" || !com.nuvio.tv.NuvioCFeatures.HUD_FIT_81)) Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE, velocity = 24.dp, initialDelayMillis = 1500, repeatDelayMillis = 2500) // [fork] round 81: only the file name scrolls
                             else if (row.marquee) Modifier.weight(1f).basicMarquee(iterations = 3, velocity = 20.dp, initialDelayMillis = 2000) else Modifier.weight(1f)
                     )
                 }

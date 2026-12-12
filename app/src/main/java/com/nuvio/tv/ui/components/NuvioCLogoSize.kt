@@ -80,7 +80,7 @@ object NuvioCLogoSize {
 }
 
 /** Top clearance for the home title block, so a logo never runs into the top of the screen (the clock sits at 20 dp). */
-val NUVIO_C_HOME_HERO_TOP: Dp = 24.dp
+val NUVIO_C_HOME_HERO_TOP: Dp get() = if (com.nuvio.tv.NuvioCFeatures.LOGO_HIGHER_81) 12.dp else 24.dp // [fork] round 81: the clock is top right, so on the left the logo may rise to 12 dp
 
 /**
  * [fork] Home hero: the text part is measured first and always gets its full height; the logo gets

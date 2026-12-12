@@ -607,6 +607,10 @@ private fun MetaPreview.mergeDiscoverTmdbEnrichment(
     if (com.nuvio.tv.NuvioCFeatures.STARRING_77 && enrichment.castMembers.isNotEmpty()) {
         merged = merged.copy(nuvioCCast = enrichment.castMembers.take(6).map { it.name })
     }
+    // [fork] round 81 SEARCH_LANGUAGE_81: the hero language from TMDB when the add-on gave none (as Home, round 70)
+    if (com.nuvio.tv.NuvioCFeatures.SEARCH_LANGUAGE_81 && merged.language.isNullOrBlank()) {
+        enrichment.language?.takeIf { it.isNotBlank() }?.let { merged = merged.copy(language = it) }
+    }
     return merged
 }
 

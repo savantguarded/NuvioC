@@ -2185,7 +2185,10 @@ private fun NuvioCFeaturedTextV66e(
             MDBListRatingsRow(ratings = com.nuvio.tv.ui.screens.detail.NUVIO_C_RATINGS_PLACEHOLDER, modifier = Modifier.alpha(0f))
         }
         val synopsis = item.description?.let { NuvioCHeroSpec.homeSynopsis(it) }
-        if (!synopsis.isNullOrBlank()) {
+        if (com.nuvio.tv.NuvioCFeatures.FEATURED_TAGLINE_81) {
+            // [fork] round 81: the TMDB tagline in place of the synopsis; no tagline = the synopsis's first sentence, 2 lines
+            NuvioCFeaturedLine81(info = info, synopsis = synopsis)
+        } else if (!synopsis.isNullOrBlank()) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = synopsis,
@@ -2263,4 +2266,36 @@ private fun nuvioCFitPlayText67(text: String, detailsText: String): String {
         val details = measurer.measure(detailsText, style, maxLines = 1).size.width
         if (full + chromePx + gapPx + details + chromePx <= columnPx) text else nuvioCPlayTextShort67(text)
     }
+}
+
+// ---- [fork] round 81 FEATURED_TAGLINE_81 ------------------------------------------------------------------------------
+/**
+ * The carousel's text line under the ratings: the TMDB tagline (details tagline style, 13 / 18 sp, up to 2 lines), or,
+ * when TMDB has none, the synopsis's first sentence (synopsis style, 2 lines). While the title's TMDB info is still on
+ * its way, one tagline line is held empty so the block doesn't jump when it lands.
+ */
+@Composable
+private fun NuvioCFeaturedLine81(info: com.nuvio.tv.core.di.NuvioCFeaturedInfo?, synopsis: String?) {
+    val tagline = info?.tagline?.let { com.nuvio.tv.ui.screens.detail.nuvioCTaglineText(it) }
+    if (info == null) {
+        Spacer(Modifier.height(8.dp + 18.dp))
+        return
+    }
+    if (tagline != null) {
+        Spacer(Modifier.height(8.dp))
+        CompositionLocalProvider(com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineSize provides (13f to 18f)) {
+            com.nuvio.tv.ui.screens.detail.NuvioCTagline(tagline = tagline, widthFraction = 0.95f)
+        }
+        return
+    }
+    val first = remember(synopsis) { com.nuvio.tv.core.nuvioc.NuvioCRound81Rules.firstSentence(synopsis) } ?: return
+    Spacer(Modifier.height(8.dp))
+    Text(
+        text = first,
+        style = NuvioCHeroSpec.detailSynopsisStyle(MaterialTheme.typography.bodyMedium).copy(fontSize = 11.5.sp, lineHeight = 16.5.sp),
+        color = NuvioTheme.colors.TextPrimary.copy(alpha = 0.64f),
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth(0.95f)
+    )
 }

@@ -242,7 +242,7 @@ internal fun rememberSearchModernMetrics(
             .padding(
                 start = rowHorizontalPadding,
                 end = NuvioTheme.spacing.xxxl,
-                bottom = rowsViewportHeight + NuvioTheme.spacing.lg
+                bottom = rowsViewportHeight + (if (com.nuvio.tv.NuvioCFeatures.SEARCH_HERO_GAP_81) NuvioTheme.spacing.sm else NuvioTheme.spacing.lg) // [fork] round 81: Home's round 80 gap
             )
             .then(
                 if (nuvioCBlockMax != null) Modifier

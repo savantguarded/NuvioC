@@ -1524,4 +1524,20 @@ object NuvioCFeatures {
     const val HERO_GAP_TIGHT_80 = true
     /** Stream list and player Sources: "Last played" / "Same release" as a filled accent pill (history icon, dark text) in the card's bottom-right corner (option B, moved to the bottom by the owner); the card text keeps 132 dp clear on the right so nothing runs under it. Off = round 77 accent text after the name. */
     const val STREAM_MARK_TAB_80 = true
+
+    // ---- Round 81 ----
+    /** Modern Home / Collections: a loading row's blank placeholder card no longer puts "Movie" / "Series" in the hero (it flashed above the row title while a collection loaded). Off = the type word shows. */
+    const val PLACEHOLDER_HERO_BLANK_81 = true
+    /** Modern Search: the hero language comes from TMDB when the add-on gave none, as on Home (round 70 HERO_LANGUAGE_SAME). Off = add-on language only. */
+    const val SEARCH_LANGUAGE_81 = true
+    /** Modern Search: 8 dp under the hero text instead of 16 dp, as Home / Collections since round 80. Off = 16 dp. */
+    const val SEARCH_HERO_GAP_81 = true
+    /** Stats panel (round 69 one-column HUD): System shows CPU (load, average, clock) and Memory on their own rows, Throttle joins CPU only when it says something; Network shows Buffer and Speed on their own rows, Loaded / errors join Speed. Same row count and box size; only the file name scrolls, other values are cut with "…" in the rare case they don't fit. Values use " · " (no triple spaces). Off = round 69 rows. */
+    const val HUD_FIT_81 = true
+    /** Player parental guide: the bar takes the worst severity's colour (red / orange / yellow) instead of the accent. Needs PARENTAL_COLOURS_76. Off = accent bar. */
+    const val PARENTAL_BAR_WORST_81 = true
+    /** Modern Home / Collections / Search hero: the logo may rise to 12 dp from the top (was 24 dp); the clock is top right, so nothing sits there. The synopsis keeps 4 lines. Off = 24 dp. */
+    const val LOGO_HIGHER_81 = true
+    /** Featured carousel: the TMDB tagline in place of the 4-line synopsis (details tagline style); no tagline = the synopsis's first sentence, at most 2 lines. Off = 4-line synopsis. */
+    const val FEATURED_TAGLINE_81 = true
 }

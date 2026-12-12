@@ -55,7 +55,7 @@ fun ParentalGuideOverlay(
 
     val count = warnings.size
     val totalLineHeight = (ROW_HEIGHT.value * count) + (ROW_GAP.value * (count - 1))
-    val accentBrush = NuvioTheme.palette.accentBrush()
+    val accentBrush = nuvioCWorstBarBrush81(warnings.map { it.severity }) ?: NuvioTheme.palette.accentBrush() // [fork] round 81 PARENTAL_BAR_WORST_81
 
     val containerAlpha = remember { Animatable(0f) }
     val lineHeightFraction = remember { Animatable(0f) }
@@ -172,4 +172,16 @@ internal fun nuvioCSeverityColor(severity: String): Color? {
         s.startsWith("mild") || s.startsWith("low") -> Color(0xFFFFD866)
         else -> null
     }
+}
+
+/** [fork] round 81 PARENTAL_BAR_WORST_81: the bar in the worst severity's colour (red / orange / yellow); null = accent. */
+internal fun nuvioCWorstBarBrush81(severities: List<String>): androidx.compose.ui.graphics.Brush? {
+    if (!com.nuvio.tv.NuvioCFeatures.PARENTAL_BAR_WORST_81 || !com.nuvio.tv.NuvioCFeatures.PARENTAL_COLOURS_76) return null
+    val color = when (com.nuvio.tv.core.nuvioc.NuvioCRound81Rules.worstSeverity(severities)) {
+        3 -> Color(0xFFFF6B5E)
+        2 -> Color(0xFFFFA94D)
+        1 -> Color(0xFFFFD866)
+        else -> return null
+    }
+    return androidx.compose.ui.graphics.SolidColor(color)
 }

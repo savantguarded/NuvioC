@@ -529,7 +529,7 @@ internal fun buildCatalogItem(
         title = item.name,
         logo = item.logo,
         description = item.description,
-        contentTypeText = when (item.apiType.lowercase()) {
+        contentTypeText = if (com.nuvio.tv.NuvioCFeatures.PLACEHOLDER_HERO_BLANK_81 && item.id.startsWith("__placeholder_")) null else when (item.apiType.lowercase()) { // [fork] round 81: a loading row's blank card shows no "Movie" / "Series"
             "movie" -> strTypeMovie.ifBlank { item.apiType.replaceFirstChar { ch -> ch.uppercase() } }
             "series" -> strTypeSeries.ifBlank { item.apiType.replaceFirstChar { ch -> ch.uppercase() } }
             else -> item.apiType.replaceFirstChar { ch -> ch.uppercase() }
