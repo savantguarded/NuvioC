@@ -47,14 +47,15 @@ Updated: 2026-12-14 (round 83)
 - Optional focus prefetch for the quality line; seek thumbnails on the device; per-show episode ordering; MDBList call growth during playback.
 - Watchly C lives in its own repo, not here.
 
-## Start of every build session
+## Start of every build session (fast path since round 83: no local SDK, Gradle or compile)
 1. Read `docs/ARCHITECTURE.md`, `docs/FORK_CHANGES.md` and this file.
 2. Upstream check: `git ls-remote --tags https://github.com/NuvioMedia/NuvioTV`. Newer than `1.2.0-beta.6`? Scan it for new servers / hosts / secrets, then merge it first. Every conflict goes to the owner before anything is kept or dropped.
-3. Environment and commands: `docs/ARCHITECTURE.md` section 7. Attach the repo with push access, clone `nuvio-c`. Maven Central (repo.maven.apache.org) answers 429 in Claude sessions: put a Gradle init script in the home Gradle folder (init.d) that points it at Google's official mirror `https://maven-central.storage-download.googleapis.com/maven2/` (worked 2026-12-04, session only, nothing in the repo). Compile and tests need `--max-workers=1` and at most `-Xmx4g` (the shell is killed above ~6 GB).
+3. Shallow clone of `nuvio-c` only. Do NOT install the Android SDK or run Gradle in the session (about 40 min on its 2 cores); GitHub compiles and tests.
 
 ## End of every build session
-1. Compile, run `NuvioC*` and `Calendar*` tests, then a manual GitHub build (no hourly build any more).
-2. Update `docs/FORK_CHANGES.md` and `docs/ARCHITECTURE.md` if anything changed, rewrite this file, run `scripts/check-docs.py`, commit with the code.
+1. Update `docs/FORK_CHANGES.md` / `docs/ARCHITECTURE.md` if anything changed, rewrite this file, run `python3 scripts/check-docs.py` (seconds), commit docs with the code, push.
+2. Start the build: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true`. Its Tests job (`NuvioC*`, `Calendar*`, `Search*` + docs check) runs beside the APK build; the release is published only if the tests pass.
+3. Watch it quietly (`gh run watch <id> -R savantguarded/NuvioC --exit-status`), report once. On a failure read `gh run view <id> --log-failed`, fix, push, run again. A local compile (ARCHITECTURE.md section 7) only if the CI log can't explain a failure.
 
 ## Standing rules (owner)
 - Mockups before building anything new; no dead space or clipping in designs.

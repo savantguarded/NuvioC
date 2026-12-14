@@ -40,6 +40,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: read # round 83: the build job reads the Tests job's result before publishing
 
 concurrency:
   group: nuvio-c-build
@@ -91,6 +92,51 @@ env:
     app/src/test/java/com/nuvio/tv/core/tmdb/NuvioCFilmographyTest.kt
 
 jobs:
+  # [fork] round 83: unit tests run here, beside the APK build (Claude sessions no longer compile or test locally).
+  # They test this branch as it is (official base already merged in). The build job waits for this job before it
+  # publishes: failed tests = no release, the last good APK stays.
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+      - name: Docs check
+        run: python3 scripts/check-docs.py
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Run NuvioC, Calendar and Search tests
+        run: |
+          set -euo pipefail
+          # Dummy keys: tests never call the services. Same CI Gradle speed-ups as the build job.
+          printf 'TRAKT_CLIENT_ID=ci\nTRAKT_CLIENT_SECRET=ci\n' > local.properties
+          touch local.dev.properties
+          sed -i -E 's#^org\.gradle\.jvmargs=.*#org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1024m -XX:+UseParallelGC -Dfile.encoding=UTF-8#' gradle.properties
+          printf '\norg.gradle.caching=true\norg.gradle.parallel=true\nkotlin.daemon.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1024m\n' >> gradle.properties
+          ./gradlew :app:testFullDebugUnitTest --tests '*NuvioC*' --tests '*Calendar*' --tests '*Search*' --stacktrace
+      - name: Test report summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, re
+          t = f = 0; failed = []
+          for x in glob.glob('app/build/test-results/testFullDebugUnitTest/*.xml'):
+              s = open(x).read()
+              m = re.search(r'tests="(\d+)"[^>]*failures="(\d+)"', s)
+              if m:
+                  t += int(m.group(1)); f += int(m.group(2))
+              failed += re.findall(r'<testcase name="([^"]+)" classname="([^"]+)"[^>]*>\s*<failure', s)
+          print(f"Tests: {t} run, {f} failed")
+          for n, c in failed[:30]:
+              print(f"- {c}.{n}")
+          PY
+
   build:
     runs-on: ubuntu-latest
     env:
@@ -480,6 +526,22 @@ jobs:
           echo "trailer=$trailer" >> "$GITHUB_OUTPUT"
           echo "imdb=$imdb" >> "$GITHUB_OUTPUT"
           echo "film=$film" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the Tests job
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          # [fork] round 83: publish only when this run's Tests job passed (it runs beside this one).
+          for i in $(seq 1 180); do
+            read -r status conclusion < <(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs" \
+              --jq '.jobs[] | select(.name == "Tests") | "\(.status) \(.conclusion // "none")"')
+            if [ "$status" = "completed" ]; then
+              [ "$conclusion" = "success" ] && { echo "Tests passed."; exit 0; }
+              echo "::error::Tests job ended with '$conclusion': not publishing. See the Tests job."; exit 1
+            fi
+            sleep 20
+          done
+          echo "::error::Tests job did not finish within an hour: not publishing."; exit 1
 
       - name: Publish release
         if: steps.plan.outputs.build == 'true'

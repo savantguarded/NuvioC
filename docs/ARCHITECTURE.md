@@ -115,12 +115,12 @@ Official gives the local (Nuvio Sync) source no list tabs. `LibraryViewModel` sw
 3. Applies branding (name, `com.nuvio.tv.c`, updater points at this repo, `armeabi-v7a` only) and the `NUVIO_C_OFF` switch list.
 4. `./gradlew :app:assembleFullRelease -x lintVitalFullRelease` (CI-only speed-ups in `gradle.properties`: build cache, parallel, 6 GB Gradle + 6 GB Kotlin compiler since round 67), publishes release tag `<official>+nuvioc` with the APK and a one-line note ("Nuvio C, a personal fork of NuvioTV, based on official <tag>.", since round 66c) plus the hidden run number.
 5. Opens an issue if upstream edited OSD files listed in `OSD_FILES` (only on a manual run now).
-CI does not run unit tests. Run them locally before pushing.
+Since round 83 a **Tests** job runs beside the build (`NuvioC*`, `Calendar*`, `Search*` unit tests on this branch, plus `scripts/check-docs.py`, with the build's Gradle speed-ups and cache); the build job's "Wait for the Tests job" step publishes only when it passed. Claude sessions no longer compile or test locally: push, start the run, watch it (`gh run watch`), read `gh run view --log-failed` on a failure.
 
 Manual build: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true`
 Pinned base (optional): `-f release=<official tag>` builds on that tag instead of the highest one (added round 65; not needed since the round 66 beta.4 merge).
 
-**Local compile in a Claude session (about 7 GB RAM)**
+**Local compile in a Claude session (fallback only: 2 cores, about 7 GB RAM, ~40 min cold; use only when a CI failure needs it)**
 - SDK into `/home/claude/android-sdk` (`platforms;android-36`, `build-tools;36.0.0`, `platform-tools`), `local.properties`: `sdk.dir=...`. Dummy `TRAKT_CLIENT_ID` / `TRAKT_CLIENT_SECRET` needed for Trakt tests. Keys list: `local.example.properties`.
 - Compile: `./gradlew :app:compileFullDebugKotlin --no-daemon -q --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=768m -XX:+UseSerialGC -Dfile.encoding=UTF-8"`
 - Tests (same flags): `:app:testFullDebugUnitTest --tests '*NuvioC*' --tests '*Calendar*' --tests '*Search*'` (the Search tests come from PR #4981)
