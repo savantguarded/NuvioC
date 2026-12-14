@@ -47,6 +47,15 @@ class NuvioCActivityTest {
         assertEquals(listOf("b", "a"), day.entries.map { it.key }) // newest first
     }
 
+    @Test fun dayKindsSplitFilmsAndEpisodes84b() {
+        val a = ep("a", "tt1", 1, 1, at(2026, 12, 14, 20))
+        val b = ep("b", "tt1", 1, 2, at(2026, 12, 14, 21))
+        val c = film("c", "tt2", at(2026, 12, 14, 22))
+        assertEquals(1 to 2, R.dayKinds(R.days(listOf(a, b, c), lagos).single()))
+        assertEquals(1 to 0, R.dayKinds(R.days(listOf(c), lagos).single()))
+        assertEquals(0 to 1, R.dayKinds(R.days(listOf(a), lagos).single()))
+    }
+
     @Test fun mergeDropsTheSamePlayFromTwoSourcesAndCoveredUnfinished() {
         val t = at(2026, 12, 14, 21)
         val trakt = ep("t1", "tt1", 2, 7, t, hist = 1)

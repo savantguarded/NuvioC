@@ -1564,4 +1564,14 @@ object NuvioCFeatures {
     const val ACTIVITY_REMOVE = true
     /** Library: the Watched list leaves the list picker for every source (Trakt, MDBList, Simkl's Completed, Nuvio Sync); watch history itself is untouched. Off = Watched lists back. */
     const val LIBRARY_NO_WATCHED = true
+
+    // ---- Round 84b (owner feedback on Activity, 2026-12-14) ----
+    /** Activity side card: the title's clearlogo from your meta add-on (as Calendar does, chosen once per row), the when line with a short date ("WATCHED SAT 28 NOV · 10:34 PM"), no repeated film name, Play / Open pinned to the card's bottom and the synopsis filling the space above. Off = round 84 card. */
+    const val ACTIVITY_CARD_84B = true
+    /** Activity list: day totals in words ("1 film, 2 episodes · 3h 23m") and a time column wide enough for "from 10:24 PM". Off = "3 · 3h 23m", 76 dp column. */
+    const val ACTIVITY_LIST_84B = true
+    /** Activity: the next older month loads while you are still well above the list's end (and one month ahead after opening), and the art of the next rows is fetched before they scroll in. Off = load at the last 6 rows. */
+    const val ACTIVITY_PREFETCH_84B = true
+    /** Activity and Calendar: page side margins on Home's 40 dp line (the list's focus room sits inside it), so rows start nearer the edge. Off = 48 dp margins. */
+    const val PAGE_MARGIN_84B = true
 }

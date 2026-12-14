@@ -18,3 +18,18 @@ val nuvioCHomeMargin: Dp get() = if (NuvioCFeatures.PAGE_MARGIN_40) NUVIO_C_PAGE
 /** Details page side margin (official `spacing.xxxl`, 48 dp). */
 val nuvioCDetailMargin: Dp
     get() = if (NuvioCFeatures.PAGE_MARGIN_40) NUVIO_C_PAGE_MARGIN else NuvioTheme.spacing.xxxl
+
+// [fork] round 84b PAGE_MARGIN_84B: Activity and Calendar sit on Home's 40 dp line. Their lists keep 8 dp of focus room
+// inside the page, so the page itself starts 8 dp earlier and the heading is pushed back onto the 40 dp line.
+
+/** Activity / Calendar page start (round 84: 48 dp). */
+val nuvioCListPageStart: Dp
+    get() = if (NuvioCFeatures.PAGE_MARGIN_84B) NUVIO_C_PAGE_MARGIN - NuvioTheme.spacing.sm else NuvioTheme.spacing.xxxl
+
+/** Activity / Calendar page end (round 84: 48 dp). */
+val nuvioCListPageEnd: Dp
+    get() = if (NuvioCFeatures.PAGE_MARGIN_84B) NUVIO_C_PAGE_MARGIN else NuvioTheme.spacing.xxxl
+
+/** Pushes a heading (or a view without the list's focus room) back onto the 40 dp line. */
+val nuvioCListHeadingInset: Dp
+    get() = if (NuvioCFeatures.PAGE_MARGIN_84B) NuvioTheme.spacing.sm else 0.dp

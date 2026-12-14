@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` round 84, official base `1.2.0-beta.6`, 2026-12-14.
+Last verified against: branch `nuvio-c` round 84b, official base `1.2.0-beta.6`, 2026-12-14.
 
 ## 1. What this is
 

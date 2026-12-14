@@ -11,6 +11,8 @@ package com.nuvio.tv.data.nuvioc
 //   file per season (cacheDir); the show's backdrop when a still is missing. Films: TMDB movie details.
 // Nothing runs until the page is opened.
 
+import coil3.imageLoader
+import coil3.request.ImageRequest
 import android.content.Context
 import android.util.Log
 import com.nuvio.tv.core.calendar.CalendarZoneProvider
@@ -245,6 +247,16 @@ class NuvioCActivityRepository @Inject constructor(
             seasonEpisodes = list.map { it.optInt("n") }.filter { it > 0 },
             seasons = show?.optInt("seasons")?.takeIf { it > 0 }
         )
+    }
+
+    /**
+     * Round 84b ACTIVITY_PREFETCH_84B: puts a row's thumbnail (the w300 still, else the backdrop) in the image cache
+     * before the row scrolls in, so it shows at once instead of popping in.
+     */
+    fun warmStill(a: NuvioCActivityArt?, e: NuvioCActivityEntry) {
+        val path = a?.still ?: a?.backdrop
+        val url = path?.takeIf { it.isNotBlank() }?.let { "https://image.tmdb.org/t/p/w300$it" } ?: e.backdrop ?: return
+        runCatching { context.imageLoader.enqueue(ImageRequest.Builder(context).data(url).build()) }
     }
 
     private suspend fun tmdbId(e: NuvioCActivityEntry): Int? {

@@ -177,8 +177,9 @@ fun CalendarScreen(
             modifier = Modifier
                 .sidebarPageContent()
                 .fillMaxSize()
-                .padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, top = NuvioTheme.spacing.xl)
+                .padding(start = com.nuvio.tv.ui.components.nuvioCListPageStart, end = com.nuvio.tv.ui.components.nuvioCListPageEnd, top = NuvioTheme.spacing.xl) // [fork] round 84b PAGE_MARGIN_84B
         ) {
+            Box(Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCListHeadingInset)) { // [fork] round 84b: heading on the 40 dp line
             CalendarHeader(
                 showBuiltInHeader = showBuiltInHeader,
                 uiState = uiState,
@@ -190,8 +191,9 @@ fun CalendarScreen(
                 nuvioCRefreshing = nuvioCRefreshing, // [fork] calendar_refresh_button
                 nuvioCOnRefresh = viewModel::nuvioCRefresh.takeIf { NuvioCFeatures.CALENDAR_REFRESH_BUTTON } // [fork] calendar_refresh_button
             )
+            } // [fork] round 84b
             Spacer(Modifier.height(NuvioTheme.spacing.lg))
-            Box(Modifier.fillMaxWidth().weight(1f).nuvioCCalendarContent(nuvioCContent) { nuvioCContentFocused = it }) { // [fork] calendar_tab_focus
+            Box(Modifier.fillMaxWidth().weight(1f).padding(start = if (viewMode == CalendarViewMode.LIST) 0.dp else com.nuvio.tv.ui.components.nuvioCListHeadingInset).nuvioCCalendarContent(nuvioCContent) { nuvioCContentFocused = it }) { // [fork] round 84b: only List has the 8 dp focus room // [fork] calendar_tab_focus
                 when (uiState.phase) {
                     CalendarPhase.READY -> when (viewMode) {
                         CalendarViewMode.LIST -> CalendarListView(

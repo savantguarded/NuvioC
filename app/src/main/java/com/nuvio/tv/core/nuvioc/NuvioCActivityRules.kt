@@ -63,6 +63,19 @@ sealed interface NuvioCActivityFilter {
 enum class NuvioCActivityRemove { ONLY_THIS_TRAKT_PLAY, EVERYWHERE }
 
 object NuvioCActivityRules {
+    /** Round 84b: the next older month is asked for when the last row on screen is this close to the list's end. */
+    const val OLDER_AHEAD_84B = 24
+    /** Round 84b: rows below the screen whose art is fetched ahead. */
+    const val ART_AHEAD_84B = 10
+    /** Round 84b: how long the side card waits for a row's clearlogo before it settles on the name (Calendar's 300 ms). */
+    const val LOGO_WAIT_MS_84B = 300L
+
+    /** Round 84b day total: films then episodes, each only when there is one ("1 film", "2 episodes"). */
+    fun dayKinds(day: NuvioCActivityDay): Pair<Int, Int> {
+        val films = day.entries.count { it.isFilm }
+        return films to (day.entries.size - films)
+    }
+
     /** Two rows of the same play from two sources are merged when they are this close. */
     const val SAME_PLAY_MS = 2 * 60_000L
     /** A play log record belongs to a history row when it stopped this close to the row's time. */

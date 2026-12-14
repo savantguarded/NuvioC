@@ -91,6 +91,11 @@ class NuvioCActivityViewModel @Inject constructor(
     /** TMDB art per row key (null = asked, nothing found). */
     val art: StateFlow<Map<String, NuvioCActivityArt?>> = _art.asStateFlow()
 
+    private val _logos = MutableStateFlow<Map<String, String>>(emptyMap())
+    /** Round 84b: the clearlogo per row key from the meta add-on ("" = it has none). */
+    val logos: StateFlow<Map<String, String>> = _logos.asStateFlow()
+    private val logoAsked = HashSet<String>()
+
     private val _focused = MutableStateFlow<NuvioCActivityEntry?>(null)
     val focused: StateFlow<NuvioCActivityEntry?> = _focused.asStateFlow()
 
@@ -145,7 +150,7 @@ class NuvioCActivityViewModel @Inject constructor(
         profile = p
         traktMonths.clear(); oldestLoaded = null; other = emptyList(); unfinished = emptyList(); showPlays = null
         stamp = null; oldest = null
-        artAsked.clear(); _art.value = emptyMap(); _focused.value = null; lastFocusedKey = null
+        artAsked.clear(); _art.value = emptyMap(); logoAsked.clear(); _logos.value = emptyMap(); _focused.value = null; lastFocusedKey = null
         val zone = repo.zone()
         _ui.value = NuvioCActivityUi(topMonth = YearMonth.now(zone), today = LocalDate.now(zone), zone = zone)
         loadJob = viewModelScope.launch {
@@ -179,6 +184,8 @@ class NuvioCActivityViewModel @Inject constructor(
         _ui.update { it.copy(offline = failed, noOlder = oldest?.let { o -> oldestLoaded?.let { !it.isAfter(o) } } ?: failed) }
         rebuild(loaded = true)
         topUpIfShort()
+        // round 84b ACTIVITY_PREFETCH_84B: one month ahead is loaded at once, so the first scroll never waits
+        if (NuvioCFeatures.ACTIVITY_PREFETCH_84B) loadOlder()
     }
 
     private suspend fun reloadTraktTop() {
@@ -194,7 +201,8 @@ class NuvioCActivityViewModel @Inject constructor(
     fun loadOlder() {
         if (!trakt || showPlays != null || olderJob?.isActive == true || _ui.value.noOlder) return
         olderJob = viewModelScope.launch {
-            _ui.update { it.copy(loadingOlder = true) }
+            // round 84b: no "Loading older" line while prefetching ahead (it made the list's end jump)
+            if (!NuvioCFeatures.ACTIVITY_PREFETCH_84B) _ui.update { it.copy(loadingOlder = true) }
             loadOneOlder()
             _ui.update { it.copy(loadingOlder = false) }
             topUpIfShort()
@@ -274,13 +282,34 @@ class NuvioCActivityViewModel @Inject constructor(
         _focused.value = e
         lastFocusedKey = e.key
         requestArt(e)
+        if (NuvioCFeatures.ACTIVITY_CARD_84B) requestLogo(e)
+    }
+
+    /**
+     * Round 84b: the title's clearlogo, the same one Calendar shows: the meta add-on's details (cached ones at once,
+     * else one fetch shared by every play of the title), else the logo the row already carries.
+     */
+    private fun requestLogo(e: NuvioCActivityEntry) {
+        val titleKey = repo.appContentId(e)
+        _logos.value[titleKey]?.let { l -> _logos.update { it + (e.key to l) }; return }
+        if (!logoAsked.add(titleKey)) return
+        viewModelScope.launch {
+            val type = if (e.isFilm) "movie" else "series"
+            val meta = metaRepository.getCachedMeta(type, titleKey) ?: fetchMeta(type, titleKey)
+            val logo = meta?.logo?.takeIf { it.isNotBlank() } ?: e.logo?.takeIf { it.isNotBlank() } ?: ""
+            // every row of this title gets it (keyed by title too, so later rows reuse it)
+            val rows = _ui.value.items.filterIsInstance<NuvioCActivityItem.Row>().filter { repo.appContentId(it.entry) == titleKey }
+            _logos.update { m -> m + (titleKey to logo) + (e.key to logo) + rows.associate { it.key to logo } }
+        }
     }
 
     /** Asks TMDB once per row; season / film calls are shared and cached in the repository. */
-    fun requestArt(e: NuvioCActivityEntry) {
+    fun requestArt(e: NuvioCActivityEntry, prefetch: Boolean = false) {
         if (!artAsked.add(e.key)) return
         viewModelScope.launch {
             val a = runCatching { repo.art(e) }.getOrNull()
+            // round 84b: rows fetched ahead also warm the TV's image cache with the row's still
+            if (prefetch && NuvioCFeatures.ACTIVITY_PREFETCH_84B) repo.warmStill(a, e)
             _art.update { it + (e.key to a) }
             if (a?.runtimeMin != null) rebuildSoon()
         }
