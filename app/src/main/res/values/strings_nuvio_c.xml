@@ -573,6 +573,7 @@
     <string name="nuvio_c_activity_watched_when">Watched %1$s · %2$s</string>
     <string name="nuvio_c_activity_stopped_when">Stopped %1$s · %2$s</string>
     <string name="nuvio_c_activity_played_range">Played %1$s–%2$s on this TV</string>
+    <string name="nuvio_c_activity_played_from">From %1$s on this TV</string>
     <string name="nuvio_c_activity_on_this_tv">On this TV</string>
     <string name="nuvio_c_activity_from_trakt">From Trakt</string>
     <string name="nuvio_c_activity_from_tracker">From your tracker</string>

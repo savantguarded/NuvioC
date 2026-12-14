@@ -1574,4 +1574,10 @@ object NuvioCFeatures {
     const val ACTIVITY_PREFETCH_84B = true
     /** Activity and Calendar: page side margins on Home's 40 dp line (the list's focus room sits inside it), so rows start nearer the edge. Off = 48 dp margins. */
     const val PAGE_MARGIN_84B = true
+
+    // ---- Round 84c (owner feedback on Activity smoothness, 2026-12-14) ----
+    /** Activity list: focus is placed once like Calendar (a rebuild no longer pulls focus back to the row or scrolls), list rebuilds after art arrives run off the main thread, and the side card follows focus after a 120 ms rest like Calendar's details. Off = round 84b behaviour. */
+    const val ACTIVITY_SMOOTH_84C = true
+    /** Activity side card: "From 5:35 PM on this TV" on its own line under "2026 · 2h 6m" instead of one long cut-off line. Off = "Played 5:35 PM–6:06 PM on this TV" at the end of the meta line. */
+    const val ACTIVITY_INFO_SPLIT_84C = true
 }

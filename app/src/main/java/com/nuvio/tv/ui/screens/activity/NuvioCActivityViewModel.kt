@@ -34,6 +34,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** One line of the list: a day heading or a play. */
@@ -120,6 +122,10 @@ class NuvioCActivityViewModel @Inject constructor(
     private var undoJob: Job? = null
     private val artAsked = HashSet<String>()
     private var rebuildJob: Job? = null
+    // round 84c ACTIVITY_SMOOTH_84C
+    private var focusJob: Job? = null
+    /** Bumped by every rebuild; a background rebuild that finishes after a newer one is thrown away. */
+    private var generation = 0
 
     // after every field above: the profile flow starts loading at once
     init {
@@ -279,8 +285,21 @@ class NuvioCActivityViewModel @Inject constructor(
     }
 
     fun onRowFocused(e: NuvioCActivityEntry) {
-        _focused.value = e
         lastFocusedKey = e.key
+        if (NuvioCFeatures.ACTIVITY_SMOOTH_84C) {
+            // round 84c: like Calendar's details, the side card (big still, logo) follows only once focus rests 120 ms,
+            // so holding Down does not load a card for every row passed
+            focusJob?.cancel()
+            if (_focused.value?.key == e.key) return
+            focusJob = viewModelScope.launch {
+                delay(FOCUS_REST_MS)
+                _focused.value = e
+                requestArt(e)
+                requestLogo(e)
+            }
+            return
+        }
+        _focused.value = e
         requestArt(e)
         if (NuvioCFeatures.ACTIVITY_CARD_84B) requestLogo(e)
     }
@@ -318,50 +337,107 @@ class NuvioCActivityViewModel @Inject constructor(
     /** Runtimes arrive one row at a time: totals are rebuilt at most every 400 ms. */
     private fun rebuildSoon() {
         if (rebuildJob?.isActive == true) return
-        rebuildJob = viewModelScope.launch { delay(400); rebuild() }
+        rebuildJob = viewModelScope.launch {
+            delay(400)
+            if (!NuvioCFeatures.ACTIVITY_SMOOTH_84C) { rebuild(); return@launch }
+            // round 84c: the sorting / grouping runs off the main thread; a newer rebuild meanwhile wins
+            val snap = snapshot()
+            val gen = ++generation
+            val built = withContext(Dispatchers.Default) { build(snap) }
+            val ui = _ui.value
+            if (gen == generation && ui.topMonth == snap.ui.topMonth && ui.filter == snap.ui.filter) applyBuilt(built, loaded = false)
+        }
     }
 
     private fun allFinished(): List<NuvioCActivityEntry> =
         if (trakt) traktMonths.values.flatten() else other
 
-    private fun rebuild(loaded: Boolean = false) {
-        val ui = _ui.value
-        val zone = ui.zone
-        val top = ui.topMonth
-        val end = NuvioCActivityRules.monthRange(top, zone).second.toEpochMilli()
-        val start = if (trakt && showPlays == null) oldestLoaded?.let { NuvioCActivityRules.monthRange(it, zone).first.toEpochMilli() } ?: end else Long.MIN_VALUE
-        val finished = (showPlays ?: allFinished()).filter { it.atMs < end && it.atMs >= start }
-        val open = unfinished.filter { it.atMs < end && it.atMs >= start }
-        val arts = _art.value
-        val merged = NuvioCActivityRules.pairPlayLog(NuvioCActivityRules.merge(finished, open), log).map { e ->
-            val a = arts[e.key]
+    /** Everything a rebuild reads, copied so it can be worked on off the main thread (round 84c). */
+    private class Snapshot(
+        val ui: NuvioCActivityUi,
+        val all: List<NuvioCActivityEntry>,
+        val showPlays: List<NuvioCActivityEntry>?,
+        val unfinished: List<NuvioCActivityEntry>,
+        val log: List<NuvioCPlayRecord>,
+        val arts: Map<String, NuvioCActivityArt?>,
+        val hidden: Set<String>,
+        val startMs: Long?,
+        val oldest: YearMonth?
+    )
+
+    private class Built(
+        val items: List<NuvioCActivityItem>,
+        val week: NuvioCActivityWeek,
+        val months: List<YearMonth>,
+        val titles: List<Pair<String, String>>,
+        val anyFinished: Boolean
+    )
+
+    private fun snapshot() = Snapshot(
+        ui = _ui.value,
+        all = allFinished().toList(),
+        showPlays = showPlays,
+        unfinished = unfinished,
+        log = log,
+        arts = _art.value,
+        hidden = hidden,
+        startMs = if (trakt && showPlays == null) (oldestLoaded?.let { NuvioCActivityRules.monthRange(it, _ui.value.zone).first.toEpochMilli() } ?: Long.MAX_VALUE) else null,
+        oldest = oldest
+    )
+
+    private fun build(s: Snapshot): Built {
+        val zone = s.ui.zone
+        val end = NuvioCActivityRules.monthRange(s.ui.topMonth, zone).second.toEpochMilli()
+        val start = s.startMs?.let { if (it == Long.MAX_VALUE) end else it } ?: Long.MIN_VALUE
+        val finished = (s.showPlays ?: s.all).filter { it.atMs < end && it.atMs >= start }
+        val open = s.unfinished.filter { it.atMs < end && it.atMs >= start }
+        val merged = NuvioCActivityRules.pairPlayLog(NuvioCActivityRules.merge(finished, open), s.log).map { e ->
+            val a = s.arts[e.key]
             if (a == null) e else e.copy(
                 runtimeMin = a.runtimeMin ?: e.runtimeMin,
-                title = if (e.title == e.contentId || e.title.matches(Regex("tt\\d+"))) a.name ?: e.title else e.title,
+                title = if (e.title == e.contentId || IMDB_ID.matches(e.title)) a.name ?: e.title else e.title,
                 episodeTitle = e.episodeTitle ?: a.episodeTitle
             )
         }
-        val shown = NuvioCActivityRules.filter(merged, ui.filter, hidden)
+        val shown = NuvioCActivityRules.filter(merged, s.ui.filter, s.hidden)
         val days = NuvioCActivityRules.days(shown, zone)
         val items = ArrayList<NuvioCActivityItem>(shown.size + days.size)
         days.forEach { d -> items += NuvioCActivityItem.Day(d); d.entries.forEach { items += NuvioCActivityItem.Row(it) } }
         val now = System.currentTimeMillis()
-        val weekSource = NuvioCActivityRules.merge(allFinished(), unfinished).filter { NuvioCActivityRules.hideKey(it) !in hidden }
+        val all = NuvioCActivityRules.merge(s.all, s.unfinished)
+        val weekSource = all.filter { NuvioCActivityRules.hideKey(it) !in s.hidden }
+        val weekRuntime = NuvioCActivityRules.pairPlayLog(weekSource, s.log).map { e -> s.arts[e.key]?.runtimeMin?.let { e.copy(runtimeMin = it) } ?: e }
         val newest = YearMonth.now(zone)
-        val months = NuvioCActivityRules.monthsBetween(newest, oldest ?: newest)
+        return Built(
+            items = items,
+            week = NuvioCActivityRules.week(weekRuntime, now, zone),
+            months = NuvioCActivityRules.monthsBetween(newest, s.oldest ?: newest),
+            titles = NuvioCActivityRules.titles(all),
+            anyFinished = s.all.isNotEmpty()
+        )
+    }
+
+    private fun rebuild(loaded: Boolean = false) {
+        generation++
+        applyBuilt(build(snapshot()), loaded)
+    }
+
+    private fun applyBuilt(b: Built, loaded: Boolean) {
+        val ui = _ui.value
+        val items = b.items
         val stillLoading = ui.phase == NuvioCActivityPhase.LOADING && !loaded
         _ui.value = ui.copy(
             phase = when {
                 stillLoading -> NuvioCActivityPhase.LOADING
                 items.isNotEmpty() -> NuvioCActivityPhase.READY
-                ui.offline && allFinished().isEmpty() -> NuvioCActivityPhase.FAILED
+                ui.offline && !b.anyFinished -> NuvioCActivityPhase.FAILED
                 else -> NuvioCActivityPhase.EMPTY
             },
             items = items,
-            week = NuvioCActivityRules.week(pairRuntime(weekSource), now, zone),
-            months = months,
-            titles = NuvioCActivityRules.titles(NuvioCActivityRules.merge(allFinished(), unfinished)),
-            today = LocalDate.now(zone)
+            week = b.week,
+            months = b.months,
+            titles = b.titles,
+            today = LocalDate.now(ui.zone)
         )
         if (_focused.value == null || items.none { it.key == _focused.value?.key }) {
             _focused.value = (items.firstOrNull { it.key == lastFocusedKey } as? NuvioCActivityItem.Row)?.entry
@@ -370,11 +446,6 @@ class NuvioCActivityViewModel @Inject constructor(
         } else {
             _focused.value = (items.firstOrNull { it.key == _focused.value?.key } as? NuvioCActivityItem.Row)?.entry ?: _focused.value
         }
-    }
-
-    private fun pairRuntime(list: List<NuvioCActivityEntry>): List<NuvioCActivityEntry> {
-        val arts = _art.value
-        return NuvioCActivityRules.pairPlayLog(list, log).map { e -> arts[e.key]?.runtimeMin?.let { e.copy(runtimeMin = it) } ?: e }
     }
 
     // ---- Hide / remove ---------------------------------------------------------------------------------------------
@@ -469,5 +540,7 @@ class NuvioCActivityViewModel @Inject constructor(
 
     private companion object {
         const val UNDO_MS = 6_000L
+        const val FOCUS_REST_MS = 120L
+        val IMDB_ID = Regex("tt\\d+")
     }
 }

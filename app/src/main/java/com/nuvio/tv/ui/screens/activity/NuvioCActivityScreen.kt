@@ -398,6 +398,7 @@ private fun ActivityListView(
     val undoRequester = remember { FocusRequester() }
     var targetKey by remember { mutableStateOf<String?>(null) }
     var placedFor by remember { mutableStateOf<YearMonth?>(null) }
+    var placedFilter by remember { mutableStateOf<NuvioCActivityFilter?>(null) } // round 84c
     val items = ui.items
 
     var undoShown by remember { mutableStateOf(false) }
@@ -407,12 +408,18 @@ private fun ActivityListView(
         val wanted = viewModel.lastFocusedKey?.takeIf { k -> items.any { it.key == k } }
             ?: items.firstOrNull { it is NuvioCActivityItem.Row }?.key ?: return@LaunchedEffect
         if (placedFor == ui.topMonth && targetKey == wanted && !undoShown) return@LaunchedEffect
+        // round 84c ACTIVITY_SMOOTH_84C: like Calendar, focus is placed once; a rebuild (art, runtimes, an older month)
+        // while you scroll no longer pulls focus back onto the row or scrolls. Only a month jump, a filter change,
+        // Undo / Hide or the focused row vanishing (Remove) place it again.
+        val focusedStillThere = viewModel.lastFocusedKey?.let { k -> items.any { it.key == k } } ?: true
+        if (NuvioCFeatures.ACTIVITY_SMOOTH_84C && placedFor == ui.topMonth && placedFilter == ui.filter && !undoShown && targetKey != null && focusedStillThere) return@LaunchedEffect
         undoShown = false
         val index = items.indexOfFirst { it.key == wanted }
         withFrameNanos { }
         if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem((index - 1).coerceAtLeast(0))
         targetKey = wanted
         placedFor = ui.topMonth
+        placedFilter = ui.filter
         target.requestFocusAfterFrames(1)
     }
     // Older months load as the list nears its end.
@@ -758,11 +765,13 @@ private fun ActivitySideCard(
                     e.source == NuvioCActivitySource.NUVIO -> stringResource(R.string.nuvio_c_activity_from_nuvio)
                     else -> null
                 }
+                // round 84c ACTIVITY_INFO_SPLIT_84C: a play on this TV gets its own "From 5:35 PM on this TV" line below
+                val split = NuvioCFeatures.ACTIVITY_INFO_SPLIT_84C && e.startMs != null
                 val meta = listOfNotNull(
                     e.title.takeIf { !e.isFilm },
                     art?.year.takeIf { e.isFilm },
                     (art?.runtimeMin ?: e.runtimeMin)?.let { NuvioCActivityRules.duration(it) },
-                    where
+                    where.takeIf { !split }
                 )
                 if (meta.isNotEmpty()) {
                     Text(
@@ -906,15 +915,26 @@ private fun ActivitySideCard84b(
                     e.source == NuvioCActivitySource.NUVIO -> stringResource(R.string.nuvio_c_activity_from_nuvio)
                     else -> null
                 }
+                // round 84c ACTIVITY_INFO_SPLIT_84C: a play on this TV gets its own "From 5:35 PM on this TV" line below
+                val split = NuvioCFeatures.ACTIVITY_INFO_SPLIT_84C && e.startMs != null
                 val meta = listOfNotNull(
                     e.title.takeIf { !e.isFilm },
                     art?.year.takeIf { e.isFilm },
                     (art?.runtimeMin ?: e.runtimeMin)?.let { NuvioCActivityRules.duration(it) },
-                    where
+                    where.takeIf { !split }
                 )
                 if (meta.isNotEmpty()) {
                     Text(
                         text = meta.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = NuvioCCalendar68.metaSize),
+                        color = NuvioTheme.colors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (split) {
+                    Text(
+                        text = stringResource(R.string.nuvio_c_activity_played_from, formats.time(localTime(e.startMs ?: e.atMs, zone))),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = NuvioCCalendar68.metaSize),
                         color = NuvioTheme.colors.TextSecondary,
                         maxLines = 1,
