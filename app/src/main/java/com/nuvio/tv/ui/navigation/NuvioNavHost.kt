@@ -1384,6 +1384,34 @@ private fun PlaybackNavHost(
             } // [fork] sidebar_page_smooth
         }
 
+        composable(Screen.Activity.route) { // [fork] round 84 ACTIVITY
+            com.nuvio.tv.ui.components.NuvioCSidebarSettleGate {
+            com.nuvio.tv.ui.screens.activity.NuvioCActivityScreen(
+                onGo = { go ->
+                    when (go) {
+                        is com.nuvio.tv.ui.screens.activity.NuvioCActivityGo.Open -> navController.navigate(
+                            Screen.Detail.createRoute(go.id, go.type, returnFocusSeason = go.season, returnFocusEpisode = go.episode)
+                        )
+                        is com.nuvio.tv.ui.screens.activity.NuvioCActivityGo.Watch -> {
+                            val t = go.target
+                            val videoId = t.videoId
+                            if (videoId == null) navController.openCalendarWatchTarget(t) // no video id: details on that episode
+                            else navController.navigate(
+                                Screen.Stream.createRoute(
+                                    videoId = videoId, contentType = t.contentType, title = t.name, poster = t.poster,
+                                    backdrop = t.backdrop, logo = t.logo, season = t.season, episode = t.episode,
+                                    episodeName = t.episodeTitle, contentId = t.contentId, contentName = t.name,
+                                    returnToDetailOnBack = t.contentType.equals("series", ignoreCase = true),
+                                    startFromBeginning = go.fromStart
+                                )
+                            )
+                        }
+                    }
+                }
+            )
+            }
+        }
+
         composable(Screen.Taste.route) { // [fork] round 39 taste_page
             com.nuvio.tv.ui.components.NuvioCSidebarSettleGate {
             com.nuvio.tv.ui.screens.taste.NuvioCTasteScreen(

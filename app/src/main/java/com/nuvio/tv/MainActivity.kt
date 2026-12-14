@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.History // [fork] round 84 ACTIVITY
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -1226,11 +1227,20 @@ open class MainActivity : ComponentActivity() {
                             .distinctUntilChanged()
                     }.collectAsState(initial = false)
                     val tasteInMenu = com.nuvio.tv.NuvioCFeatures.TASTE_PAGE // [fork] round 39 taste_page
-                    val rootRoutes = remember(discoverLocation, calendarInMenu, shuffleInMenu) {
+                    // [fork] round 84 ACTIVITY: Activity sits right after Library when its setting is on (per profile)
+                    val nuvioCActivityProfile by profileManager.activeProfileId.collectAsState()
+                    LaunchedEffect(nuvioCActivityProfile) {
+                        com.nuvio.tv.data.nuvioc.NuvioCActivityPlayLog.install(this@MainActivity) // the player logs plays from the start
+                        com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.reload(this@MainActivity, nuvioCActivityProfile)
+                    }
+                    val activityMenuOn by com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.menu.collectAsState()
+                    val activityInMenu = com.nuvio.tv.NuvioCFeatures.ACTIVITY && activityMenuOn
+                    val rootRoutes = remember(discoverLocation, calendarInMenu, shuffleInMenu, activityInMenu) {
                         buildSet {
                             add(Screen.Home.route)
                             add(Screen.Search.route)
                             add(Screen.Library.route)
+                            if (activityInMenu) add(Screen.Activity.route) // [fork] round 84
                             if (calendarInMenu) add(Screen.Calendar.route)
                             if (tasteInMenu) add(Screen.Taste.route) // [fork] round 39 taste_page
                             if (shuffleInMenu) add(Screen.Shuffle.route) // [fork] shuffle_page
@@ -1249,7 +1259,10 @@ open class MainActivity : ComponentActivity() {
                     val strNavCalendar = stringResource(R.string.nav_calendar)
                     val strNavShuffle = stringResource(R.string.nuvio_c_roulette) // [fork] shuffle_page (sidebar says Roulette, the action stays Shuffle)
                     val strNavTaste = stringResource(R.string.nuvio_c_taste) // [fork] round 39 taste_page
+                    val strNavActivity = stringResource(R.string.nuvio_c_activity) // [fork] round 84
                     val drawerItems = remember(
+                        strNavActivity,
+                        activityInMenu,
                         strNavHome,
                         strNavDiscover,
                         strNavSearch,
@@ -1292,6 +1305,15 @@ open class MainActivity : ComponentActivity() {
                                     iconRes = R.raw.sidebar_library
                                 )
                             )
+                            if (activityInMenu) { // [fork] round 84 ACTIVITY
+                                add(
+                                    DrawerItem(
+                                        route = Screen.Activity.route,
+                                        label = strNavActivity,
+                                        icon = Icons.Default.History
+                                    )
+                                )
+                            }
                             if (calendarInMenu) {
                                 add(
                                     DrawerItem(

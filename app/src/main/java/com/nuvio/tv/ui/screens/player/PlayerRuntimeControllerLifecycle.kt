@@ -18,6 +18,7 @@ internal fun PlayerRuntimeController.releasePlayer(
     keepTorrentStream: Boolean = false
 ) {
     if (flushPlaybackState) cancelStreamFallback()
+    if (flushPlaybackState) runCatching { com.nuvio.tv.data.nuvioc.NuvioCActivityPlayLog.stop() } // [fork] round 84 ACTIVITY_PLAY_LOG: play stopped
     logScrobbleDiagnostic("release_player", "flushPlaybackState=$flushPlaybackState")
 
     // Preserve current subtitle selection across any rebuild. When the user explicitly

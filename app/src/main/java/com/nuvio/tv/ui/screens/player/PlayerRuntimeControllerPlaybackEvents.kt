@@ -998,6 +998,7 @@ internal fun PlayerRuntimeController.saveWatchProgressInternal(
     syncRemote: Boolean = true,
     naturalEnd: Boolean = false
 ) {
+    runCatching { com.nuvio.tv.data.nuvioc.NuvioCActivityPlayLog.touch(contentId, currentSeason, currentEpisode) } // [fork] round 84: still playing / Next episode
     // Another title of the disc, an extra, is not the item's progress.
     if (isPlayingDiscExtra()) return
     if (contentType.equals("cloud", ignoreCase = true)) {

@@ -70,7 +70,7 @@ class NuvioCWatchedLibrary @Inject constructor(
     private val traktMutex = Mutex()
     @Volatile private var traktFetchedAt = 0L
 
-    private val enabled get() = NuvioCFeatures.LIBRARY_WATCHED
+    private val enabled get() = NuvioCFeatures.LIBRARY_WATCHED && !NuvioCFeatures.LIBRARY_NO_WATCHED // [fork] round 84: Watched retired (Activity page)
 
     private fun tab(key: String, providerStorageId: String) = LibraryListTab(
         key = key,
@@ -208,7 +208,8 @@ class NuvioCWatchedLibrary @Inject constructor(
                 key = com.nuvio.tv.core.tracking.LOCAL_LIBRARY_LIST_KEY, title = libraryTitle,
                 type = LibraryListTab.Type.STATUS, supportedContentTypes = setOf("movie", "series"),
                 isMembershipDestination = false
-            ),
+            )
+        ) + if (NuvioCFeatures.LIBRARY_NO_WATCHED) emptyList() else listOf( // [fork] round 84: Nuvio Sync keeps "Library" only
             LibraryListTab(
                 key = NUVIO_C_LOCAL_WATCHED_KEY, title = watchedTitle,
                 type = LibraryListTab.Type.STATUS, supportedContentTypes = setOf("movie", "series"),
@@ -220,6 +221,7 @@ class NuvioCWatchedLibrary @Inject constructor(
         fun localItems(saved: List<LibraryEntry>, history: List<com.nuvio.tv.domain.model.WatchedItem>): List<LibraryEntry> {
             val libKey = com.nuvio.tv.core.tracking.LOCAL_LIBRARY_LIST_KEY
             val tagged = saved.map { it.copy(listKeys = it.listKeys + libKey) }
+            if (NuvioCFeatures.LIBRARY_NO_WATCHED) return tagged // [fork] round 84: no Watched list
             return merge(tagged, projectLocal(history), NUVIO_C_LOCAL_WATCHED_KEY)
         }
 

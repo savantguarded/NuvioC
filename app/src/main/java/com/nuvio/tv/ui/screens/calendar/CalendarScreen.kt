@@ -1172,7 +1172,7 @@ private fun NuvioCCalendarPanelText68(
 }
 
 @Composable
-private fun CalendarPanelAction(
+internal fun CalendarPanelAction( // [fork] round 84: shared with Activity (no look change)
     text: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector?,
     performance: Boolean,

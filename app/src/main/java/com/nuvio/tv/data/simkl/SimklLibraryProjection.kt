@@ -71,7 +71,9 @@ fun SimklSyncSnapshot.toSimklLibraryProjection(): SimklLibraryProjection {
             .sortedByDescending(LibraryEntry::listedAt)
             .toList()
     }
-    val tabs = simklLibraryStatusDefinitions.map { definition ->
+    val tabs = simklLibraryStatusDefinitions.filterNot { // [fork] round 84 LIBRARY_NO_WATCHED: no Completed ("Watched") list
+        com.nuvio.tv.NuvioCFeatures.LIBRARY_NO_WATCHED && it.status == SimklListStatus.COMPLETED
+    }.map { definition ->
         LibraryListTab(
             key = definition.key,
             title = definition.title,

@@ -1554,4 +1554,14 @@ object NuvioCFeatures {
     const val WATCH_NO_RENT_TAG_83 = true
     /** Fade sidebar compact: names 14 / 16 sp, icons 20 dp, rows 36 dp, 8 dp between pages, profile row 48 dp with a 34 dp avatar, darker fade (NuvioCRound83Rules). Motion unchanged. Off = round 74 sizes, round 70 fade. */
     const val FADE_COMPACT_83 = true
+
+    // ---- Round 84 ----
+    /** Sidebar "Activity" page after Library: what was watched and when, newest first, grouped by day, Calendar's List look (62 / 38 list and side card), episode stills, per profile. Off = no page. */
+    const val ACTIVITY = true
+    /** Activity: this TV logs when each play starts and stops (per profile, on the TV), so rows show "from <start>". Off = finish times only. */
+    const val ACTIVITY_PLAY_LOG = true
+    /** Activity: hold OK on a row for Open, Play again, Hide from Activity (this profile only, Undo) and Remove from watch history (asks first; a rewatch removes only that Trakt play). Off = OK opens only. */
+    const val ACTIVITY_REMOVE = true
+    /** Library: the Watched list leaves the list picker for every source (Trakt, MDBList, Simkl's Completed, Nuvio Sync); watch history itself is untouched. Off = Watched lists back. */
+    const val LIBRARY_NO_WATCHED = true
 }

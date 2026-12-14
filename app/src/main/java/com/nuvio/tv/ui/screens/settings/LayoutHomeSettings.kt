@@ -360,6 +360,15 @@ internal fun LayoutSidebarSection(
 ) {
     // [fork] round 69 SIDEBAR_FADE: one "Sidebar style" choice (Classic / Modern / Fade) instead of the Modern switch
     val nuvioCContext = androidx.compose.ui.platform.LocalContext.current
+    if (com.nuvio.tv.NuvioCFeatures.ACTIVITY) { // [fork] round 84: Activity page in the sidebar (per profile, synced)
+        val nuvioCActivityMenu by com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.menu.collectAsState()
+        SettingsToggleRow(
+            title = stringResource(R.string.nuvio_c_activity_menu),
+            subtitle = stringResource(R.string.nuvio_c_activity_menu_sub),
+            checked = nuvioCActivityMenu,
+            onToggle = { com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.setMenu(nuvioCContext, !nuvioCActivityMenu) }
+        )
+    }
     val nuvioCFade by com.nuvio.tv.ui.components.NuvioCSidebarStyle.fade.collectAsState()
     androidx.compose.runtime.LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCContext) }
     if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE) {

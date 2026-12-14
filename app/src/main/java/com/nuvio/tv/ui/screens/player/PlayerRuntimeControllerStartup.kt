@@ -32,6 +32,9 @@ internal fun PlayerRuntimeController.startInitialPlaybackIfNeeded() {
         }
     }
 
+    // [fork] round 84 ACTIVITY_PLAY_LOG: when this play started, for the Activity page ("from <start>")
+    runCatching { com.nuvio.tv.data.nuvioc.NuvioCActivityPlayLog.start(contentId, currentSeason, currentEpisode) }
+
     val bg = navigationArgs.bingeGroup
     val cid = contentId
     if (cid != null && bg != null) {

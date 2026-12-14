@@ -93,7 +93,7 @@ class NuvioCCloudSettings @Inject constructor(
                         calendar.settings,
                         prefsTicks(prefs),
                         prefsTicks(viewPrefs),
-                        combine(prefsTicks(osdPrefs), prefsTicks(audioPrefs), prefsTicks(keyPrefs), prefsTicks(shufflePrefs), combine(prefsTicks(trendingPrefs), prefsTicks(healthPrefs)) { _, _ -> }) { _, _, _, _, _ -> } // [fork] round 52: + Roulette; round 65: + profile background
+                        combine(prefsTicks(osdPrefs), prefsTicks(audioPrefs), prefsTicks(keyPrefs), prefsTicks(shufflePrefs), combine(prefsTicks(trendingPrefs), prefsTicks(healthPrefs), prefsTicks(activityPrefs)) { _, _, _ -> }) { _, _, _, _, _ -> } // [fork] round 52: + Roulette; round 65: + profile background
                     ) { remote, _, _, _, _ -> profile to remote }
                 }.debounce(400).collect { (profile, remote) -> reconcile(profile, remote) }
             }.onFailure { Log.w(TAG, "stopped", it) }
@@ -240,8 +240,14 @@ class NuvioCCloudSettings @Inject constructor(
             "episode_shuffle" to JsonPrimitive(shuffleEncoded)
         ) else emptyMap()) + (if (NuvioCFeatures.ADDON_HEALTH) mapOf( // [fork] round 67: status source addresses and on / off only
             "health_sources" to JsonPrimitive(com.nuvio.tv.core.nuvioc.health.NuvioCHealthSources.encoded(context, p))
+        ) else emptyMap()) + (if (NuvioCFeatures.ACTIVITY) mapOf( // [fork] round 84: Activity in the sidebar, rows hidden from it
+            "activity_menu" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.menuFor(context, p)),
+            "activity_hidden" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.hiddenEncoded(context, p))
         ) else emptyMap())
     }
+
+    // [fork] round 84 ACTIVITY: the Activity page's per-profile values
+    private val activityPrefs: SharedPreferences by lazy { context.getSharedPreferences(com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.PREFS, Context.MODE_PRIVATE) }
 
     // [fork] round 67 addon_health: Service health status sources (per profile)
     private val healthPrefs: SharedPreferences by lazy { context.getSharedPreferences(com.nuvio.tv.core.nuvioc.health.NuvioCHealthSources.PREFS, Context.MODE_PRIVATE) }
@@ -266,6 +272,9 @@ class NuvioCCloudSettings @Inject constructor(
         val p = profiles.activeProfileId.value
         if (NuvioCFeatures.SHUFFLE_SYNC) v["episode_shuffle"]?.contentOrNull?.let { applyShuffle(p, it) } // [fork] round 69
         if (NuvioCFeatures.ADDON_HEALTH) v["health_sources"]?.contentOrNull?.let { com.nuvio.tv.core.nuvioc.health.NuvioCHealthSources.applyEncoded(context, p, it) } // [fork] round 67
+        if (NuvioCFeatures.ACTIVITY) com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.applySynced( // [fork] round 84
+            context, p, v["activity_menu"]?.booleanOrNull, v["activity_hidden"]?.contentOrNull
+        )
         com.nuvio.tv.ui.components.NuvioCTrendingBg.applySynced(
             context, p,
             v["profile_bg_catalogs_on"]?.booleanOrNull,

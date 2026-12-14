@@ -2,6 +2,7 @@ package com.nuvio.tv.data.nuvioc
 
 import com.nuvio.tv.domain.model.LibraryEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NuvioCWatchedLibraryTest {
@@ -58,14 +59,23 @@ class NuvioCWatchedLibraryTest {
             w("tmdb:9", "movie", 30L)
         )
         val saved = listOf(e("tt1"), e("tt5"))
-        val out = NuvioCWatchedLibrary.localItems(saved, history)
         val lib = com.nuvio.tv.core.tracking.LOCAL_LIBRARY_LIST_KEY
         val wk = NUVIO_C_LOCAL_WATCHED_KEY
-        assertEquals(setOf("tt1", "tt5"), out.filter { lib in it.listKeys }.map { it.id }.toSet())
-        val watched = out.filter { wk in it.listKeys }.sortedBy { it.listRanks[wk] }
+        // the projection itself (kept for the switch-off path): one per title, newest first
+        val watched = NuvioCWatchedLibrary.projectLocal(history).sortedBy { it.listRanks[wk] }
         assertEquals(listOf("tt2", "tmdb:9", "tt1"), watched.map { it.id })
         assertEquals("series", watched.first().type)
         assertEquals("p2", watched.first().poster)
-        assertEquals(4, out.size) // tt1 stays one card in both lists
+        val out = NuvioCWatchedLibrary.localItems(saved, history)
+        assertEquals(setOf("tt1", "tt5"), out.filter { lib in it.listKeys }.map { it.id }.toSet())
+        if (com.nuvio.tv.NuvioCFeatures.LIBRARY_NO_WATCHED) {
+            // round 84: Library has no Watched list; Nuvio Sync keeps "Library" only
+            assertEquals(2, out.size)
+            assertTrue(out.none { wk in it.listKeys })
+            assertEquals(listOf(lib), NuvioCWatchedLibrary.localTabs("Library", "Watched").map { it.key })
+        } else {
+            assertEquals(4, out.size) // tt1 stays one card in both lists
+            assertEquals(2, NuvioCWatchedLibrary.localTabs("Library", "Watched").size)
+        }
     }
 }
