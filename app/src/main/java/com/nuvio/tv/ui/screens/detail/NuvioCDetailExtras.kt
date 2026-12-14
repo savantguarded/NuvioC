@@ -120,6 +120,21 @@ internal object NuvioCAwardBodies {
         }
         return parts.joinToString(if (com.nuvio.tv.NuvioCFeatures.AWARDS_BY_LINE) "\n" else " · ").takeIf { it.isNotBlank() } // [fork] round 63: one award body per line
     }
+
+    /**
+     * [fork] round 83 AWARDS_NAME_BOLD_83: the same wins as [winsText], one (award name, categories) pair per body in
+     * the same order (Oscars, Emmys, Globes, BAFTA, Festivals). Festivals are named by [names] too ("Festivals"),
+     * so every line reads "name · categories". Empty when there are no major wins.
+     */
+    fun winsLines(awards: NuvioCAwards?, names: Map<NuvioCAwardBody, String>): List<Pair<String, String>> {
+        val order = listOf(NuvioCAwardBody.OSCARS, NuvioCAwardBody.EMMYS, NuvioCAwardBody.GLOBES, NuvioCAwardBody.BAFTA, NuvioCAwardBody.FESTIVALS)
+        return order.mapNotNull { body ->
+            val line = awards?.bodies?.get(body)?.takeIf { it.wins > 0 } ?: return@mapNotNull null
+            val cats = line.categories.take(line.wins.coerceAtLeast(1)).filter { it.isNotBlank() }
+            if (cats.isEmpty()) return@mapNotNull null
+            (names[body] ?: return@mapNotNull null) to cats.joinToString(", ")
+        }
+    }
 }
 
 /** Wikidata lookup by IMDb id, 7 days on disk (30 entries in memory). */
@@ -260,7 +275,13 @@ internal fun NuvioCInfoSlots(info: NuvioCDetailInfo, margin: Dp) {
         val nuvioCWins = NuvioCAwardBodies.winsText(info.awards, nuvioCAwardNames)
         if (com.nuvio.tv.NuvioCFeatures.DETAIL_AWARDS_WINS && (!hideEmpty || !nuvioCWins.isNullOrBlank())) { // [fork] round 47: major wins only, full width, wraps
             Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
-            SlotLine(stringResource(R.string.nuvio_c_info_awards), nuvioCWins, Modifier.fillMaxWidth(), maxLines = Int.MAX_VALUE)
+            if (com.nuvio.tv.NuvioCFeatures.AWARDS_NAME_BOLD_83) { // [fork] round 83: award name white and bold, categories grey
+                val festivals = stringResource(R.string.nuvio_c_award_festivals)
+                val lines = androidx.compose.runtime.remember(info.awards, nuvioCAwardNames, festivals) {
+                    NuvioCAwardBodies.winsLines(info.awards, nuvioCAwardNames + (NuvioCAwardBody.FESTIVALS to festivals))
+                }
+                AwardsLine(stringResource(R.string.nuvio_c_info_awards), lines, Modifier.fillMaxWidth())
+            } else SlotLine(stringResource(R.string.nuvio_c_info_awards), nuvioCWins, Modifier.fillMaxWidth(), maxLines = Int.MAX_VALUE)
         }
         if (com.nuvio.tv.NuvioCFeatures.WHERE_TO_WATCH && info.loaded) { // [fork] round 70: Where to watch, full width, after Awards
             Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
@@ -302,7 +323,7 @@ private fun WhereToWatchLine(providers: List<com.nuvio.tv.core.nuvioc.NuvioCRoun
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(p.name, style = style, color = NuvioTheme.colors.TextPrimary, maxLines = 1)
-                    if (p.rentBuy) Text("  Rent · Buy", style = style.copy(fontSize = 11.sp), color = NuvioTheme.extendedColors.textTertiary, maxLines = 1)
+                    if (p.rentBuy && !com.nuvio.tv.NuvioCFeatures.WATCH_NO_RENT_TAG_83) Text("  Rent · Buy", style = style.copy(fontSize = 11.sp), color = NuvioTheme.extendedColors.textTertiary, maxLines = 1)
                 }
             }
         }
@@ -318,6 +339,35 @@ private fun Heading(text: String) {
 
 @Composable
 private fun dashColor() = NuvioTheme.extendedColors.textTertiary.copy(alpha = 0.6f)
+
+@Composable
+private fun AwardsLine(label: String, lines: List<Pair<String, String>>, modifier: Modifier) {
+    // [fork] round 83 AWARDS_NAME_BOLD_83: one award body per line, "Academy Awards" bold white, " · " faint, categories grey.
+    val style = slotStyle()
+    Row(modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.Top) {
+        Text(label, style = style, color = NuvioTheme.extendedColors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(136.dp))
+        if (lines.isEmpty()) {
+            Text(DASH, style = style, color = dashColor(), modifier = Modifier.weight(1f))
+        } else {
+            val nameColor = NuvioTheme.colors.TextPrimary
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                lines.forEach { (name, cats) ->
+                    val text = androidx.compose.runtime.remember(name, cats, nameColor) {
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = nameColor, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+                            append(name); pop()
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f)))
+                            append(" · "); pop()
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.60f), fontWeight = androidx.compose.ui.text.font.FontWeight.Normal))
+                            append(cats); pop()
+                        }
+                    }
+                    Text(text, style = style)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun SlotLine(label: String, value: String?, modifier: Modifier, maxLines: Int = 1) {

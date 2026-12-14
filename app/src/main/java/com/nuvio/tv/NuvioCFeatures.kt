@@ -1176,8 +1176,6 @@ object NuvioCFeatures {
     const val ADDON_HEALTH = true
 
     // ---- Round 67b ----
-    /** Service health polish (needs ADDON_HEALTH): one source decides at a time (This TV's own checks, built in, or one status source you added, picked with switches on the Status sources page); only what this profile uses (add-ons with their instance by name, TorBox with a saved key, signed-in Trakt / Simkl / MDBList / Nuvio sync, TMDB and TVmaze) in three columns (add-ons; debrid, trackers and sync; websites); counts and status words in Space Grotesk, coloured; no addresses and no response times anywhere; Status sources rows are only name, when checked and the switch (Remove on yours), with a visible focus ring on the switch; no built-in TorBox status page (the TorBox account line stays).  This replaced the round 67 Service health code, so it has no off state of its own: ADDON_HEALTH turns the whole feature off. */
-    const val HEALTH_V67B = true
 
     // ---- Round 68 ----
     /** Service Health copy and look (needs ADDON_HEALTH): capitalised titles and buttons, Add-ons row with an outline shield icon and no dots, "Checked 2 minutes ago" texts, an "Uptime Tracker" header with no tracker or source names, each row's host (never a path) under its name in 12 sp with the dot on the name line, columns down to the bottom margin. Off = round 67b copy and look. */
@@ -1280,8 +1278,6 @@ object NuvioCFeatures {
     const val BADGES_V70 = true
     /** Fade sidebar polish (board 3): no Profile → Home jump (first opening tracked by its own flag), no grey flash (the dark name drawn only inside the highlight's shape, no colour animation), names in the app font, medium weight; Profile 38 dp avatar, 16 sp name, taller row, accent highlight; 1 dp 14% hairlines above the pages and Settings; darker fade (97 / 93 / 72 / 32% at 0 / 20 / 32 / 43%, clear by 52%). Off = round 69 Fade. */
     const val SIDEBAR_FADE_V70 = true
-    /** Compact Modern sidebar (board 4), replaces the Modern style: closed = a 44 dp rail of icons in a rounded tile 12 dp from the edge, current page lit, shown only at the top of a page (fades out when focus goes into the rows, back on Left from a row's first card or at the top); open = the tile widens to 160 dp with names, page dimmed 35%; rows 33 dp, icons 16 dp, names 12 sp, 16 dp corners; 180 ms GPU-only motion, no relayout, no blur. Off = official Modern sidebar. */
-    const val SIDEBAR_COMPACT = true
     /** Details Information: a "Where to watch" line after Awards (ledger style, 136 dp label column, 13 sp): TMDB watch/providers (US) from the Info call already made (append_to_response), streaming first then rent / buy tagged "Rent · Buy", 22 dp icons with names, a dash when empty, "US · JustWatch" credit, not focusable. Off = no line. */
     const val WHERE_TO_WATCH = true
     /** Production / network cards: all white; plain names bold near-black (were #B3B3B3); mostly white logos (luminance checked once loaded, cached per logo) drawn tinted near-black. Off = round 64 cards. */
@@ -1334,8 +1330,6 @@ object NuvioCFeatures {
     const val CAROUSEL_LINE_COLOUR = true
     /** Fade sidebar: no separator lines, closed = icons only; focus behaviour of the Classic sidebar (focus tint, white text, grow; current page in accent). Off = round 70 look. */
     const val SIDEBAR_FADE_V71 = true
-    /** Compact sidebar: Classic focus behaviour, and the rail hides on every page once focus moves into the content. Off = round 70 (Home only). */
-    const val SIDEBAR_COMPACT_V71 = true
     /** Reviews: official TMDB logo; Down lands on the open tab; Up from Information lands on the last card; empty episode reviews get a focusable card. Off = round 70. */
     const val REVIEWS_V71 = true
     /** Where to watch without the "US · JustWatch" credit. Off = credit shown. */
@@ -1360,8 +1354,6 @@ object NuvioCFeatures {
     const val OSD_4K_DIM_72 = true
     /** Reviews: TMDB logo scaled to the others' height (cards and reader); Down into Reviews lands on the open tab (first by default). Off = round 71. */
     const val REVIEWS_V72 = true
-    /** Compact sidebar: hides on every page once focus is in the content, no flash while scrolling, focus ring follows the rail's curve, smoother slide. Off = round 71. */
-    const val SIDEBAR_COMPACT_V72 = true
     /** Fade sidebar: 14 dp between page items (Settings keeps its gap), smoother focus glide. Off = round 71 spacing. */
     const val SIDEBAR_FADE_V72 = true
     /** Search layouts: Modern (PR #4981, now our own code) and Default (search as before round 70) only; a saved Classic / Grid reads as Default. Off = Modern / Classic / Grid. */
@@ -1550,4 +1542,16 @@ object NuvioCFeatures {
     const val PARENTAL_HDR_WAIT_82 = true
     /** Modern Subtitles panel: the card also makes room for the sync status line (within its 280 dp maximum), and a status that still doesn't fit wraps to a second line instead of being cut. Off = width from subtitle names only, one line. */
     const val SYNC_FOOTER_FIT_82 = true
+
+    // ---- Round 83 ----
+    /** Player seek bar knob 11 dp (5.5 dp radius) instead of 14 dp; bar, reserved height, colours and HDR dim unchanged, so nothing above it moves. Modern and Default. Off = 14 dp knob. */
+    const val SEEK_KNOB_83 = true
+    /** Pause screen progress line: the played part in the theme accent (the seek bar's brush), with the same HDR / DV dim drawn on top. Track, height and text unchanged. Off = white 90%. */
+    const val PAUSE_LINE_ACCENT_83 = true
+    /** Details Information Awards: one line per award body, award name white SemiBold, " · " faint, categories 60% white; festivals read "Festivals · Palme d'Or". Off = round 63 plain text. */
+    const val AWARDS_NAME_BOLD_83 = true
+    /** Details Where to watch: no grey "Rent · Buy" tag after rent / buy services (they stay listed, in the same order). Off = tag shown. */
+    const val WATCH_NO_RENT_TAG_83 = true
+    /** Fade sidebar compact: names 14 / 16 sp, icons 20 dp, rows 36 dp, 8 dp between pages, profile row 48 dp with a 34 dp avatar, darker fade (NuvioCRound83Rules). Motion unchanged. Off = round 74 sizes, round 70 fade. */
+    const val FADE_COMPACT_83 = true
 }

@@ -613,5 +613,3 @@ private fun CompactBadge66d(label: String, style: TextStyle, color: Color) {
 internal fun nuvioCIsResolutionLabel(label: String): Boolean =
     com.nuvio.tv.data.quality.QualityResolution.entries.any { it.label == label }
 
-/** [fork] round 66d: the carousel badge height, for tests. */
-internal val NUVIO_C_CAROUSEL_BADGE_HEIGHT_66D get() = QL_HEIGHT_66D

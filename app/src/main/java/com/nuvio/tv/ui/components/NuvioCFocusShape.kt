@@ -57,19 +57,3 @@ fun Modifier.nuvioCSwatchRing(
     }
 }
 
-/**
- * Focus border in the button's own shape. `ringWhenEnabled = false` keeps official's enabled look
- * (no ring, focus zoom) and only replaces the pill-shaped focused-disabled border.
- */
-@Composable
-fun nuvioCButtonBorder(focusRing: BorderStroke, shape: Shape, ringWhenEnabled: Boolean = true): ButtonBorder {
-    val ring = Border(border = focusRing, shape = shape)
-    return if (ringWhenEnabled) {
-        ButtonDefaults.border(
-            focusedBorder = ring,
-            focusedDisabledBorder = ring
-        )
-    } else {
-        ButtonDefaults.border(focusedDisabledBorder = ring)
-    }
-}

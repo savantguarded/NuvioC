@@ -75,22 +75,23 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val FADE_ROW = 40.dp
+// [fork] round 83 FADE_COMPACT_83: sizes from NuvioCRound83Rules.fadeSizes (off = the values below in brackets)
+private val FADE_ROW get() = com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.fadeSizes().rowDp.dp // (40 dp)
 private val FADE_SETTINGS_GAP = 18.dp
 private val FADE_WIDTH = 160.dp
 // [fork] round 74 FADE_NAMES_74: page names 16 sp (was 14), profile name 18 sp (was 16)
-private val FADE_PAGE_SP: Int get() = if (NuvioCFeatures.FADE_NAMES_74) 16 else 14
-private val FADE_PROFILE_SP: Int get() = if (NuvioCFeatures.FADE_NAMES_74) 18 else 16
+private val FADE_PAGE_SP: Int get() = com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.fadeSizes().pageSp
+private val FADE_PROFILE_SP: Int get() = com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.fadeSizes().profileSp
 private val FADE_START = 30.dp
-private val FADE_ICON = 22.dp
+private val FADE_ICON get() = com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.fadeSizes().iconDp.dp // (22 dp)
 private val FADE_SLIDE = 16.dp
 private val FADE_PAGE = Color(0xFF08080A)
 private val FadeOpenEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 // [fork] round 70 SIDEBAR_FADE_V70 (board 3): Profile row taller with a 38 dp avatar and a 16 sp name; a 1 dp hairline
 // (14% white) block above the pages and inside the gap above Settings; names in the app font, medium weight.
-private val FADE_PROFILE_ROW_70 = 54.dp
+private val FADE_PROFILE_ROW_70 get() = com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.fadeSizes().profileRowDp.dp // (54 dp)
 private val FADE_HAIR_BLOCK_70 = 13.dp
-private val FADE_AVATAR_70 = 38.dp
+private val FADE_AVATAR_70 get() = com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.fadeSizes().avatarDp.dp // (38 dp)
 
 @Composable
 internal fun NuvioCFadeSidebar(
@@ -158,7 +159,8 @@ internal fun NuvioCFadeSidebar(
                 .fillMaxSize()
                 .graphicsLayer { alpha = layer.value; compositingStrategy = CompositingStrategy.ModulateAlpha }
                 .drawWithCache {
-                    val stops = if (v70) com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.FADE_STOPS_70 else NuvioCRound69Rules.FADE_STOPS // round 70: darker
+                    val stops = if (v70 && NuvioCFeatures.FADE_COMPACT_83) com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.FADE_STOPS_83 // round 83: darker still
+                        else if (v70) com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.FADE_STOPS_70 else NuvioCRound69Rules.FADE_STOPS // round 70: darker
                     val r = (FADE_PAGE.red * 255f).toInt(); val g = (FADE_PAGE.green * 255f).toInt(); val b = (FADE_PAGE.blue * 255f).toInt()
                     val paint = android.graphics.Paint().apply {
                         isDither = true
@@ -181,7 +183,7 @@ internal fun NuvioCFadeSidebar(
         val gapPx = with(density) { FADE_SETTINGS_GAP.toPx() }
         val profilePx = with(density) { FADE_PROFILE_ROW_70.toPx() }
         val hairPx = with(density) { FADE_HAIR_BLOCK_70.toPx() }
-        val pageGapPx = with(density) { com.nuvio.tv.core.nuvioc.NuvioCRound72Rules.FADE_PAGE_GAP_DP.dp.toPx() } // [fork] round 72
+        val pageGapPx = with(density) { com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.fadeSizes().pageGapDp.dp.toPx() } // [fork] round 72; round 83 size
         val settingsSlot = if (settings != null) slots - 1 else -1
         // round 70: the first placement after opening is tracked by its own flag (Profile sits at 0, so "pillY == 0"
         // made Profile -> Home snap instead of travel)
@@ -326,7 +328,7 @@ private fun FadeCluster70(
             hair(FADE_HAIR_BLOCK_70)
         }
         pages.forEachIndexed { i, item ->
-            if (i > 0 && v71 && NuvioCFeatures.SIDEBAR_FADE_V72) Spacer(Modifier.height(com.nuvio.tv.core.nuvioc.NuvioCRound72Rules.FADE_PAGE_GAP_DP.dp)) // [fork] round 72
+            if (i > 0 && v71 && NuvioCFeatures.SIDEBAR_FADE_V72) Spacer(Modifier.height(com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.fadeSizes().pageGapDp.dp)) // [fork] round 72; round 83 size
             val s = slot++
             FadeRow70(s, FADE_ROW, FADE_PAGE_SP, focusEnabled && dark == null, openClock, closeP, slideMax, item.label, dark,
                 leading = { FadeIcon(item) }, requester = if (dark == null) requesters[item.route] else null,

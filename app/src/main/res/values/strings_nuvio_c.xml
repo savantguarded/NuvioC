@@ -12,8 +12,6 @@
     <string name="nuvio_c_rate_failed">Couldn\'t reach %1$s. Save again to retry.</string>
     <string name="nuvio_c_rate_pick_score">Pick a score first</string>
     <string name="nuvio_c_rate_pick_tracker">Pick at least one tracker</string>
-    <string name="nuvio_c_subtitle_font">Subtitle Font</string>
-    <string name="nuvio_c_subtitle_font_desc">Font for plain-text subtitles. ASS and picture subtitles keep their own</string>
     <string name="nuvio_c_rate_trakt_score">You rated this %1$d/10</string>
     <string name="nuvio_c_rate_your_rating">Your Rating</string>
     <string name="nuvio_c_rate_sync_to">Sync to %1$s</string>
@@ -380,6 +378,7 @@
     <string name="nuvio_c_award_globes">Golden Globes</string>
     <string name="nuvio_c_award_bafta">BAFTA</string>
     <string name="nuvio_c_award_emmys">Primetime Emmys</string>
+    <string name="nuvio_c_award_festivals">Festivals</string>
     <!-- [fork] round 44 -->
     <string name="nuvio_c_autoplay_back_hint">Back to stay</string>
     <string name="nuvio_c_outline_width">Outline width</string>

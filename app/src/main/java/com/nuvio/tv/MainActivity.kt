@@ -1401,7 +1401,6 @@ open class MainActivity : ComponentActivity() {
                                 if (modernSidebarEnabled) {
                                     ModernSidebarScaffold(
                                         nuvioCFade = com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar,
-                                        nuvioCCompact = com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT && !com.nuvio.tv.NuvioCFeatures.SIDEBAR_MODERN_OFFICIAL && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar), // [fork] round 70: Compact replaces Modern; round 73: official Modern instead
                                         nuvioCOfficial = com.nuvio.tv.NuvioCFeatures.SIDEBAR_MODERN_OFFICIAL && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar), // [fork] round 73
                                         longPressBackHeld = longPressBackHeld,
                                         navController = navController,
@@ -1413,7 +1412,7 @@ open class MainActivity : ComponentActivity() {
                                         selectedDrawerItem = selectedDrawerItem,
                                         sidebarCollapsed = sidebarCollapsed,
                                         modernSidebarBlurEnabled = modernSidebarBlurEnabled,
-                                        hideBuiltInHeaders = hideBuiltInHeadersForFloatingPill && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar) && (!com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT || com.nuvio.tv.NuvioCFeatures.SIDEBAR_MODERN_OFFICIAL), // [fork] round 69: no floating pill with Fade; round 70 nor Compact
+                                        hideBuiltInHeaders = hideBuiltInHeadersForFloatingPill && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar), // [fork] round 69: no floating pill with Fade
                                         activeProfileName = activeProfile?.name ?: "",
                                         activeProfileColorHex = activeProfile?.avatarColorHex ?: "#1E88E5",
                                         activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,
@@ -2286,7 +2285,6 @@ private fun LegacySidebarButton(
 @Composable
 private fun ModernSidebarScaffold(
     nuvioCFade: Boolean = false, // [fork] round 69 SIDEBAR_FADE: Fade style (Modern's keys and focus, NuvioCFadeSidebar's look)
-    nuvioCCompact: Boolean = false, // [fork] round 70 SIDEBAR_COMPACT: Modern's keys and focus, NuvioCCompactSidebar's look
     nuvioCOfficial: Boolean = false, // [fork] round 73 SIDEBAR_MODERN_OFFICIAL: plain Modern = official, none of the fork's tweaks
     longPressBackHeld: MutableState<Boolean>,
     navController: NavHostController,
@@ -2309,7 +2307,7 @@ private fun ModernSidebarScaffold(
 ) {
     val nuvioCTw = NuvioCModernTweaks73(on = !nuvioCOfficial) // [fork] round 73: the fork's Modern sidebar tweaks, all off for official Modern
     val showSidebar = currentRoute in rootRoutes
-    val nuvioCDrawn = nuvioCFade || nuvioCCompact // [fork] round 69 / 70: our own sidebar draws (fade or compact)
+    val nuvioCDrawn = nuvioCFade // [fork] round 69: our own sidebar draws (Fade)
     val sidebarTokens = NuvioComponents.tokens.sidebar
     val collapsedSidebarWidth = if (sidebarCollapsed) NuvioTheme.spacing.none else sidebarTokens.collapsedWidth
     val openSidebarWidth = if (nuvioCTw.sidebar_slim) NUVIO_C_SLIM_SIDEBAR_WIDTH else sidebarTokens.expandedWidth // [fork] round 37 sidebar_slim
@@ -2515,13 +2513,6 @@ private fun ModernSidebarScaffold(
                         .focusGroup()
                     else Modifier
                 )
-                .then(
-                    // [fork] round 71 SIDEBAR_COMPACT_V71: on every page but Home (which reports its own rows), the compact
-                    // rail shows while the focused item sits in the top part of the screen and hides once focus moves down
-                    if (nuvioCCompact && com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_V71 && currentRoute != Screen.Home.route) Modifier
-                        .nuvioCCompactRailTracker()
-                    else Modifier
-                )
                 .onPreviewKeyEvent { keyEvent ->
                     // Long-press Back on a root route directly opens the sidebar,
                     // bypassing the "scroll row to start" BackHandler in home content.
@@ -2700,31 +2691,6 @@ private fun ModernSidebarScaffold(
             ) {
                 if (nuvioCFade) {
                     NuvioCFadeSidebar(
-                        open = isSidebarExpanded && !sidebarCollapsePending,
-                        focusEnabled = keepSidebarFocusDuringCollapse,
-                        drawerItems = drawerItems,
-                        selectedDrawerRoute = selectedDrawerRoute,
-                        drawerItemFocusRequesters = drawerItemFocusRequesters,
-                        onDrawerItemFocused = { focusedDrawerIndex = it },
-                        profileFocusRequester = if (nuvioCTw.sidebar_up_profile) sidebarProfileFocusRequester else null,
-                        onDrawerItemClick = { targetRoute ->
-                            keyboardController?.hide()
-                            onNavigate(targetRoute)
-                            if (!nuvioCOfficial && currentRoute != targetRoute) com.nuvio.tv.ui.components.NuvioCSidebarSettle.markDrawerNavigation()
-                            navigateToDrawerRoute(navController = navController, currentRoute = currentRoute, targetRoute = targetRoute)
-                            pendingSidebarFocusRequest = false
-                            isSidebarExpanded = false
-                            sidebarCollapsePending = false
-                            pendingContentFocusTransfer = currentRoute == targetRoute
-                        },
-                        activeProfileName = activeProfileName,
-                        activeProfileColorHex = activeProfileColorHex,
-                        activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,
-                        showProfileSelector = showProfileSelector,
-                        onSwitchProfile = onSwitchProfile
-                    )
-                } else if (nuvioCCompact) {
-                    NuvioCCompactSidebar(
                         open = isSidebarExpanded && !sidebarCollapsePending,
                         focusEnabled = keepSidebarFocusDuringCollapse,
                         drawerItems = drawerItems,

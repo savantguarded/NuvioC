@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` round 78, official base `1.2.0-beta.6`, 2026-12-10.
+Last verified against: branch `nuvio-c` round 83, official base `1.2.0-beta.6`, 2026-12-14.
 
 ## 1. What this is
 
@@ -157,7 +157,8 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Round 69 pure rules (tests) | `core/nuvioc/NuvioCRound69Rules.kt` |
 | Library names for nameless history titles (round 73) | `data/nuvioc/NuvioCTitleNames.kt` (TMDB find by IMDb ID, `filesDir/nuvio_c_title_names.json`), hooks in `NuvioCWatchedLibrary.kt` and `LibraryViewModel.nuvioCLocalItems` |
 | Round 81 pure rules (tests) | `core/nuvioc/NuvioCRound81Rules.kt` (Featured first sentence, parental worst severity, stats panel value tidy) |
-| Round 72 pure rules (tests) | `core/nuvioc/NuvioCRound72Rules.kt` (Search layouts, compact rail, Fade highlight, profile ramp) |
+| Round 83 pure rules (tests) | `core/nuvioc/NuvioCRound83Rules.kt` (seek knob size, Fade sidebar sizes / fade stops / height) |
+| Round 72 pure rules (tests) | `core/nuvioc/NuvioCRound72Rules.kt` (Search layouts, Fade highlight, profile ramp) |
 | Round 70 pure rules (tests) | `core/nuvioc/NuvioCRound70Rules.kt` (reviews, panels, message spot, sync memory, where to watch, shorts, poster stacks, re-releases) |
 | Search (from upstream PR #4981, our own code since round 72) | `ui/screens/search/SearchScreen.kt`, `SearchResultsContent.kt` (Modern and Default results; Default = `ClassicSearchResults`), `SearchViewModel.kt` + `SearchViewModelDiscoverModern.kt` (enrichment, hero, trailers), `SearchModernSupport.kt`; setting in `LayoutHomeSettings.kt` / `LayoutPreferenceDataStore.kt`; Discover still `DiscoverScreen.kt` + `SearchDiscoverSection.kt` (pre-PR) |
 | Where to watch (details) | `ui/screens/detail/NuvioCDetailInfo.kt` (TMDB `watch/providers`, `watchProviders()`), line in `NuvioCDetailExtras.kt` (`WhereToWatchLine`) |
@@ -181,7 +182,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Details episodes row (round 74: official beta.5 row + fork guards) | `MetaDetailsScreen.kt` item `episodes` (`nuvioCRow`, `EPISODE_ROW_V74`; round 75 per-row requester maps `EPISODE_REQUESTERS_PER_ROW_75`), `EpisodesSection.kt` (`onSeasonEdgeReached`, `isInteractive`) |
 | Modern Subtitles rows / sync footer (round 74) | `player/NuvioCSubRows74.kt`, `SubtitleSelectionOverlay.kt` (`nuvioCRows74`, `displayOptions`, `lazyOfRow`), sync source `NuvioCSyncBy` in `PlayerRuntimeControllerNuvioCAudioSync.kt` |
 | Startup / splash / jank | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `core/NuvioCPerf.kt` |
-| Sidebar | `ui/components/SidebarNavigation.kt`, `NuvioCSidebarSettle.kt`, `src/ModernSidebarBlurPanel.kt`; round 69 Fade style `src/NuvioCFadeSidebar.kt` (drawn inside `MainActivity.ModernSidebarScaffold`, which keeps the keys and focus) + choice `ui/components/NuvioCSidebarStyle.kt`; round 70 Compact rail `src/NuvioCCompactSidebar.kt` (`NuvioCCompactRail.atTop` set by `ModernHomeContent.kt`; unused since round 73: Modern is official again via `nuvioCOfficial` / `NuvioCModernTweaks73` in `MainActivity.kt`) |
+| Sidebar | `ui/components/SidebarNavigation.kt`, `NuvioCSidebarSettle.kt`, `src/ModernSidebarBlurPanel.kt`; round 69 Fade style `src/NuvioCFadeSidebar.kt` (drawn inside `MainActivity.ModernSidebarScaffold`, which keeps the keys and focus) + choice `ui/components/NuvioCSidebarStyle.kt`, sizes and fade `core/nuvioc/NuvioCRound83Rules.kt` (round 83); Modern is official's (`nuvioCOfficial` / `NuvioCModernTweaks73` in `MainActivity.kt`; the round 70 Compact rail was removed in round 83) |
 | Settings UI for a fork option | `ui/screens/settings/NuvioC*Settings.kt`, then the matching `Layout*Settings.kt` / `Playback*Settings.kt` |
 | Fork prefs storage | `core/nuvioc/NuvioCPrefs.kt`, `NuvioCCloudSettings.kt` (fork toggles: per-profile copy on the TV, synced per profile), `NuvioCActiveProfile.kt` |
 | Trakt / Simkl / MDBList | `data/repository/Trakt*.kt`, `data/simkl/`, `data/mdblist/`, `core/tracking/` |

@@ -4886,8 +4886,9 @@ private fun ProgressBar(
                     if (isFocused && com.nuvio.tv.NuvioCFeatures.SEEK_BAR_STYLE) {
                         // [fork] YouTube-style thumb: same colour as the played fill, no halo
                         val thumbCenter = Offset(size.width * animatedProgress, size.height / 2f)
-                        drawCircle(brush = accentBrush, radius = 7.dp.toPx(), center = thumbCenter)
-                        nuvioCShade?.let { drawCircle(it, radius = 7.dp.toPx(), center = thumbCenter) } // [fork] HDR dim
+                        val nuvioCKnob = (if (com.nuvio.tv.NuvioCFeatures.SEEK_KNOB_83) com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.SEEK_KNOB_RADIUS_DP else 7f).dp.toPx() // [fork] round 83
+                        drawCircle(brush = accentBrush, radius = nuvioCKnob, center = thumbCenter)
+                        nuvioCShade?.let { drawCircle(it, radius = nuvioCKnob, center = thumbCenter) } // [fork] HDR dim
                     }
                 }
                 .clip(RoundedCornerShape(3.dp))

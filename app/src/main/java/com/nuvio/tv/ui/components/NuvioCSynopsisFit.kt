@@ -90,19 +90,6 @@ object NuvioCSynopsisFit {
     }
 }
 
-@Composable
-fun rememberNuvioCSynopsisFit(text: String, style: TextStyle, widths: List<Dp>?): NuvioCSynopsisFitResult? {
-    if (!NuvioCFeatures.HOME_SYNOPSIS_FIT || widths.isNullOrEmpty()) return null
-    val measurer = rememberTextMeasurer(cacheSize = 8)
-    val density = LocalDensity.current
-    return remember(text, style, widths, density) {
-        NuvioCSynopsisFit.choose(widths) { w, lines ->
-            val px = with(density) { w.roundToPx() }.coerceAtLeast(1)
-            !measurer.measure(text, style, maxLines = lines, constraints = Constraints(maxWidth = px)).hasVisualOverflow
-        }
-    }
-}
-
 /**
  * The home synopsis, sized while laying out: the line count comes from the height the hero leaves it
  * (up to 6), the width from [widths] (narrowest that shows it all, else the widest with an ellipsis).

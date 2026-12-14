@@ -35,48 +35,6 @@ internal fun NuvioCPreferSdhRow(enabled: Boolean, stripSdh: Boolean) {
     )
 }
 
-/** "Subtitle Font": opens the same pick-one list as Appearance > Font, each name in its own font. */
-@Composable
-internal fun NuvioCSubtitleFontRow(enabled: Boolean) {
-    if (!NuvioCFeatures.SUBTITLE_FONT) return
-    val context = LocalContext.current
-    val fonts = com.nuvio.tv.ui.screens.player.NuvioCSubtitleFont
-    remember { fonts.load(context) }
-    var showDialog by remember { mutableStateOf(false) }
-    SettingsActionRow(
-        title = stringResource(R.string.nuvio_c_subtitle_font),
-        subtitle = stringResource(R.string.nuvio_c_subtitle_font_desc),
-        value = fonts.current.label,
-        onClick = { showDialog = true },
-        enabled = enabled
-    )
-    if (showDialog) {
-        val options = remember {
-            fonts.options.map { option ->
-                SettingsPickerOption(
-                    value = option.id,
-                    title = option.label,
-                    titleFontFamily = if (option.file == null) null else {
-                        fonts.typefaceFor(context, option)?.let { FontFamily(it) }
-                    }
-                )
-            }
-        }
-        SettingsSingleChoiceDialog(
-            title = stringResource(R.string.nuvio_c_subtitle_font),
-            options = options,
-            selectedValue = fonts.current.id,
-            onOptionSelected = { id ->
-                fonts.select(context, id)
-                showDialog = false
-            },
-            onDismiss = { showDialog = false },
-            width = 400.dp,
-            maxHeight = 280.dp
-        )
-    }
-}
-
 /** [fork] round 69 SUB_SYNC_PILL: "Show sync status", the small pill bottom-left while subtitles sync. */
 @Composable
 internal fun NuvioCSubSyncPillRow(enabled: Boolean) {

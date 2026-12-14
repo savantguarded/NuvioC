@@ -74,14 +74,6 @@ class NuvioCRound48Test {
     }
 
     @Test
-    fun clipText_cutsWithEllipsis() {
-        assertEquals("Short", nuvioCClipText("Short", 32))
-        val long = "A very long episode title that goes on and on"
-        val clipped = nuvioCClipText(long, NEXT_TITLE_MAX)
-        assertEquals(true, clipped.length <= NEXT_TITLE_MAX && clipped.endsWith("…"))
-    }
-
-    @Test
     fun chapterLine_onlyWithNamesOnAndChapters() {
         assertEquals(true, nuvioCChapterLineShown(chapters, true))
         assertEquals(false, nuvioCChapterLineShown(chapters, false))

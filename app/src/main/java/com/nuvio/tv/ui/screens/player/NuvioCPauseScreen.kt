@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import com.nuvio.tv.ui.theme.accentBrush
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -270,12 +271,25 @@ private fun NuvioCPauseProgress(viewModel: PlayerViewModel, liftState: NuvioCOsd
                 .height(3.dp)
                 .background(nuvioCOsd(Color.White.copy(alpha = 0.22f)), RoundedCornerShape(2.dp))
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(position.toFloat() / duration)
-                    .height(3.dp)
-                    .background(nuvioCOsd(Color.White.copy(alpha = 0.9f)), RoundedCornerShape(2.dp))
-            )
+            if (com.nuvio.tv.NuvioCFeatures.PAUSE_LINE_ACCENT_83) {
+                // [fork] round 83: played part in the theme accent, like the seek bar; HDR dim drawn on top.
+                val accent = com.nuvio.tv.ui.theme.NuvioTheme.palette.accentBrush()
+                val shade = nuvioCOsdShade()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(position.toFloat() / duration)
+                        .height(3.dp)
+                        .background(accent, RoundedCornerShape(2.dp))
+                        .then(if (shade != null) Modifier.background(shade, RoundedCornerShape(2.dp)) else Modifier)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(position.toFloat() / duration)
+                        .height(3.dp)
+                        .background(nuvioCOsd(Color.White.copy(alpha = 0.9f)), RoundedCornerShape(2.dp))
+                )
+            }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(

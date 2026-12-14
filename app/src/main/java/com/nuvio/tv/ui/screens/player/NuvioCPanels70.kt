@@ -152,9 +152,6 @@ private fun Modifier.nuvioCPanel70Card(width: Dp): Modifier = this
     .border(NuvioCPanels69.real(1.dp), NuvioCPanels69.BORDER, NuvioCPanels69.SHAPE)
     .padding(NuvioCPanels69.real(NuvioCPanels70.pad(width)))
 
-/** Width range of a kind as a modifier (for cards whose width follows their content). */
-internal fun Modifier.nuvioCPanelWidthIn70(kind: NuvioCPanelKind): Modifier = this.widthIn(min = NuvioCPanels69.real(kind.min), max = NuvioCPanels69.real(kind.max))
-
 /**
  * A panel list's height cap: three full rows and half of a fourth (the "more below" hint), from the rows' real
  * height once laid out ([nominalRow] before that), plus the list padding; the bottom fades while more is below.

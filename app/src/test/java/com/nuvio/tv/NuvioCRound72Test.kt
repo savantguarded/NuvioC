@@ -17,11 +17,6 @@ class NuvioCRound72Test {
         assertEquals(HomeLayout.GRID, R.searchLayout(HomeLayout.GRID, featureOn = false))
     }
 
-    @Test fun compactRailHidesWheneverThePageHasFocus() {
-        assertFalse(R.railShown(pageHasFocus = true))
-        assertTrue(R.railShown(pageHasFocus = false))
-    }
-
     @Test fun fadeHighlightFollowsTheGaps() {
         val row = 40f; val profile = 54f; val hair = 13f; val gap = 18f; val pageGap = 14f
         // profile, 5 pages (slots 1..5), Settings (slot 6)

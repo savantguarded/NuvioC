@@ -8,9 +8,6 @@ object NuvioCRound72Rules {
     fun searchLayout(resolved: HomeLayout, featureOn: Boolean = com.nuvio.tv.NuvioCFeatures.SEARCH_TWO_LAYOUTS): HomeLayout =
         if (!featureOn || resolved == HomeLayout.MODERN) resolved else HomeLayout.CLASSIC
 
-    /** Compact rail on pages other than Home: shown only while nothing in the page holds focus (sidebar open or idle). */
-    fun railShown(pageHasFocus: Boolean): Boolean = !pageHasFocus
-
     /** Fade sidebar: space between page rows (Settings keeps its own gap). */
     const val FADE_PAGE_GAP_DP = 14f
 

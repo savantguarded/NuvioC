@@ -72,13 +72,6 @@ internal fun androidx.compose.ui.Modifier.nuvioCTimeTop70(): androidx.compose.ui
     if (!com.nuvio.tv.NuvioCFeatures.OSD_BLOCK_V70) this
     else this.onGloballyPositioned { c -> NuvioCTimeOverhang.top70.floatValue = c.positionInWindow().y - NuvioCTimeOverhang.px }
 
-internal const val NEXT_TITLE_MAX = 32
-
-internal fun nuvioCClipText(text: String, max: Int): String {
-    val t = text.trim()
-    return if (t.length <= max) t else t.take(max - 1).trimEnd() + "…"
-}
-
 /**
  * Seek bar double press: a second Left / Right within [WINDOW_MS] of a single (not held) press the same way
  * jumps to the previous / next chapter, worked out from where the first press started, so the first 10 s step
