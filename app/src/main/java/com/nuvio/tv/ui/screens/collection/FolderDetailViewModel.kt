@@ -219,20 +219,62 @@ class FolderDetailViewModel @Inject constructor(
         }
     }
 
+    // [fork] laurels build COLLECTION_WATCHED_TMDB: IMDb ids of this folder's TMDB-sourced items ("tmdb:603" -> "tt0133093"),
+    // so their watched tick matches the watch history (kept by IMDb id). Filled in the background, a few at a time.
+    private val nuvioCImdbFor = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val nuvioCImdbAsked = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    private fun nuvioCResolveTmdbIds(items: List<MetaPreview>) {
+        if (!com.nuvio.tv.NuvioCFeatures.COLLECTION_WATCHED_TMDB) return
+        val todo = items.filter { it.id.startsWith("tmdb:", ignoreCase = true) && nuvioCImdbAsked.add(it.id) }
+        if (todo.isEmpty()) return
+        viewModelScope.launch {
+            val gate = kotlinx.coroutines.sync.Semaphore(4)
+            todo.map { item ->
+                async {
+                    gate.acquire()
+                    try {
+                        val tmdbId = item.id.substringAfter(':').substringBefore(':').toIntOrNull() ?: return@async null
+                        val imdb = runCatching {
+                            kotlinx.coroutines.withTimeoutOrNull(6_000L) { tmdbService.tmdbToImdb(tmdbId, item.apiType) }
+                        }.getOrNull()?.takeIf { it.startsWith("tt") }
+                        if (imdb == null) nuvioCImdbAsked.remove(item.id) // ask again on a later load
+                        imdb?.let { item.id to it }
+                    } finally { gate.release() }
+                }
+            }.awaitAll().filterNotNull().takeIf { it.isNotEmpty() }?.let { found ->
+                nuvioCImdbFor.update { it + found }
+            }
+        }
+    }
+
     private fun observeWatchedStatusCombined() {
         movieWatchedJob = viewModelScope.launch {
             combine(
                 watchProgressRepository.observeWatchedMovieIds(),
                 watchedSeriesStateHolder.fullyWatchedSeriesIds,
                 _uiState.map { state -> state.tabs.flatMap { it.catalogRow?.items.orEmpty() } }
-                    .distinctUntilChanged()
-            ) { movieWatchedIds, seriesWatchedIds, allItems ->
-                Triple(movieWatchedIds, seriesWatchedIds, allItems)
-            }.collectLatest { (movieWatchedIds, seriesWatchedIds, allItems) ->
+                    .distinctUntilChanged(),
+                nuvioCImdbFor
+            ) { movieWatchedIds, seriesWatchedIds, allItems, imdbFor ->
+                nuvioCResolveTmdbIds(allItems)
+                listOf(movieWatchedIds, seriesWatchedIds, allItems, imdbFor)
+            }.collectLatest { parts ->
+                @Suppress("UNCHECKED_CAST") val movieWatchedIds = parts[0] as Set<String>
+                @Suppress("UNCHECKED_CAST") val seriesWatchedIds = parts[1] as Set<String>
+                @Suppress("UNCHECKED_CAST") val allItems = parts[2] as List<MetaPreview>
+                @Suppress("UNCHECKED_CAST") val imdbFor = parts[3] as Map<String, String>
                 val newStatus = mutableMapOf<String, Boolean>()
                 allItems.forEach { item ->
                     val key = com.nuvio.tv.ui.screens.home.homeItemStatusKey(item.id, item.apiType)
-                    val isWatched = when (item.apiType) {
+                    val isWatched = if (com.nuvio.tv.NuvioCFeatures.COLLECTION_WATCHED_TMDB) {
+                        // [fork] same series test as Home (any case), and the IMDb id of a TMDB-sourced item counts too
+                        val ids = listOfNotNull(item.id, imdbFor[item.id])
+                        when {
+                            item.apiType.equals("series", ignoreCase = true) || item.apiType.equals("tv", ignoreCase = true) -> ids.any { it in seriesWatchedIds }
+                            else -> !isSeriesLikeType(item.apiType) && ids.any { it in movieWatchedIds }
+                        }
+                    } else when (item.apiType) {
                         "series", "tv" -> item.id in seriesWatchedIds
                         else -> !isSeriesLikeType(item.apiType) && item.id in movieWatchedIds
                     }

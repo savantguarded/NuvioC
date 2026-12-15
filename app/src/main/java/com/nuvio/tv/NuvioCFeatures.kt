@@ -1588,4 +1588,6 @@ object NuvioCFeatures {
     const val STATE_ACCENT_ICON = true
     /** Details action row: no bell on films released more than 120 days ago (kept for shows, upcoming and recent films, unknown dates, or when it's on); the row closes up. Off = bell on every film. */
     const val BELL_HIDE_RELEASED = true
+    /** Collections: posters from TMDB sources (ids like "tmdb:603") get their watched tick by looking up the title's IMDb id (the watch history is kept by IMDb id); series test ignores case like Home. Off = TMDB-sourced posters never show the tick. */
+    const val COLLECTION_WATCHED_TMDB = true
 }
