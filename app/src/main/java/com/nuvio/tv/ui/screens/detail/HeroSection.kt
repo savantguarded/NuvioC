@@ -462,8 +462,9 @@ fun HeroContentSection(
                                     enabled = !isMovieWatchedPending,
                                     selected = isMovieWatched,
                                     toggleable = true,
-                                    selectedContainerColor = Color.White,
-                                    selectedContentColor = Color.Black,
+                                    // [fork] laurels build STATE_ACCENT_ICON: watched = navy with an accent eye; accent fill means focus only
+                                    selectedContainerColor = if (com.nuvio.tv.NuvioCFeatures.STATE_ACCENT_ICON) NuvioTheme.colors.BackgroundCard else Color.White,
+                                    selectedContentColor = if (com.nuvio.tv.NuvioCFeatures.STATE_ACCENT_ICON) NuvioTheme.colors.Secondary else Color.Black,
                                     onFocused = onHeroActionFocused
                                 )
                             }

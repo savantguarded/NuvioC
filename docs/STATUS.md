@@ -2,10 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-14 (round 84c: Activity smoothness, side card info line)
+Updated: 2026-12-16 (laurels build: details award laurels, accent watched icon, no bell on released films)
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.6` merged + rounds 77 to 84c. No newer upstream tag on 2026-12-14. Round 84 was written without a local compile (fast path): the GitHub Tests job compiles and runs `NuvioC*`, `Calendar*`, `Search*` and publishes only when they pass.
+- Branch `nuvio-c` = official `1.2.0-beta.6` merged + rounds 77 to 84c + the laurels build. No newer upstream tag on 2026-12-16. Next: Lens + Activity (lens-build-plan.md).
+- Laurels build (plan claude/laurels-build-plan.md, owner approved 2026-12-16): award laurels top right of the details page (max 3, wins only, from the Awards list), fade with scroll, hidden during a full-screen trailer; watched button navy with an accent eye (accent fill = focus only; the rating button already did this, left as is); bell hidden on films released over 120 days ago (owner's picks: recent films keep it for digital reminders, a bell that's on stays). Switches in the Laurels block. TV checks: plan section 6. Round 84 was written without a local compile (fast path): the GitHub Tests job compiles and runs `NuvioC*`, `Calendar*`, `Search*` and publishes only when they pass.
 - Round 84c = Activity smoothness (owner: still janky, worst at a new day): focus placed once like Calendar (rebuilds no longer pull focus back or scroll), art-driven rebuilds off the main thread, side card follows focus after a 120 ms rest; "From 5:35 PM on this TV" on its own side card line. Switches in the Round 84c block.
 - Round 84b = owner's Activity feedback as a quick fix (no mockup asked): clearlogo on the side card (meta add-on, like Calendar), short-date when line, film name not repeated, buttons pinned to the card's bottom with the synopsis filling the rest, day totals in words, wider time column ("from …" no longer cut), smoother older-month loading (prefetch), Activity and Calendar margins on Home's 40 dp line. Switches in the Round 84b block.
 - Round 84 = Activity only (owner's call 2026-12-14): sidebar page after Library, Library's Watched list retired for every source, play log on this TV, Hide / Remove (a Trakt rewatch removes only that play). Lens (lens-build-plan.md Part A) is still to build, as round 85; the Fade sidebar now holds 8 pages (one more fits).

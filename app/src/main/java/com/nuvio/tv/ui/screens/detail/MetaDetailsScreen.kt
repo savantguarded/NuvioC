@@ -2704,6 +2704,13 @@ private fun MetaDetailsContent(
             leftGradient = leftGradientBitmap,
             bottomGradient = bottomGradientBitmap,
         )
+        // [fork] laurels build DETAIL_LAURELS: award laurels top right, over the backdrop, under the page (never focusable)
+        NuvioCDetailLaurels(
+            meta = meta,
+            listState = listState,
+            fullScreenTrailer = isTrailerPlaying,
+            backgroundTrailer = nuvioCTrailer.featureOn && isBackgroundTrailerPlaying
+        )
 
         // Single scrollable column with hero + content
         CompositionLocalProvider(
@@ -2953,7 +2960,7 @@ private fun MetaDetailsContent(
                         nuvioCRated = nuvioCRating.rated, // [fork]
                         onNuvioCRate = nuvioCRating.open, // [fork]
                         nuvioCRateFocusRequester = nuvioCRateFocus, // [fork]
-                        nuvioCBellAvailable = nuvioCBell.available, // [fork] round 38 detail_bell
+                        nuvioCBellAvailable = nuvioCBell.available && (!com.nuvio.tv.NuvioCFeatures.BELL_HIDE_RELEASED || nuvioCBellShown(meta, nuvioCBell.on)), // [fork] round 38 detail_bell; laurels build: none on released films
                         nuvioCBellOn = nuvioCBell.on, // [fork]
                         onNuvioCBell = nuvioCBell.toggle, // [fork]
                         nuvioCGraphAvailable = nuvioCGraphAvailable, // [fork] round 65 series_graph

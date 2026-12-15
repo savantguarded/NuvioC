@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` round 84c, official base `1.2.0-beta.6`, 2026-12-14.
+Last verified against: branch `nuvio-c` laurels build (after round 84c), official base `1.2.0-beta.6`, 2026-12-14.
 
 ## 1. What this is
 
@@ -157,6 +157,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Round 69 pure rules (tests) | `core/nuvioc/NuvioCRound69Rules.kt` |
 | Library names for nameless history titles (round 73) | `data/nuvioc/NuvioCTitleNames.kt` (TMDB find by IMDb ID, `filesDir/nuvio_c_title_names.json`), hooks in `NuvioCWatchedLibrary.kt` and `LibraryViewModel.nuvioCLocalItems` |
 | Round 81 pure rules (tests) | `core/nuvioc/NuvioCRound81Rules.kt` (Featured first sentence, parental worst severity, stats panel value tidy) |
+| Details award laurels, watched / rated looks, bell on released films (laurels build) | `ui/screens/detail/NuvioCLaurels.kt`, rules `core/nuvioc/NuvioCLaurelRules.kt`, hooks in `MetaDetailsScreen.kt` (layer after `BackdropLayer`, bell) and `HeroSection.kt` (watched colours) |
 | Round 83 pure rules (tests) | `core/nuvioc/NuvioCRound83Rules.kt` (seek knob size, Fade sidebar sizes / fade stops / height) |
 | Round 72 pure rules (tests) | `core/nuvioc/NuvioCRound72Rules.kt` (Search layouts, Fade highlight, profile ramp) |
 | Round 70 pure rules (tests) | `core/nuvioc/NuvioCRound70Rules.kt` (reviews, panels, message spot, sync memory, where to watch, shorts, poster stacks, re-releases) |

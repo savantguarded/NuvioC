@@ -1580,4 +1580,12 @@ object NuvioCFeatures {
     const val ACTIVITY_SMOOTH_84C = true
     /** Activity side card: "From 5:35 PM on this TV" on its own line under "2026 · 2h 6m" instead of one long cut-off line. Off = "Played 5:35 PM–6:06 PM on this TV" at the end of the meta line. */
     const val ACTIVITY_INFO_SPLIT_84C = true
+
+    // ---- Laurels (details hero, 2026-12-16, plan claude/laurels-build-plan.md) ----
+    /** Details page: up to three award laurels top right (Oscars / Emmys, one festival, BAFTA, Globes; wins only) from the Information Awards list, over a soft corner shade; fade in when the awards arrive, fade and rise away over the first 96 dp of scroll, hidden during a full-screen trailer. Off = no laurels. */
+    const val DETAIL_LAURELS = true
+    /** Details action row: watched shows a navy button with the eye in the theme accent (accent fill only on focus); rated keeps its accent star. Off = white-filled watched button. */
+    const val STATE_ACCENT_ICON = true
+    /** Details action row: no bell on films released more than 120 days ago (kept for shows, upcoming and recent films, unknown dates, or when it's on); the row closes up. Off = bell on every film. */
+    const val BELL_HIDE_RELEASED = true
 }
