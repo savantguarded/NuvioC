@@ -265,6 +265,7 @@ class MetaDetailsViewModelProfileTest {
             mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), profileManager,
             mockk<MetaDetailsSessionState>(relaxed = true) { every { getNextToWatch(any(), any(), any(), any()) } returns null },
             holder, mockk(relaxed = true),
+            mockk(relaxed = true), // [fork] nuvioCRatingService (round 65)
             mockk<SimklSyncRepository>(relaxed = true) { every { state } returns MutableStateFlow(SimklSyncState()) },
             mockk(relaxed = true), SavedStateHandle(mapOf("itemId" to contentId, "itemType" to itemType))
         )
