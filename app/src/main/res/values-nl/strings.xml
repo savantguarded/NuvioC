@@ -2194,14 +2194,10 @@
 
     <string name="library_syncing">Trakt-bibliotheek synchroniseren\u2026</string>
     <string name="library_title">Bibliotheek</string>
-    <string name="calendar_title">Kalender</string>
     <string name="calendar_today">Vandaag</string>
     <string name="calendar_tomorrow">Morgen</string>
     <string name="calendar_yesterday">Gisteren</string>
     <string name="calendar_updating">Bijwerken…</string>
-    <string name="calendar_empty_title">Geen komende afleveringen</string>
-    <string name="calendar_empty_subtitle">Nieuwe afleveringen van series in je bibliotheek en de series die je kijkt, verschijnen hier</string>
-    <string name="calendar_view_month">Maand</string>
     <string name="calendar_view_agenda">Agenda</string>
     <string name="calendar_previous_month">Vorige maand</string>
     <string name="calendar_next_month">Volgende maand</string>
@@ -2593,7 +2589,6 @@
     <string name="nav_discover">Ontdekken</string>
     <string name="nav_search">Zoeken</string>
     <string name="nav_library">Bibliotheek</string>
-    <string name="nav_calendar">Kalender</string>
     <string name="nav_addons">Add-ons</string>
     <string name="nav_movies">Films</string>
     <string name="nav_series">Series</string>

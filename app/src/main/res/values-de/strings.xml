@@ -1375,14 +1375,10 @@
     <string name="library_filter_year">Jahr</string>
 
 	<!-- CalendarScreen -->
-    <string name="calendar_title">Kalender</string>
     <string name="calendar_today">Heute</string>
     <string name="calendar_tomorrow">Morgen</string>
     <string name="calendar_yesterday">Gestern</string>
     <string name="calendar_updating">Aktualisiere…</string>
-    <string name="calendar_empty_title">Keine ausstehenden Folgen</string>
-    <string name="calendar_empty_subtitle">New episodes of series in your library and the shows you are watching appear here</string>
-    <string name="calendar_view_month">Monat</string>
     <string name="calendar_view_agenda">Agenda</string>
     <string name="calendar_previous_month">Vorheriger Monat</string>
     <string name="calendar_next_month">Nächster Monat</string>
@@ -1630,7 +1626,6 @@
     <string name="nav_discover">Entdecken</string>
     <string name="nav_search">Suchen</string>
     <string name="nav_library">Bibliothek</string>
-	<string name="nav_calendar">Kalender</string>
     <string name="nav_addons">Addons</string>
     <string name="nav_movies">Filme</string>
     <string name="nav_series">Serien</string>
