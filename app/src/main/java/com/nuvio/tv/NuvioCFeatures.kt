@@ -1590,4 +1590,8 @@ object NuvioCFeatures {
     const val BELL_HIDE_RELEASED = true
     /** Collections: posters from TMDB sources (ids like "tmdb:603") get their watched tick by looking up the title's IMDb id (the watch history is kept by IMDb id); series test ignores case like Home. Off = TMDB-sourced posters never show the tick. */
     const val COLLECTION_WATCHED_TMDB = true
+
+    // ---- Laurels b (owner feedback 2026-12-16) ----
+    /** Details laurels: soft dark shadow under the text and branches, corner shade 72% (was 62%), so they hold over white or bright backdrops. Off = laurels build look. */
+    const val LAURELS_LEGIBLE = true
 }

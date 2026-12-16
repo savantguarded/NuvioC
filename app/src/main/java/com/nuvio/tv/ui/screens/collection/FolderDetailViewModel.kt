@@ -199,6 +199,10 @@ class FolderDetailViewModel @Inject constructor(
     // [fork] round 36c: official's "Auto-scroll Descriptions" for the collection hero (followed live)
     @Volatile private var nuvioCDescAutoScroll = false
 
+    // [fork] COLLECTION_WATCHED_TMDB: declared before init, which starts the watched observer that reads them
+    private val nuvioCImdbFor = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val nuvioCImdbAsked = java.util.Collections.synchronizedSet(HashSet<String>())
+
     init {
         viewModelScope.launch {
             layoutPreferenceDataStore.heroDescriptionAutoScrollEnabled.collect { on ->
@@ -221,8 +225,6 @@ class FolderDetailViewModel @Inject constructor(
 
     // [fork] laurels build COLLECTION_WATCHED_TMDB: IMDb ids of this folder's TMDB-sourced items ("tmdb:603" -> "tt0133093"),
     // so their watched tick matches the watch history (kept by IMDb id). Filled in the background, a few at a time.
-    private val nuvioCImdbFor = MutableStateFlow<Map<String, String>>(emptyMap())
-    private val nuvioCImdbAsked = java.util.Collections.synchronizedSet(HashSet<String>())
 
     private fun nuvioCResolveTmdbIds(items: List<MetaPreview>) {
         if (!com.nuvio.tv.NuvioCFeatures.COLLECTION_WATCHED_TMDB) return
