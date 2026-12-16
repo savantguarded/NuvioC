@@ -46,6 +46,8 @@ private const val TAG = "NuvioCWatched"
 const val NUVIO_C_TRAKT_WATCHED_KEY = "nuvioc:watched:trakt"
 const val NUVIO_C_MDBLIST_WATCHED_KEY = "nuvioc:watched:mdblist"
 const val NUVIO_C_LOCAL_WATCHED_KEY = "nuvioc:watched:local"
+/** [fork] beta.7 removed official's LOCAL_LIBRARY_LIST_KEY; same value, kept for the round 58 Nuvio Sync tabs (switched off in beta.7). */
+const val NUVIO_C_LOCAL_LIBRARY_KEY = "local"
 private const val TRAKT_TTL_MS = 15 * 60 * 1000L
 
 @Singleton
@@ -196,7 +198,7 @@ class NuvioCWatchedLibrary @Inject constructor(
     internal companion object {
         // ---- Nuvio Sync (local source) : round 58 library_watched_local ----
         // Local mode has no list picker in official; we give it two lists, "Library" (the saved items,
-        // key LOCAL_LIBRARY_LIST_KEY) and "Watched" (Nuvio's own watch history), so the screen uses the
+        // key NUVIO_C_LOCAL_LIBRARY_KEY) and "Watched" (Nuvio's own watch history), so the screen uses the
         // same picker, filters, sorts, poster fallback and focus handling as the tracker sources.
 
         fun localActive(mode: com.nuvio.tv.domain.model.LibrarySourceMode): Boolean =
@@ -205,7 +207,7 @@ class NuvioCWatchedLibrary @Inject constructor(
 
         fun localTabs(libraryTitle: String, watchedTitle: String): List<LibraryListTab> = listOf(
             LibraryListTab(
-                key = com.nuvio.tv.core.tracking.LOCAL_LIBRARY_LIST_KEY, title = libraryTitle,
+                key = NUVIO_C_LOCAL_LIBRARY_KEY, title = libraryTitle,
                 type = LibraryListTab.Type.STATUS, supportedContentTypes = setOf("movie", "series"),
                 isMembershipDestination = false
             )
@@ -219,7 +221,7 @@ class NuvioCWatchedLibrary @Inject constructor(
 
         /** Saved items tagged as the Library list, plus one entry per watched film / show (newest first). */
         fun localItems(saved: List<LibraryEntry>, history: List<com.nuvio.tv.domain.model.WatchedItem>): List<LibraryEntry> {
-            val libKey = com.nuvio.tv.core.tracking.LOCAL_LIBRARY_LIST_KEY
+            val libKey = NUVIO_C_LOCAL_LIBRARY_KEY
             val tagged = saved.map { it.copy(listKeys = it.listKeys + libKey) }
             if (NuvioCFeatures.LIBRARY_NO_WATCHED) return tagged // [fork] round 84: no Watched list
             return merge(tagged, projectLocal(history), NUVIO_C_LOCAL_WATCHED_KEY)

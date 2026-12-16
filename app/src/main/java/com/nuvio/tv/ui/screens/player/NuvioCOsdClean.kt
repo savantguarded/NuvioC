@@ -115,13 +115,15 @@ internal fun NuvioCOsdPill(
     upFocusRequester: FocusRequester?,
     onDownKey: (() -> Unit)?,
     onFocused: () -> Unit,
-    focusRequester: FocusRequester? = null
+    focusRequester: FocusRequester? = null,
+    onLongClick: (() -> Unit)? = null // [fork] beta.7 CC hold
 ) {
     val memory = LocalNuvioCFocusMemory.current
     val requester = memory?.requester(label, focusRequester) ?: focusRequester
     var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = { memory?.onClick(label); onClick() },
+        onLongClick = onLongClick,
         modifier = Modifier
             .height(if (NuvioCFeatures.CLEAN_PILL_HEIGHT_MATCH) 36.dp else 32.dp) // [fork] round 47: compact; round 53b: as tall as the right pill
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)

@@ -2,10 +2,10 @@
 
 Rewrite this file at the end of every build session (do not append). History lives in git log.
 
-Updated: 2026-12-16 (laurels build: details award laurels, accent watched icon, no bell on released films; Collections watched tick)
+Updated: 2026-12-16 (official 1.2.0-beta.7 merged on branch `beta7-merge`, waiting for the owner's yes to merge into `nuvio-c`)
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.6` merged + rounds 77 to 84c + the laurels build. No newer upstream tag on 2026-12-16. Next: Lens + Activity (lens-build-plan.md).
+- Branch `beta7-merge` = `nuvio-c` (beta.6 + rounds 77 to 84c + laurels) with official `1.2.0-beta.7` merged as a real merge commit; every conflict decided by the owner (`docs/BETA7_MERGE.md`). Test build ran with `publish` off and `all_tests` on, so no release reached the TV. Next: owner's yes, then merge into `nuvio-c` and a normal build (publishes). After that: Lens + Activity (lens-build-plan.md).
 - Laurels build (plan claude/laurels-build-plan.md, owner approved 2026-12-16): award laurels top right of the details page (max 3, wins only, from the Awards list), fade with scroll, hidden during a full-screen trailer; watched button navy with an accent eye (accent fill = focus only; the rating button already did this, left as is); bell hidden on films released over 120 days ago (owner's picks: recent films keep it for digital reminders, a bell that's on stays). Also in this build (owner's ask 2026-12-16): Collections watched tick on TMDB-sourced posters (they carry `tmdb:` ids, the watch history IMDb ids; now looked up). Laurels b: the first build crashed on opening any collection (the TMDB id map was declared after the init block that reads it, so it was null); moved above init. Laurels get a soft shadow and a 72% corner shade for bright backdrops (`LAURELS_LEGIBLE`). Switches in the Laurels and Laurels b blocks. TV checks: plan section 6, plus a TMDB-source collection folder showing ticks on watched titles (may take a second on first open). Round 84 was written without a local compile (fast path): the GitHub Tests job compiles and runs `NuvioC*`, `Calendar*`, `Search*` and publishes only when they pass.
 - Round 84c = Activity smoothness (owner: still janky, worst at a new day): focus placed once like Calendar (rebuilds no longer pull focus back or scroll), art-driven rebuilds off the main thread, side card follows focus after a 120 ms rest; "From 5:35 PM on this TV" on its own side card line. Switches in the Round 84c block.
 - Round 84b = owner's Activity feedback as a quick fix (no mockup asked): clearlogo on the side card (meta add-on, like Calendar), short-date when line, film name not repeated, buttons pinned to the card's bottom with the synopsis filling the rest, day totals in words, wider time column ("from …" no longer cut), smoother older-month loading (prefetch), Activity and Calendar margins on Home's 40 dp line. Switches in the Round 84b block.
@@ -18,7 +18,7 @@ Updated: 2026-12-16 (laurels build: details award laurels, accent watched icon, 
 - Round 79: Last played saved at player start, Episodes panel heading, Starring option E, Home keeps cast names on catalog reload, Search hero on the 40 dp margin, Roulette Tonight removed, premieres only for saved or belled shows. Details in FORK_CHANGES.md.
 - Round 78 + beta.6 merge (owner's picks 2026-12-10): our Calendar kept, official's Calendar / premieres code left out; official's Trakt snapshot engine taken; official In Library badge on by default (official hides it on the Library screen itself, by design); season-switch slide and focus fix, Read more sizing, paused hero trailer hold, hero index clamp taken; our idle hero auto-advance kept; search cursor fix with our empty-query guard.
 - README lists fork features only (owner picked items 2026-12-10).
-- CI builds only when started by hand: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true`. Pushing does not start it.
+- CI builds only when started by hand: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true`. Pushing does not start it. A branch test build: add `-f publish=false -f all_tests=true` (APK as a run artifact, no release, whole unit suite).
 
 ## Known gaps (owner accepted)
 - Home Upcoming cards keep the Continue Watching card's own placeholder for missing art, not the round 78 title card (titles that close to release nearly always have art).
@@ -29,6 +29,7 @@ Updated: 2026-12-16 (laurels build: details award laurels, accent watched icon, 
 - With no hourly build there is no automatic issue when upstream edits OSD files: check upstream at the start of each session (step 2 below).
 
 ## Still to check on the TV
+- Beta.7 merge: the checks at the end of `docs/BETA7_MERGE.md` (launch, Sync panel, CC hold, Library tabs, row fade, details slide-away).
 - Round 84c: hold Down through several days in Activity: no jerk or snap-back at day headings or month ends, focus never jumps to another row by itself; side card catches up when you stop; Hide / Undo, Remove, filter and month jump still land focus right; a film played on this TV: "2026 · 2h 6m" then "From 5:35 PM on this TV", nothing cut.
 - Round 84b: Activity side card shows the clearlogo (name when there is none), when line on one line ("WATCHED SAT 28 NOV · 10:34 PM"), film name not repeated under it, Play / Open at the card's bottom with more synopsis above; day line reads "1 film · 1h 45m" / "2 episodes · 1h 38m"; "from 10:24 PM" whole; scroll far down: no pause or jump at month ends, thumbnails already there; Activity and Calendar (List, Week, Month) start nearer the left edge, titles on Home's line, nothing clipped.
 - Round 84 Activity: Settings > Layout > Sidebar "Show Activity in the sidebar" on; Activity sits right after Library; opens on today's newest play, rows look and move like Calendar's List (ring, no clipping at top / bottom, Right = side card buttons, Back = chips); stills on episodes (backdrop when TMDB has none); day headings with count and time; week line; filter and month jump; play an episode now, then its row shows "from <start>"; stop a film midway: progress bar, %, Resume; hold OK: Hide (Undo pill for 6 s, focus to the next row after), Remove asks first (rewatch text when watched twice on Trakt); Library picker has no Watched (Trakt, Simkl, Nuvio Sync profiles); a Nuvio-Sync-only profile shows its own plays; switching profile reloads the page.
@@ -55,7 +56,7 @@ Updated: 2026-12-16 (laurels build: details award laurels, accent watched icon, 
 
 ## Start of every build session (fast path since round 83: no local SDK, Gradle or compile)
 1. Read `docs/ARCHITECTURE.md`, `docs/FORK_CHANGES.md` and this file.
-2. Upstream check: `git ls-remote --tags https://github.com/NuvioMedia/NuvioTV`. Newer than `1.2.0-beta.6`? Scan it for new servers / hosts / secrets, then merge it first. Every conflict goes to the owner before anything is kept or dropped.
+2. Upstream check: `git ls-remote --tags https://github.com/NuvioMedia/NuvioTV`. Newer than `1.2.0-beta.7`? Scan it for new servers / hosts / secrets, then merge it first. Every conflict goes to the owner before anything is kept or dropped.
 3. Shallow clone of `nuvio-c` only. Do NOT install the Android SDK or run Gradle in the session (about 40 min on its 2 cores); GitHub compiles and tests.
 
 ## End of every build session

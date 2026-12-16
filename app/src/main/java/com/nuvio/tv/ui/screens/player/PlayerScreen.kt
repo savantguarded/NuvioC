@@ -313,6 +313,7 @@ fun PlayerScreen(
     val progressBarFocusRequester = remember { FocusRequester() }
     val episodesFocusRequester = remember { FocusRequester() }
     val chaptersFocusRequester = remember { FocusRequester() }
+    val subtitleSyncFocusRequester = remember { FocusRequester() }
     val streamsFocusRequester = remember { FocusRequester() }
     val sourceStreamsFocusRequester = remember { FocusRequester() }
     val skipIntroFocusRequester = remember { FocusRequester() }
@@ -438,6 +439,8 @@ fun PlayerScreen(
             returnToDetailsFromEndPrompt()
         } else if (uiState.error != null) {
             exitPlayerFromError()
+        } else if (uiState.subtitleSyncPanel != null && uiState.showSubtitleOverlay) {
+            viewModel.onEvent(PlayerEvent.OnDismissSubtitleSyncPanel)
         } else if (uiState.showAudioOverlay || uiState.showSubtitleOverlay) {
             viewModel.onEvent(PlayerEvent.OnDismissTransientOverlay)
         } else if (uiState.showStreamInfoOverlay) {
@@ -1929,6 +1932,7 @@ fun PlayerScreen(
                 partyActive = partyState.party != null,
                 onShowAudioDialog = { viewModel.onEvent(PlayerEvent.OnShowAudioOverlay) },
                 onShowSubtitleDialog = { viewModel.onEvent(PlayerEvent.OnShowSubtitleOverlay) },
+                onToggleSubtitles = { viewModel.onEvent(PlayerEvent.OnToggleSubtitles) },
                 onShowSpeedDialog = { viewModel.onEvent(PlayerEvent.OnShowSpeedDialog) },
                 onShowDiscTitles = { viewModel.onEvent(PlayerEvent.OnShowDiscTitles) },
                 onToggleAspectRatio = {
@@ -2461,7 +2465,8 @@ fun PlayerScreen(
         )
 
         SubtitleSelectionOverlay(
-            visible = uiState.showSubtitleOverlay,
+            // [fork] beta.7 SYNC_PANEL_B7: the Modern Sync panel takes the Subtitles panel's place while open
+            visible = uiState.showSubtitleOverlay && !(NuvioCSyncPanelB7.on && uiState.subtitleSyncPanel != null),
             internalTracks = uiState.serverSubtitleTracks.ifEmpty { uiState.subtitleTracks },
             selectedInternalIndex = if (uiState.serverSubtitleTracks.isEmpty()) {
                 uiState.selectedSubtitleTrackIndex
@@ -2480,6 +2485,8 @@ fun PlayerScreen(
             onInternalTrackSelected = { viewModel.onEvent(PlayerEvent.OnSelectSubtitleTrack(it)) },
             onAddonSubtitleSelected = { viewModel.onEvent(PlayerEvent.OnSelectAddonSubtitle(it)) },
             onDisableSubtitles = { viewModel.onEvent(PlayerEvent.OnDisableSubtitles) },
+            isSyncPanelOpen = uiState.subtitleSyncPanel != null,
+            onOpenSyncPanel = { viewModel.onEvent(PlayerEvent.OnOpenSubtitleSyncPanel) },
             onEvent = { viewModel.onEvent(it) },
             onDismiss = { viewModel.onEvent(PlayerEvent.OnDismissTransientOverlay) },
             modifier = Modifier
@@ -2487,6 +2494,61 @@ fun PlayerScreen(
                 .zIndex(2.6f)
                 .nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork] own layer (hdr_dim_isolated)
         )
+
+        var lastSubtitleSyncPanel by remember { mutableStateOf<SubtitleSyncPanelState?>(null) }
+        uiState.subtitleSyncPanel?.let { lastSubtitleSyncPanel = it }
+        if (NuvioCSyncPanelB7.on) { // [fork] beta.7 SYNC_PANEL_B7: the panel in our Modern look, where Subtitles was
+            AnimatedVisibility(
+                visible = uiState.subtitleSyncPanel != null && uiState.showSubtitleOverlay && uiState.error == null,
+                enter = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.enter(fromLeft = true) else slideInHorizontally(animationSpec = tween(220), initialOffsetX = { -it }),
+                exit = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.exit(toLeft = true) else slideOutHorizontally(animationSpec = tween(220), targetOffsetX = { -it }),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(2.7f)
+                    .then(playerControlsDim)
+                    .nuvioCHdrDim(nuvioCHdr, isolated = true)
+            ) {
+                val subtitleSyncTimeline by viewModel.playbackTimeline.collectAsState()
+                Box(modifier = Modifier.fillMaxSize().padding(top = 36.dp, bottom = NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)) {
+                    lastSubtitleSyncPanel?.let { panel ->
+                        NuvioCSyncPanelB7(
+                            panel = panel,
+                            subtitleName = NuvioCSyncPanelB7.name(uiState.selectedAddonSubtitle),
+                            positionMs = subtitleSyncTimeline.currentPosition,
+                            userDelayMs = uiState.subtitleDelayMs,
+                            isOpen = uiState.subtitleSyncPanel != null,
+                            focusRequester = subtitleSyncFocusRequester,
+                            onAction = { viewModel.onEvent(PlayerEvent.OnApplySubtitleSyncAction(it)) },
+                            modifier = Modifier.align(Alignment.BottomStart)
+                        )
+                    }
+                }
+            }
+        } else
+        AnimatedVisibility(
+            visible = uiState.subtitleSyncPanel != null && uiState.showSubtitleOverlay && uiState.error == null,
+            enter = slideInHorizontally(animationSpec = tween(220), initialOffsetX = { it.towardEnd(isRtl) }),
+            exit = slideOutHorizontally(animationSpec = tween(220), targetOffsetX = { it.towardEnd(isRtl) }),
+            modifier = Modifier
+                .zIndex(2.7f)
+                .then(playerControlsDim)
+        ) {
+            val subtitleSyncTimeline by viewModel.playbackTimeline.collectAsState()
+            Box(modifier = Modifier.fillMaxSize()) {
+                lastSubtitleSyncPanel?.let { panel ->
+                    SubtitleSyncSidePanel(
+                        panel = panel,
+                        positionMs = subtitleSyncTimeline.currentPosition,
+                        userDelayMs = uiState.subtitleDelayMs,
+                        isOpen = uiState.subtitleSyncPanel != null,
+                        focusRequester = subtitleSyncFocusRequester,
+                        onAction = { viewModel.onEvent(PlayerEvent.OnApplySubtitleSyncAction(it)) },
+                        onClose = { viewModel.onEvent(PlayerEvent.OnDismissSubtitleSyncPanel) },
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    )
+                }
+            }
+        }
 
         PlayerOverlayScaffold(
             visible = uiState.showSubtitleTimingDialog &&
@@ -3156,6 +3218,7 @@ private fun PlayerControlsOverlay(
     partyActive: Boolean,
     onShowAudioDialog: () -> Unit,
     onShowSubtitleDialog: () -> Unit,
+    onToggleSubtitles: () -> Unit,
     onShowSpeedDialog: () -> Unit,
     onShowDiscTitles: () -> Unit,
     onToggleAspectRatio: () -> Unit,
@@ -3601,6 +3664,7 @@ private fun PlayerControlsOverlay(
                                     iconPainter = customSubtitlePainter,
                                     contentDescription = stringResource(R.string.cd_subtitles),
                                     onClick = onShowSubtitleDialog,
+                                    onLongClick = if (com.nuvio.tv.NuvioCFeatures.CC_HOLD_B7) onToggleSubtitles else null, // [fork] beta.7: hold CC toggles subtitles
                                     upFocusRequester = progressUpTarget,
                                     onDownKey = onHideControls,
                                     onFocused = onResetHideTimer,
@@ -4116,9 +4180,10 @@ private fun NuvioCCleanControlsV2(
         painter: androidx.compose.ui.graphics.painter.Painter? = null,
         focusRequester: FocusRequester? = null,
         label: String? = null,
-        tint: Color = Color.White
+        tint: Color = Color.White,
+        onLongClick: (() -> Unit)? = null // [fork] beta.7 CC hold
     ) = ControlButton(
-        icon = vector, iconPainter = painter, contentDescription = description, onClick = onClick,
+        icon = vector, iconPainter = painter, contentDescription = description, onClick = onClick, onLongClick = onLongClick,
         focusRequester = focusRequester, upFocusRequester = progressUpTarget, onDownKey = onHideControls,
         onFocused = onResetHideTimer, contentColor = tint, nuvioCLabel = label, nuvioCSize = iconButtonSize,
         nuvioCGlyph = if (cleanIcons) 24.dp else null // [fork] round 49
@@ -4127,11 +4192,14 @@ private fun NuvioCCleanControlsV2(
     /** The main-row look of a side button: the four panels and Episodes as pills, the rest as round icons. */
     // [fork] 47b: a crowded side first turns its pills into round icons (name shown on focus); only if that still
     // doesn't fit do its last buttons move into More.
-    fun pill(label: String, painter: androidx.compose.ui.graphics.painter.Painter?, vector: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, compact: Boolean): @Composable () -> Unit =
-        if (compact) { { icon(vector, label, onClick, painter = painter, label = label) } }
-        else { { NuvioCOsdPill(label, painter, vector, onClick, progressUpTarget, onHideControls, onResetHideTimer) } }
+    fun pill(label: String, painter: androidx.compose.ui.graphics.painter.Painter?, vector: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, compact: Boolean, onLongClick: (() -> Unit)? = null): @Composable () -> Unit =
+        if (compact) { { icon(vector, label, onClick, painter = painter, label = label, onLongClick = onLongClick) } }
+        else { { NuvioCOsdPill(label, painter, vector, onClick, progressUpTarget, onHideControls, onResetHideTimer, onLongClick = onLongClick) } }
+    // [fork] beta.7 CC_HOLD_B7: holding the Subtitles pill turns subtitles on or off (official's CC long-press)
+    val nuvioCToggleSubtitles: (() -> Unit)? =
+        if (com.nuvio.tv.NuvioCFeatures.CC_HOLD_B7) ({ viewModel.onEvent(PlayerEvent.OnToggleSubtitles) }) else null
     fun sideButton(b: NuvioCOsdButton, compact: Boolean = false): (@Composable () -> Unit)? = when (b) {
-        NuvioCOsdButton.SUBTITLES -> pill(subtitlesLabel, subtitlePainter, Icons.Default.ClosedCaption, onShowSubtitleDialog, compact)
+        NuvioCOsdButton.SUBTITLES -> pill(subtitlesLabel, subtitlePainter, Icons.Default.ClosedCaption, onShowSubtitleDialog, compact, onLongClick = nuvioCToggleSubtitles)
         NuvioCOsdButton.AUDIO -> pill(audioLabel, audioPainter, Icons.AutoMirrored.Filled.VolumeUp, onShowAudioDialog, compact)
         NuvioCOsdButton.SOURCES -> pill(sourcesLabel, sourcePainter, Icons.Default.SwapHoriz, onShowSourcesPanel, compact)
         NuvioCOsdButton.CAST -> pill(detailsLabel, detailsPainter, Icons.Default.Info, { castState?.open = true }, compact)
@@ -4204,7 +4272,9 @@ private fun NuvioCCleanControlsV2(
             if (uiState.subtitleDelayMs > 0) "+${uiState.subtitleDelayMs} ms" else "${uiState.subtitleDelayMs} ms",
             onClick = { viewModel.onEvent(PlayerEvent.OnShowSubtitleDelayOverlay) }, arrow = true
         ))
-        if (com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_IN_MORE && com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_NOW && com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_V70) {
+        // [fork] beta.7 SYNC_PANEL_B7: the Sync panel (OK on the ticked subtitle) replaces this row
+        if (com.nuvio.tv.NuvioCFeatures.SYNC_PANEL_B7) Unit
+        else if (com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_IN_MORE && com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_NOW && com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_V70) {
             // [fork] round 70: "Sync subtitles to audio", "Unavailable" in the value slot when it can't run (no reasons);
             // results show in the message spot
             val pre = if (syncAddonUrl == null || NuvioCAudioSyncHook.run == null) NuvioCAudioSyncNow.UNAVAILABLE else nuvioCAudioSyncNowCheck(
@@ -4612,6 +4682,7 @@ private fun ControlButton(
     iconPainter: Painter? = null,
     contentDescription: String,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     focusRequester: FocusRequester? = null,
     upFocusRequester: FocusRequester? = null,
     enabled: Boolean = true,
@@ -4633,6 +4704,7 @@ private fun ControlButton(
 
     IconButton(
         onClick = { nuvioCFocus?.onClick(contentDescription); onClick() }, // [fork] was onClick
+        onLongClick = onLongClick,
         enabled = enabled,
         modifier = Modifier
             .size(LocalNuvioCPillButton.current ?: nuvioCSize ?: NuvioTheme.spacing.xxxl) // [fork] round 53c: smaller inside the group pill

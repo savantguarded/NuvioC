@@ -59,7 +59,7 @@ class NuvioCWatchedLibraryTest {
             w("tmdb:9", "movie", 30L)
         )
         val saved = listOf(e("tt1"), e("tt5"))
-        val lib = com.nuvio.tv.core.tracking.LOCAL_LIBRARY_LIST_KEY
+        val lib = NUVIO_C_LOCAL_LIBRARY_KEY
         val wk = NUVIO_C_LOCAL_WATCHED_KEY
         // the projection itself (kept for the switch-off path): one per title, newest first
         val watched = NuvioCWatchedLibrary.projectLocal(history).sortedBy { it.listRanks[wk] }

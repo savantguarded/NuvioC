@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
@@ -49,25 +50,29 @@ fun StartupSplashScreen(
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         if (!profileBackgroundUrl.isNullOrBlank()) {
-            val imageData: Any = if (profileBackgroundUrl.startsWith("file:")) {
-                java.io.File(java.net.URI(profileBackgroundUrl))
-            } else {
-                NuvioCProfileBg.model(LocalContext.current, profileBackgroundUrl) // [fork] profile_bg_preload (was the link)
-            }
-            val request = ImageRequest.Builder(LocalContext.current)
-                .data(imageData)
-                .crossfade(false)
-            val nuvioCKey = NuvioCProfileBg.cacheKey(profileBackgroundUrl) ?: backgroundCacheKey // [fork] profile_bg_preload
-            if (nuvioCKey != null) {
-                request.memoryCacheKey(nuvioCKey)
-                    .diskCacheKey(nuvioCKey)
-                    .placeholderMemoryCacheKey(nuvioCKey)
+            val context = LocalContext.current
+            val imageRequest = remember(context, profileBackgroundUrl, backgroundCacheKey) {
+                val imageData: Any = if (profileBackgroundUrl.startsWith("file:")) {
+                    java.io.File(java.net.URI(profileBackgroundUrl))
+                } else {
+                    NuvioCProfileBg.model(context, profileBackgroundUrl) // [fork] profile_bg_preload (was the link)
+                }
+                val request = ImageRequest.Builder(context)
+                    .data(imageData)
+                    .crossfade(false)
+                val nuvioCKey = NuvioCProfileBg.cacheKey(profileBackgroundUrl) ?: backgroundCacheKey // [fork] profile_bg_preload
+                if (nuvioCKey != null) {
+                    request.memoryCacheKey(nuvioCKey)
+                        .diskCacheKey(nuvioCKey)
+                        .placeholderMemoryCacheKey(nuvioCKey)
+                }
+                request.build()
             }
             if (com.nuvio.tv.NuvioCFeatures.PROFILE_BG_V66 && com.nuvio.tv.NuvioCFeatures.PROFILE_BG_WHOLE && com.nuvio.tv.ui.screens.profile.nuvioCProfileLeft()) {
                 // [fork] round 66 profile_bg_v66: the profile screen's own box, left fade and shade, so the hand-over shows no change
                 Box(Modifier.fillMaxSize().background(com.nuvio.tv.ui.screens.profile.NUVIO_C_PROFILE_BG_BASE)) {
                     Box(Modifier.align(Alignment.CenterEnd).let { with(com.nuvio.tv.ui.screens.profile.NuvioCProfileBgBox) { it.box() } }) {
-                        AsyncImage(model = request.build(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        AsyncImage(model = imageRequest, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         com.nuvio.tv.ui.screens.profile.NuvioCProfileShade()
                     }
                     // [fork] round 70 SPLASH_LOGO_GENRES: the background title's logo and genres at the bottom right, as on the profile screen
@@ -75,41 +80,40 @@ fun StartupSplashScreen(
                 }
             } else
             AsyncImage(
-                model = request.build(),
+                model = imageRequest,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
         } else if (!skipGradient) {
-            val baseBg = Color(0xFF121212)
-            val baseBgElevated = NuvioPrimitives.neutral875
-            val gradientTop = lerp(baseBgElevated, avatarColor, 0.3f)
-            val gradientMid = lerp(baseBg, avatarColor, 0.14f)
-            val halfFadeStrong = avatarColor.copy(alpha = 0.26f)
-            val halfFadeSoft = avatarColor.copy(alpha = 0.08f)
+            val (verticalBrush, horizontalBrush) = remember(avatarColor) {
+                val baseBg = Color(0xFF121212)
+                val baseBgElevated = NuvioPrimitives.neutral875
+                val gradientTop = lerp(baseBgElevated, avatarColor, 0.3f)
+                val gradientMid = lerp(baseBg, avatarColor, 0.14f)
+                val halfFadeStrong = avatarColor.copy(alpha = 0.26f)
+                val halfFadeSoft = avatarColor.copy(alpha = 0.08f)
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to gradientTop,
+                        0.42f to gradientMid,
+                        1f to baseBg
+                    )
+                ) to Brush.horizontalGradient(
+                    colorStops = arrayOf(
+                        0f to halfFadeStrong,
+                        0.45f to halfFadeSoft,
+                        0.72f to Color.Transparent,
+                        1f to Color.Transparent
+                    )
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0f to gradientTop,
-                                0.42f to gradientMid,
-                                1f to baseBg
-                            )
-                        )
-                    )
-                    .background(
-                        brush = Brush.horizontalGradient(
-                            colorStops = arrayOf(
-                                0f to halfFadeStrong,
-                                0.45f to halfFadeSoft,
-                                0.72f to Color.Transparent,
-                                1f to Color.Transparent
-                            )
-                        )
-                    )
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .background(brush = verticalBrush)
+                    .background(brush = horizontalBrush)
             )
         }
 

@@ -126,12 +126,12 @@ internal fun NuvioCSubTile74(
  * official's status line (syncing, no reference, no fit…) otherwise. Nothing for a built-in track or no status.
  */
 @Composable
-internal fun NuvioCSubSyncFooter74(subtitleUrl: String?) {
+internal fun NuvioCSubSyncFooter74(subtitleUrl: String?, divider: Boolean = true) { // [fork] beta.7: no divider in the Sync panel
     val status by AutoSyncSyncedSubtitle.status.collectAsState()
     val st = status?.takeIf { subtitleUrl != null && it.url == subtitleUrl } ?: return
     Column(Modifier.fillMaxWidth().padding(horizontal = NuvioCPanels70.ROOM)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
-        Box(Modifier.padding(start = 4.dp, top = 7.dp, bottom = 2.dp)) {
+        if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
+        Box(Modifier.padding(start = 4.dp, top = if (divider) 7.dp else 2.dp, bottom = 2.dp)) {
             if (st.state == AutoSyncState.SYNCED) {
                 val text = when (NuvioCSyncBy.sourceOf(st)) {
                     NuvioCSyncBy.Source.AUDIO -> R.string.nuvio_c_sub_status_audio

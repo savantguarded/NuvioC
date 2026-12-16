@@ -81,7 +81,7 @@ object NuvioCFeatures {
     /** Library: read-only "Watched" tab for Trakt and MDBList (newest first, Movies / Series filter); Simkl's Completed tab is named Watched. */
     const val LIBRARY_WATCHED = true
     /** [fork] round 58 library_watched_local: Nuvio Sync source gets the Library / Watched list picker too (Watched from Nuvio watch history). */
-    const val LIBRARY_WATCHED_LOCAL = true
+    const val LIBRARY_WATCHED_LOCAL = false // beta.7: official status tabs cover Nuvio Sync (was true since round 58)
     /** [fork] round 58 clean_icons_larger: right group glyphs 60% -> 72% of the 32 dp button; button, focus circle and pill unchanged. */
     const val CLEAN_ICONS_LARGER = true
     /** [fork] round 58 taste_v58: New releases without ring, wider Discover posters, Languages card in Stats, Wrapped re-laid, This month first and default, early-month hint. */
@@ -151,7 +151,7 @@ object NuvioCFeatures {
     /** Collections (Follow home layout = Modern): MDBList ratings for a row land in one screen update instead of one per title (official redrew the whole folder 20-40 times per row move). */
     const val FOLDER_RATINGS_BATCH = true
     /** Home (Modern / Featured): MDBList ratings for the focused row and the next one land in one update instead of one per title, so moving between rows doesn't redraw Home dozens of times. */
-    const val HOME_RATINGS_BATCH = true
+    const val HOME_RATINGS_BATCH = false // beta.7: official batches MDBList ratings itself (decision 5)
     /** Details page rows (cast, more like this, collection, trailers, companies) and cast page filmography: holding Left / Right steps one card per 80 ms, like official Home and collections, so a fast scroll no longer stalls. */
     const val DETAIL_ROW_THROTTLE = true
     /** Home hero carousel (Featured, Classic, Grid): 18 titles from your hero catalogs instead of official's 7, a new random pick and order on every app launch, mixed across catalogs (official took the same 7 by a fixed hash, so it showed the same few all day). Order stays put within a run. */
@@ -1594,4 +1594,16 @@ object NuvioCFeatures {
     // ---- Laurels b (owner feedback 2026-12-16) ----
     /** Details laurels: soft dark shadow under the text and branches, corner shade 72% (was 62%), so they hold over white or bright backdrops. Off = laurels build look. */
     const val LAURELS_LEGIBLE = true
+
+    // ---- Beta.7 merge (official 1.2.0-beta.7, owner's picks 2026-12-16, notes in docs/BETA7_MERGE.md) ----
+    /** Modern Home: rows fade out as they scroll up under the hero (official beta.7, which has no setting). Off = rows stay solid, as in beta.6. */
+    const val MODERN_ROWS_FADE_B7 = true
+    /** Details hero with "Hide logo during trailer" on: official's slide-away (logo and buttons slide down and fade while the trailer plays, snap back after). The setting off keeps our dimmed, still-usable hero. Off = our logo fade with the setting on too. */
+    const val HERO_SLIDE_B7 = true
+    /** Startup: our splash over the profile backdrop after picking a profile is held for a shorter minimum, since official's launch animation now plays before profiles. Off = round 39 timing. */
+    const val SPLASH_SHORT_B7 = true
+    /** Player: official's subtitle Sync panel (CC button / OK on the ticked subtitle) drawn in our Modern panel look; our "Sync to audio now" row retires. Off = official's panel look. */
+    const val SYNC_PANEL_B7 = true
+    /** Player: holding OK on the CC pill turns subtitles off / back on (official beta.7), on Default and Modern controls. Off = hold does nothing. */
+    const val CC_HOLD_B7 = true
 }

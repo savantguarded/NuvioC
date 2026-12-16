@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` laurels build (after round 84c), official base `1.2.0-beta.6`, 2026-12-14.
+Last verified against: branch `beta7-merge` (laurels build + official `1.2.0-beta.7` merged), 2026-12-16. Merge notes: `docs/BETA7_MERGE.md`.
 
 ## 1. What this is
 
@@ -146,7 +146,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 |---|---|
 | Player controls (OSD), badges, buttons | `ui/screens/player/NuvioCOsd*.kt`, then `PlayerScreen.kt` (`PlayerControlsOverlay`) |
 | Subtitles (lift, font, SDH, style) | `player/NuvioCSubtitle*.kt`, `NuvioCSdh.kt`, `SubtitleSelectionOverlay.kt`, `PlayerRuntimeControllerTracks.kt`; mpv styling `NuvioMpvSurfaceView.kt` (official plain / ASS styles since beta.4) |
-| Subtitle sync (official auto sync, audio sync, Sync to audio now) | `player/autosync/`, `player/audiosync/`, `PlayerRuntimeControllerAutomaticSubtitleSync.kt`, `PlayerRuntimeControllerNuvioCAudioSync.kt` |
+| Subtitle sync (official auto sync and Sync panel, drawn by `NuvioCSyncPanelB7.kt` in the Modern look) | `player/autosync/`, `player/audiosync/`, `SubtitleSyncSidePanel.kt`, `PlayerRuntimeControllerAutomaticSubtitleSync.kt`, `PlayerRuntimeControllerNuvioCAudioSync.kt` |
 | Audio, passthrough, night mode | `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`, `AudioSelectionOverlay.kt`, `GainAudioProcessor.kt` |
 | HDR / Dolby Vision dim or detection | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
 | Next episode ready early (round 76: kept list, pick unlocked ahead) | `player/NuvioCNextUp76.kt` (`nuvioCNextEarlyTick`, `nuvioCKeptNextFlow`), hooks in `PlayerRuntimeControllerStreams.kt` (`playNextEpisode`, `loadStreamsForEpisode`) and `…Metadata.kt` (`evaluatePostPlayOverlayVisibility`) |

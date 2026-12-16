@@ -36,6 +36,15 @@ on:
         description: "Official release to build on, e.g. 1.2.0-beta.3 (blank = the highest official version)"
         type: string
         default: ""
+      # [fork] beta.7 merge: a test build of a branch that must not reach the TV yet
+      publish:
+        description: "Publish the APK as a GitHub release (the in-app updater offers it). Off = APK kept as a run artifact only, no release, no issues"
+        type: boolean
+        default: true
+      all_tests:
+        description: "Run the whole unit test suite, not only the NuvioC, Calendar and Search tests"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -119,7 +128,11 @@ jobs:
           touch local.dev.properties
           sed -i -E 's#^org\.gradle\.jvmargs=.*#org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1024m -XX:+UseParallelGC -Dfile.encoding=UTF-8#' gradle.properties
           printf '\norg.gradle.caching=true\norg.gradle.parallel=true\nkotlin.daemon.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1024m\n' >> gradle.properties
-          ./gradlew :app:testFullDebugUnitTest --tests '*NuvioC*' --tests '*Calendar*' --tests '*Search*' --stacktrace
+          if [ "${{ inputs.all_tests }}" = "true" ]; then
+            ./gradlew :app:testFullDebugUnitTest --continue --stacktrace
+          else
+            ./gradlew :app:testFullDebugUnitTest --tests '*NuvioC*' --tests '*Calendar*' --tests '*Search*' --stacktrace
+          fi
       - name: Test report summary
         if: always()
         run: |
@@ -280,7 +293,7 @@ jobs:
           if ! git apply --3way --index "$RUNNER_TEMP/nuvio-c.patch"; then
             git reset -q --hard
             printf '%s\n\nfork-head: %s\n' "Official release ${{ steps.plan.outputs.release }} edited the same lines as the Nuvio C commits, so this build stopped. The last good APK is still in Releases. The patch needs refreshing. This is reported once: the hourly check stays quiet until the branch changes or a newer official release appears." "${{ steps.plan.outputs.fork_head }}" > "$RUNNER_TEMP/osd-conflict.md"
-            bash "$RUNNER_TEMP/nuvio-c-issue.sh" "Nuvio C: official ${{ steps.plan.outputs.release }} conflicts with the OSD changes" "$RUNNER_TEMP/osd-conflict.md" || true
+            [ "${{ inputs.publish }}" = "false" ] || bash "$RUNNER_TEMP/nuvio-c-issue.sh" "Nuvio C: official ${{ steps.plan.outputs.release }} conflicts with the OSD changes" "$RUNNER_TEMP/osd-conflict.md" || true
             echo "::error::Upstream changed the same code as the Nuvio C commits. The patch needs a manual refresh."
             exit 1
           fi
@@ -543,8 +556,16 @@ jobs:
           done
           echo "::error::Tests job did not finish within an hour: not publishing."; exit 1
 
+      - name: Keep the APK as a run artifact (no release)
+        if: steps.plan.outputs.build == 'true' && inputs.publish == false
+        uses: actions/upload-artifact@v4
+        with:
+          name: NuvioC-test-apk
+          path: app/build/outputs/apk/full/release/*.apk
+          retention-days: 14
+
       - name: Publish release
-        if: steps.plan.outputs.build == 'true'
+        if: steps.plan.outputs.build == 'true' && inputs.publish != false
         run: |
           set -euo pipefail
           apk="$(find app/build/outputs/apk/full/release -name "*${ABI}*.apk" | head -1)"
@@ -586,7 +607,7 @@ jobs:
             | xargs -r -I{} gh release delete {} --yes --cleanup-tag
 
       - name: Send OSD heads-up
-        if: steps.osd.outputs.notice == 'true'
+        if: steps.osd.outputs.notice == 'true' && inputs.publish != false
         run: |
           if ! bash "$RUNNER_TEMP/nuvio-c-issue.sh" "Nuvio C: official ${{ steps.plan.outputs.release }} changed player code" osd-notice.md; then
             cat osd-notice.md
@@ -595,7 +616,7 @@ jobs:
           fi
 
       - name: Send background-trailer notice
-        if: success() && steps.plan.outputs.build == 'true' && hashFiles('trailer-notice.md') != ''
+        if: success() && steps.plan.outputs.build == 'true' && inputs.publish != false && hashFiles('trailer-notice.md') != ''
         run: |
           if [ "${{ steps.apk.outputs.trailer }}" = "applied" ]; then
             title="Nuvio C: official ${{ steps.plan.outputs.release }} changed detail-page code (Nuvio C trailer layer still in)"
@@ -605,7 +626,7 @@ jobs:
           bash "$RUNNER_TEMP/nuvio-c-issue.sh" "$title" trailer-notice.md || cat trailer-notice.md
 
       - name: Send IMDb backup notice
-        if: success() && steps.plan.outputs.build == 'true' && hashFiles('imdb-notice.md') != ''
+        if: success() && steps.plan.outputs.build == 'true' && inputs.publish != false && hashFiles('imdb-notice.md') != ''
         run: |
           if [ "${{ steps.apk.outputs.imdb }}" = "applied" ]; then
             title="Nuvio C: official ${{ steps.plan.outputs.release }} changed trailer extractor code (IMDb backup still in)"
@@ -615,7 +636,7 @@ jobs:
           bash "$RUNNER_TEMP/nuvio-c-issue.sh" "$title" imdb-notice.md || cat imdb-notice.md
 
       - name: Send cast filmography notice
-        if: success() && steps.plan.outputs.build == 'true' && hashFiles('film-notice.md') != ''
+        if: success() && steps.plan.outputs.build == 'true' && inputs.publish != false && hashFiles('film-notice.md') != ''
         run: |
           if [ "${{ steps.apk.outputs.film }}" = "applied" ]; then
             title="Nuvio C: official ${{ steps.plan.outputs.release }} changed cast page code (filmography still in)"

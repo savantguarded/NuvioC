@@ -13,7 +13,8 @@ internal class TraktSnapshotProjection private constructor(
     private val furthestNextUp: List<WatchProgress>,
     private val showsByKey: Map<String, TraktSyncShow>,
     private val playbackByShowKey: Map<String, List<WatchProgress>>,
-    private val droppedKeys: Set<String>
+    private val droppedKeys: Set<String>,
+    private val history: List<WatchProgress>
 ) {
     /** [fork] library_calendar: one seed per watched show (its latest watched episode), dropped shows left out. */
     val nuvioCWatchedShowSeeds: List<WatchProgress> by lazy {
@@ -24,6 +25,23 @@ internal class TraktSnapshotProjection private constructor(
 
     /** [fork] library_calendar: content ids of the shows dropped on Trakt. */
     val nuvioCDroppedShowIds: Set<String> get() = droppedKeys
+
+    fun withUpdatedPlayback(snapshot: TraktSyncSnapshot): TraktSnapshotProjection {
+        val playback = snapshot.playback.toPlaybackProgress()
+        return TraktSnapshotProjection(
+            progress = mergedProgress(history, playback.items, watchedMovieIds, watchedShowEpisodes, showIdSiblings, droppedKeys),
+            watchedMovieIds = watchedMovieIds,
+            watchedShowEpisodes = watchedShowEpisodes,
+            showIdSiblings = showIdSiblings,
+            showPathIds = showPathIds,
+            recentNextUp = recentNextUp,
+            furthestNextUp = furthestNextUp,
+            showsByKey = showsByKey,
+            playbackByShowKey = playback.byShowKey,
+            droppedKeys = droppedKeys,
+            history = history
+        )
+    }
 
     fun nextUp(preferFurthestEpisode: Boolean): List<WatchProgress> =
         if (preferFurthestEpisode) furthestNextUp else recentNextUp
@@ -116,25 +134,11 @@ internal class TraktSnapshotProjection private constructor(
             val furthestNextUp = visibleShows.mapNotNull { show -> show.nextUpSeed(true, siblings) }
                 .sortedByDescending(WatchProgress::lastWatched)
 
-            val playback = snapshot.playback.mapNotNull(TraktSyncPlayback::toWatchProgress)
-            val playbackByShowKey = linkedMapOf<String, MutableList<WatchProgress>>()
-            snapshot.playback.forEach { item ->
-                val show = item.show ?: return@forEach
-                val progress = item.toWatchProgress() ?: return@forEach
-                show.ids.showKeys().forEach { key -> playbackByShowKey.getOrPut(key) { mutableListOf() } += progress }
-            }
-
+            val playback = snapshot.playback.toPlaybackProgress()
             val history = visibleShows.mapNotNull(TraktSyncShow::latestWatchedEpisode)
-            val progress = mergeProgress(history, playback)
-                .filterNot { item ->
-                    item.source == WatchProgress.SOURCE_TRAKT_PLAYBACK &&
-                        item.isKnownWatchedPlayback(watchedMovieIds, episodesByKey, siblings)
-                }
-                .filterNot { item -> item.contentId in droppedKeys }
-                .sortedByDescending(WatchProgress::lastWatched)
 
             return TraktSnapshotProjection(
-                progress = progress,
+                progress = mergedProgress(history, playback.items, watchedMovieIds, episodesByKey, siblings, droppedKeys),
                 watchedMovieIds = watchedMovieIds,
                 watchedShowEpisodes = episodesByKey,
                 showIdSiblings = siblings,
@@ -142,12 +146,43 @@ internal class TraktSnapshotProjection private constructor(
                 recentNextUp = recentNextUp,
                 furthestNextUp = furthestNextUp,
                 showsByKey = showsByKey,
-                playbackByShowKey = playbackByShowKey,
-                droppedKeys = droppedKeys
+                playbackByShowKey = playback.byShowKey,
+                droppedKeys = droppedKeys,
+                history = history
             )
         }
     }
 }
+
+private class PlaybackProgress(
+    val items: List<WatchProgress>,
+    val byShowKey: Map<String, List<WatchProgress>>
+)
+
+private fun List<TraktSyncPlayback>.toPlaybackProgress(): PlaybackProgress {
+    val byShowKey = linkedMapOf<String, MutableList<WatchProgress>>()
+    forEach { item ->
+        val show = item.show ?: return@forEach
+        val progress = item.toWatchProgress() ?: return@forEach
+        show.ids.showKeys().forEach { key -> byShowKey.getOrPut(key) { mutableListOf() } += progress }
+    }
+    return PlaybackProgress(mapNotNull(TraktSyncPlayback::toWatchProgress), byShowKey)
+}
+
+private fun mergedProgress(
+    history: List<WatchProgress>,
+    playback: List<WatchProgress>,
+    watchedMovieIds: Set<String>,
+    episodesByKey: Map<String, Set<Pair<Int, Int>>>,
+    siblings: Map<String, Set<String>>,
+    droppedKeys: Set<String>
+): List<WatchProgress> = mergeProgress(history, playback)
+    .filterNot { item ->
+        item.source == WatchProgress.SOURCE_TRAKT_PLAYBACK &&
+            item.isKnownWatchedPlayback(watchedMovieIds, episodesByKey, siblings)
+    }
+    .filterNot { item -> item.contentId in droppedKeys }
+    .sortedByDescending(WatchProgress::lastWatched)
 
 internal const val AMBIGUOUS_SIBLING = "__ambiguous__"
 

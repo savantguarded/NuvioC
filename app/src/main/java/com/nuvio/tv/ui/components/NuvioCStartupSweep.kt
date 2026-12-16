@@ -132,7 +132,9 @@ fun rememberNuvioCStartupSettled(key: Any, ready: Boolean): Boolean {
             }
             val pictures = !images || com.nuvio.tv.core.nuvioc.NuvioCStartup.imagesQuiet()
             val steady = if (images) nuvioCStartupSettled(gaps, quietMs = 1_400L) else nuvioCStartupSettled(gaps)
-            if (elapsed >= cap || (elapsed >= (if (images) SETTLE_IMAGES_MIN_MS else SETTLE_MIN_MS) && !syncing && pictures && steady)) break
+            // [fork] beta.7 SPLASH_SHORT_B7: official's launch animation now plays first, so our screen's minimum hold is halved
+            val minMs = (if (images) SETTLE_IMAGES_MIN_MS else SETTLE_MIN_MS).let { if (NuvioCFeatures.SPLASH_SHORT_B7) it / 2 else it }
+            if (elapsed >= cap || (elapsed >= minMs && !syncing && pictures && steady)) break
         }
         android.util.Log.i(
             "NuvioCStartup",

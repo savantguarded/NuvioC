@@ -15,9 +15,14 @@ import com.nuvio.tv.ui.theme.NuvioMotion
 
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,6 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -244,19 +251,32 @@ fun HeroContentSection(
         }
     }
 
+    // When the logo is hidden for the trailer it stays in layout (so nothing jumps) and the
+    // whole block slides down and fades together. Leaving the trailer snaps back instantly.
+    val hideForTrailer = isTrailerPlaying && hideLogoDuringTrailer
+    val hideSlideOffset by animateDpAsState(
+        targetValue = if (hideForTrailer) 140.dp else 0.dp,
+        animationSpec = if (hideForTrailer) tween(600) else snap(),
+        label = "heroHideSlide"
+    )
+    val logoHideAlpha by animateFloatAsState(
+        targetValue = if (hideForTrailer) 0f else 1f,
+        animationSpec = if (hideForTrailer) tween(NuvioMotion.tokens.durations.overlay) else snap(),
+        label = "logoHideAlpha"
+    )
     // Animate logo properties for trailer mode
     val logoHeight by animateDpAsState(
-        targetValue = if (isTrailerPlaying) 60.dp else if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) com.nuvio.tv.ui.components.NuvioCHeroSpec.logoHeight + NuvioTheme.spacing.lg else 100.dp, // [fork] hero spec: 90 dp logo + its 16 dp gap
+        targetValue = if (isTrailerPlaying && !hideLogoDuringTrailer) 60.dp else if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) com.nuvio.tv.ui.components.NuvioCHeroSpec.logoHeight + NuvioTheme.spacing.lg else 100.dp, // [fork] hero spec: 90 dp logo + its 16 dp gap; beta.7: full size while hidden for a trailer
         animationSpec = tween(600),
         label = "logoHeight"
     )
     val logoBottomPadding by animateDpAsState(
-        targetValue = if (isTrailerPlaying) NuvioTheme.spacing.xl else NuvioTheme.spacing.lg,
+        targetValue = if (isTrailerPlaying && !hideLogoDuringTrailer) NuvioTheme.spacing.xl else NuvioTheme.spacing.lg,
         animationSpec = tween(600),
         label = "logoPadding"
     )
     val logoMaxWidth by animateFloatAsState(
-        targetValue = if (isTrailerPlaying) 0.25f else 0.4f,
+        targetValue = if (isTrailerPlaying && !hideLogoDuringTrailer) 0.25f else 0.4f,
         animationSpec = tween(600),
         label = "logoWidth"
     )
@@ -299,6 +319,9 @@ fun HeroContentSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then( // [fork] beta.7 HERO_SLIDE_B7: official's slide-away, only with "Hide logo during trailer" on
+                    if (com.nuvio.tv.NuvioCFeatures.HERO_SLIDE_B7 || !nuvioCFadeLogo) Modifier.graphicsLayer { translationY = hideSlideOffset.toPx() } else Modifier
+                )
                 .then( // [fork] same size animation without clipping the logo or the focused buttons
                     if (nuvioCFadeLogo) Modifier.nuvioCAnimateHeightNoClip(tween(600), animateKey = isTrailerPlaying)
                     else Modifier.animateContentSize(animationSpec = tween(600))
@@ -314,7 +337,7 @@ fun HeroContentSection(
                     onError = { logoLoadFailed = true },
                     onSuccess = { nuvioCLogoAspect = com.nuvio.tv.ui.components.NuvioCLogoSize.aspectOf(it) }, // [fork] logo weight
                     modifier = Modifier
-                        .nuvioCFade { (if (nuvioCFadeLogo) nuvioCLogoAlpha.value else 1f) * nuvioCBlockLift() } // [fork] no offscreen layer, nothing clipped; round 61: block level
+                        .nuvioCFade { (if (nuvioCFadeLogo) nuvioCLogoAlpha.value else logoHideAlpha) * nuvioCBlockLift() } // [fork] no offscreen layer, nothing clipped; round 61: block level
                         .then(
                             if (com.nuvio.tv.ui.components.NuvioCLogoSize.enabled) Modifier.width(nuvioCLogoW.value).height(nuvioCLogoH.value) // [fork] logo weight
                             else Modifier
@@ -359,12 +382,22 @@ fun HeroContentSection(
             // Everything below the logo fades out during trailer
             AnimatedVisibility(
                 visible = !isTrailerPlaying,
-                // [fork] fade on a non-clipping layer, so the focused Play button's ring is never cut
-                enter = if (nuvioCFadeLogo) androidx.compose.animation.EnterTransition.None else fadeIn(tween(NuvioMotion.tokens.durations.overlay)),
-                exit = fadeOut(tween(NuvioMotion.tokens.durations.overlay)),
+                // [fork] fade on a non-clipping layer, so the focused Play button's ring is never cut;
+                // beta.7: with our fade off, official's ModulateAlpha fade (its Play-ring fix) instead of fadeIn / fadeOut
+                enter = EnterTransition.None,
+                exit = if (nuvioCFadeLogo) fadeOut(tween(NuvioMotion.tokens.durations.overlay)) else ExitTransition.None,
                 modifier = if (nuvioCFadeLogo) Modifier.nuvioCFade { nuvioCActionsAlpha.value } else Modifier // [fork]
             ) {
-                Column {
+                val actionsAlpha by transition.animateFloat(
+                    transitionSpec = { tween(NuvioMotion.tokens.durations.overlay) },
+                    label = "heroActionsAlpha"
+                ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
+                Column(
+                    modifier = if (nuvioCFadeLogo) Modifier else Modifier.graphicsLayer { // beta.7 official Play-ring fix
+                        alpha = actionsAlpha
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                ) {
                     // [fork] tagline: between the logo and Play, details text style, one line (two if long),
                     // hidden with the buttons while a trailer plays; absent = no gap at all.
                     if (com.nuvio.tv.NuvioCFeatures.DETAIL_TAGLINE && !nuvioCTagline.isNullOrBlank()) {
