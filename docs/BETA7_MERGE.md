@@ -28,3 +28,9 @@ Real git merge of tag `1.2.0-beta.7` (`0beceef`) into the fork on branch `beta7-
 - Library: official status tabs, list chooser, Random pick still there.
 - Modern Home: rows fade under the hero; hero follows the focused row.
 - Details: with "Hide logo during trailer" on, logo and buttons slide away during the trailer; off, our dimmed hero.
+
+## Full unit test suite (first run ever on the fork, run 49848960841)
+5,256 tests, 8 failed, none of them NuvioC, Calendar or Search tests (the usual publish gate passes).
+- Fork behaviour on purpose: `SimklProjectionsTest` x2 (Simkl's Completed tab is "Watched" and hidden by `LIBRARY_NO_WATCHED`); `TmdbMetadataServiceTest` person filmography x2 (cast filmography patch).
+- Official test against untouched official code: `SimklLibraryServiceTest` "dropped titles" (new in beta.7; its mock has no `state`, which the service reads on creation); `AutoSyncReliabilityAndEdgeCasesTest` forced PGS (engine and test not edited by the fork).
+- Not pinned down from the log: `PlayerSettingsDiagnosticsIsolationTest` (null file in the test's fake context; the subtitle font lookup on that path has a fork hook); `TraktLibraryServiceDiskCacheTest` profile switch (timeout; the fork only adds a read function there).
