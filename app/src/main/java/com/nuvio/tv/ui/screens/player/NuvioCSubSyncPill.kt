@@ -57,10 +57,12 @@ import com.nuvio.tv.ui.screens.player.autosync.AutoSyncState
 import com.nuvio.tv.ui.screens.player.autosync.AutoSyncSyncedSubtitle
 import kotlinx.coroutines.delay
 
-private fun AutoSyncState.phase(): SubSyncPhase = when (this) {
+// beta.7: PARTIAL counts as synced (official does the same); DISABLED = the viewer turned sync off, so no pill
+private fun AutoSyncState.phase(): SubSyncPhase? = when (this) {
     AutoSyncState.IN_PROGRESS -> SubSyncPhase.SYNCING
-    AutoSyncState.SYNCED, AutoSyncState.NOT_NEEDED -> SubSyncPhase.SYNCED
+    AutoSyncState.SYNCED, AutoSyncState.PARTIAL, AutoSyncState.NOT_NEEDED -> SubSyncPhase.SYNCED
     AutoSyncState.NO_FIT, AutoSyncState.NO_REFERENCE, AutoSyncState.FAILED -> SubSyncPhase.FAILED
+    AutoSyncState.DISABLED -> null
 }
 
 /**
@@ -80,8 +82,8 @@ internal fun NuvioCSubSyncPill(allowed: Boolean, lift: Dp, modifier: Modifier = 
         AutoSyncSyncedSubtitle.status.collect { st ->
             if (st === last) return@collect
             last = st
-            if (st == null) { if (shown == SubSyncPhase.SYNCING) { shown = null; if (spot) NuvioCMessageSpot.dropSync() }; return@collect }
-            val phase = st.state.phase()
+            val phase = st?.state?.phase()
+            if (st == null || phase == null) { if (shown == SubSyncPhase.SYNCING) { shown = null; if (spot) NuvioCMessageSpot.dropSync() }; return@collect }
             val seen = if (com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_V70) NuvioCSubSyncAnnounced.seen(st.url) else st.url in announced
             when (phase) {
                 SubSyncPhase.SYNCING -> {

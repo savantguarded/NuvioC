@@ -101,6 +101,7 @@ fun HomeScreen(
         }
     }
     val initialCwResolved by viewModel.initialCwResolved.collectAsStateWithLifecycle()
+    val scrollToTopTrigger by viewModel.scrollToTopTrigger.collectAsStateWithLifecycle() // [fork] home_featured: the Featured gate scrolls to top too (official moved this into the Modern route)
     val effectiveAutoplayEnabled by viewModel.effectiveAutoplayEnabled.collectAsStateWithLifecycle()
     val hasCatalogContent = uiState.catalogRows.any { it.items.isNotEmpty() }
     val hasCollectionContent = uiState.homeRows.any { it is HomeRow.CollectionRow }

@@ -845,6 +845,26 @@ internal fun ModernSearchResults(
         val onFocusedHeroMediaNonceChangeLambda = remember { { nonce: Int -> focusedHeroMediaNonce.intValue = nonce } }
         val onExpansionInteractionNonceChangeLambda = remember { { nonce: Int -> expansionInteractionNonce.intValue = nonce } }
 
+        // [fork] beta.7: the rows now read card art and the focus target from small stores (official's Home does the same);
+        // Search keeps its own rapid-scroll check above, so the rows' rapid signal is not used here.
+        val searchCardArtStore = remember {
+            com.nuvio.tv.ui.screens.home.EnrichedCardArtStore(Snapshot.withoutReadObservation { enrichedPreviews.value })
+        }
+        LaunchedEffect(searchCardArtStore, enrichedPreviews) {
+            snapshotFlow { enrichedPreviews.value }.collect { map -> searchCardArtStore.publish(map) }
+        }
+        val searchTargetFocusStore = remember { com.nuvio.tv.ui.screens.home.TargetFocusStore() }
+        LaunchedEffect(searchTargetFocusStore) {
+            snapshotFlow {
+                val activeKey = activeRowKey.value
+                val activeSlot = activeKey?.let { com.nuvio.tv.ui.screens.home.TargetFocusStore.slotKey(it, activeItemIndex.intValue) }
+                val pendingKey = pendingRowFocusKey.value
+                val pendingSlot = pendingKey?.let { com.nuvio.tv.ui.screens.home.TargetFocusStore.slotKey(it, pendingRowFocusIndex.value ?: 0) }
+                activeSlot to pendingSlot
+            }.collect { (activeSlot, pendingSlot) -> searchTargetFocusStore.updateTargets(activeSlot, pendingSlot) }
+        }
+        val onSearchRapidNavChange = remember { { _: Boolean -> } }
+
         androidx.compose.runtime.CompositionLocalProvider(com.nuvio.tv.ui.components.LocalNuvioCSearchQuery77 provides uiState.query.takeIf { com.nuvio.tv.NuvioCFeatures.SEARCH_ROW_QUERY_77 }) { // [fork] round 77
         ModernHomeRowsList(
             isVerticalRowsScrollingState = isVerticalRowsScrollingState,
@@ -876,7 +896,9 @@ internal fun ModernSearchResults(
             onExpandedCatalogFocusKeyChange = onExpandedCatalogFocusKeyChangeLambda,
             isCatalogItemWatched = isCatalogItemWatched,
             onCatalogItemLongPress = onCatalogItemLongPressLambda,
-            enrichedPreviews = stableEnrichedPreviews,
+            enrichedCardArtStore = searchCardArtStore,
+            targetFocusStore = searchTargetFocusStore,
+            onRapidHorizontalNavChange = onSearchRapidNavChange,
             trailerPreviewUrls = stableTrailerPreviewUrls,
             trailerPreviewAudioUrls = stableTrailerPreviewAudioUrls,
             useLandscapePosters = metrics.useLandscapePosters,
