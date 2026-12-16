@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `beta7-merge` (laurels build + official `1.2.0-beta.7` merged), 2026-12-16. Merge notes: `docs/BETA7_MERGE.md`.
+Last verified against: branch `nuvio-c` (laurels build + official `1.2.0-beta.7` merged), 2026-12-16. Merge notes: `docs/BETA7_MERGE.md`.
 
 ## 1. What this is
 
