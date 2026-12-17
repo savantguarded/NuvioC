@@ -1614,4 +1614,8 @@ object NuvioCFeatures {
     const val HOME_TOP_SETTLE = true
     /** Episode shuffle: one random episode per show, kept until it is played or changed (no new pick on every Home visit); Home's card and the details Play button show the same episode. The details Shuffle button, while shuffle is on, opens the selector on that episode with Shuffle again (changes it everywhere) and Stop shuffle. Off = official (new pick per visit, button stops shuffle). */
     const val SHUFFLE_KEEP_PICK = true
+
+    // ---- Round 87b: owner's pick on canvas "Nuvio C: Shuffle selector" (option B, 2026-12-17) ----
+    /** Shuffle selector: Play pill, then round Shuffle again / Stop shuffle buttons whose name shows above them on focus (nothing squeezed); show name glides instead of "…"; episode title (3 lines) and synopsis (4 lines on the TV) scroll slowly when longer, never "…". Off = round 87 text buttons in one row. */
+    const val SHUFFLE_PREVIEW_ROUND = true
 }

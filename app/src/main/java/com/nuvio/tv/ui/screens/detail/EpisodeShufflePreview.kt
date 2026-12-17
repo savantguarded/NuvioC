@@ -2,6 +2,9 @@ package com.nuvio.tv.ui.screens.detail
 
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -120,7 +123,11 @@ internal fun EpisodeShufflePreview(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.action_back), modifier = Modifier.padding(start = 8.dp))
                 }
-                Text(meta.name, style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary,
+                if (com.nuvio.tv.NuvioCFeatures.SHUFFLE_PREVIEW_ROUND) { // [fork] round 87b: a long show name glides, never "…"
+                    Text(meta.name, style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary,
+                        maxLines = 1, softWrap = false,
+                        modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = 3))
+                } else Text(meta.name, style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Row(
@@ -140,14 +147,61 @@ internal fun EpisodeShufflePreview(
                         color = NuvioTheme.colors.Primary)
                     Text(stringResource(R.string.season_episode_format, episode.season ?: 0, episode.episode ?: 0),
                         style = MaterialTheme.typography.titleMedium, color = NuvioTheme.colors.TextSecondary)
+                    val titleStyle = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge
+                    if (com.nuvio.tv.NuvioCFeatures.SHUFFLE_PREVIEW_ROUND) {
+                        // [fork] round 87b: no "…": a title past 3 lines and a synopsis past its lines scroll slowly instead
+                        com.nuvio.tv.ui.components.AutoScrollingText(
+                            text = episode.title.localizeEpisodeTitle(LocalContext.current), style = titleStyle,
+                            color = NuvioTheme.colors.TextPrimary, maxLines = 3, autoScrollEnabled = true
+                        )
+                        episode.overview?.takeIf { it.isNotBlank() }?.let {
+                            com.nuvio.tv.ui.components.AutoScrollingText(
+                                text = it, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary,
+                                maxLines = if (compact) 4 else 5, autoScrollEnabled = true
+                            )
+                        }
+                    } else {
                     Text(episode.title.localizeEpisodeTitle(LocalContext.current),
-                        style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+                        style = titleStyle,
                         color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     episode.overview?.takeIf { it.isNotBlank() }?.let {
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary,
                             maxLines = if (compact) 3 else 4, overflow = TextOverflow.Ellipsis)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    }
+                    if (com.nuvio.tv.NuvioCFeatures.SHUFFLE_PREVIEW_ROUND) Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        // [fork] round 87b (owner's option B): Play pill, then round Shuffle again / Stop shuffle buttons;
+                        // the focused round button's name shows above it on one line (room kept, nothing moves)
+                        PlayButton(
+                            text = stringResource(when {
+                                starting -> R.string.shuffle_starting
+                                isResume -> R.string.detail_btn_resume
+                                else -> R.string.shuffle_play_episode
+                            }),
+                            onClick = { if (!starting) onPlay() },
+                            onLongPress = if (!starting && (showManualPlayOption || isResume)) {
+                                { showPlayOptions = true }
+                            } else null,
+                            focusRequester = playFocus,
+                            restoreFocusToken = restorePlayFocusToken,
+                            modifier = Modifier.focusProperties { up = backFocus; down = FocusRequester.Cancel }
+                        )
+                        if (canShuffleAgain) ShuffleRoundButton(
+                            icon = com.nuvio.tv.ui.components.NuvioCIcons.Shuffle,
+                            label = stringResource(R.string.shuffle_again),
+                            onClick = { if (!starting) onShuffleAgain() },
+                            upTo = backFocus
+                        )
+                        if (onStopShuffle != null) ShuffleRoundButton(
+                            icon = Icons.Default.Stop,
+                            label = stringResource(R.string.shuffle_stop),
+                            onClick = { if (!starting) onStopShuffle() },
+                            upTo = backFocus
+                        )
+                    } else Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         PlayButton(
                             text = stringResource(when {
                                 starting -> R.string.shuffle_starting
@@ -210,6 +264,32 @@ internal fun EpisodeShufflePreview(
                 onStartFromBeginning()
             }
         )
+    }
+}
+
+/** [fork] round 87b SHUFFLE_PREVIEW_ROUND: a round icon button whose name shows above it, on one line, while focused. */
+@Composable
+private fun ShuffleRoundButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    upTo: FocusRequester
+) {
+    var focused by remember { mutableStateOf(false) }
+    Box(Modifier.size(width = 40.dp, height = 66.dp)) {
+        if (focused) Text(
+            label, style = MaterialTheme.typography.labelMedium, color = NuvioTheme.colors.TextPrimary,
+            maxLines = 1, softWrap = false,
+            modifier = Modifier.align(Alignment.TopCenter).wrapContentWidth(unbounded = true)
+        )
+        androidx.tv.material3.IconButton(
+            onClick = onClick,
+            modifier = Modifier.align(Alignment.BottomCenter).size(40.dp)
+                .onFocusChanged { focused = it.isFocused }
+                .focusProperties { up = upTo; down = FocusRequester.Cancel }
+        ) {
+            Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
+        }
     }
 }
 
