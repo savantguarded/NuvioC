@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Build started for round 89 (commit `a84c1f0`), which also carries the unbuilt rounds 86c, 87, 87b and 88.
+Updated: 2026-12-18. Build of round 89 (also carries the unbuilt rounds 86c, 87, 87b, 88). First run failed on a missing icon import in round 89's About arrow (`NuvioCOsdAbout.kt`); fixed and rebuilt.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (real merge commit, 2026-12-17) + every fork round through 89. No newer official release as of 2026-12-18.
