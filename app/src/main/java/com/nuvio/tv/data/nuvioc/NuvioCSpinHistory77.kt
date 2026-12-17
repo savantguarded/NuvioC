@@ -6,9 +6,10 @@ import com.nuvio.tv.core.nuvioc.NuvioCActiveProfile
 import org.json.JSONArray
 import org.json.JSONObject
 
-// [fork] Nuvio C round 77 ROULETTE_EXTRAS_77 (canvas "Nuvio C: Round 77", Spin history board): your last 20
-// Roulette picks on this profile and what happened to each (Played, Opened details, Shuffled past). Kept on
-// this TV only, one small file per profile.
+// [fork] Nuvio C round 77 (canvas "Nuvio C: Round 77", Spin history board): your last 20 picks on this profile
+// and what happened to each (Played, Opened details, Shuffled past). Kept on this TV only, one small file per
+// profile. Round 85: Explore's Recent spins (Roulette's entries carry over as they are); [mood] now holds a short
+// label of the filters the spin used ("" = none; Roulette's entries hold a mood name, shown as nothing).
 
 enum class NuvioCSpinOutcome77 { SHUFFLED_PAST, OPENED, PLAYED }
 
@@ -32,20 +33,20 @@ object NuvioCSpinHistory77 {
     private fun key() = "p" + NuvioCActiveProfile.id()
 
     fun list(context: Context): List<NuvioCSpinEntry77> {
-        if (!NuvioCFeatures.ROULETTE_EXTRAS_77) return emptyList()
+        if (!NuvioCFeatures.EXPLORE) return emptyList()
         return decode(prefs(context).getString(key(), null))
     }
 
     /** A new landed pick, newest first; the same title again moves to the top. */
-    fun add(context: Context, item: NuvioCShuffleItem, mood: NuvioCShuffleMood) {
-        if (!NuvioCFeatures.ROULETTE_EXTRAS_77) return
-        val entry = NuvioCSpinEntry77(item.id, item.type, item.name, item.poster, System.currentTimeMillis(), mood.name, NuvioCSpinOutcome77.SHUFFLED_PAST)
+    fun add(context: Context, item: NuvioCShuffleItem, label: String) {
+        if (!NuvioCFeatures.EXPLORE) return
+        val entry = NuvioCSpinEntry77(item.id, item.type, item.name, item.poster, System.currentTimeMillis(), label, NuvioCSpinOutcome77.SHUFFLED_PAST)
         save(context, push(list(context), entry))
     }
 
     /** What happened to a pick; a stronger outcome is never replaced by a weaker one. */
     fun mark(context: Context, id: String, outcome: NuvioCSpinOutcome77) {
-        if (!NuvioCFeatures.ROULETTE_EXTRAS_77) return
+        if (!NuvioCFeatures.EXPLORE) return
         save(context, markIn(list(context), id, outcome))
     }
 
@@ -78,7 +79,7 @@ object NuvioCSpinHistory77 {
                 name = o.optString("name"),
                 poster = o.optString("poster").takeIf { it.isNotBlank() },
                 at = o.optLong("at"),
-                mood = o.optString("mood", NuvioCShuffleMood.ANY.name),
+                mood = o.optString("mood", ""),
                 outcome = runCatching { NuvioCSpinOutcome77.valueOf(o.optString("out")) }.getOrDefault(NuvioCSpinOutcome77.SHUFFLED_PAST)
             )
         }.take(MAX)

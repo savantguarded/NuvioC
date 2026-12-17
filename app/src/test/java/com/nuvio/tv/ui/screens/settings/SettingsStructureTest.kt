@@ -51,7 +51,7 @@ class SettingsStructureTest {
                 LayoutSection.HOME_CONTENT,
                 LayoutSection.SIDEBAR,
                 LayoutSection.CALENDAR,
-                LayoutSection.SHUFFLE, // [fork] shuffle_page
+                LayoutSection.EXPLORE, // [fork] round 85 (was SHUFFLE)
                 LayoutSection.CONTINUE_WATCHING,
                 LayoutSection.FOCUSED_POSTER,
                 LayoutSection.POSTER_CARD,

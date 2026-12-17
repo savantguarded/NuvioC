@@ -78,7 +78,7 @@ import com.nuvio.tv.data.nuvioc.NuvioCTasteStatsStrip
 import com.nuvio.tv.data.nuvioc.NuvioCTasteYear
 import com.nuvio.tv.ui.components.FocusMarqueeText
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
-import com.nuvio.tv.ui.screens.shuffle.NuvioCRoulettePreset
+import com.nuvio.tv.ui.screens.explore.NuvioCExplorePreset
 import com.nuvio.tv.ui.theme.NuvioTheme
 import java.time.LocalDate
 import java.time.YearMonth
@@ -189,7 +189,9 @@ internal fun NuvioCTasteTabsV2(
     val scopeYears = remember(months) { months.map { it.year }.distinct() }
 
     fun spin(genre: String?, decade: Int?) {
-        NuvioCRoulettePreset.set(NuvioCRoulettePreset.Preset(mood = NuvioCRoulettePreset.moodFor(genre), decade = NuvioCRoulettePreset.decadeFor(decade)))
+        // [fork] round 85: Explore with that genre / decade set, then a spin
+        val from = decade?.let { it - it % 10 }
+        NuvioCExplorePreset.set(NuvioCExplorePreset.Preset(genre = NuvioCExplorePreset.genreFor(genre), yearFrom = from, yearTo = from?.plus(9)))
         onOpenRoulette()
     }
 

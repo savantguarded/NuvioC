@@ -164,7 +164,8 @@ sealed class Screen(val route: String) {
     data object Discover : Screen("discover")
     data object Library : Screen("library")
     data object Calendar : Screen("calendar") // [fork] calendar_page
-    data object Shuffle : Screen("shuffle") // [fork] shuffle_page
+    data object Shuffle : Screen("shuffle") // [fork] shuffle_page; round 85: only redirects to Explore
+    data object Explore : Screen("explore") // [fork] round 85 EXPLORE (Roulette's slot)
     data object Taste : Screen("taste") // [fork] round 39 taste_page
     data object Activity : Screen("activity") // [fork] round 84 ACTIVITY
     data object Settings : Screen("settings")

@@ -93,7 +93,7 @@ class NuvioCCloudSettings @Inject constructor(
                         calendar.settings,
                         prefsTicks(prefs),
                         prefsTicks(viewPrefs),
-                        combine(prefsTicks(osdPrefs), prefsTicks(audioPrefs), prefsTicks(keyPrefs), prefsTicks(shufflePrefs), combine(prefsTicks(trendingPrefs), prefsTicks(healthPrefs), prefsTicks(activityPrefs)) { _, _, _ -> }) { _, _, _, _, _ -> } // [fork] round 52: + Roulette; round 65: + profile background
+                        combine(prefsTicks(osdPrefs), prefsTicks(audioPrefs), prefsTicks(keyPrefs), prefsTicks(explorePrefs), combine(prefsTicks(trendingPrefs), prefsTicks(healthPrefs), prefsTicks(activityPrefs)) { _, _, _ -> }) { _, _, _, _, _ -> } // [fork] round 52: + Roulette; round 65: + profile background
                     ) { remote, _, _, _, _ -> profile to remote }
                 }.debounce(400).collect { (profile, remote) -> reconcile(profile, remote) }
             }.onFailure { Log.w(TAG, "stopped", it) }
@@ -211,18 +211,23 @@ class NuvioCCloudSettings @Inject constructor(
         "tvdb_key" to JsonPrimitive(keyPrefs.getString("tvdb", "") ?: "")
     ) + (if (NuvioCFeatures.CLOUD_SETTINGS_MORE) moreLocal() else emptyMap())
 
-    // [fork] round 52 cloud_settings_more: the night mode schedule and this profile's Roulette choices travel too
-    private val shufflePrefs: SharedPreferences by lazy { context.getSharedPreferences("nuvio_c_shuffle", Context.MODE_PRIVATE) }
+    // [fork] round 52 cloud_settings_more: the night mode schedule and this profile's Explore choices travel too (Roulette's until round 85)
+    // [fork] round 85 EXPLORE: Explore's per-profile choices (Roulette's travelled the same way before)
+    private val explorePrefs: SharedPreferences by lazy { context.getSharedPreferences(com.nuvio.tv.data.nuvioc.NuvioCExplorePrefs.PREFS, Context.MODE_PRIVATE) }
+    /** An Explore value of the active profile (Roulette's choices moved over first). */
+    private fun ex(key: String): String {
+        com.nuvio.tv.data.nuvioc.NuvioCExplorePrefs.migrate(context, profiles.activeProfileId.value)
+        return explorePrefs.getString(rk(key), "") ?: ""
+    }
     private fun rk(key: String) = "p${profiles.activeProfileId.value}:$key"
     private fun moreLocal(): Map<String, JsonPrimitive> = mapOf(
         "night_auto" to JsonPrimitive(audioPrefs.getBoolean("night_auto", false)),
         "night_from_min" to JsonPrimitive(audioPrefs.getInt("night_from_min", 18 * 60)),
         "night_until_min" to JsonPrimitive(audioPrefs.getInt("night_until_min", 8 * 60)),
         "night_auto_level" to JsonPrimitive(audioPrefs.getString("night_auto_level", "medium") ?: "medium"),
-        "roulette_mood" to JsonPrimitive(shufflePrefs.getString(rk("mood"), "") ?: ""),
-        "roulette_kind" to JsonPrimitive(shufflePrefs.getString(rk("kind"), "") ?: ""),
-        "roulette_watch_filter" to JsonPrimitive(shufflePrefs.getString(rk("watch_filter"), "") ?: ""),
-        "roulette_refine" to JsonPrimitive(shufflePrefs.getString(rk("refine"), "") ?: "")
+        "explore_type" to JsonPrimitive(ex("type")),
+        "explore_watch" to JsonPrimitive(ex("watch")),
+        "explore_filters" to JsonPrimitive(ex("filters"))
     ) + (if (NuvioCFeatures.CLOUD_SETTINGS_65) syncLocal65() else emptyMap())
 
     // [fork] round 65 cloud_settings_65: the profile background's "from catalogs" and catalogs, and Roulette's sidebar,
@@ -233,9 +238,9 @@ class NuvioCCloudSettings @Inject constructor(
         return mapOf(
             "profile_bg_catalogs_on" to JsonPrimitive(com.nuvio.tv.ui.components.NuvioCTrendingBg.catalogOnFor(context, p)),
             "profile_bg_catalog_keys" to JsonPrimitive(com.nuvio.tv.ui.components.NuvioCTrendingBg.catalogKeysFor(context, p).joinToString("|")),
-            "roulette_menu" to JsonPrimitive(shufflePrefs.getBoolean(rk("menu"), true)),
-            "roulette_catalogs" to JsonPrimitive(encodeRouletteCatalogs(shufflePrefs.getStringSet(rk("catalogs"), null))),
-            "roulette_weights" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCShuffleSource.entries.joinToString(",") { "${it.key}=${shufflePrefs.getInt(rk("w_${it.key}"), it.defaultWeight)}" })
+            "explore_menu" to JsonPrimitive(ex("").let { explorePrefs.getBoolean(rk("menu"), true) }),
+            "explore_region" to JsonPrimitive(ex("region")),
+            "explore_saved" to JsonPrimitive(ex("saved"))
         ) + (if (NuvioCFeatures.SHUFFLE_SYNC) mapOf( // [fork] round 69: per-show episode shuffle on / off and include watched
             "episode_shuffle" to JsonPrimitive(shuffleEncoded)
         ) else emptyMap()) + (if (NuvioCFeatures.ADDON_HEALTH) mapOf( // [fork] round 67: status source addresses and on / off only
@@ -280,16 +285,10 @@ class NuvioCCloudSettings @Inject constructor(
             v["profile_bg_catalogs_on"]?.booleanOrNull,
             v["profile_bg_catalog_keys"]?.contentOrNull?.split('|')?.filter { it.isNotBlank() }
         )
-        shufflePrefs.edit {
-            v["roulette_menu"]?.booleanOrNull?.let { putBoolean(rk("menu"), it) }
-            v["roulette_catalogs"]?.contentOrNull?.let { raw ->
-                val set = decodeRouletteCatalogs(raw)
-                if (set == null) remove(rk("catalogs")) else putStringSet(rk("catalogs"), set)
-            }
-            v["roulette_weights"]?.contentOrNull?.let { raw ->
-                raw.split(',').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to it[1].toIntOrNull() } }.forEach { (k, w) ->
-                    if (w != null && com.nuvio.tv.data.nuvioc.NuvioCShuffleSource.entries.any { it.key == k }) putInt(rk("w_$k"), w.coerceIn(0, 3))
-                }
+        explorePrefs.edit {
+            v["explore_menu"]?.booleanOrNull?.let { putBoolean(rk("menu"), it) }
+            listOf("region", "saved").forEach { key ->
+                v["explore_$key"]?.contentOrNull?.let { if (it.isBlank()) remove(rk(key)) else putString(rk(key), it) }
             }
         }
     }
@@ -340,9 +339,9 @@ class NuvioCCloudSettings @Inject constructor(
                 v["night_until_min"]?.intOrNull?.let { putInt("night_until_min", it.coerceIn(0, 24 * 60 - 1)) }
                 v["night_auto_level"]?.contentOrNull?.takeIf { it in setOf("light", "medium", "strong") }?.let { putString("night_auto_level", it) }
             }
-            shufflePrefs.edit {
-                listOf("mood", "kind", "watch_filter", "refine").forEach { key ->
-                    v["roulette_$key"]?.contentOrNull?.let { if (it.isBlank()) remove(rk(key)) else putString(rk(key), it) }
+            explorePrefs.edit {
+                listOf("type", "watch", "filters").forEach { key ->
+                    v["explore_$key"]?.contentOrNull?.let { if (it.isBlank()) remove(rk(key)) else putString(rk(key), it) }
                 }
             }
             if (NuvioCFeatures.CLOUD_SETTINGS_65) applySynced65(v) // [fork] round 65
@@ -357,13 +356,6 @@ class NuvioCCloudSettings @Inject constructor(
         private val ENTRY = stringPreferencesKey("nuvio_c_settings")
         private const val SHUFFLE_STORE = "episode_shuffle" // [fork] round 69: EpisodeShuffleStore's per-profile store
         private const val MIGRATED = "per_profile_migrated" // [fork] round 56
-
-        /** [fork] round 65: Roulette catalogs: "auto" (Automatic) or "set:" + keys one per line (keys hold "|"). Pure, for tests. */
-        fun encodeRouletteCatalogs(keys: Set<String>?): String = if (keys == null) "auto" else "set:" + keys.sorted().joinToString("\n")
-        fun decodeRouletteCatalogs(raw: String): Set<String>? = when {
-            raw.startsWith("set:") -> raw.removePrefix("set:").split('\n').filter { it.isNotBlank() }.toSet()
-            else -> null
-        }
 
         /** Same keys and order every time, so equal settings give an equal string. */
         fun encode(values: Map<String, JsonPrimitive>): String =
@@ -382,7 +374,7 @@ class NuvioCCloudSettings @Inject constructor(
             own != null -> decode(own)
             remote != null -> decode(remote)
             !migrated -> null
-            else -> decode(DEFAULTS)?.filterKeys { !it.startsWith("calendar_") && !it.startsWith("roulette_") }
+            else -> decode(DEFAULTS)?.filterKeys { !it.startsWith("calendar_") && !it.startsWith("roulette_") && !it.startsWith("explore_") }
         }
 
         /**
@@ -421,10 +413,9 @@ class NuvioCCloudSettings @Inject constructor(
                 "night_from_min" to JsonPrimitive(18 * 60),
                 "night_until_min" to JsonPrimitive(8 * 60),
                 "night_auto_level" to JsonPrimitive("medium"),
-                "roulette_mood" to JsonPrimitive(""),
-                "roulette_kind" to JsonPrimitive(""),
-                "roulette_watch_filter" to JsonPrimitive(""),
-                "roulette_refine" to JsonPrimitive("")
+                "explore_type" to JsonPrimitive(""),
+                "explore_watch" to JsonPrimitive(""),
+                "explore_filters" to JsonPrimitive("")
             ) else emptyMap())
         )
 

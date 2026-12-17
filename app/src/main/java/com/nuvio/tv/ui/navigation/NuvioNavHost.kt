@@ -1451,36 +1451,50 @@ private fun PlaybackNavHost(
             com.nuvio.tv.ui.screens.taste.NuvioCTasteScreen(
                 onOpenTitle = { id, type -> navController.navigate(Screen.Detail.createRoute(id, type)) },
                 onOpenPerson = { id, name, crew -> navController.navigate(Screen.CastDetail.createRoute(id, name, preferCrew = crew)) },
-                onOpenRoulette = { navController.navigate(Screen.Shuffle.route) { launchSingleTop = true } }
+                onOpenRoulette = { navController.navigate(Screen.Explore.route) { launchSingleTop = true } } // [fork] round 85: Explore
             )
             }
         }
 
-        composable(Screen.Shuffle.route) { // [fork] shuffle_page
+        composable(Screen.Shuffle.route) { // [fork] round 85: Roulette's old route lands on Explore
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                navController.navigate(Screen.Explore.route) {
+                    popUpTo(Screen.Shuffle.route) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        }
+
+        composable(Screen.Explore.route) { // [fork] round 85 EXPLORE
             com.nuvio.tv.ui.components.NuvioCSidebarSettleGate {
-            com.nuvio.tv.ui.screens.shuffle.NuvioCShuffleScreen(
+            com.nuvio.tv.ui.screens.explore.NuvioCExploreScreen(
                 onOpenTitle = { id, type -> navController.navigate(Screen.Detail.createRoute(id, type)) },
-                onPlayEpisode = { pick, manual -> // [fork] round 37 roulette_episodes: same sources screen as everywhere else
-                    val ep = pick.episode
-                    if (ep != null) {
-                        navController.navigate(
-                            Screen.Stream.createRoute(
-                                videoId = ep.videoId,
-                                contentType = "series",
-                                title = pick.item.name,
-                                poster = pick.item.poster,
-                                backdrop = pick.item.background,
-                                logo = pick.item.logo,
-                                season = ep.season,
-                                episode = ep.episode,
-                                episodeName = ep.title,
-                                contentId = pick.item.id,
-                                contentName = pick.item.name,
-                                runtime = ep.runtime,
-                                manualSelection = manual
-                            )
+                onPlay = { pick -> // the usual sources screen; a show starts at its first episode
+                    val item = pick.item
+                    navController.navigate(
+                        if (item.isShow) Screen.Stream.createRoute(
+                            videoId = "${item.id}:1:1",
+                            contentType = "series",
+                            title = item.name,
+                            poster = item.poster,
+                            backdrop = item.background,
+                            logo = item.logo,
+                            season = 1,
+                            episode = 1,
+                            contentId = item.id,
+                            contentName = item.name
+                        ) else Screen.Stream.createRoute(
+                            videoId = item.id,
+                            contentType = "movie",
+                            title = item.name,
+                            poster = item.poster,
+                            backdrop = item.background,
+                            logo = item.logo,
+                            year = item.year,
+                            contentId = item.id,
+                            contentName = item.name
                         )
-                    }
+                    )
                 }
             )
             }

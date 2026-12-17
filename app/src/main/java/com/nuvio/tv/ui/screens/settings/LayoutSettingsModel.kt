@@ -30,7 +30,7 @@ internal enum class LayoutSection(
     HOME_CONTENT(R.string.layout_section_content, R.string.layout_section_content_desc, Icons.Default.ViewAgenda),
     SIDEBAR(R.string.layout_section_sidebar, R.string.layout_section_sidebar_desc, Icons.AutoMirrored.Filled.ViewSidebar),
     CALENDAR(R.string.calendar_settings_title, R.string.calendar_settings_desc, Icons.Default.CalendarMonth), // [fork] library_calendar
-    SHUFFLE(R.string.nuvio_c_roulette, R.string.nuvio_c_shuffle_settings_desc, com.nuvio.tv.ui.components.NuvioCIcons.Dice), // [fork] shuffle_page
+    EXPLORE(R.string.nuvio_c_explore_title, R.string.nuvio_c_explore_settings_desc, Icons.Default.Explore), // [fork] round 85 EXPLORE (Roulette's slot)
     CONTINUE_WATCHING(R.string.layout_section_continue_watching, R.string.layout_section_continue_watching_desc, Icons.Default.History),
     FOCUSED_POSTER(R.string.layout_section_focused, R.string.layout_section_focused_desc, Icons.Default.CenterFocusStrong),
     POSTER_CARD(R.string.layout_section_card_style, R.string.layout_section_card_style_desc, Icons.Default.RoundedCorner),
@@ -50,7 +50,7 @@ internal fun visibleLayoutSections(
         LayoutSection.entries.filter { section ->
             (section != LayoutSection.FOCUSED_POSTER || focusedPosterHasOptions) &&
                 (section != LayoutSection.CALENDAR || com.nuvio.tv.NuvioCFeatures.LIBRARY_CALENDAR) && // [fork]
-                (section != LayoutSection.SHUFFLE || com.nuvio.tv.NuvioCFeatures.SHUFFLE_PAGE) && // [fork] shuffle_page
+                (section != LayoutSection.EXPLORE || com.nuvio.tv.NuvioCFeatures.EXPLORE) && // [fork] round 85
                 (section != LayoutSection.SEARCH_LAYOUT || com.nuvio.tv.NuvioCFeatures.SEARCH_PR4981) && // [fork] round 71: PR #4981 Search layouts
                 section != LayoutSection.DISCOVER_LAYOUT // [fork] round 71: PR #4981 ported for Search only
         }

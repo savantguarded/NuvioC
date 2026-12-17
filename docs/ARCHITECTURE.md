@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (laurels build + official `1.2.0-beta.7` merged), 2026-12-16. Merge notes: `docs/BETA7_MERGE.md`.
+Last verified against: branch `nuvio-c` (round 85 Explore on official `1.2.0-beta.7`), 2026-12-17. Merge notes: `docs/BETA7_MERGE.md`.
 
 ## 1. What this is
 
@@ -53,13 +53,13 @@ Inside `src/`:
 | `MainActivity.kt` | App start, startup splash / loading, profile gate, key handling, hosts `NuvioNavHost`. 2,900 lines, heavily forked. |
 | `NuvioApplication.kt` | Application class, Hilt entry. |
 | `NuvioCFeatures.kt` | **All fork switches** (`const val X = true/false`), grouped by round. |
-| `ui/navigation/Screen.kt` | Every route (Home, Detail, Stream, Player, Calendar, Shuffle, Taste, Settings, ServiceHealth / ServiceHealthSources since round 67…). |
+| `ui/navigation/Screen.kt` | Every route (Home, Detail, Stream, Player, Calendar, Explore (old Shuffle route redirects), Taste, Settings, ServiceHealth / ServiceHealthSources since round 67…). |
 | `ui/navigation/NuvioNavHost.kt` | Route to screen wiring. |
-| `ui/screens/<feature>/` | One folder per screen: `home`, `detail`, `stream`, `player`, `calendar`, `cast`, `library`, `profile`, `search`, `settings`, `collection`, `shuffle` (Roulette), `taste`, `activity` (round 84), `ambient`, `party`, `account`, `addon`, `plugin`, `tmdb`. |
+| `ui/screens/<feature>/` | One folder per screen: `home`, `detail`, `stream`, `player`, `calendar`, `cast`, `library`, `profile`, `search`, `settings`, `collection`, `explore` (round 85, replaced Roulette), `taste`, `activity` (round 84), `ambient`, `party`, `account`, `addon`, `plugin`, `tmdb`. |
 | `ui/components/` | Shared composables (cards, hero carousel, sidebar, trailer player, badges). Fork ones start `NuvioC`. |
 | `ui/theme/` | Colours, typography (`Type.kt` holds the extra fonts). |
 | `core/` | Non-UI logic: `auth`, `sync`, `tracking`, `calendar`, `player`, `tmdb`, `streams`, `debrid`, `torrent`, `server` (local web config pages), `di`, `network`, `nuvioc` (fork core). |
-| `data/` | Data layer: `repository/` (incl. all Trakt services), `remote/` (API + Supabase DTOs), `local/` (DataStores), `mdblist/`, `simkl/`, `trailer/`, `mediaserver/` (Jellyfin/Emby), `nuvioc/` (fork data: ratings, Roulette pool, Taste). |
+| `data/` | Data layer: `repository/` (incl. all Trakt services), `remote/` (API + Supabase DTOs), `local/` (DataStores), `mdblist/`, `simkl/`, `trailer/`, `mediaserver/` (Jellyfin/Emby), `nuvioc/` (fork data: ratings, Explore, Taste). |
 | `domain/` | Models and repository interfaces. |
 
 ## 4. Entry points
@@ -102,10 +102,10 @@ Details then `ui/screens/stream/StreamScreen.kt` (`StreamRepositoryImpl` asks ad
 Official ships its own Calendar (since beta.5, PR #4945); it is left out of Nuvio C (rounds 74 and 78): its screen files lost to ours, its repository / store / Supabase sync / premieres code were removed in the merges, only its data models (`domain/model/CalendarModels.kt`) and the add-on meta schedule call stay, unused. Official's "Show Premieres in Continue Watching" is fed from our Calendar (`ui/screens/home/NuvioCPremieres78.kt`). Trakt watched / dropped shows come from official beta.6's snapshot engine (`data/trakt/TraktSyncRepository.projection`, fork accessors `nuvioCWatchedShowSeeds` / `nuvioCDroppedShowIds` in `TraktSnapshotProjection.kt`). `core/calendar/` (refresh, merge, reminders, TVDB/TVMaze/MDBList/TMDB sources) feeds `ui/screens/calendar/` and the Home Upcoming row (`ui/screens/home/HomeComingUp.kt`). Originally ported from ysosrs123; since 2026-11-20 it is fully Nuvio C code (no longer synced with his fork), edit it like any other fork file.
 
 **Fork-only screens**
-Roulette `ui/screens/shuffle/` + `data/nuvioc/NuvioCShuffle*.kt`, `NuvioCRoulette*.kt`. Taste `ui/screens/taste/` + `data/nuvioc/NuvioCTaste*.kt`. Ratings `data/nuvioc/NuvioCRatingService.kt`. Sidebar pages keep their view model between visits (`restoreState`); to reset one on a fresh sidebar entry, reach its view model from the back stack entry in `MainActivity` after `navigate` (Taste resets to This month that way; Calendar does the same for "today" on a repeat press).
+Explore `ui/screens/explore/` + `data/nuvioc/NuvioCExplore*.kt` (query builder, TMDB counts / pages / draws, per-profile prefs and saved sets, pure rules; Roulette's floors and enums stay in `NuvioCRouletteRefine.kt`). Taste `ui/screens/taste/` + `data/nuvioc/NuvioCTaste*.kt`. Ratings `data/nuvioc/NuvioCRatingService.kt`. Sidebar pages keep their view model between visits (`restoreState`); to reset one on a fresh sidebar entry, reach its view model from the back stack entry in `MainActivity` after `navigate` (Taste resets to This month that way; Calendar does the same for "today" on a repeat press).
 
 **Library lists for Nuvio Sync**
-Official gives the local (Nuvio Sync) source no list tabs. `LibraryViewModel` swaps in two (`NuvioCWatchedLibrary.localTabs`: "Library" uses the official local list key "local", "Watched" the key "nuvioc:watched:local", dropped since round 84 `LIBRARY_NO_WATCHED`) and tags items via `localItems` (saved items + `WatchProgressRepository.watchedItems`). The repository is untouched, so Roulette / Taste / Shuffle still read only saved items.
+Official gives the local (Nuvio Sync) source no list tabs. `LibraryViewModel` swaps in two (`NuvioCWatchedLibrary.localTabs`: "Library" uses the official local list key "local", "Watched" the key "nuvioc:watched:local", dropped since round 84 `LIBRARY_NO_WATCHED`) and tags items via `localItems` (saved items + `WatchProgressRepository.watchedItems`). The repository is untouched, so Explore / Taste still read only saved items.
 
 ## 7. Build, run, test
 
@@ -137,7 +137,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 - **Commits**: `Nuvio C: <what>` or `Nuvio C round N: <what>`; upstream merges as `Merge official <tag> into Nuvio C`. One commit per item where possible.
 - **Git**: upstream's `.gitignore` ignores `docs/` and `scripts/*`, so new files there need `git add -f`.
 - **Tests**: fork tests are `NuvioC*Test.kt` mirroring the source package.
-- **Per profile**: anything personal (Taste, ratings, Roulette history) must be keyed by profile and work for Nuvio-Sync-only profiles.
+- **Per profile**: anything personal (Taste, ratings, Explore filters and spins) must be keyed by profile and work for Nuvio-Sync-only profiles.
 - **Never**: touch decoder selection for fork features; change official sync payloads; ship partial builds of an approved round.
 
 ## 9. Where to look first
@@ -176,7 +176,8 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Extended calendar, Coming Soon filters (round 78) | rules `core/calendar/NuvioCCalendar78.kt`, Coming Soon client `core/calendar/NuvioCTmdbSoonCalendar.kt` (levels, Trakt anticipated), gate in `CalendarRefresher.kt`, settings `ui/screens/settings/NuvioCCalendarSettings78.kt` + `CalendarSettingsSection.kt` |
 | Cast page / filmography | `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
 | Collections (folder pages, title info order) | `ui/screens/collection/FolderDetailViewModel.kt` (`onItemFocused`), `NuvioCFolderMetaOrder.kt` (round 67) |
-| Roulette | `ui/screens/shuffle/`, `data/nuvioc/NuvioCShuffle*.kt`, `NuvioCRoulette*.kt` |
+| Explore (round 85, Roulette's slot) | screens `ui/screens/explore/` (`NuvioCExploreScreen.kt` start / spin / result, `NuvioCExploreGrid.kt` See all, `NuvioCExploreDialogs.kt` rows / All filters / Saved / search, `NuvioCExploreLabels.kt` lists and values), data `data/nuvioc/NuvioCExploreQuery.kt` (filters -> TMDB), `NuvioCExploreRepository.kt`, `NuvioCExplorePrefs.kt` (per profile, migration), `NuvioCExploreRules.kt`; settings `ui/screens/settings/NuvioCExploreSettings.kt` |
+| Held keys stopping at edges | `ui/components/NuvioCHoldStops.kt` (`nuvioCHoldStop`, `nuvioCHoldStops`) |
 | Activity page (round 84) | `ui/screens/activity/` (screen reuses Calendar List pieces), `data/nuvioc/NuvioCActivityRepository.kt` (Trakt months cache, other sources, TMDB stills), `NuvioCActivityStore.kt` (sidebar / hidden prefs, play log), rules `core/nuvioc/NuvioCActivityRules.kt`, APIs `data/remote/api/NuvioCActivityApis.kt`, DI `core/di/NuvioCActivityModule.kt` |
 | Taste page | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`; card pages `NuvioCTastePages65.kt` + `data/nuvioc/NuvioCTasteCards.kt` |
 | Profile screen | `ui/screens/profile/` (`NuvioCProfile*.kt`; shade stops in `NuvioCProfileLayout.kt`, round 73 `nuvioCProfileShadeStops73`), `ui/components/NuvioCProfileBg.kt` |

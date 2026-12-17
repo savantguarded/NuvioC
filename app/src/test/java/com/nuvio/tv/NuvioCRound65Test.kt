@@ -62,14 +62,6 @@ class NuvioCRound65Test {
         assertTrue("Cache" in nuvioCStatsTemplate(true, true).flatMap { it.second })
     }
 
-    @Test fun rouletteCatalogsRoundTrip() {
-        assertEquals("auto", NuvioCCloudSettings.encodeRouletteCatalogs(null))
-        assertNull(NuvioCCloudSettings.decodeRouletteCatalogs("auto"))
-        val keys = setOf("addon|movie|top", "addon|series|new")
-        assertEquals(keys, NuvioCCloudSettings.decodeRouletteCatalogs(NuvioCCloudSettings.encodeRouletteCatalogs(keys)))
-        assertEquals(emptySet<String>(), NuvioCCloudSettings.decodeRouletteCatalogs(NuvioCCloudSettings.encodeRouletteCatalogs(emptySet())))
-    }
-
     @Test fun reelWindowLoops() {
         assertEquals(listOf("b", "c", "a", "b"), nuvioCReelWindow(listOf("a", "b", "c"), 1, 4))
         assertEquals(listOf("c", "a"), nuvioCReelWindow(listOf("a", "b", "c"), -1, 2))

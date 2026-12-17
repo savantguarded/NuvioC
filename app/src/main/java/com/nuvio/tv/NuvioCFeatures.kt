@@ -359,8 +359,6 @@ object NuvioCFeatures {
     // ---- Round 28 (2026-10-25) ----
     /** Calendar List: Just aired runs oldest day first, so the whole list reads in date order; "See all in Calendar" from a reminder lands on the newest Just aired row. Off = Just aired newest first. */
     const val CALENDAR_JUST_AIRED_ASCENDING = true
-    /** Shuffle in the sidebar (idea from TitansparkDev's "Surprise me"): a mood screen (Movies / Shows / Either, mood chips, Unwatched), a poster reel, then the pick with Open and Shuffle again. Picks come from a Blend of For you (TMDB recommendations from your watches and ratings), Trakt recommendations, add-on catalogs, Home rows and Library, each with its own weight; truly random draws, last 40 picks skipped. Off = no Shuffle entry or page, nothing built. */
-    const val SHUFFLE_PAGE = true
     /** After a movie you actually watched to the end (past the IntroDB end-credits marker, or the post-play threshold), its details page asks for your rating once with your usual rate dialog ("You just finished…", Not now / Save). Not when it's already rated, when you jumped to the end, or for a title already asked about. No change to where the player goes. Off = no prompt. */
     const val POST_PLAY_RATING = true
     /** Player: a Cast button in the main row (after Audio / Chapters, before Sources) when the title has cast. It opens a side panel like Episodes: for an episode, its guest stars first, then the series regulars; OK on a person shows a short bio and four known-for posters. Built only when opened; playback carries on. Off = no button. */
@@ -409,12 +407,6 @@ object NuvioCFeatures {
     const val PROFILE_BG_PRELOAD = true
     /** Home: focusing a film in Continue Watching shows its top three MDBList ratings like other Home items (series keep the episode's IMDb rating). Off = official. */
     const val CW_MDBLIST_RATINGS = true
-    /** Roulette: picks ranked toward well-rated titles and your 4.5 to 5 star ratings, a "Because you rated…" line, the pick's backdrop full screen, more moods and smaller chips. Off = round 30 Roulette. */
-    const val ROULETTE_V2 = true
-    /** Roulette: the third type is Anime (Japanese animation films and series only) instead of Either. Off = Either. */
-    const val ROULETTE_ANIME = true
-    /** Roulette: a held Right stops at the last chip; a fresh press is needed to move up. Off = held Right moves on. */
-    const val ROULETTE_HOLD_RIGHT = true
     /** Details: the background trailer picks up where it was after the sources screen, and after Back from the full trailer (if you left before the end). Off = official restart. */
     const val TRAILER_RESUME = true
     /** Details: an Information block under the last row (films: theatrical and digital dates, runtime, budget, box office; shows: first aired, airing time, status, seasons). Films then show only the year at the top. Off = official. */
@@ -433,8 +425,6 @@ object NuvioCFeatures {
     const val LOADING_TEXT_SMALLER = true
     /** IMDb ratings on the loading screen, the player's About tab and Episodes panel use the details page's IMDb logo and number. Off = yellow "IMDb" text. */
     const val IMDB_LOGO_EVERYWHERE = true
-    /** Roulette: the three tiles are a little shorter so the focus zoom clears the copy above. Off = round 31 tiles. */
-    const val ROULETTE_TILES_SLIM = true
     /** Calendar Month keys: Right on the last column and Left / Right at a row end stay in the row; Left on the first column opens the sidebar (one press, not held); Back in the day list returns to the grid; Up from the top row lands on the nearer month arrow. Off = round 31 keys. */
     const val CALENDAR_MONTH_KEYS = true
     /** Calendar Month: only the weeks the month needs (4 to 6 rows) fill the height, less bottom padding. Off = always 6 rows. */
@@ -461,8 +451,6 @@ object NuvioCFeatures {
     const val PLAYER_EPISODE_RATINGS_FIX = true
     /** Profile screen: "Choose a profile" without the "Select a profile to continue" line under it, and a smaller gap (22 -> 10 dp) down to the first profile. Off = round 32 heading. */
     const val PROFILE_HEADING_TIGHT = true
-    /** Settings > Layout > Roulette "Refresh picks" shows Refreshing… while the pool rebuilds, then "Refreshed · N titles" with a tick for 4 s; presses while it works are ignored. Off = silent refresh. */
-    const val ROULETTE_REFRESH_FEEDBACK = true
     /** Player loading screen: the filename stays on one line, a notch smaller (11 sp), cut in the middle when too long so its start and end stay readable. Off = round 32 wrapping filename. */
     const val LOADING_FILENAME_LINE = true
     /** Details Information block as a two-column ledger (label left, value right, hairline above each line), like Apple TV. Off = round 31 three-column label / value grid. */
@@ -507,14 +495,10 @@ object NuvioCFeatures {
     const val CALENDAR_COLD_REFRESH = true
     /** Details page cast row: the focused card's name, then character, scroll in turns when cut off. Off = ellipsized. */
     const val CAST_ROW_MARQUEE = true
-    /** Roulette: one big TMDB shuffle for every profile (random year weighted by size, random page, random title; at least 300 votes and 6.5 average), chips filter each roll, titles shown in the last 30 days skipped. Replaces the source blend. Off = round 31 blend pool. */
-    const val ROULETTE_RAW = true
 
     // ---- Round 35 (2026-11-08, on official 1.1.0-beta.13) ----
     /** Home hero description (Modern / Classic, not Featured): about 20% narrower and at most 4 lines. With official's "Auto-scroll Descriptions" on, longer text scrolls like official (no ellipsis); off, it ends in an ellipsis. Off = round 34 widths and 5 lines. */
     const val HOME_DESC_NARROW = true
-    /** Roulette result: the top 3 ratings in your MDBList order instead of "From TMDB", looked up only for the title the reel lands on (one request at most, shared 12 h cache with the details page). Off = "From …" line. */
-    const val ROULETTE_RATINGS = true
     /** Automatic night mode pill: small, near the top, reading just "Night mode audio". Off = round 34 pill. */
     const val NIGHT_TOAST_COMPACT = true
     /** Stream info panel: tighter rows and scaled to fit so it always ends with System on screen; hidden while the pause screen is up; HDR dim applied to its own pixels only. Off = round 34 panel. */
@@ -529,24 +513,10 @@ object NuvioCFeatures {
     const val LOADING_BAND = true
     /** Choose a profile: a time-of-day greeting above "Choose a profile", a soft glow in the focused profile's colour, "Signed in" under the profile in use, and the clock top-right. Spacing unchanged. Off = round 34 heading. */
     const val PROFILE_GREETING = true
-    /** Roulette copy: rotating mood-screen line and tile hints per visit, spin captions with the real TMDB pool size or the mood, a kicker above the result logo, a quiet line after a few spins, and two "nothing left" messages. Off = round 29 wording. */
-    const val ROULETTE_COPY = true
 
     // ---- Round 37 (2026-11-10) ----
     /** Player: one safety re-check about 4.5 s after a title starts: if no subtitle is on, you didn't pick one or switch them off, your saved choice for the title isn't "off" and you have a preferred language, the official automatic pick runs once more. Off = official. */
     const val SUBTITLE_RECHECK = true
-    /** Roulette: Unwatched is a clear toggle (tick + accent when on), the chosen mood is highlighted with a tick, and on the result screen the type and mood chips open a list instead of cycling. Off = round 36 chips. */
-    const val ROULETTE_CHIPS = true
-    /** Roulette: a Refine chip opens a dialog to narrow spins by decade, region, length and acclaim (plain TMDB filters on the same raw shuffle). Off = no filters. */
-    const val ROULETTE_REFINE = true
-    /** Roulette: Pool size in Refine (Curated = the round 34 floor, Wide = default, older and world titles need fewer votes, Deep). Off = always Curated. */
-    const val ROULETTE_POOL_SIZE = true
-    /** Roulette: an Episodes tile, a random episode from a show you've watched or saved, leaning toward shows that work in any order; Play follows the app's playback rule, hold Play to pick the source. Off = no Episodes. */
-    const val ROULETTE_EPISODES = true
-    /** Roulette: the True story mood uses TMDB's "based on true story" tag instead of the History genre. Off = History genre. */
-    const val ROULETTE_TRUE_STORY_TAG = true
-    /** Roulette: the Any mood's spin caption rotates (the count about one spin in three, plain lines, the decade it landed in) instead of always the count. Off = round 36 count line. */
-    const val ROULETTE_ANY_COPY = true
     /** Calendar: a show name that looks like release text (e.g. "Sweetpea S01E03") loses to a clean name, and titles stored with one are looked up again, so List, Month, the day panel and reminders show the real name. Off = round 36. */
     const val CALENDAR_NAME_GUARD = true
     /** Profile screen: the focused profile's glow is drawn from one cached gradient, and the clock joins 0.7 s after the screen opens, fading in. Off = round 36 drawing. */
@@ -561,12 +531,8 @@ object NuvioCFeatures {
     // ---- Round 37b (2026-11-10) ----
     /** Start-up and opening logo 10% smaller (76 dp, was 84). Off = 84 dp. */
     const val STARTUP_LOGO_SMALLER = true
-    /** Roulette mood screen: cards keep a fixed shape (width x 1.15) centred between the header and the mood chips, so the posters fill them with no empty space on top. Off = cards stretch to the screen height. */
-    const val ROULETTE_CARDS_FIT = true
 
     // ---- Round 38 (2026-11-11) ----
-    /** Roulette: every MDBList rating you have switched on, on one line across the full width; ratings that don't fit whole are left off. Off = top 3. */
-    const val ROULETTE_RATINGS_ALL = true
     /** Details page: a Calendar bell next to Play. On = the title is followed by the Calendar even outside your library: it shows in the Calendar and the Upcoming row and gives the usual reminder once out. Same bell as the Calendar's. Off = no button. */
     const val DETAIL_BELL = true
     /** Ambient mode: OK on a slide opens that title's details page (other keys still just close it), with a faint "OK · Details" hint in the corner. Off = any key closes it. */
@@ -589,18 +555,6 @@ object NuvioCFeatures {
     const val OSD_AUTO_SKIP = true
     /** Player: one read-only log line per playback start (decoder, Dolby Vision, transfer) in logcat (NuvioCPlaybackLog) and Android/data/com.nuvio.tv.c/files/nuvio-c-playback.log. Off = no log. */
     const val PLAYBACK_LOG = true
-    /** Roulette: Movies and Shows only (no Anime, no Episodes); the two cards grow into the room. Off = round 37 types. */
-    const val ROULETTE_TWO_KINDS = true
-    /** Roulette: dim backdrop from the focused card's poster behind the mood screen (fetched tiny, no blur pass). Off = plain. */
-    const val ROULETTE_BACKDROP = true
-    /** Roulette: the watched chip cycles Unwatched -> Watched (rewatch picks from your history) -> All titles. Off = Unwatched on / off. */
-    const val ROULETTE_WATCHED_CYCLE = true
-    /** Roulette: Refine starts clean on every visit (pool size kept) and movies / shows keep their own choices. Off = Refine remembered. */
-    const val ROULETTE_REFINE_RESET = true
-    /** Roulette: Theme, Audience (films), Status (shows) and single countries in Refine; Clear all. Off = round 37 Refine. */
-    const val ROULETTE_REFINE_MORE = true
-    /** Roulette: "Refined: …" line under the header while any Refine filter is on. Off = count on the chip only. */
-    const val ROULETTE_REFINE_SUMMARY = true
     /** Player subtitles panel: one-line rows, no add-on ids, numbered add-on subtitles with the file type on the source chip. Off = official rows. */
     const val SUBTITLE_PANEL_CLEAN = true
     /** Details Information block: fixed label column, same value alignment on every line, closing hairline, one order for films and shows; appears once, complete. Off = round 33 ledger. */
@@ -619,10 +573,6 @@ object NuvioCFeatures {
     const val SUBTITLE_META_MARQUEE = true
     /** Player OSD: the time beside the buttons steps aside while the More row is open. Off = always shown. */
     const val OSD_MORE_TIME = true
-    /** Roulette Refine: Pool size becomes Popularity (Well known, Standard, Lesser known, Deep cuts) with title counts per level when an Origin is set. Off = Curated / Wide / Deep. */
-    const val ROULETTE_POPULARITY = true
-    /** Roulette: an empty spin shows a short message (what happened, and whether a lower popularity has titles) with Open Refine. Off = the line under the header only. */
-    const val ROULETTE_EMPTY_NOTICE = true
     /** Taste: the first build shows posters drifting into genre bars from real lookup progress. Off = a plain line. */
     const val TASTE_BUILD_ANIM = true
     /** Taste: live tiles (Watching, Up next, Upcoming, Saved, Rated this month; rating dates kept from Trakt and this TV). Off = no tiles. */
@@ -939,8 +889,6 @@ object NuvioCFeatures {
     const val CW_TURN_MARQUEE = true
     /** Details page: back from Sources (Play / Play manually) jumps straight to the saved spot (no animated scroll) and holds Play while it settles; Back on the play options dialog returns to Play. Off = official restore. */
     const val DETAIL_RETURN_FOCUS = true
-    /** Roulette: on the reel or a result, changing Movies / Shows, mood, Watched / Unwatched or Refine never spins; the pick stays and an amber dot plus "Filters changed" sit on Shuffle again until the next spin (gone if you set things back). Off = every change spins. */
-    const val ROULETTE_HOLD = true
     /**
      * Taste redesign: one loading screen (placeholders + progress) until the tab list and the opening tab are ready, then a
      * single fade (no Overview flash); flat cards with caps labels, big tabular numbers, poster thumbnails; Overview /
@@ -954,16 +902,12 @@ object NuvioCFeatures {
     const val DETAIL_RETURN_GUARD = true
     /** Taste and Roulette backdrops: decoded larger, smoothly scaled and softly blurred (Android 12+) instead of a tiny picture stretched into blocks. Off = round 54 / 30 backdrops. */
     const val BACKDROP_SMOOTH = true
-    /** Roulette: Unwatched / Watched / All titles is a dropdown like Movies / Shows and the mood. Off = a chip that cycles. */
-    const val ROULETTE_WATCH_DROPDOWN = true
 
     // ---- round 57c (2026-11-21) ----
     /** Details: each episode card always uses the page's current focus requester, and requesters are never dropped. A card kept a stale one after the page rebuilt on a return from Sources, so focus was lost and the cards couldn't be reached. Off = official. */
     const val EPISODE_REQUESTER_LIVE = true
     /** Details: info-level "NuvioCFocus" log lines tracing the focus restore (read with adb logcat). Diagnostics only. */
     const val DETAIL_FOCUS_LOG = false
-    /** Roulette mood screen: the Movies / Shows cards get no glow and no fill on focus (white edge and lift only). Off = round 53d glow. */
-    const val ROULETTE_TILE_NO_GLOW = true
     /** Details: the episode restore lock never makes a card unfocusable once the restore id is cleared (the restored card lost focus to the season tabs in that frame). Off = official lock. */
     const val EPISODE_LOCK_RACE = true
     /** Details: back from Sources opened from the Play / Resume pill returns to that pill (and keeps the season you were on) instead of jumping to the played episode. Off = official episode return. */
@@ -1162,8 +1106,6 @@ object NuvioCFeatures {
     const val REEL_BLUR_V67 = true
     /** Two or more pills side by side get 14 dp between them (Roulette result: Play episode / Open show / Shuffle; Library Random pick: Open / Shuffle), like the carousel since 66c; round buttons next to a pill keep 8 dp. Off = 8 dp. */
     const val PILL_GAP_V67 = true
-    /** Roulette Movies / Shows cards: focus border in the theme accent (focus ring style) instead of a fixed 85% white; 1.04 lift and no glow kept. Off = white border. */
-    const val ROULETTE_TILE_ACCENT = true
     /** Featured carousel Play pill text from data already held (Continue watching entry, progress, watched list): Play first episode / Resume S2 E4 · 18 min left / Play next · S2 E5 / Start season 3 / Play new episode / Play / Resume · 42 min left / Watch again. A next episode that isn't out yet keeps Play. One line: the part after " · " drops first when it doesn't fit. Off = round 66c text. */
     const val FEATURED_PLAY_TEXT_V67 = true
     /** Quality badges wait for digital: a film whose cinema date is in the last 365 days and that has no digital (TMDB type 4) or disc (type 5) date on or before today in ANY country shows the dim NOT YET ON DIGITAL label and makes no Torrentio or QualiCache call; cached badges for it are ignored until the digital date passes. Checked before the lookup (details: waits within the settle and the Information fetch; carousel: one TMDB release-dates call per recent film, kept 12 h). Series unchanged. Off = the check only runs after Torrentio finds nothing (US dates). */
@@ -1300,8 +1242,6 @@ object NuvioCFeatures {
     const val SPLASH_LOGO_GENRES = true
     /** Settings › Profiles › Manage profiles in the start-up look: left column, top-anchored, same picture and shade, clock, title "Manage profiles", pencil on the focused circle (OK opens today's edit screen), Add profile as the last circle. Off = old layout. */
     const val MANAGE_PROFILES_V70 = true
-    /** Roulette leaves out shorts: films under 40 minutes or tagged Short. Off = included. */
-    const val ROULETTE_NO_SHORTS = true
     /** Calendar Month view day cells (board 7): up to three small posters (26 x 39 dp) fanned from the bottom right, "+N" for the rest, never touching the date; shrinking to fit, then two, then one with "+N"; decoded at their size. Day number, arrows, day panel, focus and scroll unchanged. Off = backdrop mosaic. */
     const val CALENDAR_MONTH_POSTERS = true
     /** Calendar List side card synopsis 12 sp (was 13). Off = 13 sp. */
@@ -1334,8 +1274,6 @@ object NuvioCFeatures {
     const val REVIEWS_V71 = true
     /** Where to watch without the "US · JustWatch" credit. Off = credit shown. */
     const val WATCH_NO_CREDIT = true
-    /** Roulette start page: no glow around the big Movies / Shows cards. Off = glow. */
-    const val ROULETTE_NO_GLOW = true
     /** Profile background shade drawn as one dithered fade (no banding). Off = round 70 shade and mask. */
     const val PROFILE_SHADE_DITHER = true
     /** Focus back on the episode card after playback: keeps asking until the card has focus, Play can't take it meanwhile. Off = round 70. */
@@ -1458,10 +1396,6 @@ object NuvioCFeatures {
     const val PROFILE_GLOW_SUBTLE_77 = true
     /** Stream list and player Sources: the release you last played for this title is marked "Last played" (same episode / film) or "Same release" (same release group on another episode) in the accent colour, and focus starts on it when you pick by hand. Per profile, on this TV. Off = no mark. */
     const val STREAM_LAST_USED_77 = true
-    /** Roulette Refine: Decade, Origin (Regions + Countries), Language (new), Leave out (new), Length, Acclaim and Theme take several picks (OK ticks, Back closes); more countries, themes and Limited series; live match count; values cut on one line. Off = round 69 single-choice Refine. */
-    const val REFINE_V77 = true
-    /** Roulette result: Tonight time chip (what fits the time you have), Spin similar round button, Starring line, and Recent spins (last 20 picks per profile). Off = round 69 result. */
-    const val ROULETTE_EXTRAS_77 = true
 
     // ---- Round 78 ----
     /** Calendar settings: one Extended calendar switch (on by default, per profile, synced). Off = only episodes of shows you follow (films, Coming Soon, the MDBList calendar list and your own lists are left out); bells, reminders, Upcoming and the time zone keep their own switches. On = everything, each part with its own row under "What Extended adds" (Films is new). Off = no switch, all parts as before. */
@@ -1492,16 +1426,12 @@ object NuvioCFeatures {
     const val HOME_CAST_KEEP_79 = true
     /** Modern Search: the hero (logo, facts, synopsis) starts at the page margin (40 dp), on the same edge as the rows and as Modern Home. Off = 52 dp. */
     const val SEARCH_HERO_MARGIN_79 = true
-    /** Roulette: the Tonight chip and its time filter are removed (owner, round 79). Off = round 77 Tonight. */
-    const val ROULETTE_NO_TONIGHT_79 = true
     /** Premieres in Continue Watching: only shows you saved (library, watchlist, your own lists) or belled; titles in the Calendar only through Extended (Coming Soon, MDBList / Trakt calendars) and dropped shows are left out. Off = every Calendar show (round 78). */
     const val PREMIERES_FOLLOWED_79 = true
 
     // ---- Round 80 ----
     /** Modern Home with the Featured carousel on: the rows' hero shows the Starring line too (round 77 left it out of the whole Featured layout, so Home never showed it). The carousel itself stays without Starring (round 66b). Off = round 77. */
     const val STARRING_FEATURED_ROWS_80 = true
-    /** Roulette: a pick with only an IMDb id (library, watchlist, Trakt) looks up its TMDB id first, so its Starring line can load. Off = round 77 (no Starring without a TMDB id). */
-    const val ROULETTE_STARRING_IMDB_80 = true
     /** Starring line: names split by commas, 10.5 sp, grey (55% white) instead of 11.5 sp, 88% white split by dots. Label unchanged. Off = round 79 option E. */
     const val STARRING_GREY_80 = true
     /** Collections (Modern folder page): titles keep their TMDB cast names, so the hero shows the Starring line like Modern Home. Off = no Starring in Collections. */
@@ -1510,8 +1440,6 @@ object NuvioCFeatures {
     const val STARRING_NAMES_LIFT_80 = true
     /** Starring line: when the names don't fit, the last name is dropped whole (down to one) instead of being cut with an ellipsis. Off = cut with "…". */
     const val STARRING_WHOLE_NAMES_80 = true
-    /** Roulette Refine: no NEW tag on Language and Leave out. Off = round 77 tag. */
-    const val REFINE_NO_NEW_80 = true
     /** Modern Home / Collections hero: 8 dp under the hero text instead of 16 dp, so the logo (which grows into free height, 24 dp top clearance kept) gets 8 dp more. Off = 16 dp. */
     const val HERO_GAP_TIGHT_80 = true
     /** Stream list and player Sources: "Last played" / "Same release" as a filled accent pill (history icon, dark text) in the card's bottom-right corner (option B, moved to the bottom by the owner); the card text keeps 132 dp clear on the right so nothing runs under it. Off = round 77 accent text after the name. */
@@ -1606,4 +1534,36 @@ object NuvioCFeatures {
     const val SYNC_PANEL_B7 = true
     /** Player: holding OK on the CC pill turns subtitles off / back on (official beta.7), on Default and Modern controls. Off = hold does nothing. */
     const val CC_HOLD_B7 = true
+
+    // ---- Round 85: Explore (replaces Roulette; plan claude/explore-build-plan.md, canvas "Nuvio C: Explore") ----
+    /** Explore page in Roulette's sidebar slot: filters on the start screen, Shuffle (random within the filters) or See all. Off = no Explore (Roulette doesn't come back). */
+    const val EXPLORE = true
+    /** Explore start screen: the filter list on the right (Pool, Genres, Theme, Year, Rating, Language, Origin, Runtime, More filters). Off = no list. */
+    const val EXPLORE_FILTERS_PAGE = true
+    /** Explore: All filters dialog (every filter, sliders, live count, Clear all). Off = start-screen filters only. */
+    const val EXPLORE_ALL_FILTERS = true
+    /** Explore: See all (results grid, sort, pages of 20, past 10,000 "first 10,000 shown"). Off = no See all. */
+    const val EXPLORE_RESULTS_GRID = true
+    /** Explore settings: Your region (per profile, synced; the US where TMDB has little data). Off = no row (Nigeria). */
+    const val EXPLORE_REGION = true
+    /** Explore: Unwatched / Watched / All, Hide titles in my library and Trakt hidden items run on the results by id. Off = only the seen memory. */
+    const val EXPLORE_PERSONAL_FILTERS = true
+    /** Explore: held keys stop at every edge (chip rows, buttons, filter list, pills, lists, sliders, grid). Off = held keys move on. */
+    const val EXPLORE_HOLD_STOPS = true
+    /** Explore: Roulette's choices (type, Unwatched, Refine, last mood, sidebar) move over once per profile; old keys removed after. Off = no move. */
+    const val EXPLORE_MIGRATE_ROULETTE = true
+    /** Explore: Saved filters (named filter sets behind the Saved chip, per profile, synced). Off = no Saved chip. */
+    const val EXPLORE_SAVED = true
+    /** Explore: the start card's three posters are real current matches and change with the filters. Off = no posters. */
+    const val EXPLORE_LIVE_FAN = true
+    /** Explore: Movies / Shows chips show their own match counts (one extra count per change). Off = no counts on the chips. */
+    const val EXPLORE_TYPE_COUNTS = true
+    /** Explore: at 0 matches, the filter cutting the most is named and offered as Loosen (also after every match was shown). Off = no hint. */
+    const val EXPLORE_NO_MATCH_HINT = true
+    /** Explore result: MATCHED line of the set filters the title meets. Off = no line. */
+    const val EXPLORE_MATCHED_LINE = true
+    /** Explore See all: set filters as removable pills (Undo 6 s). Off = no pills. */
+    const val EXPLORE_GRID_PILLS = true
+    /** Explore: Shuffle again from a result uses the short re-spin (about 1.4 s). Off = full spin every time. */
+    const val EXPLORE_QUICK_RESPIN = true
 }

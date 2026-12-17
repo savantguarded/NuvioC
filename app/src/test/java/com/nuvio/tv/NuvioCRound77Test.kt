@@ -11,7 +11,6 @@ import com.nuvio.tv.data.nuvioc.NuvioCRouletteLength
 import com.nuvio.tv.data.nuvioc.NuvioCRouletteRefine
 import com.nuvio.tv.data.nuvioc.NuvioCRouletteRegion
 import com.nuvio.tv.data.nuvioc.NuvioCRouletteTheme
-import com.nuvio.tv.data.nuvioc.NuvioCRouletteTonight77
 import com.nuvio.tv.data.nuvioc.NuvioCSpinEntry77
 import com.nuvio.tv.data.nuvioc.NuvioCSpinHistory77
 import com.nuvio.tv.data.nuvioc.NuvioCSpinOutcome77
@@ -23,7 +22,6 @@ import com.nuvio.tv.domain.model.PosterShape
 import com.nuvio.tv.ui.components.NuvioCLogoGrow77
 import com.nuvio.tv.ui.components.NuvioCStarring77
 import com.nuvio.tv.ui.screens.player.NuvioCPauseBright77
-import com.nuvio.tv.ui.screens.shuffle.nuvioCPicksText77
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -115,9 +113,6 @@ class NuvioCRound77Test {
         assertEquals(NuvioCRouletteDecade.ANY, r.decade) // several picks: the single field says Any
         assertEquals("KR|JP", r.originCountries())
         assertEquals(6, r.active)
-        // 2 decades x 2 acclaims x (war, keywords) = 8
-        assertEquals(8, r.variants().size)
-        assertTrue(r.variants().all { it.decade != NuvioCRouletteDecade.ANY })
         val back = NuvioCRouletteRefine.decode(r.copy(tonight = 240).encode())
         assertEquals(r.copy(tonight = 240), back)
         // older saves still read
@@ -129,24 +124,14 @@ class NuvioCRound77Test {
         assertEquals(0, r.cleared().active)
     }
 
-    @Test fun picksText() {
+    @Test fun picksText() { // round 85: moved to Explore
         val none = "Any"
-        assertEquals("Any", nuvioCPicksText77(emptyList(), none) { a, n -> "$a +$n" })
-        assertEquals("Korean, Japanese", nuvioCPicksText77(listOf("Korean", "Japanese"), none) { a, n -> "$a +$n" })
-        assertEquals("Korean, Japanese +1", nuvioCPicksText77(listOf("Korean", "Japanese", "Nigerian"), none) { a, n -> "$a +$n" })
+        assertEquals("Any", com.nuvio.tv.data.nuvioc.NuvioCExploreRules.picksText(emptyList(), none))
+        assertEquals("Korean, Japanese", com.nuvio.tv.data.nuvioc.NuvioCExploreRules.picksText(listOf("Korean", "Japanese"), none))
+        assertEquals("Korean, Japanese +1", com.nuvio.tv.data.nuvioc.NuvioCExploreRules.picksText(listOf("Korean", "Japanese", "Nigerian"), none))
     }
 
-    // ---- Roulette extras ----
-    @Test fun tonightFitAndDuration() {
-        assertEquals(1 to 112, NuvioCRouletteTonight77.fit(false, 112, emptyMap()))
-        assertEquals(5 to 330, NuvioCRouletteTonight77.fit(true, 66, mapOf(0 to 3, 1 to 5)))
-        assertNull(NuvioCRouletteTonight77.fit(true, null, mapOf(1 to 5)))
-        assertEquals("5 h 30", NuvioCRouletteTonight77.duration(330))
-        assertEquals("1 h 52", NuvioCRouletteTonight77.duration(112))
-        assertEquals("2 h", NuvioCRouletteTonight77.duration(120))
-        assertEquals("45 min", NuvioCRouletteTonight77.duration(45))
-    }
-
+    // ---- Recent spins (kept by Explore) ----
     @Test fun spinHistoryRules() {
         fun e(id: String, out: NuvioCSpinOutcome77 = NuvioCSpinOutcome77.SHUFFLED_PAST) = NuvioCSpinEntry77(id, "movie", id, null, 1L, "ANY", out)
         var list = (1..25).fold(emptyList<NuvioCSpinEntry77>()) { acc, i -> NuvioCSpinHistory77.push(acc, e("t$i")) }

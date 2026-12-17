@@ -1,8 +1,8 @@
 package com.nuvio.tv.data.nuvioc
 
-// [fork] Nuvio C round 37 `roulette_refine` + `roulette_pool_size`: what the Refine panel narrows.
-// Every option is a plain TMDB discover filter on Roulette's own raw shuffle (NuvioCRouletteRaw), so a refined
-// spin is still one random title from everything that matches. Saved per Nuvio profile with the other choices.
+// [fork] Nuvio C round 37 `roulette_refine` + `roulette_pool_size`: what Roulette's Refine panel narrowed.
+// Round 85 EXPLORE retired Roulette; kept here: the vote floors (Explore's Pool), regions, themes and languages
+// (Explore's Origin, Theme, Language) and the decoder Explore's one-time migration reads saved Refine choices with.
 
 /** How deep the shuffle reaches. Curated = the round 34 floor (300 votes, 6.5). */
 enum class NuvioCRoulettePool(val key: String) {
@@ -199,31 +199,6 @@ data class NuvioCRouletteRefine(
     /** [fork] round 77: TMDB origin countries for all Origin picks ("|" = any), null = anywhere. */
     fun originCountries(): String? = regionPicks.mapNotNull { it.countries }.flatMap { it.split('|') }.distinct().takeIf { it.isNotEmpty() }?.joinToString("|")
 
-    /**
-     * [fork] round 77 (unit-tested): one single-valued refine per combination of the picks TMDB can't OR in one query
-     * (decade, length, acclaim; War next to keyword themes). Each is drawn from by its size, so every title stays
-     * about equally likely. At most [MAX_VARIANTS]; Origin, Language, Leave out and keyword themes stay sets.
-     */
-    fun variants(): List<NuvioCRouletteRefine> {
-        if (!com.nuvio.tv.NuvioCFeatures.REFINE_V77) return listOf(this)
-        val ds = decadePicks.ifEmpty { setOf(NuvioCRouletteDecade.ANY) }
-        val ls = lengthPicks.ifEmpty { setOf(NuvioCRouletteLength.ANY) }
-        val acs = acclaimPicks.ifEmpty { setOf(NuvioCRouletteAcclaim.ANY) }
-        val tp = themePicks
-        val themeGroups: List<Set<NuvioCRouletteTheme>> =
-            if (NuvioCRouletteTheme.WAR in tp && tp.size > 1) listOf(setOf(NuvioCRouletteTheme.WAR), tp - NuvioCRouletteTheme.WAR) else listOf(tp)
-        val out = ArrayList<NuvioCRouletteRefine>()
-        for (d in ds) for (l in ls) for (a in acs) for (tg in themeGroups) {
-            out += copy(
-                decade = d, decades = emptySet(), length = l, lengths = emptySet(), acclaim = a, acclaims = emptySet(),
-                theme = tg.singleOrNull() ?: NuvioCRouletteTheme.ANY, themes = tg,
-                region = region, regions = regionPicks
-            )
-            if (out.size >= MAX_VARIANTS) return out
-        }
-        return out
-    }
-
     /** Filters switched on (pool size isn't a filter). Shown on the Refine chip. */
     val active: Int
         get() = listOf(decadePicks.isNotEmpty(), regionPicks.isNotEmpty(),
@@ -233,15 +208,6 @@ data class NuvioCRouletteRefine(
 
     /** [fork] round 39: the filters only (pool size kept), what a fresh visit starts from. */
     fun cleared(): NuvioCRouletteRefine = NuvioCRouletteRefine(pool = pool, tonight = tonight) // [fork] round 77: Tonight is its own chip
-
-    /** What a raw query actually uses (switch off = round 34 behaviour). */
-    fun effective(): NuvioCRouletteRefine = when {
-        !com.nuvio.tv.NuvioCFeatures.ROULETTE_REFINE && !com.nuvio.tv.NuvioCFeatures.ROULETTE_POOL_SIZE -> NuvioCRouletteRefine(pool = NuvioCRoulettePool.CURATED)
-        !com.nuvio.tv.NuvioCFeatures.ROULETTE_REFINE -> NuvioCRouletteRefine(pool = pool)
-        !com.nuvio.tv.NuvioCFeatures.ROULETTE_POOL_SIZE -> copy(pool = NuvioCRoulettePool.CURATED)
-        !com.nuvio.tv.NuvioCFeatures.ROULETTE_POPULARITY && pool == NuvioCRoulettePool.CUTS -> copy(pool = NuvioCRoulettePool.DEEP)
-        else -> this
-    }
 
     fun encode(): String = (listOf(decade.key, region.key, length.key, acclaim.key, pool.key, theme.key, audience.key, status.key) +
         // [fork] round 77: the picks, "+"-joined, after the old fields (older builds ignore them)
@@ -253,13 +219,8 @@ data class NuvioCRouletteRefine(
         } + listOf(tonight.toString())).joinToString(",")
 
     companion object {
-        const val MAX_VARIANTS = 12
-
         private inline fun <reified E : Enum<E>> picks(s: String?, key: (E) -> String): Set<E> =
             s?.split('+')?.mapNotNull { k -> enumValues<E>().firstOrNull { key(it) == k } }?.toSet().orEmpty()
-
-        /** [fork] round 77: Tonight chip choices, minutes (0 = any time). */
-        val TONIGHT_CHOICES = listOf(0, 90, 120, 180, 240, 360, 480)
 
         fun decode(s: String?): NuvioCRouletteRefine {
             val p = s?.split(',').orEmpty()

@@ -306,10 +306,7 @@ open class MainActivity : ComponentActivity() {
     lateinit var nuvioCTaste: dagger.Lazy<com.nuvio.tv.data.nuvioc.NuvioCTasteRepository> // [fork] round 39 taste_page
 
     @Inject
-    lateinit var nuvioCShufflePrefs: com.nuvio.tv.data.nuvioc.NuvioCShufflePrefs // [fork] shuffle_page
-
-    @Inject
-    lateinit var nuvioCShufflePool: dagger.Lazy<com.nuvio.tv.data.nuvioc.NuvioCShufflePool> // [fork] shuffle_page
+    lateinit var nuvioCExplorePrefs: com.nuvio.tv.data.nuvioc.NuvioCExplorePrefs // [fork] round 85 EXPLORE (was Roulette's prefs and pool)
 
     @Inject
     lateinit var layoutPreferenceDataStore: LayoutPreferenceDataStore
@@ -1260,10 +1257,10 @@ open class MainActivity : ComponentActivity() {
                             .map { com.nuvio.tv.NuvioCFeatures.LIBRARY_CALENDAR && com.nuvio.tv.NuvioCFeatures.CALENDAR_PAGE && com.nuvio.tv.ui.screens.calendar.calendarMenuVisible(it) }
                             .distinctUntilChanged()
                     }.collectAsState(initial = false)
-                    // [fork] shuffle_page: Shuffle sits after Calendar when its setting is on.
+                    // [fork] round 85 EXPLORE: Explore sits after Calendar (Roulette's slot) when its setting is on.
                     val shuffleInMenu by remember {
-                        nuvioCShufflePrefs.config
-                            .map { com.nuvio.tv.NuvioCFeatures.SHUFFLE_PAGE && it.menuVisible }
+                        nuvioCExplorePrefs.config
+                            .map { com.nuvio.tv.NuvioCFeatures.EXPLORE && it.menuVisible }
                             .distinctUntilChanged()
                     }.collectAsState(initial = false)
                     val tasteInMenu = com.nuvio.tv.NuvioCFeatures.TASTE_PAGE // [fork] round 39 taste_page
@@ -1283,7 +1280,7 @@ open class MainActivity : ComponentActivity() {
                             if (activityInMenu) add(Screen.Activity.route) // [fork] round 84
                             if (calendarInMenu) add(Screen.Calendar.route)
                             if (tasteInMenu) add(Screen.Taste.route) // [fork] round 39 taste_page
-                            if (shuffleInMenu) add(Screen.Shuffle.route) // [fork] shuffle_page
+                            if (shuffleInMenu) add(Screen.Explore.route) // [fork] round 85 EXPLORE
                             add(Screen.Settings.route)
                             if (discoverLocation == DiscoverLocation.IN_SIDEBAR) {
                                 add(Screen.Discover.route)
@@ -1297,7 +1294,7 @@ open class MainActivity : ComponentActivity() {
                     val strNavLibrary = stringResource(R.string.nav_library)
                     val strNavSettings = stringResource(R.string.nav_settings)
                     val strNavCalendar = stringResource(R.string.nav_calendar)
-                    val strNavShuffle = stringResource(R.string.nuvio_c_roulette) // [fork] shuffle_page (sidebar says Roulette, the action stays Shuffle)
+                    val strNavShuffle = stringResource(R.string.nuvio_c_explore_title) // [fork] round 85: the sidebar says Explore
                     val strNavTaste = stringResource(R.string.nuvio_c_taste) // [fork] round 39 taste_page
                     val strNavActivity = stringResource(R.string.nuvio_c_activity) // [fork] round 84
                     val drawerItems = remember(
@@ -1363,12 +1360,12 @@ open class MainActivity : ComponentActivity() {
                                     )
                                 )
                             }
-                            if (shuffleInMenu) { // [fork] shuffle_page
+                            if (shuffleInMenu) { // [fork] round 85 EXPLORE (Roulette's slot)
                                 add(
                                     DrawerItem(
-                                        route = Screen.Shuffle.route,
+                                        route = Screen.Explore.route,
                                         label = strNavShuffle,
-                                        icon = com.nuvio.tv.ui.components.NuvioCIcons.Dice
+                                        icon = Icons.Default.Explore
                                     )
                                 )
                             }
@@ -1634,18 +1631,7 @@ open class MainActivity : ComponentActivity() {
                             .distinctUntilChanged()
                             .collectLatest { rules -> com.nuvio.tv.ui.components.NuvioCBadgePrefetch.run(applicationContext, rules) }
                     }
-                    // [fork] round 28 shuffle_page: a minute after start-up settles, build the Shuffle pool if it's missing or over 12 h old
-                    LaunchedEffect(showSplash, startupLoadingState.complete) {
-                        if (!com.nuvio.tv.NuvioCFeatures.SHUFFLE_PAGE || showSplash || !startupLoadingState.complete) return@LaunchedEffect
-                        if (com.nuvio.tv.NuvioCFeatures.STARTUP_JOB_QUEUE) {
-                            com.nuvio.tv.core.nuvioc.NuvioCStartupQueue.inTurn(afterMs = 240_000L) { // [fork] round 50: after the Taste refresh's turn
-                                if (nuvioCShufflePrefs.config.value.menuVisible) nuvioCShufflePool.get().warmUp()
-                            }
-                            return@LaunchedEffect
-                        }
-                        kotlinx.coroutines.delay(60_000)
-                        if (nuvioCShufflePrefs.config.value.menuVisible) nuvioCShufflePool.get().warmUp()
-                    }
+                    // [fork] round 85 EXPLORE: Roulette's start-up pool warm-up is gone; nothing runs until Explore opens
                     // [fork] startup_to_profiles: remember whether this launch went through the profile screen
                     LaunchedEffect(hasSelectedProfileThisSession) {
                         if (com.nuvio.tv.NuvioCFeatures.STARTUP_TO_PROFILES && hasSelectedProfileThisSession) {
@@ -2261,7 +2247,7 @@ private fun LegacySidebarScaffold(
                     ) {
                         if (focusManager.moveFocus(if (isRtl) FocusDirection.Right else FocusDirection.Left)) {
                             true
-                        } else if ((currentRoute == Screen.Shuffle.route || com.nuvio.tv.NuvioCFeatures.SIDEBAR_HOLD_LEFT_STOPS) && keyEvent.nativeKeyEvent.repeatCount > 0) {
+                        } else if ((currentRoute == Screen.Explore.route || com.nuvio.tv.NuvioCFeatures.SIDEBAR_HOLD_LEFT_STOPS) && keyEvent.nativeKeyEvent.repeatCount > 0) {
                             true // [fork] roulette_page: a held Left stops at the edge; a fresh press is needed to open the sidebar
                         } else {
                             pendingSidebarFocusRequest = true
@@ -2707,7 +2693,7 @@ private fun ModernSidebarScaffold(
                         if (keyEvent.key == openKey) {
                             if (focusManager.moveFocus(if (isRtl) FocusDirection.Right else FocusDirection.Left)) {
                                 true
-                            } else if (!nuvioCOfficial && (currentRoute == Screen.Shuffle.route || nuvioCTw.sidebar_hold_left_stops) && keyEvent.nativeKeyEvent.repeatCount > 0) {
+                            } else if (!nuvioCOfficial && (currentRoute == Screen.Explore.route || nuvioCTw.sidebar_hold_left_stops) && keyEvent.nativeKeyEvent.repeatCount > 0) {
                                 true // [fork] roulette_page: a held Left stops at the edge; a fresh press is needed to open the sidebar
                             } else {
                                 isSidebarExpanded = true
@@ -3056,12 +3042,12 @@ private fun navigateToDrawerRoute(
             val homeViewModel = androidx.lifecycle.ViewModelProvider(homeEntry)[com.nuvio.tv.ui.screens.home.HomeViewModel::class.java]
             homeViewModel.requestScrollToTop()
         }
-        if (targetRoute == Screen.Shuffle.route) { // [fork] shuffle_page: Shuffle again = back to the mood screen
+        if (targetRoute == Screen.Explore.route) { // [fork] round 85 EXPLORE: Explore again = back to the start screen
             runCatching {
-                val entry = navController.getBackStackEntry(Screen.Shuffle.route)
+                val entry = navController.getBackStackEntry(Screen.Explore.route)
                 androidx.lifecycle.ViewModelProvider(entry)[
-                    com.nuvio.tv.ui.screens.shuffle.NuvioCShuffleViewModel::class.java
-                ].backToMood()
+                    com.nuvio.tv.ui.screens.explore.NuvioCExploreViewModel::class.java
+                ].backToStart()
             }
         }
         if (targetRoute == Screen.Calendar.route) { // [fork] calendar_page: Calendar again = back to today
