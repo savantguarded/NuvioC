@@ -3060,6 +3060,9 @@ private fun navigateToDrawerRoute(
         }
         return
     }
+    // [fork] round 86c EXPLORE_FRESH_VISIT: a one-shot mark that Explore reads when it shows (works whether its view
+    // model is kept or new; reaching it from here failed for a new one, so the filters stayed)
+    if (targetRoute == Screen.Explore.route && com.nuvio.tv.NuvioCFeatures.EXPLORE_FRESH_VISIT) com.nuvio.tv.ui.screens.explore.NuvioCExploreVisit.markFresh()
     try {
         navController.navigate(targetRoute) {
             popUpTo(navController.graph.startDestinationId) {
@@ -3067,12 +3070,6 @@ private fun navigateToDrawerRoute(
             }
             launchSingleTop = true
             restoreState = true
-        }
-        if (targetRoute == Screen.Explore.route && com.nuvio.tv.NuvioCFeatures.EXPLORE_FRESH_VISIT) runCatching { // [fork] round 86b: Explore from the sidebar starts fresh (screen and filters)
-            val exploreEntry = navController.getBackStackEntry(Screen.Explore.route)
-            androidx.lifecycle.ViewModelProvider(exploreEntry)[
-                com.nuvio.tv.ui.screens.explore.NuvioCExploreViewModel::class.java
-            ].openFresh()
         }
         if (targetRoute == Screen.Taste.route && com.nuvio.tv.NuvioCFeatures.TASTE_V58) runCatching { // [fork] round 58: Taste always opens on this month
             val tasteEntry = navController.getBackStackEntry(Screen.Taste.route)

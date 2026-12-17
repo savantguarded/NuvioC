@@ -123,6 +123,13 @@ data class NuvioCExploreUi(
     }
 }
 
+/** [fork] round 86c EXPLORE_FRESH_VISIT: set by the sidebar when it opens Explore, read once when Explore shows. */
+object NuvioCExploreVisit {
+    @Volatile private var fresh = false
+    fun markFresh() { fresh = true }
+    internal fun takeFresh(): Boolean = fresh.also { fresh = false }
+}
+
 /** [fork] round 85: a one-shot starting point handed over by the Taste page ("Spin my taste", a genre / decade). */
 object NuvioCExplorePreset {
     data class Preset(val genre: String? = null, val yearFrom: Int? = null, val yearTo: Int? = null)
@@ -220,6 +227,7 @@ class NuvioCExploreViewModel @Inject constructor(
 
     /** Each time the page comes into view. Back from details keeps the result or grid; otherwise L1. */
     fun onScreenShown() {
+        if (NuvioCExploreVisit.takeFresh()) openFresh() // [fork] round 86c: entered from the sidebar
         if (titleOpened) {
             titleOpened = false
             return
