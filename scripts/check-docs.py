@@ -2,7 +2,7 @@
 """Nuvio C: check that docs/ARCHITECTURE.md, FORK_CHANGES.md and STATUS.md still match the code.
 
 Run from the repo root before every push: python3 scripts/check-docs.py
-Fails (exit 1) when a doc is over its line limit, names a file or folder that no longer exists,
+Fails (exit 1) when a doc is over its line, line-length or size limit, names a file or folder that no longer exists,
 names a switch that is not in NuvioCFeatures.kt, or when the "Switched off" list in
 FORK_CHANGES.md doesn't match the switches that are actually off.
 """
@@ -15,6 +15,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = "app/src/main/java/com/nuvio/tv/"
 FEATURES = SRC + "NuvioCFeatures.kt"
 LIMITS = {"docs/ARCHITECTURE.md": 250, "docs/FORK_CHANGES.md": 150, "docs/STATUS.md": 80}
+# Size caps (bytes) and a per-line cap, so docs stay short instead of packing history into giant lines.
+SIZE = {"docs/ARCHITECTURE.md": 24000, "docs/FORK_CHANGES.md": 20000, "docs/STATUS.md": 8000}
+MAX_LINE = 600
 # Names that look like paths but aren't repo files (local-only or shorthand).
 IGNORE = {"local.properties", "nuvio-c.yml", "/home/claude/android-sdk"}
 EXT = (".kt", ".kts", ".java", ".md", ".yml", ".sh", ".py", ".txt", ".toml", ".pro", ".xml", ".properties", ".cpp")
@@ -50,6 +53,12 @@ for doc, limit in LIMITS.items():
     n = text.count("\n")
     if n > limit:
         errors.append(f"{doc}: {n} lines, limit {limit}. Trim it.")
+    size = len(text.encode("utf-8"))
+    if size > SIZE[doc]:
+        errors.append(f"{doc}: {size} bytes, limit {SIZE[doc]}. Trim it.")
+    for i, line in enumerate(text.split("\n"), 1):
+        if len(line) > MAX_LINE:
+            errors.append(f"{doc}: line {i} is {len(line)} chars, limit {MAX_LINE}. Shorten it.")
     for tok in set(re.findall(r"`([^`\n]+)`", text)):
         tok = tok.strip()
         # Switch names (optionally with a trailing * for a family, e.g. CALENDAR_*)
