@@ -435,9 +435,14 @@ fun HeroContentSection(
                         if (showRandomEpisodeButton && com.nuvio.tv.NuvioCFeatures.SHUFFLE_BUTTON_SIZE) { // [fork] round like the others, next to Play
                             NuvioCLift(nuvioCBlockLift) { // [fork] round 61 trailer_block_dim: focused button back to full
                                 ActionIconButton(
-                                    icon = if (episodeShuffle.enabled) Icons.Default.Stop else null,
-                                    painter = if (episodeShuffle.enabled) null else androidx.compose.ui.res.painterResource(R.drawable.nuvio_c_ic_shuffle),
-                                    contentDescription = stringResource(if (episodeShuffle.enabled) R.string.shuffle_stop else R.string.random_episode_title),
+                                    // [fork] round 87 SHUFFLE_KEEP_PICK: on = shuffle glyph (white, selected) that opens the selector
+                                    icon = if (episodeShuffle.enabled && !com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK) Icons.Default.Stop else null,
+                                    painter = if (episodeShuffle.enabled && !com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK) null else androidx.compose.ui.res.painterResource(R.drawable.nuvio_c_ic_shuffle),
+                                    contentDescription = stringResource(when {
+                                        !episodeShuffle.enabled -> R.string.random_episode_title
+                                        com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK -> R.string.nuvio_c_shuffle_change_episode
+                                        else -> R.string.shuffle_stop
+                                    }),
                                     onClick = { if (!shuffleActionPending) onRandomEpisodeClick() },
                                     selected = episodeShuffle.enabled,
                                     selectedContainerColor = Color.White,

@@ -141,6 +141,7 @@ class HomeViewModel @Inject constructor(
 
     internal val _uiState = MutableStateFlow(HomeUiState())
     internal val shuffleHomeRefresh = MutableStateFlow(HomeShuffleRefresh())
+    internal val nuvioCLastPlayed = MutableStateFlow<Map<String, Long>>(emptyMap()) // [fork] round 87 SHUFFLE_KEEP_PICK
     val uiState: StateFlow<HomeUiState> by lazy { createShuffleHomeState() }
 
     fun beginShuffleHomeVisit() {

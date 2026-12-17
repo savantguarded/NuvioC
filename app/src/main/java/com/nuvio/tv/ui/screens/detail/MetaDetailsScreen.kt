@@ -993,6 +993,7 @@ fun MetaDetailsScreen(
                     episodeShuffle = uiState.episodeShuffle,
                     shufflePoolEmpty = uiState.shufflePoolEmpty,
                     onEpisodeShuffleChange = viewModel::setEpisodeShuffle,
+                    onKeepShuffleEpisode = viewModel::keepShuffleEpisode, // [fork] round 87 SHUFFLE_KEEP_PICK
                     episodeOptionsOverlayStyle = uiState.episodeOptionsOverlayStyle,
                     showFullReleaseDate = uiState.showFullReleaseDate,
                     overallRatingsVisibility = uiState.overallRatingsVisibility,
@@ -1362,6 +1363,7 @@ private fun MetaDetailsContent(
     episodeShuffle: com.nuvio.tv.domain.model.EpisodeShuffleSettings,
     shufflePoolEmpty: Boolean,
     onEpisodeShuffleChange: suspend (com.nuvio.tv.domain.model.EpisodeShuffleSettings) -> Boolean,
+    onKeepShuffleEpisode: (String) -> Unit = {}, // [fork] round 87 SHUFFLE_KEEP_PICK
     episodeOptionsOverlayStyle: EpisodeOptionsOverlayStyle,
     showFullReleaseDate: Boolean,
     overallRatingsVisibility: HomeImdbRatingsVisibility,
@@ -1590,6 +1592,9 @@ private fun MetaDetailsContent(
     var showRandomEpisodeOverlay by rememberSaveable(meta.id) { mutableStateOf(false) }
     var randomEpisodePlaybackPending by rememberSaveable(meta.id) { mutableStateOf(false) }
     var stoppingShuffle by remember(meta.id) { mutableStateOf(false) }
+    // [fork] round 87 SHUFFLE_KEEP_PICK: the kept random episode the Play button shows (null = none to show)
+    val nuvioCShufflePick = if (com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK && episodeShuffle.enabled)
+        nextToWatch?.nextVideoId?.let { id -> meta.videos.firstOrNull { it.id == id } } else null
     val showRandomEpisodeButton = remember(randomEpisodeEnabled, isSeries, meta.videos, episodeShuffle.enabled) {
         randomEpisodeEnabled && isSeries && (episodeShuffle.enabled || meta.videos.any {
             (it.season ?: 0) > 0 && (it.episode ?: 0) > 0
@@ -2954,7 +2959,9 @@ private fun MetaDetailsContent(
                         onTrailerClick = onTrailerButtonClick,
                         showRandomEpisodeButton = showRandomEpisodeButton,
                         onRandomEpisodeClick = {
-                            if (!episodeShuffle.enabled) {
+                            // [fork] round 87 SHUFFLE_KEEP_PICK: with shuffle on, the button opens the selector on the kept
+                            // episode (Shuffle again changes it, Stop shuffle is in there)
+                            if (!episodeShuffle.enabled || nuvioCShufflePick != null) {
                                 showRandomEpisodeOverlay = true
                             } else if (!stoppingShuffle) {
                                 stoppingShuffle = true
@@ -3748,6 +3755,23 @@ private fun MetaDetailsContent(
                 meta = meta,
                 shuffleSettings = episodeShuffle,
                 onSaveSettings = onEpisodeShuffleChange,
+                // [fork] round 87 SHUFFLE_KEEP_PICK: shuffle on = open on the kept episode; changes are kept
+                currentPick = nuvioCShufflePick,
+                onKeep = if (com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK) ({ video: com.nuvio.tv.domain.model.Video -> onKeepShuffleEpisode(video.id) }) else null,
+                onStopShuffle = if (nuvioCShufflePick == null) null else ({
+                        showRandomEpisodeOverlay = false
+                        if (!stoppingShuffle) {
+                            stoppingShuffle = true
+                            coroutineScope.launch {
+                                try {
+                                    onEpisodeShuffleChange(episodeShuffle.copy(enabled = false))
+                                } finally {
+                                    stoppingShuffle = false
+                                }
+                                randomEpisodeFocusRequester.requestFocusAfterFrames()
+                            }
+                        }
+                    }),
                 watchedEpisodes = watchedEpisodes,
                 episodeProgress = episodeProgressMap,
                 blurUnwatchedEpisodes = blurUnwatchedEpisodes,

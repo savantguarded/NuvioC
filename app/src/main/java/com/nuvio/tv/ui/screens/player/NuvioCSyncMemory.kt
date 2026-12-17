@@ -92,6 +92,7 @@ internal object NuvioCSyncMemory {
      */
     fun restore(runtime: PlayerRuntimeController, subtitle: Subtitle): Boolean {
         if (!on || runtime.isUsingMpvEngine()) return false
+        if (com.nuvio.tv.NuvioCFeatures.SYNC_RESTORE_LIGHT) return restoreLight(runtime, subtitle) // [fork] round 87
         val key = keyOf(runtime, subtitle.url) ?: return false
         val file = fileFor(runtime.context, key)
         if (!file.exists()) return false
@@ -117,6 +118,64 @@ internal object NuvioCSyncMemory {
             val ok = runtime.commitPreparedSidecarSubtitle(subtitle.url, subtitle.url, retimed, generation)
             if (ok) { AutoSyncSyncedSubtitle.mark(subtitle.url, AutoSyncState.SYNCED); NuvioCSyncBy.noteSaved() } else AutoSyncSyncedSubtitle.end(run) // [fork] round 74: source noted
             Log.d(TAG, "restored saved timing for ${subtitle.url}: $ok")
+        }
+        return true
+    }
+
+    /**
+     * [fork] round 87 SYNC_RESTORE_LIGHT: same as [restore], lighter on the start of playback. Only the file's existence
+     * is checked on the main thread; reading and decoding happen on IO. The text track is switched off only when it
+     * isn't already (an unchanged selection is no track reselection). The saved cues go on once the player is ready,
+     * so nothing in this path runs while the start buffer fills (nothing is on screen before that anyway).
+     */
+    private fun restoreLight(runtime: PlayerRuntimeController, subtitle: Subtitle): Boolean {
+        val key = keyOf(runtime, subtitle.url) ?: return false
+        val file = fileFor(runtime.context, key)
+        if (!file.exists()) return false
+        if (!runtime.startSidecarAddonSubtitle(subtitle)) return false
+        runtime._exoPlayer?.let { p ->
+            val params = p.trackSelectionParameters
+            if (C.TRACK_TYPE_TEXT !in params.disabledTrackTypes) {
+                p.trackSelectionParameters = params.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+            }
+        }
+        val run = AutoSyncSyncedSubtitle.start(subtitle.url)
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        runtime.scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching { NuvioCRound70Rules.decodeSyncTiming(file.readText()) }.getOrNull()?.takeIf { it.key == key }
+            }
+            suspend fun fresh(reason: String) {
+                Log.d(TAG, "$reason; syncing fresh")
+                AutoSyncSyncedSubtitle.end(run)
+                withContext(Dispatchers.IO) { runCatching { file.delete() } } // gone before the re-run checks for it
+                runtime.maybeRunAutomaticSubtitleSync(subtitle, AutoSyncCandidateScope.SELECTED_ONLY)
+            }
+            if (saved == null) {
+                if (runtime.activeSidecarSubtitleKey == subtitle.url) fresh("saved timing unreadable") else AutoSyncSyncedSubtitle.end(run)
+                return@launch
+            }
+            var waited = 0L
+            while (runtime.activeSidecarSubtitleKey == subtitle.url && runtime.sidecarTimedCues.isEmpty() && waited < 8_000L) { delay(50); waited += 50 }
+            // Hold the swap until the player has finished its start buffer (at most 10 s more).
+            var held = 0L
+            while (runtime.activeSidecarSubtitleKey == subtitle.url && held < 10_000L &&
+                runtime._exoPlayer?.playbackState.let { it != null && it != androidx.media3.common.Player.STATE_READY && it != androidx.media3.common.Player.STATE_ENDED }) {
+                delay(100); held += 100
+            }
+            val original = runtime.sidecarTimedCues
+            val generation = runtime.currentSidecarGenerationFor(subtitle.url)
+            if (original.isEmpty() || generation == null || original.size != saved.starts.size) {
+                if (generation == null) { AutoSyncSyncedSubtitle.end(run); return@launch }
+                fresh("saved timing doesn't fit (${original.size} vs ${saved.starts.size})")
+                return@launch
+            }
+            val retimed = withContext(Dispatchers.Default) {
+                original.mapIndexed { i, c -> CuesWithTiming(c.cues, saved.starts[i], saved.durations[i]) }
+            }
+            val ok = runtime.commitPreparedSidecarSubtitle(subtitle.url, subtitle.url, retimed, generation)
+            if (ok) { AutoSyncSyncedSubtitle.mark(subtitle.url, AutoSyncState.SYNCED); NuvioCSyncBy.noteSaved() } else AutoSyncSyncedSubtitle.end(run)
+            Log.d(TAG, "restored saved timing (light) for ${subtitle.url}: $ok, cues after ${waited} ms, held ${held} ms for the start buffer, total ${android.os.SystemClock.elapsedRealtime() - t0} ms")
         }
         return true
     }

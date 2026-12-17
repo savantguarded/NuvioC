@@ -17,7 +17,8 @@ internal fun applyDetailShuffle(
     continueWatching: List<WatchProgress>,
     shuffle: EpisodeShuffle,
     visit: Long,
-    context: Context
+    context: Context,
+    onKeep: ((contentId: String, videoId: String) -> Unit)? = null // [fork] round 87 SHUFFLE_KEEP_PICK (null = official)
 ): MetaDetailsUiState {
     val meta = state.meta ?: return state
     val settings = profile.settings(meta.id, meta.apiType)
@@ -39,10 +40,20 @@ internal fun applyDetailShuffle(
             displayText = context.getString(R.string.detail_btn_resume_episode, resume.season, resume.episode)
         ))
     }
-    val selected = shuffle.select(
+    // [fork] round 87 SHUFFLE_KEEP_PICK: the show's kept episode (same as Home's card) while it still counts
+    val kept = onKeep?.let {
+        val lastPlayed = (state.episodeProgressMap.values.asSequence() + continueWatching.asSequence()
+            .filter { it.contentId == meta.id || it.contentId == meta.imdbId }).maxOfOrNull { it.lastWatched }
+        com.nuvio.tv.domain.model.NuvioCShuffleKeep.keptVideo(
+            com.nuvio.tv.domain.model.NuvioCShuffleKeep.current(profile.profileId, meta.id, profile.picks[meta.id]),
+            meta.videos, settings.includeWatched, state.watchedEpisodes, lastPlayed
+        )
+    }
+    if (onKeep != null && kept == null) shuffle.clearSelection(profile.profileId, meta.id, ShuffleSurface.DETAIL)
+    val selected = kept ?: shuffle.select(
         profile.profileId, meta.id, meta.videos, settings.includeWatched,
         state.watchedEpisodes, state.episodeProgressMap, ShuffleSurface.DETAIL, visit = visit
-    )
+    )?.also { picked -> onKeep?.invoke(meta.id, picked.id) }
     return result.copy(
         shufflePoolEmpty = selected == null,
         nextToWatch = NextToWatch(

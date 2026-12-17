@@ -47,6 +47,7 @@ internal fun HomeViewModel.createShuffleHomeState(): StateFlow<HomeUiState> {
     val profileAndWatched = activeShuffleProfile
         .flatMapLatest { profile ->
         if (!profile.available || profile.shows.values.none { show -> show.enabled }) {
+            nuvioCLastPlayed.value = emptyMap() // [fork] round 87
             flowOf(profile to emptyMap())
         } else {
             combine(watchProgressRepository.watchedItems, watchProgressRepository.allProgress) { watched, progress ->
@@ -55,6 +56,9 @@ internal fun HomeViewModel.createShuffleHomeState(): StateFlow<HomeUiState> {
                 } + progress.filter { it.isCompleted() }.mapNotNull { item ->
                     item.season?.let { season -> item.episode?.let { item.contentId to (season to it) } }
                 }
+                // [fork] round 87 SHUFFLE_KEEP_PICK: when each show was last played, so a kept pick ends once played
+                if (com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK) nuvioCLastPlayed.value =
+                    progress.groupBy { it.contentId }.mapValues { (_, items) -> items.maxOf { it.lastWatched } }
                 keys.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
             }
                 .flowOn(shuffleComputeDispatcher)
@@ -69,7 +73,11 @@ internal fun HomeViewModel.createShuffleHomeState(): StateFlow<HomeUiState> {
         finished
     ) { state, (profile, watched), refresh, seeds ->
         val cards = seeds.mapNotNull { seed -> cachedCwMeta(seed.contentType, seed.contentId)?.let(seed::toShuffleCard) }
-        applyHomeShuffle(state, profile, watched, episodeShuffle, refresh.visit, continueWatchingSortMode, cards) { id, type ->
+        val keep = if (!com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK) null else NuvioCHomeShuffleKeep(nuvioCLastPlayed.value) { id, videoId ->
+            com.nuvio.tv.domain.model.NuvioCShuffleKeep.remember(profile.profileId, id, videoId)
+            viewModelScope.launch { runCatching { episodeShuffleStore.savePick(id, videoId, profile.profileId) } }
+        }
+        applyHomeShuffle(state, profile, watched, episodeShuffle, refresh.visit, continueWatchingSortMode, cards, keep) { id, type ->
             cachedCwMeta(type, id)?.videos?.map { video ->
                 Video(video.id, video.title.orEmpty(), video.released, video.thumbnail,
                     season = video.season, episode = video.episode, overview = video.overview, available = video.available)
@@ -116,6 +124,7 @@ internal fun applyHomeShuffle(
     visit: Long,
     sortMode: ContinueWatchingSortMode,
     finished: List<ContinueWatchingItem.NextUp> = emptyList(),
+    keep: NuvioCHomeShuffleKeep? = null, // [fork] round 87 SHUFFLE_KEEP_PICK (null = official: new pick per visit)
     videos: (String, String) -> List<Video>?
 ): HomeUiState {
     if (!profile.available || profile.shows.values.none { it.enabled }) return state
@@ -140,10 +149,17 @@ internal fun applyHomeShuffle(
                 val settings = profile.settings(info.contentId, info.contentType)
                 if (!settings.enabled) item else {
                     val catalogue = videos(info.contentId, info.contentType) ?: return@mapNotNull null
-                    val selected = shuffle.select(
+                    val kept = keep?.let { k -> // [fork] round 87 SHUFFLE_KEEP_PICK: the show's kept episode, if it still counts
+                        com.nuvio.tv.domain.model.NuvioCShuffleKeep.keptVideo(
+                            com.nuvio.tv.domain.model.NuvioCShuffleKeep.current(profile.profileId, info.contentId, profile.picks[info.contentId]),
+                            catalogue, settings.includeWatched, watched[info.contentId].orEmpty(), k.lastPlayed[info.contentId]
+                        )
+                    }
+                    if (keep != null && kept == null) shuffle.clearSelection(profile.profileId, info.contentId, ShuffleSurface.HOME)
+                    val selected = kept ?: shuffle.select(
                         profile.profileId, info.contentId, catalogue, settings.includeWatched,
                         watched[info.contentId].orEmpty(), surface = ShuffleSurface.HOME, visit = visit
-                    ) ?: return@mapNotNull null
+                    )?.also { picked -> keep?.onPicked?.invoke(info.contentId, picked.id) } ?: return@mapNotNull null
                     item.copy(shufflePlayback = true, info = info.copy(
                         videoId = selected.id, season = selected.season!!, episode = selected.episode!!,
                         episodeTitle = selected.title, episodeDescription = selected.overview,
@@ -159,3 +175,9 @@ internal fun applyHomeShuffle(
     val (current, upcoming) = splitUpcomingItems(unique, sortMode)
     return state.copy(continueWatchingItems = current, upcomingItems = upcoming)
 }
+
+/** [fork] round 87 SHUFFLE_KEEP_PICK: when each show was last played, and where a new pick is saved. */
+internal class NuvioCHomeShuffleKeep(
+    val lastPlayed: Map<String, Long>,
+    val onPicked: (contentId: String, videoId: String) -> Unit
+)

@@ -1606,4 +1606,12 @@ object NuvioCFeatures {
     const val EXPLORE_GRID_BACK_TOP = true
     /** Explore See all: no rating on the focused poster's info line. Off = "★ 7.8" shown. */
     const val EXPLORE_GRID_NO_RATING = true
+
+    // ---- Round 87: owner asks 2026-12-17 (no mockup asked; pushed without a build) ----
+    /** Saved subtitle timing on resume: the file is read off the main thread, the text track is only switched off when it isn't already, and the saved cues go on once the player is ready (not during the start buffer). Off = round 70 restore at once. */
+    const val SYNC_RESTORE_LIGHT = true
+    /** Sidebar Home from deep in the rows (Featured): the rows settle on the first card before the carousel returns (waits for real focus, up to 0.9 s, not a fixed 120 ms), a late focus grab by the rows goes back to the carousel, and the rows list is held at the top while the carousel is up, so Continue Watching is never clipped in the peek. Off = round 14 / 15 behaviour. */
+    const val HOME_TOP_SETTLE = true
+    /** Episode shuffle: one random episode per show, kept until it is played or changed (no new pick on every Home visit); Home's card and the details Play button show the same episode. The details Shuffle button, while shuffle is on, opens the selector on that episode with Shuffle again (changes it everywhere) and Stop shuffle. Off = official (new pick per visit, button stops shuffle). */
+    const val SHUFFLE_KEEP_PICK = true
 }

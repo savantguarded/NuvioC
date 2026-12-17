@@ -331,7 +331,8 @@ fun ModernHomeContent(
         }
     }
 
-    val nuvioCFeaturedOn = LocalNuvioCFeaturedHeroAlpha.current != null // [fork] featured_home_top
+    val nuvioCFeaturedProgress = LocalNuvioCFeaturedHeroAlpha.current // [fork] round 87 HOME_TOP_SETTLE (0 = carousel up)
+    val nuvioCFeaturedOn = nuvioCFeaturedProgress != null // [fork] featured_home_top
     LaunchedEffect(scrollToTopTrigger) {
         if (scrollToTopTrigger > 0) {
             // [fork] featured_home_top (round 15): under the Featured carousel, sidebar Home also makes the
@@ -352,6 +353,21 @@ fun ModernHomeContent(
                 }
             }
             verticalRowListState.scrollToItem(0, 0)
+            // [fork] round 87 HOME_TOP_SETTLE: the first row's focus restore can scroll the list again a moment later
+            // (bring-into-view of the enlarged first card), leaving Continue Watching clipped in the carousel's peek.
+            // While the carousel is up, hold the list at the very top for 1.5 s.
+            if (com.nuvio.tv.NuvioCFeatures.HOME_TOP_SETTLE && nuvioCFeaturedOn) {
+                val carouselProgress = nuvioCFeaturedProgress
+                var held = 0L
+                while (held < 1_500L) {
+                    delay(50); held += 50
+                    val carouselUp = carouselProgress?.invoke()?.let { it < 0.5f } ?: false
+                    if (held > 300L && !carouselUp) continue // still sliding back, or the viewer went to the rows
+                    if (verticalRowListState.firstVisibleItemIndex != 0 || verticalRowListState.firstVisibleItemScrollOffset != 0) {
+                        if (carouselUp || held <= 300L) verticalRowListState.scrollToItem(0, 0)
+                    }
+                }
+            }
         }
     }
 

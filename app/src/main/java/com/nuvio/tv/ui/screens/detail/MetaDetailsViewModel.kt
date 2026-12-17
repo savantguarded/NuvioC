@@ -157,7 +157,8 @@ class MetaDetailsViewModel @Inject constructor(
         combine(
             _uiState, episodeShuffleStore.profiles, watchProgressRepository.continueWatching
         ) { state, profile, progress ->
-            applyDetailShuffle(state, profile, progress, episodeShuffle, shuffleVisit, localizedContext)
+            applyDetailShuffle(state, profile, progress, episodeShuffle, shuffleVisit, localizedContext,
+                if (com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK) ({ id: String, videoId: String -> saveShuffleKeep(id, videoId, profile.profileId) }) else null)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, _uiState.value)
     }
 
@@ -797,6 +798,18 @@ class MetaDetailsViewModel @Inject constructor(
                     }
                 }
         }
+    }
+
+    /** [fork] round 87 SHUFFLE_KEEP_PICK: keep [videoId] as the show's random episode (Home's card and Play follow). */
+    private fun saveShuffleKeep(contentId: String, videoId: String, profileId: Int) {
+        com.nuvio.tv.domain.model.NuvioCShuffleKeep.remember(profileId, contentId, videoId)
+        viewModelScope.launch { runCatching { episodeShuffleStore.savePick(contentId, videoId, profileId) } }
+    }
+
+    /** [fork] round 87 SHUFFLE_KEEP_PICK: the details selector changed the random episode. */
+    fun keepShuffleEpisode(videoId: String) {
+        val meta = uiState.value.meta ?: return
+        saveShuffleKeep(meta.id, videoId, profileManager.activeProfileId.value)
     }
 
     suspend fun setEpisodeShuffle(settings: com.nuvio.tv.domain.model.EpisodeShuffleSettings): Boolean {

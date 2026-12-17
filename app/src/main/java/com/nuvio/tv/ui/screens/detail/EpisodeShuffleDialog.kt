@@ -41,7 +41,11 @@ internal fun EpisodeShuffleDialog(
     blurUnwatchedEpisodes: Boolean = false,
     showManualPlayOption: Boolean = false,
     onPlayManually: (Video) -> Unit = onPlay,
-    onStartFromBeginning: (Video) -> Unit = onPlay
+    onStartFromBeginning: (Video) -> Unit = onPlay,
+    // [fork] round 87 SHUFFLE_KEEP_PICK: open on the kept episode (shuffle on), keep each new pick, Stop shuffle in the preview
+    currentPick: Video? = null,
+    onKeep: ((Video) -> Unit)? = null,
+    onStopShuffle: (() -> Unit)? = null
 ) {
     val picker by produceState<RandomEpisodePicker?>(null, meta.videos, watchedEpisodes, episodeProgress) {
         val updated = withContext(Dispatchers.Default) { RandomEpisodePicker(meta, watchedEpisodes, episodeProgress) }
@@ -49,7 +53,8 @@ internal fun EpisodeShuffleDialog(
         value = updated
     }
     var starting by remember { mutableStateOf(false) }
-    var selectedEpisode by remember { mutableStateOf<Video?>(null) }
+    var selectedEpisode by remember { mutableStateOf(currentPick) }
+    val openedOnPick = currentPick != null // [fork] round 87: Back closes instead of going to the chooser
     var includeWatched by remember { mutableStateOf(shuffleSettings.includeWatched) }
     val focusRequester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
@@ -57,7 +62,9 @@ internal fun EpisodeShuffleDialog(
     val unwatchedCount = readyPicker?.count(false) ?: 0
     val allCount = readyPicker?.count(true) ?: 0
     val focusAll = includeWatched || unwatchedCount == 0
-    val previewEpisode = if (starting) selectedEpisode else selectedEpisode?.let { readyPicker?.find(it.id, includeWatched) }
+    val previewEpisode = if (starting) selectedEpisode else selectedEpisode?.let {
+        readyPicker?.find(it.id, includeWatched) ?: it.takeIf { openedOnPick && readyPicker == null } // [fork] round 87: no chooser flash while loading
+    }
 
     fun playEpisode(play: (Video) -> Unit) {
         if (starting) return
@@ -66,7 +73,10 @@ internal fun EpisodeShuffleDialog(
         starting = true
         scope.launch {
             try {
-                if (onSaveSettings(EpisodeShuffleSettings(enabled = true, includeWatched = includeWatched))) play(episode)
+                if (onSaveSettings(EpisodeShuffleSettings(enabled = true, includeWatched = includeWatched))) {
+                    onKeep?.invoke(episode) // [fork] round 87 SHUFFLE_KEEP_PICK
+                    play(episode)
+                }
             } finally {
                 starting = false
             }
@@ -84,11 +94,18 @@ internal fun EpisodeShuffleDialog(
             blurUnwatchedEpisodes = blurUnwatchedEpisodes,
             canShuffleAgain = (readyPicker?.count(includeWatched) ?: 0) > 1,
             starting = starting,
-            onBack = { if (!starting) selectedEpisode = null },
+            onBack = { if (!starting) { if (openedOnPick) onDismiss() else selectedEpisode = null } },
             onPlay = { playEpisode(onPlay) },
             onPlayManually = { playEpisode(onPlayManually) },
             onStartFromBeginning = { playEpisode(onStartFromBeginning) },
-            onShuffleAgain = { if (!starting) selectedEpisode = readyPicker?.pick(includeWatched) }
+            onShuffleAgain = {
+                if (!starting) {
+                    selectedEpisode = readyPicker?.pick(includeWatched)
+                    // [fork] round 87 SHUFFLE_KEEP_PICK: with shuffle on, the new pick replaces the kept one at once
+                    if (openedOnPick) selectedEpisode?.let { onKeep?.invoke(it) }
+                }
+            },
+            onStopShuffle = onStopShuffle
         )
         return
     }

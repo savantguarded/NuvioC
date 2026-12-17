@@ -410,4 +410,6 @@
     <string name="nuvio_c_activity_try_again">Try again</string>
     <string name="nuvio_c_activity_older">Loading older months…</string>
     <string name="nuvio_c_activity_finding">Finding the episode</string>
+    <!-- Round 87 SHUFFLE_KEEP_PICK -->
+    <string name="nuvio_c_shuffle_change_episode">Change episode</string>
 </resources>

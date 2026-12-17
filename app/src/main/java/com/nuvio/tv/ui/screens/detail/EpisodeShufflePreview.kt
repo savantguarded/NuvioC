@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,7 +72,8 @@ internal fun EpisodeShufflePreview(
     onPlay: () -> Unit,
     onPlayManually: () -> Unit,
     onStartFromBeginning: () -> Unit,
-    onShuffleAgain: () -> Unit
+    onShuffleAgain: () -> Unit,
+    onStopShuffle: (() -> Unit)? = null // [fork] round 87 SHUFFLE_KEEP_PICK
 ) {
     val playFocus = remember { FocusRequester() }
     val backFocus = remember { FocusRequester() }
@@ -167,6 +169,15 @@ internal fun EpisodeShufflePreview(
                             ) {
                                 Icon(com.nuvio.tv.ui.components.NuvioCIcons.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Text(stringResource(R.string.shuffle_again), modifier = Modifier.padding(start = 8.dp))
+                            }
+                        }
+                        if (onStopShuffle != null) { // [fork] round 87 SHUFFLE_KEEP_PICK
+                            Button(
+                                onClick = { if (!starting) onStopShuffle() },
+                                modifier = Modifier.focusProperties { up = backFocus; down = FocusRequester.Cancel }
+                            ) {
+                                Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(stringResource(R.string.shuffle_stop), modifier = Modifier.padding(start = 8.dp))
                             }
                         }
                     }

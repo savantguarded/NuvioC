@@ -624,9 +624,24 @@ private fun NuvioCFeaturedHome(
             if (com.nuvio.tv.NuvioCFeatures.FEATURED_HOME_CLEAN && !shown && available) {
                 runCatching { rowsRequester.requestFocus() }
                 repeat(3) { withFrameNanos { } }
-                kotlinx.coroutines.delay(120)
+                if (com.nuvio.tv.NuvioCFeatures.HOME_TOP_SETTLE) {
+                    // [fork] round 87: from deep in the rows the first row takes longer than 120 ms to be built and
+                    // focused on the TV; wait for real focus in the rows (up to 0.9 s), then let it settle a moment.
+                    var waited = 0L
+                    while (!rowsFocused && waited < 900L) { kotlinx.coroutines.delay(30); waited += 30 }
+                    kotlinx.coroutines.delay(160)
+                } else kotlinx.coroutines.delay(120)
             }
             goToCarousel()
+            if (com.nuvio.tv.NuvioCFeatures.HOME_TOP_SETTLE) {
+                // [fork] round 87: a late focus restore inside the rows (Continue Watching's first card) must not pull
+                // focus out from under the carousel; for 1.5 s any such grab goes back to the carousel's button.
+                var guard = 0L
+                while (guard < 1_500L) {
+                    kotlinx.coroutines.delay(50); guard += 50
+                    if (shown && !sliding && rowsFocused) runCatching { buttonRequester(lastButton).requestFocus() }
+                }
+            }
         }
     }
     // Back from the rows keeps official behaviour (sidebar); the carousel comes back through Up on the
