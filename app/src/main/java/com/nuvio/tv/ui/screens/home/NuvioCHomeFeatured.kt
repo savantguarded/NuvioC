@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -1898,7 +1900,8 @@ private fun NuvioCFeaturedSlideV66(
             verticalArrangement = Arrangement.Bottom
         ) {
             NuvioCFadeThrough(target = item, key = { it.id }, contentAlignment = Alignment.BottomStart) { slide ->
-                if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66E) NuvioCFeaturedTextV66e(slide, infos[slide.id], quality[slide.id].orEmpty(), ratings[slide.id], ratingOrder, ratingsPending(slide.id), editions[slide.id].orEmpty())
+                if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66E && com.nuvio.tv.NuvioCFeatures.FEATURED_C2_88) NuvioCFeaturedTextC2(slide, infos[slide.id], quality[slide.id].orEmpty(), ratings[slide.id], ratingOrder, ratingsPending(slide.id), editions[slide.id].orEmpty()) // [fork] round 88
+                else if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66E) NuvioCFeaturedTextV66e(slide, infos[slide.id], quality[slide.id].orEmpty(), ratings[slide.id], ratingOrder, ratingsPending(slide.id), editions[slide.id].orEmpty())
                 else if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B) NuvioCFeaturedTextV66b(slide, infos[slide.id], quality[slide.id].orEmpty())
                 else NuvioCFeaturedTextV66(slide, infos[slide.id], null)
             }
@@ -2227,6 +2230,147 @@ private fun NuvioCFeaturedTextV66e(
             com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = lead, labels = labels, max = 4, compact = true, lineColor = if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LINE_COLOUR) NuvioTheme.colors.TextPrimary.copy(alpha = 0.64f) else null) // [fork] round 71: the synopsis colour
         }
     }
+}
+
+// ---- [fork] round 88 FEATURED_C2_88 / FEATURED_EYEBROW_SPLIT_88 -------------------------------------------------------
+/**
+ * Owner's pick C2: context line (live status in the accent, network part soft white), logo, tagline (TMDB; none = no
+ * line, the synopsis is shown anyway), ratings line with the quality badges after a thin bar, synopsis in 3 lines, then
+ * year • seasons | age rating chip + genres. The column is bottom-aligned, so the buttons, dots and rows stay put and
+ * the block grows upward.
+ */
+@Composable
+private fun NuvioCFeaturedTextC2(
+    item: MetaPreview,
+    info: com.nuvio.tv.core.di.NuvioCFeaturedInfo?,
+    labels: List<String>,
+    ratings: MDBListRatings?,
+    ratingOrder: List<String>,
+    ratingsPending: Boolean,
+    editions: List<String>
+) {
+    val context = LocalContext.current
+    val isSeries = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
+    val lineColor = NuvioTheme.colors.TextPrimary.copy(alpha = 0.64f)
+    Column(verticalArrangement = Arrangement.Bottom) {
+        // context line
+        val first = info?.contextTag?.takeIf { it.isNotBlank() && com.nuvio.tv.NuvioCFeatures.FEATURED_CONTEXT_TAGS }
+        val second = if (com.nuvio.tv.NuvioCFeatures.TAGS_SECOND_PART) {
+            info?.identity
+                ?: (if (!isSeries) com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.edition(editions) else null)
+                ?: ratings?.let { com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.acclaimed(it.metacritic, it.tomatoes, it.tomatoesCertified) }
+        } else null
+        val parts = com.nuvio.tv.core.nuvioc.NuvioCRound88Rules.eyebrow(first, second)
+        if (parts != null) {
+            // one line: when both parts don't fit, the network part goes
+            var tooLong by remember(item.id, parts) { mutableStateOf(false) }
+            val accent = NuvioTheme.colors.Secondary
+            val split = com.nuvio.tv.NuvioCFeatures.FEATURED_EYEBROW_SPLIT_88
+            val restColor = if (split) NuvioTheme.colors.TextPrimary.copy(alpha = 0.7f) else accent
+            val live = parts.live
+            val rest = parts.rest?.takeIf { !(tooLong && live != null) }
+            val text = buildAnnotatedString {
+                if (live != null) withStyle(SpanStyle(color = accent)) { append(live) }
+                if (rest != null) {
+                    if (live != null) withStyle(SpanStyle(color = if (split) restColor.copy(alpha = 0.45f) else accent)) {
+                        append(com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.SEPARATOR)
+                    }
+                    withStyle(SpanStyle(color = restColor)) { append(rest) }
+                }
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { r -> if (!tooLong && r.hasVisualOverflow && rest != null && live != null) tooLong = true }
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+        // logo
+        var logoFailed by remember(item.logo) { mutableStateOf(false) }
+        if (!item.logo.isNullOrBlank() && !logoFailed) {
+            val model = remember(item.logo) { logoRequest(context, item.logo) }
+            AsyncImage(
+                model = model, contentDescription = item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
+                onState = { if (it is AsyncImagePainter.State.Error) logoFailed = true },
+                modifier = Modifier.sizeIn(maxWidth = FEATURED_V66_LOGO_W, maxHeight = FEATURED_V66_LOGO_H)
+            )
+        } else {
+            Text(item.name, style = MaterialTheme.typography.headlineLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = FEATURED_V66_LOGO_W * 1.4f))
+        }
+        // tagline: TMDB only; while TMDB info is on its way one line is held so the block doesn't jump
+        val tagline = info?.tagline?.let { com.nuvio.tv.ui.screens.detail.nuvioCTaglineText(it) }
+        if (info == null) {
+            Spacer(Modifier.height(8.dp + 18.dp))
+        } else if (tagline != null) {
+            Spacer(Modifier.height(8.dp))
+            CompositionLocalProvider(com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineSize provides (13f to 18f)) {
+                com.nuvio.tv.ui.screens.detail.NuvioCTagline(tagline = tagline, widthFraction = 0.95f)
+            }
+        }
+        // ratings | quality badges (ratings space held while MDBList answers, so nothing jumps)
+        val holdRatings = ratings == null && com.nuvio.tv.ui.screens.detail.rememberNuvioCRatingsHold(ratingsPending, item.id)
+        val showRatings = ratings != null || holdRatings
+        if (showRatings || labels.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (ratings != null) MDBListRatingsRow(ratings = ratings, order = ratingOrder, maxItems = 3)
+                else if (holdRatings) MDBListRatingsRow(ratings = com.nuvio.tv.ui.screens.detail.NUVIO_C_RATINGS_PLACEHOLDER, modifier = Modifier.alpha(0f))
+                if (labels.isNotEmpty()) {
+                    if (showRatings) NuvioCFeaturedBarC2(lineColor)
+                    com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = null, labels = labels, max = 4, compact = true, lineColor = lineColor)
+                }
+            }
+        }
+        // synopsis, 3 lines
+        val synopsis = item.description?.let { NuvioCHeroSpec.homeSynopsis(it) }
+        if (!synopsis.isNullOrBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = synopsis,
+                style = NuvioCHeroSpec.detailSynopsisStyle(MaterialTheme.typography.bodyMedium).copy(fontSize = 11.5.sp, lineHeight = 16.5.sp),
+                color = lineColor,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(0.95f)
+            )
+        }
+        // year • seasons (TMDB, then the catalog; length when unknown) | age rating chip + genres
+        val seasonCount = info?.seasons ?: info?.latestSeason ?: item.seasonCount
+        val lead = remember(item.id, item.releaseInfo, item.runtime, seasonCount) {
+            val seasons = if (isSeries) seasonCount?.takeIf { it > 0 }
+                ?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) } else null
+            listOfNotNull(com.nuvio.tv.ui.screens.detail.nuvioCYearText(item.releaseInfo), seasons ?: com.nuvio.tv.ui.screens.detail.nuvioCRuntimeHrMin(item.runtime))
+                .joinToString(" \u2022 ").takeIf { it.isNotBlank() }
+        }
+        val genres = remember(item.id, item.genres) {
+            item.genres.take(3).filter { it.isNotBlank() }.joinToString(" · ") { localizedGenreLabel(context, it) }
+        }
+        val rating = info?.certificate ?: item.ageRating?.takeIf { it.isNotBlank() }
+        if (lead != null || rating != null || genres.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            val (factsStyle, factsColor) = com.nuvio.tv.ui.screens.detail.nuvioCFactsTextStyle()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (lead != null) com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = lead, labels = emptyList(), compact = true, lineColor = lineColor)
+                if (lead != null && (rating != null || genres.isNotBlank())) NuvioCFeaturedBarC2(lineColor)
+                if (rating != null) {
+                    com.nuvio.tv.ui.screens.detail.NuvioCAgeRatingChip(rating)
+                    if (genres.isNotBlank()) Spacer(Modifier.width(10.dp))
+                }
+                if (genres.isNotBlank()) Text(genres, style = factsStyle, color = factsColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** The thin bar between two parts of a carousel line, like the quality line's. */
+@Composable
+private fun NuvioCFeaturedBarC2(color: Color) {
+    Spacer(Modifier.width(10.dp))
+    Box(Modifier.width(1.dp).height(12.dp).background(color.copy(alpha = 0.45f)))
+    Spacer(Modifier.width(10.dp))
 }
 
 // ---- [fork] round 67 FEATURED_PLAY_TEXT_V67 ------------------------------------------------------------------------

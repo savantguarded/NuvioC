@@ -1618,4 +1618,10 @@ object NuvioCFeatures {
     // ---- Round 87b: owner's pick on canvas "Nuvio C: Shuffle selector" (option B, 2026-12-17) ----
     /** Shuffle selector: Play pill, then round Shuffle again / Stop shuffle buttons whose name shows above them on focus (nothing squeezed); show name glides instead of "…"; episode title (3 lines) and synopsis (4 lines on the TV) scroll slowly when longer, never "…". Off = round 87 text buttons in one row. */
     const val SHUFFLE_PREVIEW_ROUND = true
+
+    // ---- Round 88: owner's pick C2 on canvas "Nuvio C: Carousel C2 and parental guide" (2026-12-17; pushed without a build) ----
+    /** Featured carousel C2 order: context line, logo, tagline (none = no line), ratings | quality badges on one line, synopsis 3 lines, year • seasons | age rating + genres; buttons, dots and rows unmoved, the block grows up. Off = round 66e / 81 order. */
+    const val FEATURED_C2_88 = true
+    /** Featured context line: only the live status (NEW EPISODE TUESDAY) keeps the accent; the network / identity part (APPLE TV+ ORIGINAL) is soft white. Off = the whole line in the accent. */
+    const val FEATURED_EYEBROW_SPLIT_88 = true
 }

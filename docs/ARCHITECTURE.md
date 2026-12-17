@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 87 fixes on official `1.2.0-beta.8`), 2026-12-17. Merge notes: `docs/BETA7_MERGE.md` (beta.8 merged clean apart from official Calendar files, left out).
+Last verified against: branch `nuvio-c` (round 88 carousel on official `1.2.0-beta.8`), 2026-12-17. Merge notes: `docs/BETA7_MERGE.md` (beta.8 merged clean apart from official Calendar files, left out).
 
 ## 1. What this is
 
@@ -156,6 +156,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Details Reviews (Trakt + IMDb + TMDB) | round 70 row, cards and reader `ui/screens/detail/NuvioCReviews70.kt`; `ui/screens/detail/NuvioCComments69.kt` (leaf VM), `data/nuvioc/NuvioCCommentSources.kt` (fetch, parse, merge rules); official `CommentsSection.kt` only when `COMMENTS_V69` is off |
 | Round 69 pure rules (tests) | `core/nuvioc/NuvioCRound69Rules.kt` |
 | Library names for nameless history titles (round 73) | `data/nuvioc/NuvioCTitleNames.kt` (TMDB find by IMDb ID, `filesDir/nuvio_c_title_names.json`), hooks in `NuvioCWatchedLibrary.kt` and `LibraryViewModel.nuvioCLocalItems` |
+| Featured carousel C2 order, context line colours (round 88) | `ui/screens/home/NuvioCHomeFeatured.kt` (`NuvioCFeaturedTextC2`), rules `core/nuvioc/NuvioCRound88Rules.kt` |
 | Round 81 pure rules (tests) | `core/nuvioc/NuvioCRound81Rules.kt` (Featured first sentence, parental worst severity, stats panel value tidy) |
 | Details award laurels, watched / rated looks, bell on released films (laurels build) | `ui/screens/detail/NuvioCLaurels.kt`, rules `core/nuvioc/NuvioCLaurelRules.kt`, hooks in `MetaDetailsScreen.kt` (layer after `BackdropLayer`, bell) and `HeroSection.kt` (watched colours) |
 | Round 83 pure rules (tests) | `core/nuvioc/NuvioCRound83Rules.kt` (seek knob size, Fade sidebar sizes / fade stops / height) |
