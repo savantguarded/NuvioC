@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 88 carousel on official `1.2.0-beta.8`), 2026-12-17. Merge notes: `docs/BETA7_MERGE.md` (beta.8 merged clean apart from official Calendar files, left out).
+Last verified against: branch `nuvio-c` (round 89 party / About on official `1.2.0-beta.8`), 2026-12-18. Merge notes: `docs/BETA7_MERGE.md` (beta.8 merged clean apart from official Calendar files, left out).
 
 ## 1. What this is
 
@@ -93,7 +93,7 @@ NuvioCFeatures : read from anywhere a fork tweak branches
 `MetaDetailsViewModel` loads meta through `MetaRepositoryImpl` (your meta add-on, e.g. AIOMetadata; TMDB enrichment via `core/tmdb/`). UI: `MetaDetailsScreen.kt`, `HeroSection.kt`, row sections (`EpisodesSection`, `CastSection`, …). Background trailer: `ui/components/BackgroundTrailerLayer.kt` + `core/player/BackgroundTrailerController.kt`; trailer sources in `data/trailer/` (YouTube, IMDb backup `NuvioCImdbTrailerResolver.kt`).
 
 **Play a title**
-Details then `ui/screens/stream/StreamScreen.kt` (`StreamRepositoryImpl` asks add-ons, debrid in `core/debrid/`) then `Screen.Player` then `PlayerViewModel`/`PlayerRuntimeController` picks ExoPlayer or mpv (`NuvioMpvSurfaceView.kt`). OSD drawn in `PlayerScreen.kt` plus fork `NuvioCOsd*.kt`. Progress and scrobbles go to `core/tracking/` providers.
+Details then `ui/screens/stream/StreamScreen.kt` (`StreamRepositoryImpl` asks add-ons, debrid in `core/debrid/`) then `Screen.Player` then `PlayerViewModel`/`PlayerRuntimeController` picks ExoPlayer or mpv (`NuvioMpvSurfaceView.kt`). OSD drawn in `PlayerScreen.kt` plus fork `NuvioCOsd*.kt`. Watch Party panel and top pill: `ui/screens/party/PartyPanel.kt` (Modern content and pill since round 89 in `NuvioCParty89.kt`). Progress and scrobbles go to `core/tracking/` providers.
 
 **Tracking / sync**
 `core/tracking/Tracking*Provider.kt` abstract Trakt (`data/repository/Trakt*`), Simkl (`data/simkl/`), MDBList (`data/mdblist/`). Nuvio account sync (library, progress, settings incl. Calendar settings since round 66b, profiles) in `core/sync/*SyncService.kt` over Supabase (`data/remote/supabase/`). Profiles: `core/profile/ProfileManager.kt`; per-profile stores are profile-scoped.

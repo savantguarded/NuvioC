@@ -452,7 +452,7 @@ internal fun ConfirmDialog(
 }
 
 @Composable
-private fun InviteDialog(
+internal fun InviteDialog(
     code: String,
     link: String,
     onDismiss: () -> Unit,

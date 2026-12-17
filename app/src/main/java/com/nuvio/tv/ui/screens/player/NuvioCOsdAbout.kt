@@ -124,7 +124,8 @@ internal fun NuvioCAboutCastTabs(
     val crewTab = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (tab == 0) aboutTab.requestFocusAfterFrames() }
     val p70 = NuvioCPanels70.on // [fork] round 70: small pills, About in one tile, content height
-    Column(if (p70) Modifier.fillMaxWidth() else Modifier.fillMaxSize().padding(NuvioTheme.spacing.xl)) {
+    val fill89 = p70 && nuvioCAboutFill89() // [fork] round 89: the About tile takes the whole frame
+    Column(if (p70 && !fill89) Modifier.fillMaxWidth() else if (fill89) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(NuvioTheme.spacing.xl)) {
         Row(horizontalArrangement = Arrangement.spacedBy(if (p70) 6.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
             NuvioCTabPill(stringResource(R.string.nuvio_c_osd_about), tab == 0, aboutTab) { onTab(0) }
             if (hasCast) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_cast), tab == 1, castTab) { onTab(1) }
@@ -132,7 +133,7 @@ internal fun NuvioCAboutCastTabs(
         }
         Spacer(Modifier.height(if (p70) 6.dp else NuvioTheme.spacing.md))
         val currentTab = when { tab == 2 && hasCrew && crewContent != null -> crewTab; tab == 0 || !hasCast -> aboutTab; else -> castTab }
-        Box(Modifier.weight(1f, fill = !p70).fillMaxWidth().then(
+        Box(Modifier.weight(1f, fill = !p70 || fill89).fillMaxWidth().then(
             // [fork] round 69b: Left or Right from the About text, the Cast list or the Crew list goes to the tabs
             if (com.nuvio.tv.NuvioCFeatures.PANELS_V69B) Modifier.onPreviewKeyEvent { e ->
                 if (e.key != Key.DirectionLeft && e.key != Key.DirectionRight) return@onPreviewKeyEvent false
@@ -213,9 +214,11 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
     val glide = remember { NuvioCAboutGlide() }
     // The text holds focus so Up / Down scroll a long synopsis; Up at the top goes back to the tabs.
     val p70 = NuvioCPanels70.on // [fork] round 70: About in one tile, as tall as its text up to about half the screen
+    val fill89 = p70 && nuvioCAboutFill89() // [fork] round 89 OSD_ABOUT_FILL_89: the tile fills the frame, fade while more is below
+    Box(if (fill89) Modifier.fillMaxSize().clip(NuvioCPanels70.TILE_SHAPE).background(NuvioCPanels70.TILE) else Modifier) {
     Column(
         Modifier
-            .then(if (p70) Modifier.fillMaxWidth().heightIn(max = NuvioCPanels69.real(270.dp)).clip(NuvioCPanels70.TILE_SHAPE).background(NuvioCPanels70.TILE).padding(12.dp) else Modifier.fillMaxSize())
+            .then(if (fill89) Modifier.fillMaxSize().padding(12.dp) else if (p70) Modifier.fillMaxWidth().heightIn(max = NuvioCPanels69.real(270.dp)).clip(NuvioCPanels70.TILE_SHAPE).background(NuvioCPanels70.TILE).padding(12.dp) else Modifier.fillMaxSize())
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -245,7 +248,8 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        about.line?.let {
+        val line = if (fill89) remember(about.line, about.genres) { nuvioCAboutLine89(about.line, about.genres) } else about.line
+        line?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val episodeRating = ratings.episodeRating(about.season, about.episode)
@@ -267,7 +271,7 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
         about.synopsis?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
         }
-        if (about.genres.isNotEmpty()) {
+        if (about.genres.isNotEmpty() && !fill89) {
             val genreLine = remember(about.genres) { about.genres.joinToString(" · ") } // [fork] round 68: built once
             Text(
                 genreLine,
@@ -278,7 +282,30 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
             )
         }
     }
+    if (fill89 && scroll.canScrollForward) { // [fork] round 89: more text below
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(34.dp)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(NuvioCAboutFade89.copy(alpha = 0f), NuvioCAboutFade89))),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            androidx.tv.material3.Icon(
+                androidx.compose.material.icons.Icons.Default.KeyboardArrowDown, contentDescription = null,
+                tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(bottom = 2.dp).height(18.dp)
+            )
+        }
+    }
+    }
 }
+
+/** [fork] round 89: the About tile's colour over the panel card (fade target). */
+private val NuvioCAboutFade89 = Color(0xFF09090C)
+
+private fun nuvioCAboutFill89(): Boolean =
+    com.nuvio.tv.NuvioCFeatures.OSD_ABOUT_FILL_89 && NuvioCPanels70.frame
+
+/** [fork] round 89: "2024 · 2h 46m" plus up to three genres, so genres never sit under a long synopsis. */
+private fun nuvioCAboutLine89(line: String?, genres: List<String>): String? =
+    com.nuvio.tv.core.nuvioc.NuvioCRound89Rules.aboutLine(line, genres)
 
 /**
  * [fork] round 68 osd_about_v68: true once this title's ratings lookup has finished, so the held ratings space can

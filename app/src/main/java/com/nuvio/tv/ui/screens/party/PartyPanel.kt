@@ -92,7 +92,8 @@ fun PartyPanel(
             .background(NuvioTheme.colors.BackgroundElevated),
     ) {
         Column(modifier = Modifier.padding(if (p70) 0.dp else NuvioTheme.spacing.xl)) {
-            if (p70) Text(stringResource(R.string.party_title).uppercase(), style = com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle(), modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 8.dp))
+            val p89 = NuvioCParty89.on && state.party != null // [fork] round 89: the party content draws its own heading line (with the code)
+            if (p70 && !p89) Text(stringResource(R.string.party_title).uppercase(), style = com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle(), modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 8.dp))
             else Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -115,7 +116,7 @@ fun PartyPanel(
                 contentKey = { it != null },
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
                 label = "partyPanelContent",
-                modifier = if (p70) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
+                modifier = if (p70 && !p89) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
             ) { party ->
                 if (party == null) {
                     StartContent(
@@ -124,6 +125,21 @@ fun PartyPanel(
                         isSupported = isSupported,
                         canStart = canStart,
                         onStart = onStart,
+                    )
+                } else if (NuvioCParty89.on) { // [fork] round 89 PARTY_PANEL_89: the panel look
+                    NuvioCPartyContent89(
+                        party = party,
+                        playerMedia = playerMedia,
+                        canShareStream = canShareStream,
+                        behindMs = behindMs,
+                        onCatchUp = onCatchUp,
+                        onSwitchParty = onSwitchParty,
+                        onWatchWithParty = onWatchWithParty,
+                        onLeave = onLeave,
+                        onEnd = onEnd,
+                        onRemove = onRemove,
+                        onHostOnlyChange = onHostOnlyChange,
+                        onSharingChange = onSharingChange,
                     )
                 } else {
                     PartyContent(
@@ -364,6 +380,7 @@ fun PartyStatusPill(
     message: String?,
     modifier: Modifier = Modifier,
 ) {
+    if (com.nuvio.tv.NuvioCFeatures.PARTY_PILL_89) { NuvioCPartyPill89(visible, members, message, modifier); return } // [fork] round 89
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(),

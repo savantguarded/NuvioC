@@ -1624,4 +1624,12 @@ object NuvioCFeatures {
     const val FEATURED_C2_88 = true
     /** Featured context line: only the live status (NEW EPISODE TUESDAY) keeps the accent; the network / identity part (APPLE TV+ ORIGINAL) is soft white. Off = the whole line in the accent. */
     const val FEATURED_EYEBROW_SPLIT_88 = true
+
+    // ---- Round 89: owner's picks (A for all) on canvas "Nuvio C: Round 89" (2026-12-17; pushed without a build) ----
+    /** Modern Watch Party panel in the panel look: code in the heading line, seats line, people / Invite / Leave as 44 dp tiles with the accent ring, host switches as tiles; a full party fits the frame. Off = round 70-72 party content. */
+    const val PARTY_PANEL_89 = true
+    /** Watch party pill at the top: panel fill and border, 24 dp avatars, "Watch party", a dot (green: all in sync, amber: news) and one status line that swaps in place. Off = official pill. */
+    const val PARTY_PILL_89 = true
+    /** OSD Details About tile fills the panel frame (no 270 dp cap), genres join the date / length line, a soft fade and arrow while more text is below. Off = capped tile, genres last. */
+    const val OSD_ABOUT_FILL_89 = true
 }

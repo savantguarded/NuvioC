@@ -16,4 +16,10 @@
     <string name="nuvio_c_sub_outline_width">Outline width</string>
     <string name="nuvio_c_panel_pill_off">Off</string>
     <string name="nuvio_c_panel_subtitle_track">Subtitle track</string>
+    <!-- Round 89 Watch Party -->
+    <string name="nuvio_c_party_code">Code</string>
+    <string name="nuvio_c_party_invite_hint">QR + code</string>
+    <string name="nuvio_c_party_in_sync">All in sync</string>
+    <string name="nuvio_c_party_on">On</string>
+    <string name="nuvio_c_party_off">Off</string>
 </resources>
