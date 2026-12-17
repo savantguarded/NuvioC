@@ -318,6 +318,9 @@ class LayoutPreferenceDataStore @Inject constructor(
     }
 
     val discoverLocation: Flow<DiscoverLocation> = profileFlow { prefs ->
+        // [fork] round 86 EXPLORE_REPLACES_DISCOVER: Explore covers Discover, so official Discover is off everywhere
+        // (no Search Discover mode, no sidebar item); the stored choice is kept for when the switch is off.
+        if (com.nuvio.tv.NuvioCFeatures.EXPLORE_REPLACES_DISCOVER) return@profileFlow DiscoverLocation.OFF
         val stored = prefs[discoverLocationKey] ?: DiscoverLocation.IN_SEARCH.name
         runCatching { DiscoverLocation.valueOf(stored) }
             .getOrDefault(DiscoverLocation.IN_SEARCH)

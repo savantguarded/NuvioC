@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 85 Explore on official `1.2.0-beta.7`), 2026-12-17. Merge notes: `docs/BETA7_MERGE.md`.
+Last verified against: branch `nuvio-c` (round 86 Explore polish on official `1.2.0-beta.8`), 2026-12-17. Merge notes: `docs/BETA7_MERGE.md` (beta.8 merged clean apart from official Calendar files, left out).
 
 ## 1. What this is
 
@@ -176,7 +176,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Extended calendar, Coming Soon filters (round 78) | rules `core/calendar/NuvioCCalendar78.kt`, Coming Soon client `core/calendar/NuvioCTmdbSoonCalendar.kt` (levels, Trakt anticipated), gate in `CalendarRefresher.kt`, settings `ui/screens/settings/NuvioCCalendarSettings78.kt` + `CalendarSettingsSection.kt` |
 | Cast page / filmography | `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
 | Collections (folder pages, title info order) | `ui/screens/collection/FolderDetailViewModel.kt` (`onItemFocused`), `NuvioCFolderMetaOrder.kt` (round 67) |
-| Explore (round 85, Roulette's slot) | screens `ui/screens/explore/` (`NuvioCExploreScreen.kt` start / spin / result, `NuvioCExploreGrid.kt` See all, `NuvioCExploreDialogs.kt` rows / All filters / Saved / search, `NuvioCExploreLabels.kt` lists and values), data `data/nuvioc/NuvioCExploreQuery.kt` (filters -> TMDB), `NuvioCExploreRepository.kt`, `NuvioCExplorePrefs.kt` (per profile, migration), `NuvioCExploreRules.kt`; settings `ui/screens/settings/NuvioCExploreSettings.kt` |
+| Explore (round 85, Roulette's slot) | screens `ui/screens/explore/` (`NuvioCExploreScreen.kt` start / spin / result, `NuvioCExploreGrid.kt` See all, `NuvioCExploreDialogs.kt` rows / Saved / search / Recent spins, `NuvioCExplorePanels.kt` Genres panel, range popup, full-screen All filters (round 86), `NuvioCExploreControls.kt` row shell, chips, menu, `NuvioCExploreLabels.kt` lists and values; icon `ui/components/NuvioCExploreIcon.kt`), data `data/nuvioc/NuvioCExploreQuery.kt` (filters -> TMDB), `NuvioCExploreRepository.kt`, `NuvioCExplorePrefs.kt` (per profile, migration), `NuvioCExploreRules.kt`; settings `ui/screens/settings/NuvioCExploreSettings.kt` |
 | Held keys stopping at edges | `ui/components/NuvioCHoldStops.kt` (`nuvioCHoldStop`, `nuvioCHoldStops`) |
 | Activity page (round 84) | `ui/screens/activity/` (screen reuses Calendar List pieces), `data/nuvioc/NuvioCActivityRepository.kt` (Trakt months cache, other sources, TMDB stills), `NuvioCActivityStore.kt` (sidebar / hidden prefs, play log), rules `core/nuvioc/NuvioCActivityRules.kt`, APIs `data/remote/api/NuvioCActivityApis.kt`, DI `core/di/NuvioCActivityModule.kt` |
 | Taste page | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`; card pages `NuvioCTastePages65.kt` + `data/nuvioc/NuvioCTasteCards.kt` |

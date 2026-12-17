@@ -30,7 +30,7 @@ internal enum class LayoutSection(
     HOME_CONTENT(R.string.layout_section_content, R.string.layout_section_content_desc, Icons.Default.ViewAgenda),
     SIDEBAR(R.string.layout_section_sidebar, R.string.layout_section_sidebar_desc, Icons.AutoMirrored.Filled.ViewSidebar),
     CALENDAR(R.string.calendar_settings_title, R.string.calendar_settings_desc, Icons.Default.CalendarMonth), // [fork] library_calendar
-    EXPLORE(R.string.nuvio_c_explore_title, R.string.nuvio_c_explore_settings_desc, Icons.Default.Explore), // [fork] round 85 EXPLORE (Roulette's slot)
+    EXPLORE(R.string.nuvio_c_explore_title, R.string.nuvio_c_explore_settings_desc, if (com.nuvio.tv.NuvioCFeatures.EXPLORE_ICON) com.nuvio.tv.ui.components.NuvioCExploreIcon.vector else Icons.Default.Explore), // [fork] round 85 EXPLORE (Roulette's slot); round 86 own icon
     CONTINUE_WATCHING(R.string.layout_section_continue_watching, R.string.layout_section_continue_watching_desc, Icons.Default.History),
     FOCUSED_POSTER(R.string.layout_section_focused, R.string.layout_section_focused_desc, Icons.Default.CenterFocusStrong),
     POSTER_CARD(R.string.layout_section_card_style, R.string.layout_section_card_style_desc, Icons.Default.RoundedCorner),

@@ -1556,8 +1556,8 @@ object NuvioCFeatures {
     const val EXPLORE_SAVED = true
     /** Explore: the start card's three posters are real current matches and change with the filters. Off = no posters. */
     const val EXPLORE_LIVE_FAN = true
-    /** Explore: Movies / Shows chips show their own match counts (one extra count per change). Off = no counts on the chips. */
-    const val EXPLORE_TYPE_COUNTS = true
+    /** Explore: Movies / Shows chips show their own match counts (one extra count per change). Off = no counts on the chips (round 86, owner: counts not needed on the tabs). */
+    const val EXPLORE_TYPE_COUNTS = false
     /** Explore: at 0 matches, the filter cutting the most is named and offered as Loosen (also after every match was shown). Off = no hint. */
     const val EXPLORE_NO_MATCH_HINT = true
     /** Explore result: MATCHED line of the set filters the title meets. Off = no line. */
@@ -1566,4 +1566,34 @@ object NuvioCFeatures {
     const val EXPLORE_GRID_PILLS = true
     /** Explore: Shuffle again from a result uses the short re-spin (about 1.4 s). Off = full spin every time. */
     const val EXPLORE_QUICK_RESPIN = true
+
+    // ---- Round 86: Explore polish on official beta.8 (canvas "Nuvio C: Explore", P1 to P9; owner approved 2026-12-17) ----
+    /** Our Calendar leaves out shows marked Dropped or On hold in the Nuvio library (official beta.8's rule, ported; a bell still wins). Off = they stay. */
+    const val CALENDAR_LOCAL_DROPPED = true
+    /** Explore replaces official Discover: Discover is off everywhere (no Search Discover mode, no sidebar item) and its Settings row is hidden. Off = official Discover as before. */
+    const val EXPLORE_REPLACES_DISCOVER = true
+    /** Explore's own icon (filter with a sparkle) in the sidebar and Settings, not Discover's compass. Off = compass. */
+    const val EXPLORE_ICON = true
+    /** Explore rows: the label takes the free width, so every value and chevron end on one right-hand line (start screen, All filters, search, Saved). Off = not checked (always on in code). */
+    const val EXPLORE_ALIGN = true
+    /** Explore Pool list: plain words (Popular, Balanced, Hidden gems, Everything), one font, no hint lines. Off = old hints. */
+    const val EXPLORE_POOL_PLAIN = true
+    /** Explore Genres opens its own panel (any of these / all of these, quick picks, genre chips, live count). Off = the long dropdown. */
+    const val EXPLORE_GENRES_PANEL = true
+    /** Explore: hold OK on a set filter row clears just that filter. Off = hold does nothing. */
+    const val EXPLORE_HOLD_CLEAR = true
+    /** Explore start, spin, result and See all: no header icon and no sub line, everything moved up; See all without the number. Off = as round 85. */
+    const val EXPLORE_START_TIGHT = true
+    /** Explore start: Up from Shuffle / See all goes to Movies / Shows. Off = default focus search. */
+    const val EXPLORE_UP_TO_TYPE = true
+    /** Explore Undo inline (where Clear all was, first pill in See all, in Saved filters and All filters) with focus on it, instead of the bottom toast. Off = toast. */
+    const val EXPLORE_INLINE_UNDO = true
+    /** Explore: the last match count stays (dimmed) while a new count loads, no "Counting…" flash. Off = flash. */
+    const val EXPLORE_COUNT_HOLD = true
+    /** Explore: the poster fan shows three random current matches, new each visit and on each filter change. Off = the top three. */
+    const val EXPLORE_FAN_RANDOM = true
+    /** Explore: Back from a Shuffle these spin or result returns to See all on the same poster. Off = start screen. */
+    const val EXPLORE_BACK_TO_GRID = true
+    /** Explore See all: 6 posters a row at 126 x 189, the focused name large on the info line, room at the edges and below the last row. Off = 7 at 112 x 168. */
+    const val EXPLORE_GRID_BIG = true
 }

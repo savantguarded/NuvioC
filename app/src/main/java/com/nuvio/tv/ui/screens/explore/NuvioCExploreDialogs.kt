@@ -72,8 +72,9 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
 
 /**
- * One filter row. A list row opens its list; a range row moves with Left / Right in place ([inlineRange], All
- * filters) or opens the range popup (start screen); a switch row flips on OK. A row for the other type is greyed.
+ * One filter row. A list row opens its list; Genres opens its panel and Year / Rating / Runtime their range popup
+ * (round 86, everywhere, through [onOpenRange]); a switch row flips on OK. A row for the other type is greyed.
+ * [fork] round 86 EXPLORE_HOLD_CLEAR: hold OK on a set row clears just that filter.
  */
 @Composable
 internal fun ExploreFilterRow(
@@ -91,30 +92,35 @@ internal fun ExploreFilterRow(
 ) {
     val applies = id.applies(type)
     val set = filters.isSet(id) && applies
-    when (exploreEditOf(id)) {
-        ExploreEdit.RANGE -> if (inlineRange) {
-            ExploreRangeRow(id, filters, type, onChange, modifier)
-        } else ExploreFilterRowShell(
+    val clear: (() -> Unit)? = if (com.nuvio.tv.NuvioCFeatures.EXPLORE_HOLD_CLEAR && set) ({ onChange(filters.without(id)) }) else null
+    val panel = exploreEditOf(id) == ExploreEdit.RANGE || (id == NuvioCExploreFilterId.GENRES && com.nuvio.tv.NuvioCFeatures.EXPLORE_GENRES_PANEL)
+    when {
+        panel -> ExploreFilterRowShell(
             label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact,
-            onClick = { onOpenRange(id) }, modifier = modifier, accentValue = accentValue
+            enabled = applies, onClick = { if (applies) onOpenRange(id) }, onLongClick = clear, modifier = modifier,
+            accentValue = accentValue, chevronRight = true
         )
-        ExploreEdit.TOGGLE -> ExploreFilterRowShell(
-            label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact,
-            enabled = applies, hint = exploreHint(id, filters, region), chevronRight = true,
-            onClick = { onChange(if (filters.isSet(id)) filters.without(id) else when (id) {
-                NuvioCExploreFilterId.AT_HOME -> filters.copy(atHome = true)
-                else -> filters.copy(hideLibrary = true)
-            }) },
-            modifier = modifier
-        )
-        ExploreEdit.LIST -> {
+        exploreEditOf(id) == ExploreEdit.TOGGLE -> {
+            val on = filters.isSet(id)
+            ExploreFilterRowShell(
+                label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact,
+                enabled = applies, hint = exploreHint(id, filters, region), showChevron = false,
+                onClick = { onChange(if (filters.isSet(id)) filters.without(id) else when (id) {
+                    NuvioCExploreFilterId.AT_HOME -> filters.copy(atHome = true)
+                    else -> filters.copy(hideLibrary = true)
+                }) },
+                trailing = { ExploreSwitch(on) },
+                modifier = modifier
+            )
+        }
+        else -> {
             var expanded by remember { mutableStateOf(false) }
             var size by remember { mutableStateOf(IntSize.Zero) }
             Box(modifier) {
                 ExploreFilterRowShell(
                     label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact,
                     enabled = applies, hint = exploreHint(id, filters, region), accentValue = accentValue,
-                    onClick = { expanded = true }, onSize = { size = it }
+                    onClick = { expanded = true }, onLongClick = clear, onSize = { size = it }
                 )
                 if (applies) ExploreMenu(
                     expanded = expanded,
@@ -127,77 +133,15 @@ internal fun ExploreFilterRow(
     }
 }
 
-/** Year / Rating / Runtime: Left / Right one step (held: bigger steps), OK switches the end, ends can't cross. */
+/** [fork] round 86: the on / off switch of a switch row (accent when on). */
 @Composable
-internal fun ExploreRangeRow(
-    id: NuvioCExploreFilterId,
-    filters: NuvioCExploreFilters,
-    type: NuvioCExploreType,
-    onChange: (NuvioCExploreFilters) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val range = exploreRangeOf(id, filters, type)
-    var active by remember { mutableStateOf(0) }
-    var focused by remember { mutableStateOf(false) }
-    Box(modifier.onFocusChanged { focused = it.hasFocus }) {
-        ExploreFilterRowShell(
-            label = exploreFilterName(id),
-            value = "",
-            set = filters.isSet(id),
-            compact = false,
-            onClick = { active = 1 - active },
-            chevronRight = true,
-            onKey = { n ->
-                if (n.action != android.view.KeyEvent.ACTION_DOWN) return@ExploreFilterRowShell false
-                val dir = when (n.keyCode) {
-                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> -1
-                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> 1
-                    else -> return@ExploreFilterRowShell false
-                }
-                val step = if (n.repeatCount > 0) (if (id == NuvioCExploreFilterId.YEAR) 5 else 2) else 1
-                val next = if (active == 0) range.copy(from = (range.from + dir * step).coerceIn(0, range.to))
-                    else range.copy(to = (range.to + dir * step).coerceIn(range.from, range.stops.lastIndex))
-                if (next != range) onChange(exploreApplyRange(id, filters, next))
-                true // the row keeps Left / Right, so a held key stops at the ends
-            },
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ExploreSliderTrack(range.frac(range.from), range.frac(range.to), active, focused, Modifier.width(150.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        when (id) {
-                            NuvioCExploreFilterId.YEAR -> exploreYearValue(filters)
-                            NuvioCExploreFilterId.RATING -> exploreRatingValue(filters)
-                            else -> exploreRuntimeValue(filters)
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (filters.isSet(id)) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
-                        maxLines = 1, softWrap = false, modifier = Modifier.width(118.dp)
-                    )
-                }
-            }
-        )
-    }
-}
-
-/** Start screen: OK on Year / Rating / Runtime opens this one-row popup. */
-@Composable
-internal fun ExploreRangeDialog(
-    id: NuvioCExploreFilterId,
-    filters: NuvioCExploreFilters,
-    type: NuvioCExploreType,
-    onChange: (NuvioCExploreFilters) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.requestFocusAfterFrames() }
-    NuvioDialog(onDismiss = onDismiss, title = exploreFilterName(id), subtitle = stringResource(R.string.nuvio_c_explore_range_hint), width = 560.dp, contentSpacing = 10.dp) {
-        ExploreRangeRow(id, filters, type, onChange, Modifier.focusRequester(first))
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-            ExploreDialogButton(stringResource(R.string.nuvio_c_explore_any)) { onChange(filters.without(id)) }
-            ExploreDialogButton(stringResource(R.string.nuvio_c_refine_done), primary = true) { onDismiss() }
-        }
-    }
+internal fun ExploreSwitch(on: Boolean) {
+    Box(
+        Modifier.size(width = 36.dp, height = 20.dp)
+            .background(if (on) NuvioTheme.colors.Secondary else Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+            .padding(2.dp),
+        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
+    ) { Box(Modifier.size(16.dp).background(Color.White, RoundedCornerShape(50))) }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -213,71 +157,6 @@ internal fun ExploreDialogButton(label: String, primary: Boolean = false, modifi
             focusedContentColor = Color.Black
         )
     ) { Text(label) }
-}
-
-/**
- * All filters (L2 / L3): every filter, start-screen ones included, in plan order. Footer: live match count,
- * Clear all, Done. Back keeps everything.
- */
-@Composable
-internal fun ExploreAllFiltersDialog(
-    filters: NuvioCExploreFilters,
-    type: NuvioCExploreType,
-    region: NuvioCExploreRegion,
-    onChange: (NuvioCExploreFilters) -> Unit,
-    onClearAll: () -> Unit,
-    countFor: suspend (NuvioCExploreFilters) -> Int?,
-    onSearch: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.requestFocusAfterFrames() }
-    var count by remember { mutableStateOf<Int?>(null) }
-    var counting by remember { mutableStateOf(false) }
-    LaunchedEffect(filters, type) {
-        counting = true
-        delay(400)
-        count = runCatching { countFor(filters) }.getOrNull()
-        counting = false
-    }
-    NuvioDialog(
-        onDismiss = onDismiss,
-        title = stringResource(R.string.nuvio_c_explore_all_filters),
-        subtitle = stringResource(if (type.movie) R.string.nuvio_c_explore_all_filters_sub_films else R.string.nuvio_c_explore_all_filters_sub_shows),
-        width = 620.dp,
-        contentSpacing = 10.dp
-    ) {
-        val ids = NuvioCExploreFilterId.entries
-        Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 2.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ids.forEachIndexed { i, id ->
-                ExploreFilterRow(
-                    id = id, filters = filters, type = type, region = region, compact = false, inlineRange = true,
-                    onChange = onChange, onSearch = onSearch, onOpenRange = {},
-                    modifier = if (i == 0) Modifier.focusRequester(first) else Modifier
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-            val n = count
-            Text(
-                text = when {
-                    counting && n == null -> stringResource(R.string.nuvio_c_refine_matches_counting)
-                    n == null -> ""
-                    n == 0 -> stringResource(R.string.nuvio_c_refine_matches_none)
-                    else -> stringResource(R.string.nuvio_c_refine_matches, exploreNumber(n))
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = NuvioTheme.colors.TextTertiary,
-                maxLines = 1,
-                modifier = Modifier.weight(1f)
-            )
-            ExploreDialogButton(stringResource(R.string.nuvio_c_refine_clear_all)) { onClearAll() }
-            ExploreDialogButton(stringResource(R.string.nuvio_c_refine_done), primary = true) { onDismiss() }
-        }
-    }
 }
 
 /**
@@ -342,24 +221,30 @@ internal fun ExploreSearchDialog(
             }
         }
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 3.dp, vertical = 6.dp), // [fork] round 86: room for the focus ring
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (busy && results.isEmpty()) Text(stringResource(R.string.nuvio_c_refine_matches_counting), style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextTertiary)
             results.forEach { r ->
                 val on = picked.any { it.id == r.id }
                 ExploreFilterRowShell(
-                    label = r.name, value = "", set = on, compact = false, onClick = { onToggle(r) },
-                    trailing = { if (on) Icon(Icons.Default.Check, contentDescription = null, tint = NuvioTheme.focusRing.solidColor, modifier = Modifier.size(18.dp)) },
-                    chevronRight = true
+                    label = r.name, value = "", set = on, compact = false, onClick = { onToggle(r) }, showChevron = false,
+                    trailing = { Box(Modifier.size(18.dp)) { if (on) Icon(Icons.Default.Check, contentDescription = null, tint = NuvioTheme.focusRing.solidColor, modifier = Modifier.size(18.dp)) } }
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
-            ExploreDialogButton(stringResource(R.string.nuvio_c_refine_done), primary = true) { onDismiss() }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (picked.isEmpty()) "" else stringResource(R.string.nuvio_c_explore_picked_n, picked.size) + ": " + picked.joinToString(", ") { it.name },
+                style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            )
+            ExploreDialogButton(stringResource(R.string.nuvio_c_explore_done), primary = true) { onDismiss() }
         }
     }
 }
+
+private val SAVED_SUMMARY_W = 220.dp
+private val SAVED_COUNT_W = 64.dp
 
 /** A name for a filter set (Save, Rename). */
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -414,9 +299,13 @@ internal fun ExploreSavedDialog(
     onRename: (String, String) -> Unit,
     onUpdate: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    deleted: String? = null,
+    onUndo: () -> Unit = {}
 ) {
     val first = remember { FocusRequester() }
+    val undoFocus = remember { FocusRequester() }
+    LaunchedEffect(deleted) { if (deleted != null) undoFocus.requestFocusAfterFrames() }
     LaunchedEffect(Unit) { first.requestFocusAfterFrames() }
     var naming by remember { mutableStateOf(false) }
     var actionsFor by remember { mutableStateOf<String?>(null) }
@@ -424,7 +313,7 @@ internal fun ExploreSavedDialog(
     val accent = NuvioTheme.focusRing.solidColor
     NuvioDialog(onDismiss = onDismiss, title = stringResource(R.string.nuvio_c_explore_saved_title), subtitle = stringResource(R.string.nuvio_c_explore_saved_sub), width = 600.dp, contentSpacing = 10.dp) {
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 2.dp),
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 3.dp, vertical = 6.dp), // [fork] round 86: room for the focus ring
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val dashColor = NuvioTheme.colors.Border
@@ -440,18 +329,20 @@ internal fun ExploreSavedDialog(
                     set = false, compact = false, chevronRight = true,
                     onClick = { naming = true },
                     modifier = Modifier.focusRequester(first),
+                    showChevron = false,
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(currentSummary, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(250.dp))
+                            Text(currentSummary, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(SAVED_SUMMARY_W + SAVED_COUNT_W))
                             Icon(Icons.Default.Add, contentDescription = null, tint = accent, modifier = Modifier.padding(start = 6.dp).size(18.dp))
                         }
                     }
                 )
             }
-            if (saved.isNotEmpty()) Text(
-                stringResource(R.string.nuvio_c_explore_your_sets).uppercase(),
-                style = MaterialTheme.typography.labelSmall, color = NuvioTheme.colors.TextTertiary,
-                modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+            if (saved.isNotEmpty()) ExploreCaption(stringResource(R.string.nuvio_c_explore_your_sets), Modifier.padding(start = 4.dp, top = 6.dp))
+            if (deleted != null) ExploreFilterRowShell(
+                label = stringResource(R.string.nuvio_c_explore_undo_deleted, deleted), value = "", set = false, compact = false,
+                onClick = onUndo, modifier = Modifier.focusRequester(undoFocus), showChevron = false,
+                trailing = { Text(stringResource(R.string.nuvio_c_activity_undo), style = MaterialTheme.typography.titleSmall, color = accent, maxLines = 1) }
             )
             saved.forEach { s ->
                 ExploreFilterRowShell(
@@ -459,15 +350,15 @@ internal fun ExploreSavedDialog(
                     onClick = { onLoad(s.name) },
                     onLongClick = { actionsFor = s.name }, // hold OK: the set's actions
                     trailing = {
+                        // [fork] round 86: fixed columns so summaries and counts line up row to row
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (s.name == inUse) Text(
-                                stringResource(R.string.nuvio_c_explore_in_use), style = MaterialTheme.typography.labelSmall, color = Color(0xFF141210),
-                                modifier = Modifier.background(accent, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
+                                stringResource(R.string.nuvio_c_explore_in_use), style = MaterialTheme.typography.labelSmall, color = NuvioTheme.colors.OnSecondary,
+                                maxLines = 1, modifier = Modifier.padding(end = 8.dp).background(accent, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
                             )
-                            Spacer(Modifier.width(8.dp))
-                            Text(summaryOf(s.filters), style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(210.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(counts[s.name]?.let { exploreNumber(it) } ?: "…", style = MaterialTheme.typography.titleSmall, color = accent, maxLines = 1)
+                            Text(summaryOf(s.filters), style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(SAVED_SUMMARY_W))
+                            Text(counts[s.name]?.let { exploreNumber(it) } ?: "…", style = MaterialTheme.typography.titleSmall, color = accent, maxLines = 1,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(SAVED_COUNT_W))
                         }
                     }
                 )
@@ -514,7 +405,7 @@ internal fun ExploreHistoryDialog(
         contentSpacing = 8.dp
     ) {
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 2.dp),
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 3.dp, vertical = 6.dp), // [fork] round 86: room for the focus ring
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             entries.forEachIndexed { i, e ->
@@ -555,7 +446,7 @@ internal fun ExploreHistoryDialog(
                             }),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (played) NuvioTheme.focusRing.solidColor else NuvioTheme.colors.TextTertiary,
-                            maxLines = 1
+                            maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(96.dp)
                         )
                     }
                 }

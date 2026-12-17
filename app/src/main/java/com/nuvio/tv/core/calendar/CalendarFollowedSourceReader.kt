@@ -261,6 +261,11 @@ class CalendarFollowedSourceReader @Inject constructor(
                     item.addedAt.toInstantOrNull(), item.name, item.id, item.poster,
                     year = calendarReleaseYear(item.releaseInfo) // [fork] calendar_old_films_out
                 )
+                // [fork] round 86 CALENDAR_LOCAL_DROPPED (official beta.8 rule, ported): a show marked Dropped or
+                // On hold in the Nuvio library is left out like a dropped Trakt / Simkl / MDBList show (bell wins).
+                if (com.nuvio.tv.NuvioCFeatures.CALENDAR_LOCAL_DROPPED && type == CalendarTitleType.SERIES &&
+                    (item.status == com.nuvio.tv.core.tracking.TrackingListStatus.DROPPED || item.status == com.nuvio.tv.core.tracking.TrackingListStatus.ON_HOLD)
+                ) candidates += CalendarTitleCandidate(CalendarIds.fromContentId(item.id), type, CalendarOrigin.DROPPED, null, item.name, item.id, item.poster)
             }
         }
         unread.part("progress", CalendarOrigin.PROGRESS) {

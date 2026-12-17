@@ -1365,7 +1365,7 @@ open class MainActivity : ComponentActivity() {
                                     DrawerItem(
                                         route = Screen.Explore.route,
                                         label = strNavShuffle,
-                                        icon = Icons.Default.Explore
+                                        icon = if (com.nuvio.tv.NuvioCFeatures.EXPLORE_ICON) com.nuvio.tv.ui.components.NuvioCExploreIcon.vector else Icons.Default.Explore
                                     )
                                 )
                             }

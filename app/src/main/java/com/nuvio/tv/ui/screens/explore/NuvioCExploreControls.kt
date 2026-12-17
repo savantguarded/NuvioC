@@ -216,10 +216,10 @@ internal fun ExploreMenu(expanded: Boolean, options: List<ExploreOpt>, minWidth:
                     .onFocusChanged { if (it.isFocused || it.hasFocus) focusedIndex = index else if (focusedIndex == index) focusedIndex = -1 },
                 text = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = option.label, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text(text = option.label, color = textColor, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         if (option.hint != null) Text(
-                            text = option.hint, color = NuvioTheme.colors.TextTertiary, maxLines = 1,
-                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 10.dp)
+                            text = option.hint, color = NuvioTheme.colors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 10.dp).widthIn(max = 120.dp)
                         )
                     }
                 },
@@ -326,6 +326,8 @@ internal fun ExploreFilterRowShell(
     onKey: ((android.view.KeyEvent) -> Boolean)? = null,
     onLongClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    showChevron: Boolean = true,
+    height: Dp? = null,
     onSize: (IntSize) -> Unit = {}
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -336,7 +338,7 @@ internal fun ExploreFilterRowShell(
         onLongClick = onLongClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(if (compact) 40.dp else 46.dp)
+            .height(height ?: if (compact) 40.dp else 46.dp)
             .onSizeChanged(onSize)
             .onFocusChanged { focused = it.isFocused }
             .then(if (onKey != null) Modifier.onPreviewKeyEvent { onKey(it.nativeKeyEvent) } else Modifier),
@@ -360,11 +362,12 @@ internal fun ExploreFilterRowShell(
                 Box(Modifier.size(6.dp).clip(CircleShape).background(accent))
                 Spacer(Modifier.width(8.dp))
             }
-            Column(Modifier.weight(1f, fill = false)) {
+            // [fork] round 86 EXPLORE_ALIGN: the label takes the free width (it used to share it with a spacer, so the
+            // value moved with the label's length); value and chevron end on one right-hand line in every row.
+            Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.titleSmall, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (hint != null && !compact) Text(hint, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.weight(1f))
             Spacer(Modifier.width(10.dp))
             if (trailing != null) trailing() else Text(
                 text = value,
@@ -379,7 +382,7 @@ internal fun ExploreFilterRowShell(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = if (compact) 150.dp else 280.dp)
             )
-            Icon(
+            if (showChevron) Icon(
                 if (chevronRight) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
                 tint = if (focused) accent else NuvioTheme.colors.TextSecondary,
@@ -490,3 +493,48 @@ internal fun exploreLanguageLabel(l: NuvioCRouletteLanguage): String = stringRes
         NuvioCRouletteLanguage.INDONESIAN -> R.string.nuvio_c_lang_id
     }
 )
+
+/**
+ * [fork] round 86: a choice chip for the Genres panel and the range quick picks (36 dp). Picked = accent with a
+ * tick; focused = white. [onLongClick] is optional.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+internal fun ExploreChoiceChip(
+    label: String,
+    picked: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Surface(
+        onClick = { if (enabled) onClick() },
+        modifier = modifier.height(36.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f },
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (picked) NuvioTheme.colors.Secondary else Color.White.copy(alpha = 0.08f),
+            contentColor = if (picked) NuvioTheme.colors.OnSecondary else NuvioTheme.colors.TextPrimary,
+            focusedContainerColor = Color.White,
+            focusedContentColor = Color.Black
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = androidx.tv.material3.Border(BorderStroke(NuvioTheme.spacing.hairline, if (picked) Color.Transparent else NuvioTheme.colors.Border), shape = RoundedCornerShape(50))
+        )
+    ) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            if (picked) { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(5.dp)) }
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** [fork] round 86: section caption ("QUICK PICKS", "WHEN AND HOW GOOD"). */
+@Composable
+internal fun ExploreCaption(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text.uppercase(),
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp),
+        color = NuvioTheme.colors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier
+    )
+}

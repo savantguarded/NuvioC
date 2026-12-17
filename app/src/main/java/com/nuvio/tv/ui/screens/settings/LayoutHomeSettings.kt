@@ -429,7 +429,7 @@ internal fun LayoutSidebarSection(
             onToggle = { onEvent(LayoutSettingsEvent.SetSidebarCollapsed(!uiState.sidebarCollapsedByDefault)) }
         )
     }
-    DiscoverLocationRow(
+    if (!com.nuvio.tv.NuvioCFeatures.EXPLORE_REPLACES_DISCOVER) DiscoverLocationRow( // [fork] round 86: Explore replaces Discover
         selectedLocation = uiState.discoverLocation,
         rememberedLocation = uiState.lastNonOffDiscoverLocation,
         onLocationSelected = { location -> onEvent(LayoutSettingsEvent.SetDiscoverLocation(location)) }

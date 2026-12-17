@@ -242,7 +242,7 @@ internal fun exploreValue(id: NuvioCExploreFilterId, f: NuvioCExploreFilters, ty
 /** Grey hint under a row's name in All filters (region fallbacks, what a filter needs). */
 @Composable
 internal fun exploreHint(id: NuvioCExploreFilterId, f: NuvioCExploreFilters, region: NuvioCExploreRegion): String? = when (id) {
-    NuvioCExploreFilterId.POOL -> explorePoolHint(f.poolValue)
+    NuvioCExploreFilterId.POOL -> if (com.nuvio.tv.NuvioCFeatures.EXPLORE_POOL_PLAIN) null else explorePoolHint(f.poolValue)
     NuvioCExploreFilterId.AGE -> if (region.ageFallback) stringResource(R.string.nuvio_c_explore_us_ratings) else null
     NuvioCExploreFilterId.AT_HOME -> if (region.releaseFallback) stringResource(R.string.nuvio_c_explore_us_release) else null
     NuvioCExploreFilterId.WHERE -> if (region.watchFallback) stringResource(R.string.nuvio_c_explore_us_services) else null
@@ -269,8 +269,10 @@ internal fun exploreOptions(
     val inTheme = stringResource(R.string.nuvio_c_explore_in_theme)
     val notForType = stringResource(if (movie) R.string.nuvio_c_explore_shows_only else R.string.nuvio_c_explore_films_only)
     return when (id) {
-        NuvioCExploreFilterId.POOL -> NuvioCExplorePool.entries.map { p ->
-            ExploreOpt(explorePoolLabel(p), picked = f.poolValue == p, hint = explorePoolHint(p)) { change(f.copy(pool = p.key)) }
+        // [fork] round 86 EXPLORE_POOL_PLAIN: plain words, one font, no hint lines; a caption heads the list.
+        NuvioCExploreFilterId.POOL -> NuvioCExplorePool.entries.mapIndexed { i, p ->
+            if (com.nuvio.tv.NuvioCFeatures.EXPLORE_POOL_PLAIN) ExploreOpt(explorePoolLabel(p), picked = f.poolValue == p, header = if (i == 0) stringResource(R.string.nuvio_c_explore_pool_caption) else null) { change(f.copy(pool = p.key)) }
+            else ExploreOpt(explorePoolLabel(p), picked = f.poolValue == p, hint = explorePoolHint(p)) { change(f.copy(pool = p.key)) }
         }
         NuvioCExploreFilterId.GENRES -> buildList {
             add(ExploreOpt(stringResource(R.string.nuvio_c_explore_any_genre), picked = f.genres.isEmpty()) { change(f.withGenres(emptyList(), all = false)) })

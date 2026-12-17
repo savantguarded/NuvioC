@@ -52,7 +52,10 @@ data class NuvioCExploreUndo(
     val kind: Kind,
     val filters: NuvioCExploreFilters? = null,
     val saved: List<NuvioCExploreSaved>? = null,
-    val token: Int
+    val token: Int,
+    /** [fork] round 86: the deleted set's name, and the screen the Undo belongs to (shown inline there). */
+    val name: String? = null,
+    val where: NuvioCExplorePhase = NuvioCExplorePhase.START
 ) {
     enum class Kind { CLEARED, REMOVED, SAVED_DELETED }
 }
@@ -178,6 +181,10 @@ class NuvioCExploreViewModel @Inject constructor(
     private val countCache = HashMap<String, NuvioCExploreCount>()
     private var pager: NuvioCExploreRepository.Pager? = null
     private var lastStrip: List<String> = emptyList()
+    /** [fork] round 86: new fan picks each visit. */
+    private var fanSeed: Long = System.nanoTime()
+    /** [fork] round 86 EXPLORE_BACK_TO_GRID: the spin came from See all (Shuffle these), so Back returns there. */
+    private var fromGrid = false
 
     init {
         // Another profile (or a sync from another TV) changed what is stored: take it, reload for the new profile.
@@ -220,6 +227,8 @@ class NuvioCExploreViewModel @Inject constructor(
         rollJob?.cancel()
         token++
         rejected.clear()
+        fanSeed = System.nanoTime()
+        fromGrid = false
         personalJob?.cancel(); personalJob = null
         _ui.update { fromPrefs(it).copy(phase = NuvioCExplorePhase.START, pick = null, spin = null, landed = false, allSeen = false, changed = false, focusTo = 1, focusTick = it.focusTick + 1) }
         startPersonal()
@@ -237,6 +246,7 @@ class NuvioCExploreViewModel @Inject constructor(
 
     /** Sidebar pressed again while here: back to the start screen. */
     fun backToStart() {
+        fromGrid = false
         rollJob?.cancel()
         gridJob?.cancel()
         token++
@@ -323,11 +333,12 @@ class NuvioCExploreViewModel @Inject constructor(
     fun removeFilter(id: NuvioCExploreFilterId, undo: Boolean = true) {
         val before = _ui.value.filters
         setFilters(before.without(id))
-        if (undo) offerUndo(NuvioCExploreUndo(NuvioCExploreUndo.Kind.REMOVED, filters = before, token = ++undoToken))
+        if (undo) offerUndo(NuvioCExploreUndo(NuvioCExploreUndo.Kind.REMOVED, filters = before, token = ++undoToken, name = id.name))
     }
 
-    private fun offerUndo(u: NuvioCExploreUndo) {
+    private fun offerUndo(given: NuvioCExploreUndo) {
         undoJob?.cancel()
+        val u = given.copy(where = _ui.value.phase)
         _ui.update { it.copy(undo = u) }
         undoJob = viewModelScope.launch {
             delay(UNDO_MS)
@@ -391,11 +402,13 @@ class NuvioCExploreViewModel @Inject constructor(
             val done = personalJob?.isCompleted == true
             val p = if (done) personal() else null
             val kept = ArrayList<NuvioCExploreTitle>()
-            for (t in c.fan) {
+            // [fork] round 86 EXPLORE_FAN_RANDOM: three random matches (seeded per visit, so stable while you look)
+            val pool = if (NuvioCFeatures.EXPLORE_FAN_RANDOM) c.fan.shuffled(java.util.Random(fanSeed xor cacheKey(u.filters, u.type, u.region).hashCode().toLong())) else c.fan
+            for (t in pool) {
                 if (kept.size >= 3) break
                 if (p == null || keeps(t, p, _ui.value, spin = false)) kept += t
             }
-            if (kept.isEmpty() && c.fan.isNotEmpty()) kept += c.fan.take(3)
+            if (kept.isEmpty() && pool.isNotEmpty()) kept += pool.take(3)
             _ui.update { if (it.filters == u.filters && it.type == u.type) it.copy(fan = kept) else it }
         }
     }
@@ -407,6 +420,7 @@ class NuvioCExploreViewModel @Inject constructor(
         rollJob?.cancel()
         val u = _ui.value
         if (u.count == 0) return
+        if (u.phase == NuvioCExplorePhase.START) fromGrid = false
         val quick = NuvioCFeatures.EXPLORE_QUICK_RESPIN && u.phase == NuvioCExplorePhase.RESULT
         val myToken = ++token
         val from = u.pick?.item?.poster ?: u.fan.getOrNull(1)?.item?.poster ?: u.fan.firstOrNull()?.item?.poster
@@ -474,10 +488,16 @@ class NuvioCExploreViewModel @Inject constructor(
         _ui.update { it.copy(phase = NuvioCExplorePhase.RESULT, landed = true) }
     }
 
-    /** Back from the reel or the result: L1, focus on Shuffle. */
+    /** Back from the reel or the result: L1, focus on Shuffle (or See all, on the same poster, after Shuffle these). */
     fun backFromResult() {
         rollJob?.cancel()
         token++
+        if (fromGrid && NuvioCFeatures.EXPLORE_BACK_TO_GRID && _ui.value.grid.isNotEmpty()) {
+            fromGrid = false
+            _ui.update { it.copy(phase = NuvioCExplorePhase.GRID, landed = false, spin = null, changed = false) }
+            return
+        }
+        fromGrid = false
         _ui.update { it.copy(phase = NuvioCExplorePhase.START, landed = false, spin = null, changed = false, focusTo = 1, focusTick = it.focusTick + 1) }
     }
 
@@ -602,7 +622,10 @@ class NuvioCExploreViewModel @Inject constructor(
     }
 
     /** Shuffle these: a spin over exactly this result set (the same filters, type and chips). */
-    fun shuffleThese() = shuffle()
+    fun shuffleThese() {
+        fromGrid = true
+        shuffle()
+    }
 
     // ---- Saved filters (L4) ------------------------------------------------------------------------
 
@@ -637,7 +660,7 @@ class NuvioCExploreViewModel @Inject constructor(
     fun deleteSaved(name: String) {
         val before = _ui.value.saved
         prefs.deleteSaved(name)
-        offerUndo(NuvioCExploreUndo(NuvioCExploreUndo.Kind.SAVED_DELETED, saved = before, token = ++undoToken))
+        offerUndo(NuvioCExploreUndo(NuvioCExploreUndo.Kind.SAVED_DELETED, saved = before, token = ++undoToken, name = name))
     }
 
     // ---- searches for the All filters dialog ---------------------------------------------------------
