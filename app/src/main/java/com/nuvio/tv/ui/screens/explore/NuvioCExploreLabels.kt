@@ -162,6 +162,11 @@ internal fun exploreWatchLabel(w: NuvioCWatchFilter): String = stringResource(
 internal fun exploreNoun(t: NuvioCExploreType): String =
     stringResource(if (t.movie) R.string.nuvio_c_explore_noun_films else R.string.nuvio_c_explore_noun_shows)
 
+/** [fork] round 86b: "film" / "show" for exactly one match, else the plural. */
+@Composable
+internal fun exploreNoun(t: NuvioCExploreType, n: Int): String =
+    if (n == 1) stringResource(if (t.movie) R.string.nuvio_c_explore_noun_film else R.string.nuvio_c_explore_noun_show) else exploreNoun(t)
+
 internal fun exploreNumber(n: Int): String = java.text.NumberFormat.getIntegerInstance().format(n)
 
 internal fun exploreRatingText(v: Float): String = if (v == v.toInt().toFloat()) "${v.toInt()}.0" else v.toString()

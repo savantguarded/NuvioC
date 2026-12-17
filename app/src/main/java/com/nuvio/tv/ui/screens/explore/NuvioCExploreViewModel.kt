@@ -244,6 +244,21 @@ class NuvioCExploreViewModel @Inject constructor(
         } else recount()
     }
 
+    /**
+     * [fork] round 86b EXPLORE_FRESH_VISIT (owner's pick: screen and filters): entering Explore from the sidebar is a
+     * fresh visit: start screen, every filter back to Any (Pool Balanced; type and the watched chip kept), no loaded
+     * set. Back from a title's details still keeps the result or the grid. Saved filters is how a set is kept.
+     */
+    fun openFresh() {
+        titleOpened = false
+        if (!NuvioCFeatures.EXPLORE_FRESH_VISIT) return
+        rollJob?.cancel(); gridJob?.cancel(); undoJob?.cancel()
+        fromGrid = false
+        val f = _ui.value.filters.cleared()
+        if (f != _ui.value.filters) prefs.setFilters(f)
+        _ui.update { it.copy(filters = f, inUse = prefs.config.value.inUse, undo = null, dropped = 0, allSeen = false, grid = emptyList(), pick = null, spin = null, landed = false, phase = NuvioCExplorePhase.START) }
+    }
+
     /** Sidebar pressed again while here: back to the start screen. */
     fun backToStart() {
         fromGrid = false

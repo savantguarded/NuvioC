@@ -453,7 +453,7 @@ private fun ExploreCountLines(ui: NuvioCExploreUi, noMatch: Boolean) {
             main = buildAnnotatedString {
                 append(about)
                 withStyle(SpanStyle(color = accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)) { append(exploreNumber(count)) }
-                append(" " + stringResource(R.string.nuvio_c_explore_match_line, noun))
+                append(" " + if (count == 1) stringResource(R.string.nuvio_c_explore_match_line_one, exploreNoun(ui.type, 1)) else stringResource(R.string.nuvio_c_explore_match_line, noun))
             }
         }
     }
@@ -490,7 +490,15 @@ private fun ExploreFan(posters: List<String>, width: Dp, height: Dp, spread: () 
     val shape = RoundedCornerShape(10.dp)
     val greyFilter = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) }
     Box(Modifier.size(width * 2.2f, height), contentAlignment = Alignment.BottomCenter) {
-        listOf(0 to -1f, 2 to 1f, 1 to 0f).forEach { (index, side) ->
+        // [fork] round 86b EXPLORE_FAN_FIT: with one or two matches only those posters show (no blank cards);
+        // one sits alone in the middle, two fan out to the sides
+        val slots = when {
+            !NuvioCFeatures.EXPLORE_FAN_FIT || posters.size >= 3 -> listOf(0 to -1f, 2 to 1f, 1 to 0f)
+            posters.size == 2 -> listOf(0 to -0.6f, 1 to 0.6f)
+            posters.size == 1 -> listOf(0 to 0f)
+            else -> listOf(0 to -1f, 2 to 1f, 1 to 0f)
+        }
+        slots.forEach { (index, side) ->
             val url = posters.getOrNull(index)
             val request = remember(url, wPx, hPx) { url?.let { ImageRequest.Builder(context).data(it).size(wPx, hPx).crossfade(180).build() } }
             Box(
@@ -499,7 +507,7 @@ private fun ExploreFan(posters: List<String>, width: Dp, height: Dp, spread: () 
                     translationX = side * width.toPx() * (0.46f + 0.10f * s)
                     translationY = if (side == 0f) -(4.dp.toPx() + 4.dp.toPx() * s) else 0f
                     rotationZ = side * (7f + 2f * s)
-                    val scale = if (side == 0f) 1f + 0.03f * s else 0.88f + 0.02f * s
+                    val scale = if (side == 0f) 1f + 0.03f * s else if (kotlin.math.abs(side) < 1f) 0.95f + 0.02f * s else 0.88f + 0.02f * s
                     scaleX = scale; scaleY = scale
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                     shadowElevation = 12.dp.toPx()
@@ -680,7 +688,8 @@ private fun ExploreStage(
                 if (NuvioCFeatures.EXPLORE_MATCHED_LINE) ExploreMatchedLine(ui.spunWith ?: ui.filters, ui.type, pick.title)
                 val nuvioCPill = com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.pillGap
                 Row(Modifier.padding(top = 6.dp).wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(nuvioCPill), verticalAlignment = Alignment.Top) {
-                    ExplorePill(stringResource(R.string.nuvio_c_episode_play), onClick = { if (landed) onPlay() }, iconVector = Icons.Default.PlayArrow, sidePadding = 18.dp, modifier = Modifier.focusRequester(playFocus))
+                    // [fork] round 86b: films say Play; shows keep Play episode (S1 E1)
+                    ExplorePill(stringResource(if (item.isShow) R.string.nuvio_c_episode_play else R.string.nuvio_c_explore_play), onClick = { if (landed) onPlay() }, iconVector = Icons.Default.PlayArrow, sidePadding = 18.dp, modifier = Modifier.focusRequester(playFocus))
                     ExplorePill(stringResource(R.string.nuvio_c_random_open), onClick = { if (landed) onOpen() }, iconVector = Icons.Default.Info, sidePadding = 18.dp)
                     ExplorePill(stringResource(R.string.nuvio_c_shuffle_again), onClick = { if (landed) vm.shuffle() }, icon = painterResource(R.drawable.nuvio_c_ic_shuffle), sidePadding = 18.dp, dot = ui.changed)
                     val n = ui.count

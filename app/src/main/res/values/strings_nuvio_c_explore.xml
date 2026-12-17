@@ -211,4 +211,14 @@
     <string name="nuvio_c_explore_saved_named">Saved · %1$s</string>
     <string name="nuvio_c_explore_picked_n">%1$d picked</string>
     <string name="nuvio_c_explore_match_line_short">%1$s match</string>
+    <!-- [fork] round 86b -->
+    <string name="nuvio_c_explore_noun_film">film</string>
+    <string name="nuvio_c_explore_noun_show">show</string>
+    <string name="nuvio_c_explore_match_line_one">%1$s matches your filters</string>
+    <string name="nuvio_c_explore_match_line_short_one">%1$s matches</string>
+    <string name="nuvio_c_explore_grid_count_one">%1$s %2$s matches</string>
+    <string name="nuvio_c_explore_play">Play</string>
+    <string name="nuvio_c_explore_save_sec">Save</string>
+    <string name="nuvio_c_explore_your_sets_n">Your filter sets · %1$d</string>
+    <string name="nuvio_c_explore_no_sets">No saved sets yet. Set some filters, then save them here to load them in one press.</string>
 </resources>

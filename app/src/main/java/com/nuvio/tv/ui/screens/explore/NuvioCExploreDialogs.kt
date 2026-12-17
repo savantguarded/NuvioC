@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -190,7 +191,7 @@ internal fun ExploreSearchDialog(
         "company" -> R.string.nuvio_c_explore_search_studio
         else -> R.string.nuvio_c_explore_search_keyword
     })
-    NuvioDialog(onDismiss = onDismiss, title = title, subtitle = stringResource(R.string.nuvio_c_explore_search_sub), width = 560.dp, contentSpacing = 10.dp) {
+    NuvioDialog(usePlatformDefaultWidth = false, onDismiss = onDismiss, title = title, subtitle = stringResource(R.string.nuvio_c_explore_search_sub), width = 560.dp, contentSpacing = 10.dp) {
         val shape = RoundedCornerShape(14.dp)
         Card(
             onClick = { keyboard?.show() },
@@ -243,8 +244,7 @@ internal fun ExploreSearchDialog(
     }
 }
 
-private val SAVED_SUMMARY_W = 220.dp
-private val SAVED_COUNT_W = 64.dp
+private val SAVED_COUNT_W = 72.dp
 
 /** A name for a filter set (Save, Rename). */
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -254,7 +254,7 @@ internal fun ExploreNameDialog(title: String, initial: String, onDone: (String) 
     val keyboard = LocalSoftwareKeyboardController.current
     var text by remember { mutableStateOf(initial) }
     LaunchedEffect(Unit) { input.requestFocusAfterFrames(); keyboard?.show() }
-    NuvioDialog(onDismiss = onDismiss, title = title, width = 520.dp, contentSpacing = 10.dp) {
+    NuvioDialog(usePlatformDefaultWidth = false, onDismiss = onDismiss, title = title, width = 520.dp, contentSpacing = 10.dp) {
         val shape = RoundedCornerShape(14.dp)
         Box(
             Modifier.fillMaxWidth().height(46.dp).background(NuvioTheme.colors.BackgroundCard, shape)
@@ -311,52 +311,49 @@ internal fun ExploreSavedDialog(
     var actionsFor by remember { mutableStateOf<String?>(null) }
     var renaming by remember { mutableStateOf<String?>(null) }
     val accent = NuvioTheme.focusRing.solidColor
-    NuvioDialog(onDismiss = onDismiss, title = stringResource(R.string.nuvio_c_explore_saved_title), subtitle = stringResource(R.string.nuvio_c_explore_saved_sub), width = 600.dp, contentSpacing = 10.dp) {
+    // [fork] round 86b EXPLORE_SAVED_V86: the panel look of Genres / range (captions, two-line rows, footer hint),
+    // wide enough that nothing is cut; the summary is each row's second line, the count a fixed right-hand column.
+    NuvioDialog(usePlatformDefaultWidth = false, onDismiss = onDismiss, title = stringResource(R.string.nuvio_c_explore_saved_title), width = 680.dp, contentSpacing = 10.dp) {
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 3.dp, vertical = 6.dp), // [fork] round 86: room for the focus ring
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 3.dp, vertical = 4.dp), // room for the focus ring
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val dashColor = NuvioTheme.colors.Border
-            Box(Modifier.drawBehind {
-                drawRoundRect(
-                    color = dashColor, cornerRadius = CornerRadius(14.dp.toPx()),
-                    style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
-                )
-            }) {
-                ExploreFilterRowShell(
-                    label = stringResource(R.string.nuvio_c_explore_save_current),
-                    value = currentSummary,
-                    set = false, compact = false, chevronRight = true,
-                    onClick = { naming = true },
-                    modifier = Modifier.focusRequester(first),
-                    showChevron = false,
-                    trailing = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(currentSummary, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(SAVED_SUMMARY_W + SAVED_COUNT_W))
-                            Icon(Icons.Default.Add, contentDescription = null, tint = accent, modifier = Modifier.padding(start = 6.dp).size(18.dp))
-                        }
-                    }
-                )
-            }
-            if (saved.isNotEmpty()) ExploreCaption(stringResource(R.string.nuvio_c_explore_your_sets), Modifier.padding(start = 4.dp, top = 6.dp))
+            ExploreCaption(stringResource(R.string.nuvio_c_explore_save_sec))
+            ExploreFilterRowShell(
+                label = stringResource(R.string.nuvio_c_explore_save_current),
+                hint = currentSummary,
+                value = "", set = false, compact = false, height = 58.dp, showChevron = false,
+                onClick = { naming = true },
+                modifier = Modifier.focusRequester(first),
+                trailing = { Icon(Icons.Default.Add, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp)) }
+            )
+            ExploreCaption(stringResource(R.string.nuvio_c_explore_your_sets_n, saved.size), Modifier.padding(top = 6.dp))
             if (deleted != null) ExploreFilterRowShell(
                 label = stringResource(R.string.nuvio_c_explore_undo_deleted, deleted), value = "", set = false, compact = false,
                 onClick = onUndo, modifier = Modifier.focusRequester(undoFocus), showChevron = false,
-                trailing = { Text(stringResource(R.string.nuvio_c_activity_undo), style = MaterialTheme.typography.titleSmall, color = accent, maxLines = 1) }
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.nuvio_c_activity_undo), style = MaterialTheme.typography.titleSmall, color = accent, maxLines = 1)
+                    }
+                }
+            )
+            if (saved.isEmpty() && deleted == null) Text(
+                stringResource(R.string.nuvio_c_explore_no_sets), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextTertiary,
+                modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 4.dp)
             )
             saved.forEach { s ->
                 ExploreFilterRowShell(
-                    label = s.name, value = "", set = s.name == inUse, compact = false, chevronRight = true,
+                    label = s.name, hint = summaryOf(s.filters), value = "", set = s.name == inUse, compact = false, height = 58.dp, chevronRight = true,
                     onClick = { onLoad(s.name) },
                     onLongClick = { actionsFor = s.name }, // hold OK: the set's actions
                     trailing = {
-                        // [fork] round 86: fixed columns so summaries and counts line up row to row
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (s.name == inUse) Text(
                                 stringResource(R.string.nuvio_c_explore_in_use), style = MaterialTheme.typography.labelSmall, color = NuvioTheme.colors.OnSecondary,
-                                maxLines = 1, modifier = Modifier.padding(end = 8.dp).background(accent, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
+                                maxLines = 1, modifier = Modifier.padding(end = 10.dp).background(accent, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
                             )
-                            Text(summaryOf(s.filters), style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(SAVED_SUMMARY_W))
                             Text(counts[s.name]?.let { exploreNumber(it) } ?: "…", style = MaterialTheme.typography.titleSmall, color = accent, maxLines = 1,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(SAVED_COUNT_W))
                         }
@@ -364,8 +361,9 @@ internal fun ExploreSavedDialog(
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
-            ExploreDialogButton(stringResource(R.string.nuvio_c_spins_close), primary = true) { onDismiss() }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.nuvio_c_explore_saved_sub), style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            ExploreDialogButton(stringResource(R.string.nuvio_c_explore_done), primary = true) { onDismiss() }
         }
     }
     if (naming) ExploreNameDialog(stringResource(R.string.nuvio_c_explore_save_current), "", onDone = { naming = false; onSave(it) }, onDismiss = { naming = false })
@@ -375,7 +373,7 @@ internal fun ExploreSavedDialog(
     actionsFor?.let { name ->
         val button = remember { FocusRequester() }
         LaunchedEffect(name) { button.requestFocusAfterFrames() }
-        NuvioDialog(onDismiss = { actionsFor = null }, title = name, width = 520.dp, contentSpacing = 10.dp) {
+        NuvioDialog(usePlatformDefaultWidth = false, onDismiss = { actionsFor = null }, title = name, width = 520.dp, contentSpacing = 10.dp) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
                 ExploreDialogButton(stringResource(R.string.nuvio_c_explore_rename), modifier = Modifier.focusRequester(button)) { actionsFor = null; renaming = name }
                 ExploreDialogButton(stringResource(R.string.nuvio_c_explore_update)) { actionsFor = null; onUpdate(name) }
@@ -398,6 +396,7 @@ internal fun ExploreHistoryDialog(
     LaunchedEffect(Unit) { first.requestFocusAfterFrames() }
     val context = androidx.compose.ui.platform.LocalContext.current
     NuvioDialog(
+        usePlatformDefaultWidth = false, // [fork] round 86b: the platform's default width capped Explore's popups (~440 dp), cutting text
         onDismiss = onDismiss,
         title = stringResource(R.string.nuvio_c_spins_title),
         subtitle = stringResource(if (entries.isEmpty()) R.string.nuvio_c_spins_empty else R.string.nuvio_c_spins_sub),

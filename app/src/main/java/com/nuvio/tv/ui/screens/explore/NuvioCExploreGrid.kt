@@ -72,6 +72,7 @@ import com.nuvio.tv.ui.components.PosterCardStyle
 import com.nuvio.tv.ui.components.nuvioCHoldStops
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.NuvioTheme
+import kotlinx.coroutines.launch
 
 // [fork] round 86 EXPLORE_GRID_BIG: 6 bigger posters a row (was 7 at 112 x 168)
 private val COLUMNS = if (NuvioCFeatures.EXPLORE_GRID_BIG) 6 else 7
@@ -92,6 +93,16 @@ internal fun ExploreGrid(
     var posterFocused by remember { mutableStateOf<NuvioCExploreTitle?>(null) }
     // first visit: the first poster; back from details: the same poster
     var placed by remember { mutableStateOf(false) }
+    // [fork] round 86b EXPLORE_GRID_BACK_TOP: Back from a poster below the first row goes to the top (grid back at
+    // its start, focus on Shuffle these), the same from anywhere; a second Back leaves See all as before.
+    var gridHasFocus by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.activity.compose.BackHandler(enabled = NuvioCFeatures.EXPLORE_GRID_BACK_TOP && gridHasFocus && ui.gridFocus >= COLUMNS) {
+        scope.launch {
+            runCatching { gridState.scrollToItem(0) }
+            headerFocus.requestFocusAfterFrames()
+        }
+    }
     LaunchedEffect(ui.grid.isNotEmpty()) {
         if (placed || ui.grid.isEmpty()) return@LaunchedEffect
         val i = ui.gridFocus.coerceIn(0, ui.grid.lastIndex)
@@ -116,6 +127,7 @@ internal fun ExploreGrid(
                 when {
                     total > NuvioCExploreQuery.MAX_REACHABLE -> stringResource(R.string.nuvio_c_explore_grid_big, exploreNumber(total), noun, exploreNumber(NuvioCExploreQuery.MAX_REACHABLE))
                     ui.about -> stringResource(R.string.nuvio_c_explore_grid_about, exploreNumber(total), noun)
+                    total == 1 -> stringResource(R.string.nuvio_c_explore_grid_count_one, exploreNumber(total), exploreNoun(ui.type, 1))
                     else -> stringResource(R.string.nuvio_c_explore_grid_count, exploreNumber(total), noun)
                 },
                 style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -196,7 +208,7 @@ internal fun ExploreGrid(
                     t.item.name.takeIf { !NuvioCFeatures.EXPLORE_GRID_BIG },
                     t.item.year,
                     t.item.genres.take(2).takeIf { it.isNotEmpty() }?.joinToString(", ") { g -> g.split(' ').joinToString(" ") { w -> w.replaceFirstChar(Char::uppercase) } },
-                    t.item.score?.takeIf { it > 0f }?.let { "★ " + String.format(java.util.Locale.US, "%.1f", it) }
+                    t.item.score?.takeIf { it > 0f && !NuvioCFeatures.EXPLORE_GRID_NO_RATING }?.let { "★ " + String.format(java.util.Locale.US, "%.1f", it) }
                 ).joinToString("  ·  ")
             }
             else -> null
@@ -224,7 +236,8 @@ internal fun ExploreGrid(
                     state = gridState,
                     // [fork] round 86: reaches 12 dp into the left margin (matching padding) and ends with room below the
                     // last row, so focused posters are never cut at the side or the bottom
-                    modifier = Modifier.offset(x = if (NuvioCFeatures.EXPLORE_GRID_BIG) (-12).dp else 0.dp).fillMaxSize().nuvioCHoldStops {
+                    modifier = Modifier.offset(x = if (NuvioCFeatures.EXPLORE_GRID_BIG) (-12).dp else 0.dp).fillMaxSize()
+                        .onFocusChanged { gridHasFocus = it.hasFocus }.nuvioCHoldStops {
                         val col = focusedIndex % COLUMNS
                         setOfNotNull(
                             NuvioCHoldDir.LEFT.takeIf { col == 0 },

@@ -75,7 +75,7 @@ private fun PanelCountText(count: Int?, type: NuvioCExploreType, modifier: Modif
         if (count == null) buildAnnotatedString { append(stringResource(R.string.nuvio_c_refine_matches_counting)) }
         else buildAnnotatedString {
             withStyle(SpanStyle(color = accent, fontWeight = FontWeight.Bold, fontSize = 17.sp)) { append(exploreNumber(count)) }
-            append(" " + stringResource(R.string.nuvio_c_explore_match_line_short, exploreNoun(type)))
+            append(" " + if (count == 1) stringResource(R.string.nuvio_c_explore_match_line_short_one, exploreNoun(type, 1)) else stringResource(R.string.nuvio_c_explore_match_line_short, exploreNoun(type)))
         },
         style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = modifier
@@ -110,7 +110,7 @@ internal fun ExploreGenresPanel(
     val count = rememberPanelCount(filters, type, countFor)
     val genres = NuvioCExploreGenre.entries.filter { it.id(type.movie) != null }
     val firstFocus = genres.indexOfFirst { it.key in filters.genres }.takeIf { it >= 0 } ?: 0
-    NuvioDialog(onDismiss = onDismiss, title = exploreFilterName(NuvioCExploreFilterId.GENRES), width = 760.dp, contentSpacing = 10.dp) {
+    NuvioDialog(usePlatformDefaultWidth = false, onDismiss = onDismiss, title = exploreFilterName(NuvioCExploreFilterId.GENRES), width = 760.dp, contentSpacing = 10.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.nuvio_c_explore_genres_with), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1)
             Spacer(Modifier.width(4.dp))
@@ -203,7 +203,7 @@ internal fun ExploreRangePanel(
     var active by remember { mutableStateOf(0) }
     var focused by remember { mutableStateOf(false) }
     val count = rememberPanelCount(filters, type, countFor)
-    NuvioDialog(onDismiss = onDismiss, title = exploreFilterName(id), subtitle = stringResource(R.string.nuvio_c_explore_range_keys), width = 580.dp, contentSpacing = 12.dp) {
+    NuvioDialog(usePlatformDefaultWidth = false, onDismiss = onDismiss, title = exploreFilterName(id), subtitle = stringResource(R.string.nuvio_c_explore_range_keys), width = 580.dp, contentSpacing = 12.dp) {
         // the two ends: one focus stop; Left / Right moves the active end (held: bigger steps), OK switches ends
         Row(
             Modifier.fillMaxWidth().focusRequester(ends).onFocusChanged { focused = it.isFocused }
@@ -235,14 +235,10 @@ internal fun ExploreRangePanel(
         Column {
             ExploreSliderTrack(range.frac(range.from), range.frac(range.to), active, focused, Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                // [fork] round 86b: just the two ends (the in-between stops read as odd numbers, e.g. 6.5)
                 val last = range.stops.lastIndex
-                listOf(0, last / 3, last * 2 / 3, last).forEachIndexed { i, s ->
-                    Text(
-                        stopText(id, range.stops[s]), style = MaterialTheme.typography.labelSmall, color = NuvioTheme.colors.TextTertiary, maxLines = 1,
-                        textAlign = when (i) { 0 -> androidx.compose.ui.text.style.TextAlign.Start; 3 -> androidx.compose.ui.text.style.TextAlign.End; else -> androidx.compose.ui.text.style.TextAlign.Center },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                Text(stopText(id, range.stops[0]), style = MaterialTheme.typography.labelSmall, color = NuvioTheme.colors.TextTertiary, maxLines = 1, modifier = Modifier.weight(1f))
+                Text(stopText(id, range.stops[last]), style = MaterialTheme.typography.labelSmall, color = NuvioTheme.colors.TextTertiary, maxLines = 1)
             }
         }
         ExploreCaption(stringResource(R.string.nuvio_c_explore_quick_picks))

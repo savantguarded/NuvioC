@@ -1596,4 +1596,14 @@ object NuvioCFeatures {
     const val EXPLORE_BACK_TO_GRID = true
     /** Explore See all: 6 posters a row at 126 x 189, the focused name large on the info line, room at the edges and below the last row. Off = 7 at 112 x 168. */
     const val EXPLORE_GRID_BIG = true
+
+    // ---- Round 86b: owner feedback on round 86 (2026-12-17, no mockup asked) ----
+    /** Explore from the sidebar starts fresh: start screen and every filter back to Any (owner's pick); Back from details still keeps the result / grid. Off = filters kept between visits. */
+    const val EXPLORE_FRESH_VISIT = true
+    /** Explore fan: with one or two matches only those posters show (one centred, two side by side), no blank cards. Off = always three cards. */
+    const val EXPLORE_FAN_FIT = true
+    /** Explore See all: Back from below the first row goes to the top (Shuffle these); a second Back leaves. Off = Back leaves at once. */
+    const val EXPLORE_GRID_BACK_TOP = true
+    /** Explore See all: no rating on the focused poster's info line. Off = "★ 7.8" shown. */
+    const val EXPLORE_GRID_NO_RATING = true
 }
