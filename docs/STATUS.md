@@ -34,6 +34,7 @@ Updated: 2026-12-18. Rounds 93 and 94 pushed, NOT built yet (owner asked to hold
 - Older unchecked items (rounds 75 to 86) were trimmed on 2026-12-18; see this file at commit `a84c1f0` if one needs rechecking.
 
 ## Open ideas (not approved for building)
+- Series graph: OK on an episode opens the details episode menu, graph panel stays slim (asked 2026-12-18, plan `docs/SERIES_GRAPH_OK.md`, 3 open questions, mockups first).
 - Details parental guide (parked 2026-12-17, canvas "Nuvio C: Carousel C2 and parental guide"): leaning NF-D, own line led by the age chip, Netflix-style words for Moderate / Severe.
 - Service Health counter for 429s / timeouts per server (offered 2026-12-18, not asked for yet); owner may drop the public AIOMetadata (Cinemeta for meta, Top 20 for the carousel).
 - Play in Incognito (paused); seek thumbnails on the device; per-show episode ordering; quality-line focus prefetch; MDBList call growth during playback.
