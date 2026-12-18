@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-19. Build of rounds 99, 100 and 101 started (see git log for the run). Previous published build: Dolby Vision converter on top of round 98 (run 50371015019).
+Updated: 2026-12-19. Last published build: rounds 99, 100 and 101 (run 50406768868, release `1.2.0-beta.8+nuvioc`).
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (merged 2026-12-17) + every fork round through 101. No newer official release as of 2026-12-19.
