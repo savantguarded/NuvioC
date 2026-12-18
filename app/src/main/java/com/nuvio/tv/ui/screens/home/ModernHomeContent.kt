@@ -177,7 +177,7 @@ fun ModernHomeContent(
                 trailerPlaybackTarget != FocusedPosterTrailerPlaybackTarget.EXPANDED_CARD)
     val presentation = modernPresentation
     val carouselRows = presentation.rows
-    if (com.nuvio.tv.NuvioCFeatures.STARTUP_SETTLE_IMAGES) { // [fork] round 33
+    if (com.nuvio.tv.NuvioCFeatures.STARTUP_SETTLE_IMAGES && !com.nuvio.tv.NuvioCFeatures.STARTUP_FAST_96) { // [fork] round 33; round 96 drops the warm-up
         val warm = remember(carouselRows.size >= 3) {
             if (carouselRows.size < 3) emptyList()
             else carouselRows.take(5).flatMap { row -> row.items.take(10).mapNotNull { it.imageUrl } }.distinct()

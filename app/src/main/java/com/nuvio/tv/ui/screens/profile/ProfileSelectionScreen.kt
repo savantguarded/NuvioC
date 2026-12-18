@@ -212,6 +212,7 @@ private data class KeyboardVisibilityState(
 fun ProfileSelectionScreen(
     onProfileSelected: () -> Unit,
     onProfileClicked: () -> Unit = {},
+    onNuvioCProfilePicked: (Int) -> Unit = {}, // [fork] round 96 STARTUP_FAST_96
     onProfileSelectionFailed: () -> Unit = {},
     onProfileFocusChanged: ((colorHex: String?, backgroundUrl: String?, memoryCacheKey: String?) -> Unit)? = null,
     onProfileThemeFocused: ((com.nuvio.tv.domain.model.AppTheme?) -> Unit)? = null,
@@ -272,6 +273,7 @@ fun ProfileSelectionScreen(
     }
     val selectProfile: (Int) -> Unit = { profileId ->
         if (!viewModel.isSelectingProfile) {
+            onNuvioCProfilePicked(profileId)
             onProfileClicked()
             viewModel.selectProfile(
                 id = profileId,

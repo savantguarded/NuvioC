@@ -62,50 +62,66 @@ class HomeCatalogPrefetcher @Inject constructor(
 
     fun startIfNeeded() {
         if (!started.compareAndSet(false, true)) return
-        scope.launch {
-            runCatching {
-                profileManager.activeProfileReady.first { it }
-                val activeProfileAtStart = profileManager.activeProfileId.value
-                val addonsLoaded = withTimeoutOrNull(PREFETCH_ADDONS_TIMEOUT_MS) {
-                    addonRepository.installedAddonsLoaded.first { it }
-                } ?: return@launch
-                if (!addonsLoaded) return@launch
-                val addons = addonRepository.getInstalledAddons().first().enabledAddons()
-                if (addons.isEmpty()) return@launch
+        scope.launch { prefetchEager(expectedProfileId = null) }
+    }
 
-                val (layout, disabledKeys, heroKeys) = coroutineScope {
-                    val layoutDeferred = async { layoutPreferenceDataStore.selectedLayout.first() }
-                    val disabledDeferred = async { layoutPreferenceDataStore.disabledHomeCatalogKeys.first().toSet() }
-                    val heroDeferred = async { layoutPreferenceDataStore.heroCatalogSelections.first().toSet() }
-                    Triple(layoutDeferred.await(), disabledDeferred.await(), heroDeferred.await())
-                }
-                if (profileManager.activeProfileId.value != activeProfileAtStart) return@launch
+    /**
+     * [fork] round 96 STARTUP_FAST_96: called the moment a profile is pressed on the profile screen. When it is the
+     * profile the app opened on (no switch, so nothing gets cleared), the eager rows are fetched again right away:
+     * entries still fresh are skipped, ones past the 30 s window (time spent on the profile screen) are refetched.
+     * A different profile is left to Home, which starts loading its own rows at the same moment after the switch
+     * (fetching here too would only double the requests).
+     */
+    fun refreshOnPick(profileId: Int) {
+        if (profileManager.activeProfileId.value != profileId) return
+        scope.launch { prefetchEager(expectedProfileId = profileId) }
+    }
 
-                val eagerCatalogs = selectEagerHomeCatalogs(
-                    addons = addons,
-                    disabledHomeCatalogKeys = disabledKeys,
-                    heroCatalogKeys = heroKeys,
-                    homeLayout = layout
-                )
-                eagerCatalogs.forEach { (addon, catalog) ->
-                    if (ServerCatalog.isServerAddon(addon.baseUrl)) return@forEach
-                    if (profileManager.activeProfileId.value != activeProfileAtStart) return@launch
-                    catalogRepository.prefetchCatalog(
-                        addonBaseUrl = addon.baseUrl,
-                        addonId = addon.id,
-                        addonName = addon.displayName,
-                        catalogId = catalog.id,
-                        catalogName = catalog.name,
-                        type = catalog.apiType,
-                        skipStep = catalog.skipStep(),
-                        supportsSkip = catalog.supportsExtra("skip"),
-                        profileId = activeProfileAtStart
-                    )
-                }
-                Log.d(HomeViewModel.TAG, "Prefetched ${eagerCatalogs.size} eager home catalogs")
-            }.onFailure { error ->
-                Log.w(HomeViewModel.TAG, "Home catalog prefetcher failed", error)
+    private suspend fun prefetchEager(expectedProfileId: Int?) {
+        runCatching {
+            profileManager.activeProfileReady.first { it }
+            val activeProfileAtStart = profileManager.activeProfileId.value
+            if (expectedProfileId != null && activeProfileAtStart != expectedProfileId) return
+            val addonsLoaded = withTimeoutOrNull(PREFETCH_ADDONS_TIMEOUT_MS) {
+                addonRepository.installedAddonsLoaded.first { it }
+            } ?: return
+            if (!addonsLoaded) return
+            val addons = addonRepository.getInstalledAddons().first().enabledAddons()
+            if (addons.isEmpty()) return
+
+            val (layout, disabledKeys, heroKeys) = coroutineScope {
+                val layoutDeferred = async { layoutPreferenceDataStore.selectedLayout.first() }
+                val disabledDeferred = async { layoutPreferenceDataStore.disabledHomeCatalogKeys.first().toSet() }
+                val heroDeferred = async { layoutPreferenceDataStore.heroCatalogSelections.first().toSet() }
+                Triple(layoutDeferred.await(), disabledDeferred.await(), heroDeferred.await())
             }
+            if (profileManager.activeProfileId.value != activeProfileAtStart) return
+
+            val eagerCatalogs = selectEagerHomeCatalogs(
+                addons = addons,
+                disabledHomeCatalogKeys = disabledKeys,
+                heroCatalogKeys = heroKeys,
+                homeLayout = layout
+            )
+            eagerCatalogs.forEach { (addon, catalog) ->
+                if (ServerCatalog.isServerAddon(addon.baseUrl)) return@forEach
+                if (profileManager.activeProfileId.value != activeProfileAtStart) return
+                catalogRepository.prefetchCatalog(
+                    addonBaseUrl = addon.baseUrl,
+                    addonId = addon.id,
+                    addonName = addon.displayName,
+                    catalogId = catalog.id,
+                    catalogName = catalog.name,
+                    type = catalog.apiType,
+                    skipStep = catalog.skipStep(),
+                    supportsSkip = catalog.supportsExtra("skip"),
+                    profileId = activeProfileAtStart
+                )
+            }
+            Log.d(HomeViewModel.TAG, "Prefetched ${eagerCatalogs.size} eager home catalogs")
+        }.onFailure { error ->
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            Log.w(HomeViewModel.TAG, "Home catalog prefetcher failed", error)
         }
     }
 }

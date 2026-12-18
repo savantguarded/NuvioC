@@ -2,11 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Rounds 93, 94 and 95 pushed, NOT built yet (owner asked to hold the build). 95: add-to-lists panel (B2 with C's tabs) and Library slim bar (L1), canvas "Nuvio C: Library panel". 93: Activity late clearlogo. 94: Explore alignment, All filters, See all ticks, Pool kept. Last build was round 92.
+Updated: 2026-12-18. Rounds 93, 94, 95 and 96 pushed, NOT built yet (owner asked to hold the build). 96: faster Home after a profile pick (`STARTUP_FAST_96`, A-E). 95: add-to-lists panel (B2 with C's tabs) and Library slim bar (L1), canvas "Nuvio C: Library panel". 93: Activity late clearlogo. 94: Explore alignment, All filters, See all ticks, Pool kept. Last build was round 92.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (real merge commit, 2026-12-17) + every fork round through 91. No newer official release as of 2026-12-18.
-- Recent rounds: 87 lighter saved-subtitle restore, Home top keeps Continue Watching, kept shuffle episode (87b round buttons); 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel last saved set, Explore Down from Movies / Shows; 92 profile weather as the W1 pill; 93 Activity late clearlogo (unbuilt); 94 Explore alignment, markers, Pool kept (unbuilt); 95 list panel tabs and Library slim bar (unbuilt).
+- Recent rounds: 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel last saved set, Explore Down from Movies / Shows; 92 profile weather as the W1 pill; 93 Activity late clearlogo (unbuilt); 94 Explore alignment, markers, Pool kept (unbuilt); 95 list panel tabs and Library slim bar (unbuilt); 96 faster start-up after a profile pick (unbuilt).
 - Branch `round85-explore` is still on GitHub (the proxy can't delete branches).
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only branch build: add `-f publish=false -f all_tests=true`.
 
@@ -23,6 +23,7 @@ Updated: 2026-12-18. Rounds 93, 94 and 95 pushed, NOT built yet (owner asked to 
 - No hourly build, so check upstream at the start of each session.
 
 ## Still to check on the TV (this build)
+- Round 96 start-up: Home about 1 to 2 s after pressing a profile (was 5+ s), cold and warm; no stutter in the first seconds (TCL first); Continue Watching may update a moment later; adb `NuvioCStartup` "Home settled after N ms" well under 1 s. Stutter = switch `STARTUP_FAST_96`.
 - Round 95 panel (details +, Home and poster long-press): pill tabs on top with MDBList first (dot + tick count), focus opens on the first MDBList list (not a tab), Up reaches the tabs, moving across tabs swaps the lists, past five lists the box scrolls on its own with "N more lists below" and the tabs / Save never move; no ring cut at any edge; held keys stop at ends.
 - Round 95 Library: title line "Library  MDBList · Watchlist" with Saved / Cloud right; one bar, posters start higher; dropdowns open as before; round buttons show their name on focus; Up from the first poster row reaches the bar and the page is back at the top; Down from the bar lands on the first poster; held Left / Right / Up / Down on posters stop at the grid edge (no sidebar, no wrap, no jump into the bar); held keys stop at the bar's ends; nothing clipped.
 - Round 94 (next build, canvas "Nuvio C: Explore" R94): start "FILTERS" header on the card top, More filters on the card bottom, rows even, nothing clipped (also with Clear all / Undo); All filters: start screen no longer shows through, 48 dp rows, three columns end on one line, Show status under "Shows only", Now set box fills the rest.
@@ -33,7 +34,6 @@ Updated: 2026-12-18. Rounds 93, 94 and 95 pushed, NOT built yet (owner asked to 
 - Round 90: carousel bottom line reads "[TV-MA] 2024 · 2 seasons · Comedy · Crime", no bar; a title without scores puts badges at the left edge and never shows a lone bar; no empty tagline line stays after ~1 s; title block bottom right ends on the clock pill's edge (also on the splash); Settings > Appearance > Profile Background has Weather / Fahrenheit / Weather city; Calendar time zone picker shows "Suggested: Lagos" and opens on it.
 - Round 89: Watch Party panel shows every person as a tile, code in the heading, Invite / Leave / End work, no cut focus ring; top pill reads "All in sync" (green) or the lag news (amber); Details About reaches the panel bottom, genres on the date line, fade + arrow on long text.
 - Round 88: carousel order context line, logo, tagline (none = no line), ratings | badges, 3-line synopsis, year • seasons | rating + genres; buttons, dots and rows unmoved; "NEW EPISODE TUESDAY" accent, "APPLE TV+ ORIGINAL" soft white.
-- Round 87: no extra start buffer on a title with saved subtitle timing (adb `NuvioCSyncMemory` "restored saved timing (light)"); sidebar Home from deep rows keeps Continue Watching whole; shuffled show keeps the same episode on Home and details; selector: Play pill, round Shuffle again / Stop, nothing cut.
 - Weather and zone suggestion call Open-Meteo, ipwho.is and ipapi.co from the TV (no keys); the weather city comes from the last-used profile's Calendar zone, else the box zone.
 - Older unchecked items (rounds 75 to 86c) were trimmed on 2026-12-18; see this file at commit `a84c1f0` if one needs rechecking.
 

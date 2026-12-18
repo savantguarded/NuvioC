@@ -50,7 +50,7 @@ Inside `src/`:
 
 | Path | What |
 |---|---|
-| `MainActivity.kt` | App start, startup splash / loading, profile gate, key handling, hosts `NuvioNavHost`. 2,900 lines, heavily forked. |
+| `MainActivity.kt` | App start, splash, profile gate, keys, hosts `NuvioNavHost`. 2,900 lines, heavily forked. |
 | `NuvioApplication.kt` | Application class, Hilt entry. |
 | `NuvioCFeatures.kt` | **All fork switches** (`const val X = true/false`), grouped by round. |
 | `ui/navigation/Screen.kt` | Every route (Home, Detail, Stream, Player, Calendar, Explore (old Shuffle route redirects), Taste, Settings, ServiceHealth / ServiceHealthSources since round 67…). |
@@ -176,7 +176,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Details opening speed (traces) | `ui/screens/detail/NuvioCDetailOpen.kt`, `MetaDetailsViewModel.kt` (`nuvioCDeferGate`), `data/mdblist/MdbListUserRatings.kt` (official projection) |
 | Details episodes row (round 74: official beta.5 row + fork guards) | `MetaDetailsScreen.kt` item `episodes` (`nuvioCRow`, `EPISODE_ROW_V74`; round 75 per-row requester maps `EPISODE_REQUESTERS_PER_ROW_75`), `EpisodesSection.kt` (`onSeasonEdgeReached`, `isInteractive`) |
 | Modern Subtitles rows / sync footer (round 74) | `player/NuvioCSubRows74.kt`, `SubtitleSelectionOverlay.kt` (`nuvioCRows74`, `displayOptions`, `lazyOfRow`), sync source `NuvioCSyncBy` in `PlayerRuntimeControllerNuvioCAudioSync.kt` |
-| Startup / splash / jank | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `core/NuvioCPerf.kt` |
+| Startup / splash / jank | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `NuvioCStartupSweep.kt`, `core/NuvioCPerf.kt` |
 | Sidebar | `ui/components/SidebarNavigation.kt`, `NuvioCSidebarSettle.kt`; Fade style `src/NuvioCFadeSidebar.kt` (drawn inside `MainActivity.ModernSidebarScaffold`) + choice `ui/components/NuvioCSidebarStyle.kt`, sizes in `core/nuvioc/NuvioCRound83Rules.kt`; Modern is official's (`src/ModernSidebarBlurPanel.kt`) |
 | Settings UI for a fork option | `ui/screens/settings/NuvioC*Settings.kt`, then the matching `Layout*Settings.kt` / `Playback*Settings.kt` |
 | Fork prefs storage | `core/nuvioc/NuvioCPrefs.kt`, `NuvioCCloudSettings.kt` (fork toggles: per-profile copy on the TV, synced per profile), `NuvioCActiveProfile.kt` |
