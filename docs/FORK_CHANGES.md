@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 737 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
+Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 738 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -58,6 +58,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 ## Explore (replaces Roulette)
 - Sidebar page: shuffle card left (Movies / Shows, fanned real matches, live count, Shuffle / See all), filter rows right (Pool, Genres, Theme, Year, Rating, Language, Origin, Runtime, More filters); full-screen All filters; Genres panel, range popups; Saved filters per profile; Up / Down move between Movies / Shows and Shuffle / See all; See all grid with pills and Sort; No matches with Loosen; own icon (`EXPLORE_*`, `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`).
 - Start filter column spans the card top to bottom; All filters is solid, in two bands so every heading sits on one line (What / When and how good / Availability, then Where from / Who / Now set) (`EXPLORE_ALL_BANDS_97`); See all uses the official markers (watched tick on films first, else library bookmark) (`EXPLORE_*_94`).
+- Rating trust: a minimum Rating (or See all sorted by rating) also needs enough TMDB votes for the score to hold up after a weighted correction (films about 100 x (bar - 6.3), shows 60 x (bar - 7.0), half before 1980), so few-vote titles with inflated scores drop out (`EXPLORE_RATING_TRUST_100`, `data/nuvioc/NuvioCExploreQuery.kt`).
 - A sidebar visit starts fresh but keeps the last Pool pick (one-shot `NuvioCExploreVisit` mark); region in Settings > Layout > Explore; kept from Roulette: `NuvioCRouletteRefine.kt`, `NuvioCSpinHistory77.kt`, the poster reel (`REEL_*`, `ui/components/NuvioCPosterReelV65.kt`).
 
 ## Calendar and Activity

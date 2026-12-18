@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Round 99 committed, not built (owner asked to wait). Last published build: Dolby Vision converter (libdovi DOVI keys in `nuvio-c.yml`), on top of round 98 (run 50371015019).
+Updated: 2026-12-18. Rounds 99 and 100 committed, not built (owner asked to wait). Last published build: Dolby Vision converter (libdovi DOVI keys in `nuvio-c.yml`), on top of round 98 (run 50371015019).
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (merged 2026-12-17) + every fork round through 96. No newer official release as of 2026-12-18.
@@ -15,6 +15,8 @@ Updated: 2026-12-18. Round 99 committed, not built (owner asked to wait). Last p
 ## Approved, not built
 - Round 99 (committed, build not started): Modern Play 46 dp, no focus zoom (`PLAY_COMPACT_99`); Watch Party pill shows up to two full names, others first, then you, "+N" for the rest, and the night mode / sync note sits under the pill only while it shows (`PARTY_NAMES_99`). Canvas "Nuvio C: Round 89", section Round 99, options B / B.
 
+- Round 100 (committed, build not started): Explore rating trust (`EXPLORE_RATING_TRUST_100`): a Rating filter (or See all sorted by rating) raises the vote floor so few-vote titles with inflated TMDB scores drop out; no Rating filter = pools unchanged. See all sorted by rating can show a smaller total than the start screen.
+
 ## Known gaps (owner accepted)
 - Explore: See all keeps loaded poster data in memory; seen memory 30 days per profile; age ratings are US; Play on a show starts S1E1 on the sources screen.
 - Home Upcoming cards use the Continue Watching placeholder for missing art; collection covers reload on a slow cold start.
@@ -23,6 +25,8 @@ Updated: 2026-12-18. Round 99 committed, not built (owner asked to wait). Last p
 
 ## Still to check on the TV (after the round 99 build)
 - 99: focused Play's white fill clear of the seek bar (about 10 dp), nothing else moved; party pill names (long names end with …, +N past two); sync / night note under the pill while it shows, back at top centre when it hides or the party ends.
+
+- 100: Explore, Everything + Rating 8+ (films): no titles with a handful of votes; count drops versus before; Popular + 8+ unchanged; Rating Any on Everything unchanged; See all sorted by Rated has no 1-vote 10s on top.
 
 ## Still to check on the TV (last build)
 - DV converter: Playback > Dolby Vision Handling back on Auto; a DV Profile 7 remux (e.g. `DoVi 7.6 (MEL)`) should play instead of the NO_EXCEEDS_CAPABILITIES error; Diagnostics > Last playback should show DV Bridge Ready. If Auto still fails, try Convert to DV8.1; owner asked for official behaviour only, no rescue or diagnostics tweaks yet.

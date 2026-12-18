@@ -72,6 +72,24 @@ class NuvioCExploreTest {
         assertTrue(NuvioCExploreFilters(pool = NuvioCExplorePool.DEEP_CUTS.key).isSet(NuvioCExploreFilterId.POOL))
     }
 
+    @Test fun ratingTrustRaisesTheVoteFloorForHighBars() {
+        // Everything + 8+: films need 100 x (8 - 6.3) = 170 votes
+        val f = NuvioCExploreFilters(pool = NuvioCExplorePool.EVERYTHING.key, ratingFrom = 8f, yearFrom = 1990)
+        assertEquals("170", slices(f)!!.single()["vote_count.gte"])
+        // shows: 60 x (8 - 7.0) = 60
+        assertEquals("60", slices(f, NuvioCExploreType.SHOWS)!!.single()["vote_count.gte"])
+        // before 1980 half as many
+        assertEquals(85, NuvioCExploreQuery.trustVotes(f, movie = true, old = true))
+        // a bar at or under the typical score adds nothing
+        assertNull(slices(f.copy(ratingFrom = 6f))!!.single()["vote_count.gte"])
+        // the pool's own floor wins when higher (Popular 300 > 170)
+        assertEquals("300", slices(f.copy(pool = NuvioCExplorePool.MAINSTREAM.key))!!.single()["vote_count.gte"])
+        // no Rating filter: Everything stays open, unless See all sorts by rating (bar 7.5 -> 120)
+        val open = NuvioCExploreFilters(pool = NuvioCExplorePool.EVERYTHING.key, yearFrom = 1990)
+        assertNull(slices(open)!!.single()["vote_count.gte"])
+        assertEquals("120", slices(open, sort = NuvioCExploreQuery.Sort.RATED)!!.single()["vote_count.gte"])
+    }
+
     @Test fun eachFilterMapsToItsParameter() {
         val f = NuvioCExploreFilters(
             genres = listOf("crime", "thriller"),

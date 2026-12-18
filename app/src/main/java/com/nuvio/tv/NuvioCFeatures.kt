@@ -1694,4 +1694,8 @@ object NuvioCFeatures {
     const val PLAY_COMPACT_99 = true
     /** Watch Party pill: "Watch party" gives way to up to two full names (others first, then you) and "+N" for the rest; the night mode / subtitle sync spot drops under the pill only while the pill is on screen. Needs PARTY_PILL_89. Off = round 89 pill, spot always top centre. */
     const val PARTY_NAMES_99 = true
+
+    // ---- Round 100: owner's ask (2026-12-18): obscure titles with few votes and inflated TMDB scores in Explore ----
+    /** Explore rating trust: with a minimum Rating set (or See all sorted by rating), a title needs enough TMDB votes that its score still clears the bar after a weighted (IMDb Top 250 style) correction, so a 9.0 from 15 votes no longer passes a 7+ filter. Films need about 100 x (bar - 6.3) votes, shows 60 x (bar - 7.0), half that before 1980; the Pool's own floor still applies when higher. With no Rating filter, Everything and Hidden gems are unchanged. Off = TMDB's raw score with the Pool floor only. */
+    const val EXPLORE_RATING_TRUST_100 = true
 }

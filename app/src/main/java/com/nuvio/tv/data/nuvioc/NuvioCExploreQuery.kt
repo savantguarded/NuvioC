@@ -143,7 +143,8 @@ object NuvioCExploreQuery {
         else listOf(Triple(first, last, last <= OLD_LAST_YEAR))
         return ranges.map { (from, to, old) ->
             val s = LinkedHashMap(q)
-            val (votes, score) = pool.floor(movie, old)
+            val (poolVotes, score) = pool.floor(movie, old)
+            val votes = maxOf(poolVotes, trustVotes(f, movie, old, sort))
             if (votes > 0) s["vote_count.gte"] = votes.toString()
             if (f.ratingFrom == null && f.ratingTo == null && score > 0f) s["vote_average.gte"] = trim(score)
             if (f.yearFrom != null || from > NuvioCExploreFilters.YEAR_MIN || ranges.size > 1) s["$dk.gte"] = "$from-01-01"
@@ -151,6 +152,27 @@ object NuvioCExploreQuery {
             s
         }
     }
+
+    /**
+     * [fork] round 100 EXPLORE_RATING_TRUST_100: TMDB's score is a plain average, so a film with 12 votes at 8.4
+     * outranks one with 7,000 at 7.9. When a minimum rating is asked for (or See all sorts by rating), a title must
+     * have enough votes that its score still clears the bar after a weighted (IMDb Top 250 style) correction:
+     * weighted = (v * R + m * C) / (v + m). A title scoring a full point above the bar reaches it once
+     * v >= m * (bar - C), so that is the vote floor. C = typical TMDB score (films 6.3, shows 7.0, TMDB shows score
+     * higher), m = how many votes count as "enough" (films 100, shows 60, halved before 1980). Bars at or under C
+     * need nothing extra. The pool's own floor still applies when it is higher. 0 = no extra floor.
+     */
+    fun trustVotes(f: NuvioCExploreFilters, movie: Boolean, old: Boolean, sort: Sort = Sort.POPULAR): Int {
+        if (!com.nuvio.tv.NuvioCFeatures.EXPLORE_RATING_TRUST_100) return 0
+        val bar = f.ratingFrom ?: if (sort == Sort.RATED) RATED_SORT_BAR else return 0
+        val mean = if (movie) 6.3f else 7.0f
+        val enough = (if (movie) 100 else 60) / (if (old) 2 else 1)
+        if (bar <= mean) return 0
+        return kotlin.math.round(enough * (bar - mean)).toInt()
+    }
+
+    /** Sorting See all by rating with no Rating filter treats 7.5 as the bar (keeps 1-vote 10s off the top). */
+    const val RATED_SORT_BAR = 7.5f
 
     /** The same query cut to one year range (used to weight big pools by year). */
     fun withinYears(slice: Map<String, String>, movie: Boolean, from: Int, to: Int): Map<String, String>? {
