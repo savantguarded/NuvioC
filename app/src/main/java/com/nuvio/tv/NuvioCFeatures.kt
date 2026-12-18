@@ -1666,4 +1666,10 @@ object NuvioCFeatures {
     const val EXPLORE_GRID_MARKERS_94 = true
     /** Explore: a fresh sidebar visit resets filters but keeps the last Pool pick (it is stored and synced with the filters, so it also survives restarts); Clear all still sets Balanced. Off = Pool resets too. */
     const val EXPLORE_KEEP_POOL_94 = true
+
+    // ---- Round 95: owner's asks (2026-12-18, canvas "Nuvio C: Library panel", B2 with C's tabs, L1) ----
+    /** Add-to-lists panel (details +, Home and poster long-press): source tabs as pills on top, your Library source first with an accent dot and its tick count; the chosen source's lists in one column with round ticks, scrolling in their own box past five lists ("N more lists below") so tabs and Save stay put; "In N lists" under the title; focus opens on the first list, Up reaches the tabs; ring focus, nothing grows or clips. Off = official two-column panel. */
+    const val LIST_PICKER_95 = true
+    /** Library page: one title line ("Library  MDBList · Watchlist", Saved / Cloud pills on the right) and one slim bar (List pill, Type / Sort / Genre / Year / Watched pills, round Random / Sync / Manage lists buttons that show their name on focus) in place of the six dropdowns and the buttons row, so posters start higher. Focus on the bar scrolls back to the top; Down from the bar lands on the first poster; held keys stop at the bar's ends and the grid's edges (no jump to the sidebar or a wrap to the next row). Off = official header, dropdowns and buttons. */
+    const val LIBRARY_SLIM_95 = true
 }

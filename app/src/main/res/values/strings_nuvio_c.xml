@@ -423,4 +423,15 @@
     <string name="nuvio_c_sky_rain">Rain</string>
     <string name="nuvio_c_sky_snow">Snow</string>
     <string name="nuvio_c_sky_storm">Thunderstorms</string>
+    <!-- Round 95: add-to-lists panel and Library slim bar -->
+    <string name="nuvio_c_lists_none">Not in any list</string>
+    <plurals name="nuvio_c_lists_in">
+        <item quantity="one">In %1$d list</item>
+        <item quantity="other">In %1$d lists</item>
+    </plurals>
+    <plurals name="nuvio_c_lists_more">
+        <item quantity="one">%1$d more list below</item>
+        <item quantity="other">%1$d more lists below</item>
+    </plurals>
+    <string name="nuvio_c_library_source_cd">%1$s, your Library source</string>
 </resources>

@@ -66,6 +66,10 @@ fun PosterListPickerDialog(
     onDismiss: () -> Unit,
     preferredSourceId: String? = null
 ) {
+    if (com.nuvio.tv.NuvioCFeatures.LIST_PICKER_95) { // [fork] round 95: tabs on top, Library source first
+        NuvioCListPicker95(title, tabs, membership, isPending, error, onToggle, onSave, onDismiss, preferredSourceId)
+        return
+    }
     val sources = remember(tabs) { tabs.groupBy(LibraryListTab::trackingProviderId).toList() }
     val initialSourceId = remember(sources) {
         sources.firstOrNull { (sourceId, _) -> sourceId == preferredSourceId }?.first ?: sources.firstOrNull()?.first
