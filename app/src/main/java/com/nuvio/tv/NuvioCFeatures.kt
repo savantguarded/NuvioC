@@ -1682,6 +1682,10 @@ object NuvioCFeatures {
     const val EXPLORE_ALL_BANDS_97 = true
     /** Library page (Q2): the title line, filter pills and buttons are a fixed header above the poster grid, so focus on them (or on the first poster) never moves the page; all filter pills on one row, Random pick / Sync / Manage lists as labelled buttons under them. Needs LIBRARY_SLIM_95. Off = round 95 header inside the scrolling grid. */
     const val LIBRARY_STATIC_97 = true
-    /** Library Saved grid (Q2): 8 posters across (4 in landscape poster mode), each filling its column, 10 dp apart, instead of the Home poster size stretched over wide gaps. Off = official adaptive grid. */
-    const val LIBRARY_GRID8_97 = true
+    /** Library Saved grid (Q1): 7 posters across (4 in landscape poster mode), each filling its column, 12 dp apart, instead of the Home poster size stretched over wide gaps. Off = official adaptive grid. */
+    const val LIBRARY_GRID7_97 = true
+    /** Library: opening the page (not coming back from a title) puts focus on the first poster of the Saved grid; coming back still returns to the poster you opened. Off = focus on the Saved / Cloud pills. */
+    const val LIBRARY_FOCUS_FIRST_97 = true
+    /** Series graph: OK on an episode cell opens the details episode menu (official EpisodeOptionsOverlay) over the graph; Play leaves the graph (Back from the player lands on the details page at that episode); closing the menu moves the graph to the episode it ended on; IMDb rating in the menu; unaired episodes get Play greyed. Off = OK on a cell does nothing. */
+    const val GRAPH_OK_MENU = true
 }

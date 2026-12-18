@@ -159,7 +159,10 @@ internal fun NuvioCSeriesGraphOverlay(
     mine: Map<Pair<Int, Int>, Int>,
     isWatched: (Pair<Int, Int>) -> Boolean,
     next: Pair<Int, Int>?,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onEpisodeOk: ((season: Int, episode: Int) -> Unit)? = null, // [fork] GRAPH_OK_MENU: OK on a cell opens the episode menu
+    focusEpisode: Pair<Int, Int>? = null, // [fork] GRAPH_OK_MENU: after the menu closes, focus moves here
+    focusToken: Int = 0
 ) {
     var showMine by remember { mutableStateOf(false) }
     val mineOn = showMine && mine.isNotEmpty()
@@ -183,6 +186,18 @@ internal fun NuvioCSeriesGraphOverlay(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { repeat(2) { androidx.compose.runtime.withFrameNanos { } }; runCatching { focusRequester.requestFocus() } }
     val focused = seasons.getOrNull(si)?.cells?.getOrNull(ei)
+    // [fork] GRAPH_OK_MENU: when the episode menu closes, the graph follows to the episode it ended on and takes focus back
+    LaunchedEffect(focusToken) {
+        if (focusToken <= 0) return@LaunchedEffect
+        focusEpisode?.let { (s, e) -> nuvioCGraphIndexOf(model, s, e) }?.let { (s, e) ->
+            onToggle = false
+            si = s; ei = e
+            firstSeason = nuvioCGraphWindow(firstSeason, si, NUVIO_C_GRAPH_SEASONS, seasons.size)
+            firstEpisode = nuvioCGraphWindow(firstEpisode, ei, NUVIO_C_GRAPH_EPISODES, model.maxEpisodes)
+        }
+        repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+        runCatching { focusRequester.requestFocus() }
+    }
 
     fun move(ds: Int, de: Int) {
         if (seasons.isEmpty()) return
@@ -219,7 +234,10 @@ internal fun NuvioCSeriesGraphOverlay(
                         Key.DirectionUp -> { move(0, -1); true }
                         Key.DirectionDown -> { move(0, 1); true }
                         Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                            if (onToggle) showMine = !showMine // OK on an episode does nothing
+                            if (onToggle) showMine = !showMine
+                            else if (com.nuvio.tv.NuvioCFeatures.GRAPH_OK_MENU && onEpisodeOk != null) {
+                                focused?.let { c -> onEpisodeOk(c.season, c.episode) } // [fork] opens the details episode menu
+                            }
                             true
                         }
                         else -> false
@@ -487,3 +505,21 @@ internal fun nuvioCGraphTicks(count: Int): List<Int> {
     if (ticks.last() != count - 1) { if (count - 1 - ticks.last() < every / 2 + 1 && ticks.size > 1) ticks.removeAt(ticks.lastIndex); ticks += count - 1 }
     return ticks
 }
+
+/** [fork] GRAPH_OK_MENU: grid position (season index, cell index) of an episode, or null when the graph has no such cell. */
+internal fun nuvioCGraphIndexOf(model: NuvioCGraphModel, season: Int, episode: Int): Pair<Int, Int>? {
+    model.seasons.forEachIndexed { si, s ->
+        if (s.number == season) {
+            val ei = s.cells.indexOfFirst { it.episode == episode }
+            return if (ei >= 0) si to ei else null
+        }
+    }
+    return null
+}
+
+/** [fork] GRAPH_OK_MENU: the episode a graph cell stands for, and its season's episodes in order (for Left / Right in the menu). */
+internal fun nuvioCGraphVideoFor(videos: List<Video>, season: Int, episode: Int): Video? =
+    videos.firstOrNull { it.season == season && it.episode == episode }
+
+internal fun nuvioCGraphSeasonEpisodes(videos: List<Video>, season: Int): List<Video> =
+    videos.filter { it.season == season && it.episode != null }.distinctBy { it.id }.sortedBy { it.episode }

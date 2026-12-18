@@ -1660,7 +1660,7 @@ private fun isSelectKey(keyCode: Int): Boolean {
         keyCode == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
 }
 
-private fun episodePendingKey(video: Video): String {
+internal fun episodePendingKey(video: Video): String {
     return "${video.id}:${video.season ?: -1}:${video.episode ?: -1}"
 }
 

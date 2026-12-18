@@ -1587,6 +1587,9 @@ private fun MetaDetailsContent(
     val titleRatingState: com.nuvio.tv.core.tracking.TrackingRatingState = if (com.nuvio.tv.NuvioCFeatures.RATINGS_MULTI && com.nuvio.tv.NuvioCFeatures.DETAIL_OPEN_FAST) remember { com.nuvio.tv.core.tracking.TrackingRatingState() } else rememberRatingState(titleRatingMedia).value
     var showSynopsisOverlay by rememberSaveable(meta.id) { mutableStateOf(false) }
     var nuvioCShowGraph by rememberSaveable(meta.id) { mutableStateOf(false) } // [fork] round 65 series_graph
+    var nuvioCGraphMenu by remember(meta.id) { mutableStateOf<Video?>(null) } // [fork] GRAPH_OK_MENU: episode menu over the graph
+    var nuvioCGraphFocusEp by remember(meta.id) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var nuvioCGraphFocusToken by remember(meta.id) { mutableStateOf(0) }
     val nuvioCGraphFocus = remember { FocusRequester() } // [fork] round 65: Back from the graph lands here
     var nuvioCGraphReturn by remember { mutableIntStateOf(0) } // [fork] round 65
     var showRandomEpisodeOverlay by rememberSaveable(meta.id) { mutableStateOf(false) }
@@ -3850,8 +3853,51 @@ private fun MetaDetailsContent(
                 mine = nuvioCMine,
                 isWatched = { key -> episodeProgressMap[key]?.isCompleted() == true || watchedEpisodes.contains(key) },
                 next = nextToWatch?.let { n -> n.nextSeason?.let { s -> n.nextEpisode?.let { e -> s to e } } },
-                onDismiss = { nuvioCShowGraph = false; nuvioCGraphReturn++ }
+                onDismiss = { nuvioCShowGraph = false; nuvioCGraphReturn++ },
+                // [fork] GRAPH_OK_MENU: OK on a cell opens the details episode menu (official EpisodeOptionsOverlay)
+                onEpisodeOk = { season, episode -> nuvioCGraphVideoFor(meta.videos, season, episode)?.let { nuvioCGraphMenu = it } },
+                focusEpisode = nuvioCGraphFocusEp,
+                focusToken = nuvioCGraphFocusToken
             )
+            nuvioCGraphMenu?.takeIf { com.nuvio.tv.NuvioCFeatures.GRAPH_OK_MENU }?.let { ep ->
+                val key = ep.season?.let { s -> ep.episode?.let { e -> s to e } }
+                val seasonEps = remember(meta.videos, ep.season) { ep.season?.let { nuvioCGraphSeasonEpisodes(meta.videos, it) } ?: emptyList() }
+                val closeToGraph = {
+                    nuvioCGraphFocusEp = key
+                    nuvioCGraphMenu = null
+                    nuvioCGraphFocusToken++
+                }
+                // Play leaves the graph too: Back from the player lands on the details page at that episode
+                val leaveGraph = { nuvioCGraphMenu = null; nuvioCShowGraph = false }
+                EpisodeOptionsOverlay(
+                    episode = ep,
+                    imdbRating = key?.let { visibleEpisodeImdbRatings[it] }, // IMDb even when the graph shows Mine
+                    isWatched = key?.let { episodeProgressMap[it]?.isCompleted() == true || watchedEpisodes.contains(it) } ?: false,
+                    isRewatched = key?.let { rewatchEpisodes.contains(it) } ?: false,
+                    hasActiveRewatch = rewatchEpisodes.isNotEmpty(),
+                    blurUnwatchedEpisodes = blurUnwatchedEpisodes,
+                    style = episodeOptionsOverlayStyle,
+                    isPending = episodeWatchedPendingKeys.contains(episodePendingKey(ep)),
+                    isSeasonFullyWatched = ep.season?.let { isSeasonFullyWatched(it) } ?: false,
+                    hasPreviousEpisodes = ep.episode != null && (seasonEps.firstOrNull()?.episode ?: Int.MAX_VALUE) < ep.episode,
+                    hasProgress = key?.let { k -> episodeProgressMap[k]?.let { !it.isCompleted() && it.position > 0 } } ?: false,
+                    onDismiss = closeToGraph,
+                    onNavigateEpisode = { step -> adjacentEpisode(seasonEps, ep, step)?.let { nuvioCGraphMenu = it } },
+                    isPlayEnabled = canPlayEpisode(ep),
+                    onPlay = { leaveGraph(); episodeClick(ep) },
+                    onStartFromBeginning = { leaveGraph(); if (canPlayEpisode(ep)) markEpisodeRestore(ep.id); onEpisodeStartFromBeginningClick(ep) },
+                    onOpenEpisodeComments = { leaveGraph(); episodeCommentsClick(ep) },
+                    showOpenEpisodeComments = shouldShowCommentsSection,
+                    onPlayManually = { leaveGraph(); episodeManualClick(ep) },
+                    showPlayManually = showManualPlayOption && canPlayEpisode(ep),
+                    onToggleWatched = { onToggleEpisodeWatched(ep); closeToGraph() },
+                    onMarkRewatched = { onMarkEpisodeRewatched(ep); closeToGraph() },
+                    onUnmarkRewatched = { onUnmarkEpisodeRewatched(ep); closeToGraph() },
+                    onMarkSeasonWatched = { ep.season?.let(onMarkSeasonWatched); closeToGraph() },
+                    onMarkSeasonUnwatched = { ep.season?.let(onMarkSeasonUnwatched); closeToGraph() },
+                    onMarkPreviousEpisodesWatched = { onMarkPreviousEpisodesWatched(ep); closeToGraph() }
+                )
+            }
         }
         LaunchedEffect(nuvioCGraphReturn) { // [fork] round 65: Back returns focus to the graph button
             if (nuvioCGraphReturn > 0) repeat(6) { androidx.compose.runtime.withFrameNanos { }; if (runCatching { nuvioCGraphFocus.requestFocus() }.getOrDefault(false)) return@LaunchedEffect }

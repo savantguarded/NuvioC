@@ -43,7 +43,7 @@ Root (skip anything marked "ignore"):
 | `app/src/main/res/`, `app/src/main/assets/` | Resources. Fork files are prefixed `nuvio_c_` (icons, fonts, `assets/nuvio_c_subfonts/`). |
 | `app/libs/` | Prebuilt AARs (Media3, libass, QuickJS, Nuvio engine). Ignore unless changing a decoder. |
 | `.github/workflows/nuvio-c.yml` | The Nuvio C build robot. See section 7. |
-| `docs/` | These docs, approved plans (`SERIES_GRAPH_OK.md`), plus upstream's `essential-mode.md`, `USENET_SORTING.md`, `architecture/`. Root `*.md` other than README are upstream's; leave them for clean merges. |
+| `docs/` | These docs, approved plans not yet built (none now), plus upstream's `essential-mode.md`, `USENET_SORTING.md`, `architecture/`. Root `*.md` other than README are upstream's; leave them for clean merges. |
 | `DV7/`, `org/`, `libmpv-android/`, `baselineprofile/`, `.idea/`, `.kotlin/` | Ignore: native/vendored/tooling. |
 
 Inside `src/`:

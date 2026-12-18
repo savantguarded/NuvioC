@@ -249,6 +249,16 @@ fun LibraryScreen(
                 }
             }
 
+            // [fork] round 97 LIBRARY_FOCUS_FIRST_97: opening the page lands on the first poster (no remembered poster to return to)
+            if (!focused && NuvioCFeatures.LIBRARY_FOCUS_FIRST_97 && viewMode == LibraryViewMode.Saved) {
+                repeat(8) {
+                    if (!focused) {
+                        focused = firstVisibleCardKey?.let { posterFocusRequesters[it] }
+                            ?.let { requester -> runCatching { requester.requestFocus() }.isSuccess } ?: false
+                        if (!focused) delay(24)
+                    }
+                }
+            }
             if (!focused) {
                 focused = runCatching { primaryFocusRequester.requestFocus() }.isSuccess
             }
@@ -318,11 +328,11 @@ fun LibraryScreen(
 
     val globalLandscape = com.nuvio.tv.ui.components.LocalLandscapePosterMode.current
 
-    // [fork] round 97 LIBRARY_STATIC_97 / LIBRARY_GRID8_97 (canvas "Nuvio C: Library panel", Q2): the title line and the
+    // [fork] round 97 LIBRARY_STATIC_97 / LIBRARY_GRID7_97 (canvas "Nuvio C: Library panel", Q1): the title line and the
     // slim bar are a fixed header above the grid (focus there, or on the first poster, never moves the page), and the
-    // Saved grid is 8 posters across (4 in landscape poster mode), each filling its column.
+    // Saved grid is 7 posters across (4 in landscape poster mode), each filling its column.
     val static97 = NuvioCFeatures.LIBRARY_STATIC_97 && NuvioCFeatures.LIBRARY_SLIM_95
-    val grid97 = NuvioCFeatures.LIBRARY_GRID8_97 && viewMode == LibraryViewMode.Saved
+    val grid97 = NuvioCFeatures.LIBRARY_GRID7_97 && viewMode == LibraryViewMode.Saved
     val nuvioCHeader97: @Composable () -> Unit = {
                 val sourceName = nuvioCLibrarySourceName95(uiState.sourceMode, uiState.isNuvioAccount)
                 val listName = uiState.listTabs.firstOrNull { it.key == uiState.selectedListKey }?.localizedTitle()
@@ -422,8 +432,8 @@ fun LibraryScreen(
         }
     }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-    val cols97 = if (globalLandscape) 4 else 8
-    val gap97 = 10.dp
+    val cols97 = if (globalLandscape) 4 else 7
+    val gap97 = 12.dp
     val cell97 = (maxWidth - NuvioTheme.spacing.xxxl * 2 - gap97 * (cols97 - 1)) / cols97
     val savedCardStyle = if (!grid97) posterCardStyle
         else if (globalLandscape) posterCardStyle.copy(width = cell97, height = cell97)
@@ -651,7 +661,7 @@ fun LibraryScreen(
                 }
                 GridContentCard(
                     item = previewForLongPress,
-                    posterCardStyle = savedCardStyle, // [fork] round 97: fills its column when LIBRARY_GRID8_97
+                    posterCardStyle = savedCardStyle, // [fork] round 97: fills its column when LIBRARY_GRID7_97
                     isWatched = if (isSeries) item.id in watchedSeriesIds else item.id in watchedMovieIds,
                     isInLibrary = false,
                     focusRequester = posterFocusRequesters[focusKey],
