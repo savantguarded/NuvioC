@@ -1,6 +1,6 @@
 # Series graph: OK on an episode opens the episode menu (planned, not built)
 
-Asked 2026-12-18. Status: idea agreed in principle, open questions below, mockups before building.
+Asked 2026-12-18. Status: approved 2026-12-18, not built. No mockups needed (owner's call).
 
 ## What changes
 - Today OK on an episode cell in the ratings graph does nothing (`NuvioCSeriesGraph.kt`, key handler: "OK on an episode does nothing"). OK on the IMDb / Mine toggle keeps flipping it.
@@ -17,7 +17,7 @@ Asked 2026-12-18. Status: idea agreed in principle, open questions below, mockup
 - One switch, `GRAPH_OK_MENU` (on), off = today's behaviour. Works on Nuvio-Sync-only profiles; nothing new stored.
 - Test: `NuvioCSeriesGraphTest` (or the existing graph test) for cell to episode mapping, including shows with missing episodes and specials.
 
-## Open questions for the owner
-1. After Play from the graph, then Back from the player: return to the graph on that cell, or to the details page on that episode (today's focus-return rules)?
-2. Left / Right inside the menu: stay within the season (as on details) or run on into the next season? And when the menu closes, should the graph's focus follow to the episode you ended on?
-3. Unaired episodes: open the menu with Play greyed (as details does), or do nothing on OK?
+## Owner's answers (2026-12-18)
+1. Play from the graph, then Back from the player: land on the details page at that episode, like today's focus-return rules. The graph does not reopen.
+2. Left / Right inside the menu: as official (stays within the season). When the menu closes, the graph's focus moves to the episode the menu ended on.
+3. Unaired episodes: OK opens the menu with Play greyed, as on details.
