@@ -43,7 +43,7 @@ class NuvioCRound90RulesTest {
 
     @Test fun temperature() {
         assertEquals("29°", NuvioCRound90Rules.temperature(28.6, false))
-        assertEquals("84°", NuvioCRound90Rules.temperature(28.6, true))
+        assertEquals("83°", NuvioCRound90Rules.temperature(28.6, true))
         assertEquals("-3°", NuvioCRound90Rules.temperature(-2.6, false))
     }
 
