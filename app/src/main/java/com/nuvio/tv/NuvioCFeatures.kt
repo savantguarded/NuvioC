@@ -1523,7 +1523,7 @@ object NuvioCFeatures {
     /** Details laurels: soft dark shadow under the text and branches, corner shade 72% (was 62%), so they hold over white or bright backdrops. Off = laurels build look. */
     const val LAURELS_LEGIBLE = true
 
-    // ---- Beta.7 merge (official 1.2.0-beta.7, owner's picks 2026-12-16, notes in docs/BETA7_MERGE.md) ----
+    // ---- Beta.7 merge (official 1.2.0-beta.7, owner's picks 2026-12-16, summary in docs/FORK_CHANGES.md) ----
     /** Modern Home: rows fade out as they scroll up under the hero (official beta.7, which has no setting). Off = rows stay solid, as in beta.6. */
     const val MODERN_ROWS_FADE_B7 = true
     /** Details hero with "Hide logo during trailer" on: official's slide-away (logo and buttons slide down and fade while the trailer plays, snap back after). The setting off keeps our dimmed, still-usable hero. Off = our logo fade with the setting on too. */

@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Earlier merge decisions: `docs/BETA7_MERGE.md`. 730 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
+Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 730 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.

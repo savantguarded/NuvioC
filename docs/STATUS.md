@@ -2,11 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Rounds 93, 94, 95 and 96 pushed, NOT built yet (owner asked to hold the build). 96: faster Home after a profile pick (`STARTUP_FAST_96`, A-E). 95: add-to-lists panel (B2 with C's tabs) and Library slim bar (L1), canvas "Nuvio C: Library panel". 93: Activity late clearlogo. 94: Explore alignment, All filters, See all ticks, Pool kept. Last build was round 92.
+Updated: 2026-12-18. Build started for rounds 93 to 96 (owner asked to build the held commits); the beta.7 merge log removed, its kept picks summarised in FORK_CHANGES. 96: faster Home after a profile pick (`STARTUP_FAST_96`, A-E). 95: add-to-lists panel and Library slim bar. 94: Explore alignment, All filters, See all ticks, Pool kept. 93: Activity late clearlogo.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (real merge commit, 2026-12-17) + every fork round through 91. No newer official release as of 2026-12-18.
-- Recent rounds: 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel last saved set, Explore Down from Movies / Shows; 92 profile weather as the W1 pill; 93 Activity late clearlogo (unbuilt); 94 Explore alignment, markers, Pool kept (unbuilt); 95 list panel tabs and Library slim bar (unbuilt); 96 faster start-up after a profile pick (unbuilt).
+- Recent rounds: 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel last saved set, Explore Down from Movies / Shows; 92 profile weather as the W1 pill; 93 Activity late clearlogo; 94 Explore alignment, markers, Pool kept; 95 list panel tabs and Library slim bar; 96 faster start-up after a profile pick.
 - Branch `round85-explore` is still on GitHub (the proxy can't delete branches).
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only branch build: add `-f publish=false -f all_tests=true`.
 
