@@ -820,7 +820,7 @@ private fun ActivitySideCard(
 
 /**
  * Round 84b ACTIVITY_CARD_84B side card: clearlogo from the meta add-on, chosen once per row like Calendar's
- * (waits up to 300 ms, then the logo or the name; a logo that arrives later never swaps in), the when line with a
+ * (waits up to 300 ms, then the logo or the name; round 93: a logo that arrives later fades in over the name), the when line with a
  * short date, no repeated film name, and the buttons pinned to the bottom with the synopsis filling what's left
  * (it ends in "…" at the last line that fits).
  */
@@ -858,13 +858,31 @@ private fun ActivitySideCard84b(
                     withTimeoutOrNull(NuvioCActivityRules.LOGO_WAIT_MS_84B) { snapshotFlow { latest }.first { it != null } }
                     picked = latest?.takeIf { it.isNotBlank() } ?: e.logo
                     decided = true
+                    // round 93: a clearlogo that lands after the wait replaces the text title (fades in below)
+                    if (NuvioCFeatures.ACTIVITY_LATE_LOGO_93 && picked.isNullOrBlank()) {
+                        snapshotFlow { latest }.first { !it.isNullOrBlank() }?.let { picked = it }
+                    }
                 }
                 if (decided) {
-                    CalendarLogo(
-                        logo = picked, name = e.title, height = 36.dp, maxWidth = 220.dp,
-                        textStyle = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(NuvioTheme.spacing.md)
-                    )
+                    if (NuvioCFeatures.ACTIVITY_LATE_LOGO_93) {
+                        androidx.compose.animation.Crossfade(
+                            targetState = picked,
+                            animationSpec = androidx.compose.animation.core.tween(220),
+                            modifier = Modifier.align(Alignment.BottomStart).padding(NuvioTheme.spacing.md),
+                            label = "activityLateLogo"
+                        ) { shown ->
+                            CalendarLogo(
+                                logo = shown, name = e.title, height = 36.dp, maxWidth = 220.dp,
+                                textStyle = MaterialTheme.typography.headlineSmall
+                            )
+                        }
+                    } else {
+                        CalendarLogo(
+                            logo = picked, name = e.title, height = 36.dp, maxWidth = 220.dp,
+                            textStyle = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.align(Alignment.BottomStart).padding(NuvioTheme.spacing.md)
+                        )
+                    }
                 }
                 e.progress?.let { p ->
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.Black.copy(alpha = 0.55f)))

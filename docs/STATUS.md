@@ -2,11 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Build of round 92: profile screen weather redone as the W1 pill beside the clock (round 90 used the wrong font and was hard to read on bright backdrops). Carries round 91 too.
+Updated: 2026-12-18. Round 93 pushed, NOT built yet (owner asked to hold the build): Activity side card swaps in a late clearlogo. Last build was round 92 (profile weather as the W1 pill beside the clock), which carried round 91.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (real merge commit, 2026-12-17) + every fork round through 91. No newer official release as of 2026-12-18.
-- Recent rounds: 85 Explore replaces Roulette; 86 / 86b / 86c Explore polish; 87 lighter saved-subtitle restore, Home top no longer clips Continue Watching, kept shuffle episode with details selector (87b round buttons); 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel opens on the last saved set (fresh set at the next slide change), Explore Down from Movies / Shows; 92 profile weather as the W1 pill.
+- Recent rounds: 86 / 86b / 86c Explore polish; 87 lighter saved-subtitle restore, Home top no longer clips Continue Watching, kept shuffle episode with details selector (87b round buttons); 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel opens on the last saved set (fresh set at the next slide change), Explore Down from Movies / Shows; 92 profile weather as the W1 pill; 93 Activity late clearlogo (unbuilt).
 - Branch `round85-explore` is still on GitHub (the proxy can't delete branches).
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only branch build: add `-f publish=false -f all_tests=true`.
 
@@ -20,6 +20,7 @@ Updated: 2026-12-18. Build of round 92: profile screen weather redone as the W1 
 - No hourly build, so check upstream at the start of each session.
 
 ## Still to check on the TV (this build)
+- Round 93 (next build): Activity side card on a title not opened before shows the clearlogo within a moment of landing on the row (fades in over the text title if the add-on is slow), without scrolling away and back; titles with no logo keep the name.
 - Round 92: profile screen weather is a pill left of the clock, same font, size, height and dark backing as the clock, icon + temperature only ("29°"), fades in, readable on a bright backdrop; the clock does not move when the weather arrives; not in Manage profiles.
 - Round 91: second start of the app opens the carousel at once on last time's titles (tagline, scores, badges in place); the next slide (timer or arrows) is from the fresh set, never a flash mid-slide; going into the rows first and back up shows the fresh set; each profile keeps its own set. Explore: Up from Shuffle / See all to Movies / Shows, then Down returns to the same button (See all when nothing matches).
 - Round 90: carousel bottom line reads "[TV-MA] 2024 · 2 seasons · Comedy · Crime", no bar; a title without scores puts badges at the left edge and never shows a lone bar; no empty tagline line stays after ~1 s; title block bottom right ends on the clock pill's edge (also on the splash); Settings > Appearance > Profile Background has Weather / Fahrenheit / Weather city; Calendar time zone picker shows "Suggested: Lagos" and opens on it.

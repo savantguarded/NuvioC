@@ -1652,4 +1652,8 @@ object NuvioCFeatures {
     const val EXPLORE_DOWN_FROM_TYPE = true
     /** Featured carousel on a fresh start: opens at once on the last set saved on this TV for the profile (titles, tagline, scores; badges from the quality cache) instead of waiting for the add-ons; the fresh set takes over at the next slide change, at once when the carousel is off screen. File nuvio_c_featured_last_<profile>.json. Off = waits for the fresh set. */
     const val FEATURED_LAST_SET_91 = true
+
+    // ---- Round 93: owner's ask (2026-12-18) ----
+    /** Activity side card: when the clearlogo lands after the 300 ms wait (meta add-on slower than that), it fades in over the text title instead of waiting for focus to leave and come back. Off = the first choice stays (title until you scroll away and back). */
+    const val ACTIVITY_LATE_LOGO_93 = true
 }
