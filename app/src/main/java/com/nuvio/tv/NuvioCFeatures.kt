@@ -1676,4 +1676,12 @@ object NuvioCFeatures {
     // ---- Round 96: owner's ask (2026-12-18): Home opens faster after picking a profile ----
     /** Start-up screen after a profile pick (A-E): no wait for the account sync (A) or for pictures, and no 50-poster warm-up behind it (B); settled = 0.4 s of smooth frames, 4 s cap (C); the picked profile's first Home rows are fetched the moment you press it when it is the profile the app opened on (D); profiles dissolve in 150 ms and the screen fades out in 250 ms (E, were 300 + 500). Official's own Home loading is unchanged. Off = round 33 settle (sync and picture waits, 1.4 s steady, 20 s cap). */
     const val STARTUP_FAST_96 = true
+
+    // ---- Round 97: owner's asks (2026-12-18, canvases "Nuvio C: Explore" F1 and "Nuvio C: Library panel" Q2) ----
+    /** Explore All filters (F1): two bands so every heading sits on one line. Top band, four rows each: What (Pool, Genres, Theme, Leave out) | When and how good (Year, Rating, Runtime, Age rating) | Availability (Where to watch, At home, Hide library, Show status). Bottom band, two rows each: Where from (Language, Origin) | Who (People, Studio / Network) | the Now set box. Off = round 94 columns. */
+    const val EXPLORE_ALL_BANDS_97 = true
+    /** Library page (Q2): the title line, filter pills and buttons are a fixed header above the poster grid, so focus on them (or on the first poster) never moves the page; all filter pills on one row, Random pick / Sync / Manage lists as labelled buttons under them. Needs LIBRARY_SLIM_95. Off = round 95 header inside the scrolling grid. */
+    const val LIBRARY_STATIC_97 = true
+    /** Library Saved grid (Q2): 8 posters across (4 in landscape poster mode), each filling its column, 10 dp apart, instead of the Home poster size stretched over wide gaps. Off = official adaptive grid. */
+    const val LIBRARY_GRID8_97 = true
 }

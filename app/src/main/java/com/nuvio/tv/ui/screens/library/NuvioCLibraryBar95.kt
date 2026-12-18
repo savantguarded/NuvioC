@@ -217,7 +217,9 @@ internal fun NuvioCLibrarySlimBar95(
     onSync: () -> Unit,
     showManageLists: Boolean,
     onManageLists: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    actionsBelow: Boolean = false, // [fork] round 97 LIBRARY_STATIC_97: buttons on their own row, labelled
+    lastRowModifier: Modifier = Modifier // [fork] round 97: Down from the last row goes to the first poster
 ) {
     val allLabel = stringResource(R.string.library_type_all)
     val selectedListLabel = listTabs.firstOrNull { it.key == selectedListKey }?.localizedTitle()
@@ -232,14 +234,10 @@ internal fun NuvioCLibrarySlimBar95(
     }
     val stripScroll = rememberScrollState()
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Pickers: their own sideways strip, padded so a focus ring at either end is never cut.
+    // Pickers: their own sideways strip, padded so a focus ring at either end is never cut.
+    val pickersRow: @Composable (Modifier) -> Unit = { stripMod ->
         Row(
-            modifier = Modifier
-                .weight(1f)
+            modifier = stripMod
                 .horizontalScroll(stripScroll)
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -323,7 +321,7 @@ internal fun NuvioCLibrarySlimBar95(
                 )
             }
             LibraryDropdownPicker(
-                modifier = up.nuvioCHoldStop(NuvioCHoldDir.RIGHT) { actions.isEmpty() },
+                modifier = up.nuvioCHoldStop(NuvioCHoldDir.RIGHT) { actions.isEmpty() || actionsBelow },
                 compact = true,
                 upFocusRequester = upFocusRequester,
                 title = stringResource(R.string.library_filter_watched),
@@ -335,44 +333,68 @@ internal fun NuvioCLibrarySlimBar95(
                 onSelect = { option -> LibraryWatchedFilter.entries.firstOrNull { it.key == option.value }?.let(onSelectWatchedFilter) }
             )
         }
-
+    }
+    val actionsRow: @Composable (Modifier) -> Unit = { rowMod ->
         if (actions.isNotEmpty()) {
-            Spacer(Modifier.width(8.dp))
             Row(
-                modifier = Modifier.padding(4.dp),
+                modifier = rowMod.padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 actions.forEachIndexed { i, action ->
                     val last = i == actions.lastIndex
-                    val mod = Modifier
+                    val mod = (if (actionsBelow) Modifier else Modifier
                         .focusProperties { up = upFocusRequester }
-                        .nuvioCHoldStop(NuvioCHoldDir.UP) { true }
+                        .nuvioCHoldStop(NuvioCHoldDir.UP) { true })
                         .nuvioCHoldStop(NuvioCHoldDir.RIGHT) { last }
+                        .nuvioCHoldStop(NuvioCHoldDir.LEFT) { actionsBelow && i == 0 }
                     when (action) {
                         0 -> NuvioCRoundAction95(
                             painter = painterResource(R.drawable.nuvio_c_ic_shuffle),
                             label = stringResource(R.string.nuvio_c_random_pick),
                             enabled = true,
                             onClick = onRandom,
-                            modifier = mod
+                            modifier = mod,
+                            alwaysLabel = actionsBelow
                         )
                         1 -> NuvioCRoundAction95(
                             painter = rememberVectorPainter(Icons.Default.Sync),
                             label = if (isSyncing) stringResource(R.string.library_syncing_btn) else stringResource(R.string.library_sync_btn),
                             enabled = !pending && !isSyncing,
                             onClick = onSync,
-                            modifier = mod
+                            modifier = mod,
+                            alwaysLabel = actionsBelow
                         )
                         else -> NuvioCRoundAction95(
                             painter = rememberVectorPainter(Icons.Default.EditNote),
                             label = stringResource(R.string.library_manage_lists),
                             enabled = !pending && !isSyncing,
                             onClick = onManageLists,
-                            modifier = mod
+                            modifier = mod,
+                            alwaysLabel = actionsBelow
                         )
                     }
                 }
+            }
+        }
+    }
+    if (actionsBelow) {
+        androidx.compose.foundation.layout.Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            pickersRow(Modifier.fillMaxWidth().then(if (actions.isEmpty()) lastRowModifier else Modifier))
+            actionsRow(lastRowModifier)
+        }
+    } else {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            pickersRow(Modifier.weight(1f))
+            if (actions.isNotEmpty()) {
+                Spacer(Modifier.width(8.dp))
+                actionsRow(Modifier)
             }
         }
     }
@@ -386,7 +408,8 @@ private fun NuvioCRoundAction95(
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    alwaysLabel: Boolean = false // [fork] round 97: labelled button under the pills
 ) {
     var focused by remember { mutableStateOf(false) }
     Surface(
@@ -410,12 +433,12 @@ private fun NuvioCRoundAction95(
         Row(
             modifier = Modifier
                 .height(NUVIO_C_BAR_PILL_95)
-                .padding(horizontal = if (focused) 14.dp else 9.dp),
+                .padding(horizontal = if (focused || alwaysLabel) 14.dp else 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(painter = painter, contentDescription = null, modifier = Modifier.size(18.dp))
-            if (focused) {
+            if (focused || alwaysLabel) {
                 Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }

@@ -2,11 +2,12 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Rounds 93 to 96 built and published (`1.2.0-beta.8+nuvioc`, run 50355125095, tests passed). Docs trimmed, README rewritten, beta.7 merge log removed (kept picks summarised in FORK_CHANGES).
+Updated: 2026-12-18. Round 97 pushed and building (All filters F1, Library Q2). Rounds 93 to 96 published earlier today (run 50355125095).
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (merged 2026-12-17) + every fork round through 96. No newer official release as of 2026-12-18.
-- Last build: 93 Activity late clearlogo; 94 Explore alignment, All filters, See all markers, Pool kept; 95 add-to-lists panel and Library slim bar; 96 faster Home after a profile pick (`STARTUP_FAST_96`).
+- Round 97: All filters in two bands, headings on one line (`EXPLORE_ALL_BANDS_97`); Library fixed header, all pills on one row, labelled buttons under them (`LIBRARY_STATIC_97`), 8 posters across (`LIBRARY_GRID8_97`).
+- Previous build: 93 Activity late clearlogo; 94 Explore alignment, All filters, See all markers, Pool kept; 95 add-to-lists panel and Library slim bar; 96 faster Home after a profile pick (`STARTUP_FAST_96`).
 - Branch `round85-explore` may still be on GitHub (the proxy can't delete branches).
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
 
@@ -20,6 +21,8 @@ Updated: 2026-12-18. Rounds 93 to 96 built and published (`1.2.0-beta.8+nuvioc`,
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
 ## Still to check on the TV (this build)
+- 97 All filters: What / When and how good / Availability headings level, Where from / Who level below, Age rating under Runtime, Show status greyed for films, Now set box level with Language / Origin; focus starts on Pool.
+- 97 Library: entering, focus on List (or the first poster) moves nothing; all six pills visible; Down from pills reaches the buttons, Down again the first poster, Up back; 8 posters across with names, nothing clipped at the top row; Cloud and Servers views still look right. Off: `LIBRARY_STATIC_97` / `LIBRARY_GRID8_97`.
 - 96: Home about 1 to 2 s after pressing a profile (was 5+ s), cold and warm, no early stutter (TCL first); adb `NuvioCStartup` "Home settled after N ms" under 1 s. Stutter: switch `STARTUP_FAST_96` off.
 - 95 panel: tabs on top with the Library source first, focus on its first list, Up reaches tabs, past five lists the box scrolls ("N more lists below"), tabs and Save never move, no cut rings.
 - 95 Library: title line with Saved / Cloud right, one bar, Up from the first row reaches the bar at the top, held keys stop at bar ends and grid edges, nothing clipped.

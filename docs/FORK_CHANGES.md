@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 730 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
+Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 733 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -56,7 +56,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 
 ## Explore (replaces Roulette)
 - Sidebar page: shuffle card left (Movies / Shows, fanned real matches, live count, Shuffle / See all), filter rows right (Pool, Genres, Theme, Year, Rating, Language, Origin, Runtime, More filters); full-screen All filters; Genres panel, range popups; Saved filters per profile; Up / Down move between Movies / Shows and Shuffle / See all; See all grid with pills and Sort; No matches with Loosen; own icon (`EXPLORE_*`, `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`).
-- Start filter column spans the card top to bottom; All filters is solid with columns ending on one line and Show status under "Shows only"; See all uses the official markers (watched tick on films first, else library bookmark) (`EXPLORE_*_94`).
+- Start filter column spans the card top to bottom; All filters is solid, in two bands so every heading sits on one line (What / When and how good / Availability, then Where from / Who / Now set) (`EXPLORE_ALL_BANDS_97`); See all uses the official markers (watched tick on films first, else library bookmark) (`EXPLORE_*_94`).
 - A sidebar visit starts fresh but keeps the last Pool pick (one-shot `NuvioCExploreVisit` mark); region in Settings > Layout > Explore; kept from Roulette: `NuvioCRouletteRefine.kt`, `NuvioCSpinHistory77.kt`, the poster reel (`REEL_*`, `ui/components/NuvioCPosterReelV65.kt`).
 
 ## Calendar and Activity
@@ -68,7 +68,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 
 ## Library, Collections, Cast
 - Official status tabs since beta.7, plus Random pick, poster fallback, TMDB names for nameless history titles (`LIBRARY_*`, `data/nuvioc/NuvioCTitleNames.kt`).
-- Library page slim look: title line "Library  <source> · <list>" with Saved / Cloud pills right, one bar (List pill, Type / Sort / Genre / Year / Watched pills, round Random / Sync / Manage lists that name themselves on focus); bar focus scrolls to the top, held keys stop at bar ends and grid edges (`LIBRARY_SLIM_95`, `ui/screens/library/NuvioCLibraryBar95.kt`).
+- Library page: fixed header above the poster grid (title line "Library  <source> · <list>" with Saved / Cloud right; List, Type, Sort, Genre, Year, Watched pills on one row; labelled Random pick / Sync / Manage lists under them), so focus never moves the page; Saved grid 8 posters across (4 landscape), each filling its column; held keys stop at bar ends and grid edges (`LIBRARY_SLIM_95`, `LIBRARY_STATIC_97`, `LIBRARY_GRID8_97`, `ui/screens/library/NuvioCLibraryBar95.kt`).
 - Add-to-lists panel: source pill tabs on top (Library source first, accent dot, tick count), one list column that scrolls in its own box past five, "In N lists", focus opens on the first list (`LIST_PICKER_95`, `ui/components/posteroptions/NuvioCListPicker95.kt`). Collections: add-on meta first, watched ticks on TMDB-sourced posters (`ui/screens/collection/FolderDetailViewModel.kt`).
 - Cast page: acting credits with characters, Movies / Shows tabs, undated first (`ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt`).
 

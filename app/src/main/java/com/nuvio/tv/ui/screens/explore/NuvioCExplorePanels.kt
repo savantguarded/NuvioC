@@ -322,6 +322,58 @@ internal fun ExploreAllFiltersPage(
                     PanelCountText(count, type)
                 }
                 Spacer(Modifier.height(10.dp))
+                // [fork] round 97 EXPLORE_ALL_BANDS_97 (F1): two bands, so every heading sits on one line
+                if (com.nuvio.tv.NuvioCFeatures.EXPLORE_ALL_BANDS_97) {
+                    val row: @Composable ColumnScope.(NuvioCExploreFilterId, Boolean) -> Unit = { id, isFirst ->
+                        ExploreFilterRow(
+                            id = id, filters = filters, type = type, region = region, compact = true, inlineRange = false,
+                            onChange = onChange, onSearch = onSearch, onOpenRange = onOpenPanel,
+                            modifier = if (isFirst) Modifier.focusRequester(first) else Modifier, height = 48.dp
+                        )
+                    }
+                    val colMod = Modifier.fillMaxHeight()
+                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(Modifier.weight(1f).then(colMod), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Section(stringResource(R.string.nuvio_c_explore_sec_what))
+                            row(NuvioCExploreFilterId.POOL, true); row(NuvioCExploreFilterId.GENRES, false); row(NuvioCExploreFilterId.THEME, false); row(NuvioCExploreFilterId.LEAVE_OUT, false)
+                        }
+                        Column(Modifier.weight(1f).then(colMod), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Section(stringResource(R.string.nuvio_c_explore_sec_when))
+                            row(NuvioCExploreFilterId.YEAR, false); row(NuvioCExploreFilterId.RATING, false); row(NuvioCExploreFilterId.RUNTIME, false); row(NuvioCExploreFilterId.AGE, false)
+                        }
+                        Column(Modifier.weight(1f).then(colMod), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Section(stringResource(R.string.nuvio_c_explore_sec_availability))
+                            row(NuvioCExploreFilterId.WHERE, false); row(NuvioCExploreFilterId.AT_HOME, false); row(NuvioCExploreFilterId.HIDE_LIBRARY, false); row(NuvioCExploreFilterId.STATUS, false)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(Modifier.weight(1f).then(colMod), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Section(stringResource(R.string.nuvio_c_explore_sec_where_from))
+                            row(NuvioCExploreFilterId.LANGUAGE, false); row(NuvioCExploreFilterId.ORIGIN, false)
+                        }
+                        Column(Modifier.weight(1f).then(colMod), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Section(stringResource(R.string.nuvio_c_explore_sec_who))
+                            row(NuvioCExploreFilterId.PEOPLE, false); row(NuvioCExploreFilterId.STUDIO, false)
+                        }
+                        Column(Modifier.weight(1f).then(colMod), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Section(" ") // keeps the box level with the rows beside it
+                            val set = filters.setIds(type).size
+                            Column(
+                                Modifier.fillMaxWidth().weight(1f)
+                                    .border(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border, RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                            ) {
+                                ExploreCaption(stringResource(R.string.nuvio_c_explore_now_set, set))
+                                Text(
+                                    if (set == 0) stringResource(R.string.nuvio_c_explore_nothing_set) else exploreSummary(filters, type, ""),
+                                    style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary,
+                                    maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                } else
                 // [fork] round 94 EXPLORE_ALL_ALIGN_94: the three columns share top and bottom (intrinsic height)
                 Row(
                     if (a94) Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min) else Modifier.fillMaxWidth().weight(1f),
@@ -373,7 +425,7 @@ internal fun ExploreAllFiltersPage(
                         }
                     }
                 }
-                if (a94) Spacer(Modifier.weight(1f))
+                if (a94 || com.nuvio.tv.NuvioCFeatures.EXPLORE_ALL_BANDS_97) Spacer(Modifier.weight(1f))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.nuvio_c_explore_hold_clears), style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextTertiary, maxLines = 1, modifier = Modifier.weight(1f))
                     if (undoClear) ExploreDialogButton(stringResource(R.string.nuvio_c_explore_undo_clear), modifier = Modifier.focusRequester(undoFocus)) { onUndo() }
