@@ -123,14 +123,14 @@ import com.nuvio.tv.R
 
 private const val KEY_REPEAT_THROTTLE_MS = 80L
 
-private enum class LibraryViewMode {
+internal enum class LibraryViewMode {
     Saved,
     Cloud,
     Servers
 }
 
 @Composable
-private fun localizedTypeLabel(key: String): String = when (key.lowercase()) {
+internal fun localizedTypeLabel(key: String): String = when (key.lowercase()) {
     LibraryTypeTab.ALL_KEY -> stringResource(R.string.library_type_all)
     else -> localizedContentType(key)
 }
@@ -314,6 +314,7 @@ fun LibraryScreen(
     }
 
     val lastKeyRepeatTime = remember { longArrayOf(0L) }
+    val nuvioCPosterFocus95 = remember { booleanArrayOf(false) } // [fork] round 95: focus is on a poster
 
     val globalLandscape = com.nuvio.tv.ui.components.LocalLandscapePosterMode.current
 
@@ -335,6 +336,19 @@ fun LibraryScreen(
             }
             .onPreviewKeyEvent { event ->
                 val native = event.nativeKeyEvent
+                // [fork] round 95 LIBRARY_SLIM_95: a held key stops at the grid's edges (no jump to the bar,
+                // the sidebar or a wrap to the next row); a fresh press still moves on.
+                if (NuvioCFeatures.LIBRARY_SLIM_95 && viewMode == LibraryViewMode.Saved && nuvioCPosterFocus95[0] &&
+                    native.action == AndroidKeyEvent.ACTION_DOWN && native.repeatCount > 0
+                ) {
+                    val index = lastFocusedPosterKey?.let { visibleItemIndexByKey[it] }
+                    val columns = gridState.layoutInfo.visibleItemsInfo
+                        .filter { info -> (info.key as? String)?.let { it in visibleItemIndexByKey } == true }
+                        .maxOfOrNull { it.column + 1 } ?: 0
+                    if (index != null && nuvioCLibraryHeldStops95(native.keyCode, index, visibleItemKeys.size, columns)) {
+                        return@onPreviewKeyEvent true
+                    }
+                }
                 if (native.action == AndroidKeyEvent.ACTION_DOWN && native.repeatCount > 0) {
                     val now = System.currentTimeMillis()
                     if (now - lastKeyRepeatTime[0] < KEY_REPEAT_THROTTLE_MS) {
@@ -348,138 +362,230 @@ fun LibraryScreen(
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.library_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = if (showBuiltInHeader) NuvioTheme.colors.TextPrimary else Color.Transparent,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.5.sp
-                )
-                Text(
-                    text = when {
-                        viewMode == LibraryViewMode.Cloud -> stringResource(R.string.library_source_cloud).uppercase()
-                        viewMode == LibraryViewMode.Servers -> stringResource(R.string.library_source_servers).uppercase()
-                        uiState.sourceMode == LibrarySourceMode.TRAKT -> "TRAKT"
-                        uiState.sourceMode == LibrarySourceMode.SIMKL -> "SIMKL"
-                        uiState.sourceMode == LibrarySourceMode.MDBLIST -> "MDBLIST"
-                        uiState.isNuvioAccount -> "NUVIO"
-                        else -> stringResource(R.string.library_source_local)
+        if (NuvioCFeatures.LIBRARY_SLIM_95) { // [fork] round 95: one title line with Saved / Cloud on the right
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                val sourceName = nuvioCLibrarySourceName95(uiState.sourceMode, uiState.isNuvioAccount)
+                val listName = uiState.listTabs.firstOrNull { it.key == uiState.selectedListKey }?.localizedTitle()
+                NuvioCLibraryHeader95(
+                    showTitle = showBuiltInHeader,
+                    subtitle = when (viewMode) {
+                        LibraryViewMode.Cloud -> stringResource(R.string.library_source_cloud)
+                        LibraryViewMode.Servers -> stringResource(R.string.library_source_servers)
+                        LibraryViewMode.Saved -> listOfNotNull(sourceName, listName).joinToString(" · ")
                     },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (showBuiltInHeader) NuvioTheme.colors.TextTertiary else Color.Transparent,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 2.sp
+                    modes = viewModes,
+                    selectedMode = viewMode,
+                    primaryFocusRequester = primaryFocusRequester,
+                    onSelected = { mode ->
+                        selectedViewMode = mode
+                        expandedPicker = null
+                    },
+                    trailing = if (viewMode == LibraryViewMode.Cloud) {
+                        {
+                            Button(
+                                onClick = viewModel::refreshCloudLibrary,
+                                enabled = !uiState.cloudLibrary.isRefreshing,
+                                colors = ButtonDefaults.colors(
+                                    containerColor = NuvioTheme.colors.BackgroundCard,
+                                    contentColor = NuvioTheme.colors.TextPrimary
+                                )
+                            ) {
+                                Text(
+                                    if (uiState.cloudLibrary.isRefreshing) {
+                                        stringResource(R.string.library_syncing_btn)
+                                    } else {
+                                        stringResource(R.string.cloud_library_refresh)
+                                    }
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    }
                 )
             }
-        }
-
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            LibraryViewModeRow(
-                modes = viewModes,
-                selectedMode = viewMode,
-                primaryFocusRequester = primaryFocusRequester,
-                onSelected = { mode ->
-                    selectedViewMode = mode
-                    expandedPicker = null
-                },
-                // Refresh belongs to the cloud view only, pinned right in line with the tabs.
-                trailing = if (viewMode == LibraryViewMode.Cloud) {
-                    {
-                        Button(
-                            onClick = viewModel::refreshCloudLibrary,
-                            enabled = !uiState.cloudLibrary.isRefreshing,
-                            colors = ButtonDefaults.colors(
-                                containerColor = NuvioTheme.colors.BackgroundCard,
-                                contentColor = NuvioTheme.colors.TextPrimary
-                            )
-                        ) {
-                            Text(
-                                if (uiState.cloudLibrary.isRefreshing) {
-                                    stringResource(R.string.library_syncing_btn)
-                                } else {
-                                    stringResource(R.string.cloud_library_refresh)
-                                }
-                            )
-                        }
-                    }
-                } else {
-                    null
+        } else {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.library_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = if (showBuiltInHeader) NuvioTheme.colors.TextPrimary else Color.Transparent,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.5.sp
+                    )
+                    Text(
+                        text = when {
+                            viewMode == LibraryViewMode.Cloud -> stringResource(R.string.library_source_cloud).uppercase()
+                            viewMode == LibraryViewMode.Servers -> stringResource(R.string.library_source_servers).uppercase()
+                            uiState.sourceMode == LibrarySourceMode.TRAKT -> "TRAKT"
+                            uiState.sourceMode == LibrarySourceMode.SIMKL -> "SIMKL"
+                            uiState.sourceMode == LibrarySourceMode.MDBLIST -> "MDBLIST"
+                            uiState.isNuvioAccount -> "NUVIO"
+                            else -> stringResource(R.string.library_source_local)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (showBuiltInHeader) NuvioTheme.colors.TextTertiary else Color.Transparent,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 2.sp
+                    )
                 }
-            )
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                LibraryViewModeRow(
+                    modes = viewModes,
+                    selectedMode = viewMode,
+                    primaryFocusRequester = primaryFocusRequester,
+                    onSelected = { mode ->
+                        selectedViewMode = mode
+                        expandedPicker = null
+                    },
+                    // Refresh belongs to the cloud view only, pinned right in line with the tabs.
+                    trailing = if (viewMode == LibraryViewMode.Cloud) {
+                        {
+                            Button(
+                                onClick = viewModel::refreshCloudLibrary,
+                                enabled = !uiState.cloudLibrary.isRefreshing,
+                                colors = ButtonDefaults.colors(
+                                    containerColor = NuvioTheme.colors.BackgroundCard,
+                                    contentColor = NuvioTheme.colors.TextPrimary
+                                )
+                            ) {
+                                Text(
+                                    if (uiState.cloudLibrary.isRefreshing) {
+                                        stringResource(R.string.library_syncing_btn)
+                                    } else {
+                                        stringResource(R.string.cloud_library_refresh)
+                                    }
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    }
+                )
+            }
         }
 
         if (viewMode == LibraryViewMode.Saved) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                LibrarySelectorsRow(
-                    listTabs = uiState.listTabs,
-                    typeTabs = uiState.availableTypeTabs,
-                    sortOptions = uiState.availableSortOptions,
-                    genres = uiState.availableGenres,
-                    years = uiState.availableYears,
-                    selectedListKey = uiState.selectedListKey,
-                    selectedTypeTab = uiState.selectedTypeTab,
-                    selectedSortOption = uiState.selectedSortOption,
-                    selectedGenre = uiState.selectedGenre,
-                    selectedYear = uiState.selectedYear,
-                    selectedWatchedFilter = uiState.selectedWatchedFilter,
-                    primaryFocusRequester = selectorFocusRequester,
-                    upFocusRequester = primaryFocusRequester,
-                    // [fork] library_down_first: the last header row sends Down to the first poster
-                    lastRowModifier = if (nuvioCActionsRowShown(uiState)) Modifier
-                        else Modifier.nuvioCDownToFirst { firstVisibleCardKey?.let { posterFocusRequesters[it] } },
-                    expandedPicker = expandedPicker,
-                    onExpandedChange = { picker, shouldExpand ->
-                        expandedPicker = if (shouldExpand) picker else null
-                    },
-                    onSelectList = { key ->
-                        viewModel.onSelectListTab(key)
-                        expandedPicker = null
-                    },
-                    onSelectType = { type ->
-                        viewModel.onSelectTypeTab(type)
-                        expandedPicker = null
-                    },
-                    onSelectSort = { sort ->
-                        viewModel.onSelectSortOption(sort)
-                        expandedPicker = null
-                    },
-                    onSelectGenre = { key ->
-                        viewModel.onSelectGenre(key)
-                        expandedPicker = null
-                    },
-                    onSelectYear = { key ->
-                        viewModel.onSelectYear(key)
-                        expandedPicker = null
-                    },
-                    onSelectWatchedFilter = { filter ->
-                        viewModel.onSelectWatchedFilter(filter)
-                        expandedPicker = null
-                    }
-                )
-            }
-
-            if (nuvioCActionsRowShown(uiState)) { // [fork] round 27: also shown for Random pick alone
+            if (NuvioCFeatures.LIBRARY_SLIM_95) { // [fork] round 95: one slim bar in place of six dropdowns and the buttons
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    LibraryActionsRow(
-                        pending = uiState.pendingOperation,
-                        isSyncing = uiState.isSyncing,
-                        showManageLists = uiState.listManagement != null,
-                        onManageLists = viewModel::onOpenManageLists,
-                        onRefresh = viewModel::onRefresh,
-                        showSync = uiState.listManagement != null && uiState.isSourceAvailable, // beta.7: official replaced isTrackingAuthenticated
+                    NuvioCLibrarySlimBar95(
+                        listTabs = uiState.listTabs,
+                        typeTabs = uiState.availableTypeTabs,
+                        sortOptions = uiState.availableSortOptions,
+                        genres = uiState.availableGenres,
+                        years = uiState.availableYears,
+                        selectedListKey = uiState.selectedListKey,
+                        selectedTypeTab = uiState.selectedTypeTab,
+                        selectedSortOption = uiState.selectedSortOption,
+                        selectedGenre = uiState.selectedGenre,
+                        selectedYear = uiState.selectedYear,
+                        selectedWatchedFilter = uiState.selectedWatchedFilter,
+                        primaryFocusRequester = selectorFocusRequester,
+                        upFocusRequester = primaryFocusRequester,
+                        expandedPicker = expandedPicker,
+                        onExpandedChange = { picker, shouldExpand -> expandedPicker = if (shouldExpand) picker else null },
+                        onSelectList = { key -> viewModel.onSelectListTab(key); expandedPicker = null },
+                        onSelectType = { type -> viewModel.onSelectTypeTab(type); expandedPicker = null },
+                        onSelectSort = { sort -> viewModel.onSelectSortOption(sort); expandedPicker = null },
+                        onSelectGenre = { key -> viewModel.onSelectGenre(key); expandedPicker = null },
+                        onSelectYear = { key -> viewModel.onSelectYear(key); expandedPicker = null },
+                        onSelectWatchedFilter = { filter -> viewModel.onSelectWatchedFilter(filter); expandedPicker = null },
                         showRandom = NuvioCFeatures.LIBRARY_RANDOM && uiState.visibleItems.isNotEmpty(),
                         onRandom = {
                             nuvioCRandomItem = nuvioCRandomPicker.pick(uiState.visibleItems)
                             nuvioCRandomToken++
                         },
-                        modifier = Modifier.nuvioCDownToFirst { firstVisibleCardKey?.let { posterFocusRequesters[it] } }
+                        showSync = uiState.listManagement != null && uiState.isSourceAvailable,
+                        isSyncing = uiState.isSyncing,
+                        pending = uiState.pendingOperation,
+                        onSync = viewModel::onRefresh,
+                        showManageLists = uiState.listManagement != null && uiState.isSourceAvailable,
+                        onManageLists = viewModel::onOpenManageLists,
+                        modifier = Modifier
+                            .onFocusChanged { state ->
+                                // Focus on the bar brings the page back to the top (title line in view).
+                                if (state.hasFocus) {
+                                    nuvioCPosterFocus95[0] = false
+                                    scope.launch { runCatching { gridState.animateScrollToItem(0) } }
+                                }
+                            }
+                            .nuvioCDownToFirst { firstVisibleCardKey?.let { posterFocusRequesters[it] } }
                     )
+                }
+            } else {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    LibrarySelectorsRow(
+                        listTabs = uiState.listTabs,
+                        typeTabs = uiState.availableTypeTabs,
+                        sortOptions = uiState.availableSortOptions,
+                        genres = uiState.availableGenres,
+                        years = uiState.availableYears,
+                        selectedListKey = uiState.selectedListKey,
+                        selectedTypeTab = uiState.selectedTypeTab,
+                        selectedSortOption = uiState.selectedSortOption,
+                        selectedGenre = uiState.selectedGenre,
+                        selectedYear = uiState.selectedYear,
+                        selectedWatchedFilter = uiState.selectedWatchedFilter,
+                        primaryFocusRequester = selectorFocusRequester,
+                        upFocusRequester = primaryFocusRequester,
+                        // [fork] library_down_first: the last header row sends Down to the first poster
+                        lastRowModifier = if (nuvioCActionsRowShown(uiState)) Modifier
+                            else Modifier.nuvioCDownToFirst { firstVisibleCardKey?.let { posterFocusRequesters[it] } },
+                        expandedPicker = expandedPicker,
+                        onExpandedChange = { picker, shouldExpand ->
+                            expandedPicker = if (shouldExpand) picker else null
+                        },
+                        onSelectList = { key ->
+                            viewModel.onSelectListTab(key)
+                            expandedPicker = null
+                        },
+                        onSelectType = { type ->
+                            viewModel.onSelectTypeTab(type)
+                            expandedPicker = null
+                        },
+                        onSelectSort = { sort ->
+                            viewModel.onSelectSortOption(sort)
+                            expandedPicker = null
+                        },
+                        onSelectGenre = { key ->
+                            viewModel.onSelectGenre(key)
+                            expandedPicker = null
+                        },
+                        onSelectYear = { key ->
+                            viewModel.onSelectYear(key)
+                            expandedPicker = null
+                        },
+                        onSelectWatchedFilter = { filter ->
+                            viewModel.onSelectWatchedFilter(filter)
+                            expandedPicker = null
+                        }
+                    )
+                }
+
+                if (nuvioCActionsRowShown(uiState)) { // [fork] round 27: also shown for Random pick alone
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        LibraryActionsRow(
+                            pending = uiState.pendingOperation,
+                            isSyncing = uiState.isSyncing,
+                            showManageLists = uiState.listManagement != null,
+                            onManageLists = viewModel::onOpenManageLists,
+                            onRefresh = viewModel::onRefresh,
+                            showSync = uiState.listManagement != null && uiState.isSourceAvailable, // beta.7: official replaced isTrackingAuthenticated
+                            showRandom = NuvioCFeatures.LIBRARY_RANDOM && uiState.visibleItems.isNotEmpty(),
+                            onRandom = {
+                                nuvioCRandomItem = nuvioCRandomPicker.pick(uiState.visibleItems)
+                                nuvioCRandomToken++
+                            },
+                            modifier = Modifier.nuvioCDownToFirst { firstVisibleCardKey?.let { posterFocusRequesters[it] } }
+                        )
+                    }
                 }
             }
 
@@ -522,6 +628,7 @@ fun LibraryScreen(
                     showLabel = true,
                     onFocused = {
                         lastFocusedPosterKey = focusKey
+                        nuvioCPosterFocus95[0] = true // [fork] round 95
                         viewModel.prefetchMetaOnFocus(item.id, item.type)
                     },
                     onClick = {
@@ -1355,8 +1462,9 @@ private fun LibrarySelectorsRow(
 
 @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-private fun LibraryDropdownPicker(
+internal fun LibraryDropdownPicker(
     modifier: Modifier = Modifier,
+    compact: Boolean = false, // [fork] round 95 LIBRARY_SLIM_95: pill trigger for the slim bar
     upFocusRequester: FocusRequester? = null,
     title: String,
     value: String,
@@ -1411,7 +1519,7 @@ private fun LibraryDropdownPicker(
                 )
                 .onSizeChanged { anchorSize = it }
                 .onFocusChanged { isFocused = it.isFocused },
-            shape = CardDefaults.shape(shape = RoundedCornerShape(14.dp)),
+            shape = CardDefaults.shape(shape = if (compact) RoundedCornerShape(50) else RoundedCornerShape(14.dp)),
             colors = CardDefaults.colors(
                 containerColor = NuvioTheme.colors.BackgroundCard,
                 focusedContainerColor = NuvioTheme.colors.FocusBackground
@@ -1419,11 +1527,11 @@ private fun LibraryDropdownPicker(
             border = CardDefaults.border(
                 border = androidx.tv.material3.Border(
                     border = BorderStroke(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = if (compact) RoundedCornerShape(50) else RoundedCornerShape(14.dp)
                 ),
                 focusedBorder = androidx.tv.material3.Border(
                     border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = if (compact) RoundedCornerShape(50) else RoundedCornerShape(14.dp)
                 )
             ),
             scale = CardDefaults.scale(
@@ -1431,7 +1539,7 @@ private fun LibraryDropdownPicker(
                 pressedScale = 1.0f
             )
         ) {
-            Column(
+            if (compact) NuvioCCompactPickerFace95(title, value, expanded, isFocused) else Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1470,7 +1578,7 @@ private fun LibraryDropdownPicker(
                 onExpandedChange(false)
             },
             modifier = Modifier
-                .width(with(LocalDensity.current) { anchorSize.width.toDp() })
+                .width(with(LocalDensity.current) { anchorSize.width.toDp() }.let { if (compact) maxOf(it, 220.dp) else it }) // [fork] round 95
                 .heightIn(max = 320.dp),
             shape = RoundedCornerShape(14.dp),
             containerColor = NuvioTheme.colors.BackgroundCard,
@@ -1541,7 +1649,7 @@ private fun LibraryDropdownPicker(
     }
 }
 
-private data class LibraryOption(
+internal data class LibraryOption(
     val label: String,
     val value: String
 )

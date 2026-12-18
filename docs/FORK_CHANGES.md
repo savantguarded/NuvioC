@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Earlier merge decisions: `docs/BETA7_MERGE.md`. 727 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
+Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Earlier merge decisions: `docs/BETA7_MERGE.md`. 729 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -67,7 +67,9 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 - Per-profile stats: Overview / Discover / Stats / Wrapped, scope pills, every card opens a page, faces open a list (`TASTE_*`, `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`). Strictly per profile.
 
 ## Library, Collections, Cast
-- Official status tabs since beta.7, plus Random pick, poster fallback, TMDB names for nameless history titles (`LIBRARY_*`, `data/nuvioc/NuvioCTitleNames.kt`). Collections: add-on meta first, watched ticks on TMDB-sourced posters (`ui/screens/collection/FolderDetailViewModel.kt`).
+- Official status tabs since beta.7, plus Random pick, poster fallback, TMDB names for nameless history titles (`LIBRARY_*`, `data/nuvioc/NuvioCTitleNames.kt`).
+- Library page slim look: title line "Library  <source> · <list>" with Saved / Cloud pills right, one bar (List pill, Type / Sort / Genre / Year / Watched pills, round Random / Sync / Manage lists that name themselves on focus); bar focus scrolls to the top, held keys stop at bar ends and grid edges (`LIBRARY_SLIM_95`, `ui/screens/library/NuvioCLibraryBar95.kt`).
+- Add-to-lists panel: source pill tabs on top (Library source first, accent dot, tick count), one list column that scrolls in its own box past five, "In N lists", focus opens on the first list (`LIST_PICKER_95`, `ui/components/posteroptions/NuvioCListPicker95.kt`). Collections: add-on meta first, watched ticks on TMDB-sourced posters (`ui/screens/collection/FolderDetailViewModel.kt`).
 - Cast page: acting credits with characters, Movies / Shows tabs, undated first (`ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt`).
 
 ## Service health (Add-ons page)

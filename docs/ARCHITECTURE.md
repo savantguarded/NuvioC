@@ -1,14 +1,14 @@
 # Nuvio C architecture map
 
-Read this first in every session. It tells you where things are so you open only the files a task needs.
+Read this first every session: it says where things are, so you open only the files a task needs.
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 94 on official `1.2.0-beta.8`), 2026-12-18.
+Last verified against: branch `nuvio-c` (round 95 on official `1.2.0-beta.8`), 2026-12-18.
 
 ## 1. What this is
 
-- Nuvio C = savantguarded's fork of official NuvioTV (Android TV app, `NuvioMedia/NuvioTV`). Repo `savantguarded/NuvioC` (renamed from NuvioTV 2026-12-10; GitHub redirects the old name, the CI reads the repository name itself).
+- Nuvio C = savantguarded's fork of official NuvioTV (Android TV app, `NuvioMedia/NuvioTV`). Repo `savantguarded/NuvioC` (renamed from NuvioTV 2026-12-10; GitHub redirects the old name).
 - Target device: TCL C655, Android 12, 2 GB RAM, `armeabi-v7a`.
 - Installs beside the official app: package `com.nuvio.tv.c`, label "Nuvio C". Both are set at build time by CI, not in the source (source still says `com.nuvio.tv`).
 - Uses official Nuvio's backend (Supabase sync, QR login) with the Nuvio team's approval.
@@ -111,7 +111,7 @@ Explore `ui/screens/explore/` + `data/nuvioc/NuvioCExplore*.kt`; Taste `ui/scree
 2. Takes the diff of `nuvio-c` against official and replays it onto that release as patches: a core patch plus three optional patches (trailer, IMDb backup, cast filmography; file lists in the workflow's `TRAILER_PATHS` / `IMDB_PATHS` / `FILMOGRAPHY_PATHS`). An optional patch that conflicts is dropped, not the build.
 3. Applies branding (name, `com.nuvio.tv.c`, updater points at this repo, `armeabi-v7a` only) and the `NUVIO_C_OFF` switch list.
 4. `./gradlew :app:assembleFullRelease -x lintVitalFullRelease` (CI-only speed-ups in `gradle.properties`: build cache, parallel, 6 GB Gradle + 6 GB Kotlin compiler since round 67), publishes release tag `<official>+nuvioc` with the APK and a one-line note ("Nuvio C, a personal fork of NuvioTV, based on official <tag>.", since round 66c) plus the hidden run number.
-5. Opens an issue if upstream edited OSD files listed in `OSD_FILES` (only on a manual run now).
+5. Opens an issue if upstream edited OSD files listed in `OSD_FILES`.
 Since round 83 a **Tests** job runs beside the build (`NuvioC*`, `Calendar*`, `Search*` unit tests on this branch, plus `scripts/check-docs.py`, with the build's Gradle speed-ups and cache); the build job's "Wait for the Tests job" step publishes only when it passed. Claude sessions no longer compile or test locally: push, start the run, watch it (`gh run watch`), read `gh run view --log-failed` on a failure.
 
 Manual build: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true`
@@ -119,8 +119,8 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 
 **Local compile (fallback only, ~40 min on the session's 2 cores; only when a CI log can't explain a failure)**: SDK `platforms;android-36` + `build-tools;36.0.0` in `/home/claude/android-sdk`, dummy `TRAKT_CLIENT_ID` / `TRAKT_CLIENT_SECRET`, then `./gradlew :app:compileFullDebugKotlin --no-daemon -q --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4g -XX:+UseSerialGC"`. Maven Central 429s: point repo.maven.apache.org at Google's mirror with a Gradle init script.
 
-**TV checks**: adb from the owner's PC folder `nuvio-debug`, TV `<TV LAN address>:5555`, `adb connect` on every call. Run perfetto on the TV with `--background` (a client killed with the shell call loses the trace); map the obfuscated res file names in a trace with `aapt2 dump resources` on the pulled APK.
-**Installing over adb**: always `adb install-multiple -r <apk> <same-name>.dm` with the release's `-api31.dm` (renamed to match the APK), then `cmd package compile -m speed-profile -f com.nuvio.tv.c`. A bare `adb install` drops the baseline profile: the details page opened with ~1.4 s frames and JIT work (measured 2026-11-22), against ~0.3 s with the profile. The in-app updater already sends the .dm.
+**TV checks**: adb from the owner's PC folder `nuvio-debug`, TV `<TV LAN address>:5555`, `adb connect` on every call. Run perfetto on the TV with `--background` (a killed client loses the trace); map obfuscated res names with `aapt2 dump resources` on the APK.
+**Installing over adb**: always `adb install-multiple -r <apk> <same-name>.dm` with the release's `-api31.dm` (renamed to match the APK), then `cmd package compile -m speed-profile -f com.nuvio.tv.c`. A bare `adb install` drops the baseline profile (details opened in ~1.4 s vs ~0.3 s, 2026-11-22). The in-app updater already sends the .dm.
 
 ## 8. Conventions
 
@@ -144,7 +144,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | HDR / Dolby Vision dim or detection | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
 | Next episode ready early (round 76: kept list, pick unlocked ahead) | `player/NuvioCNextUp76.kt` (`nuvioCNextEarlyTick`, `nuvioCKeptNextFlow`), hooks in `PlayerRuntimeControllerStreams.kt` (`playNextEpisode`, `loadStreamsForEpisode`) and `…Metadata.kt` (`evaluatePostPlayOverlayVisibility`) |
 | Playback start, sources, engine | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
-| Stats / info panel | `player/NuvioCStatsPanel.kt` (round 69 `NuvioCHud69`, `nuvioCHudLines69`), `NuvioCPlayerInfo.kt`, `NuvioCPlaybackStats.kt` |
+| Stats / info panel | `player/NuvioCStatsPanel.kt`, `NuvioCPlayerInfo.kt`, `NuvioCPlaybackStats.kt` |
 | Modern player panels (card look) | `player/NuvioCPanels70.kt` (`nuvioCPanel70`, tiles, focus colours), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details tabs `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt`, Watch Party `ui/screens/party/NuvioCParty89.kt` |
 | Details Reviews (Trakt + IMDb + TMDB) | round 70 row, cards and reader `ui/screens/detail/NuvioCReviews70.kt`; `ui/screens/detail/NuvioCComments69.kt` (leaf VM), `data/nuvioc/NuvioCCommentSources.kt` (fetch, parse, merge rules); official `CommentsSection.kt` only when `COMMENTS_V69` is off |
 | Pure rules with tests (one file per round) | `core/nuvioc/NuvioCRound*Rules.kt`, tests `NuvioCRound*Test` |
@@ -165,6 +165,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Extended calendar, Coming Soon filters (round 78) | rules `core/calendar/NuvioCCalendar78.kt`, Coming Soon client `core/calendar/NuvioCTmdbSoonCalendar.kt` (levels, Trakt anticipated), gate in `CalendarRefresher.kt`, settings `ui/screens/settings/NuvioCCalendarSettings78.kt` + `CalendarSettingsSection.kt` |
 | Cast page / filmography | `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
 | Collections (folder pages, title info order) | `ui/screens/collection/FolderDetailViewModel.kt` (`onItemFocused`), `NuvioCFolderMetaOrder.kt` (round 67) |
+| Library slim bar, add-to-lists panel (round 95) | `ui/screens/library/NuvioCLibraryBar95.kt` (hooks in `LibraryScreen.kt`), `ui/components/posteroptions/NuvioCListPicker95.kt`, `core/nuvioc/NuvioCRound95Rules.kt` |
 | Explore (round 85, Roulette's slot) | `ui/screens/explore/` (`NuvioCExploreScreen.kt` start / spin / result, `NuvioCExploreGrid.kt` See all, `NuvioCExploreDialogs.kt` rows and Saved, `NuvioCExplorePanels.kt` popups and All filters), data `data/nuvioc/NuvioCExploreQuery.kt` (filters to TMDB), `NuvioCExploreRepository.kt`, `NuvioCExplorePrefs.kt`, `NuvioCExploreRules.kt`; settings `NuvioCExploreSettings.kt` |
 | Episode shuffle (random episode; round 87 kept pick) | official `domain/model/EpisodeShuffle.kt` + `RandomEpisodePicker`, store `data/local/EpisodeShuffleStore.kt` (per profile, `nuvioc_pick:` keys), kept pick `domain/model/NuvioCShufflePick.kt`, Home `ui/screens/home/HomeEpisodeShuffle.kt`, details `DetailEpisodeShuffle.kt`, selector `EpisodeShuffleDialog.kt` / `EpisodeShufflePreview.kt`, player next `core/player/EpisodeShufflePlayback.kt` |
 | Held keys stopping at edges | `ui/components/NuvioCHoldStops.kt` (`nuvioCHoldStop`, `nuvioCHoldStops`) |

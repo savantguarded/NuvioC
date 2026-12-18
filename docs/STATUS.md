@@ -2,11 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Rounds 93 and 94 pushed, NOT built yet (owner asked to hold the build). 93: Activity side card swaps in a late clearlogo. 94: Explore alignment (S-A), All filters layout, See all watched ticks, Pool kept between visits. Last build was round 92 (profile weather as the W1 pill beside the clock), which carried round 91.
+Updated: 2026-12-18. Rounds 93, 94 and 95 pushed, NOT built yet (owner asked to hold the build). 95: add-to-lists panel (B2 with C's tabs) and Library slim bar (L1), canvas "Nuvio C: Library panel". 93: Activity late clearlogo. 94: Explore alignment, All filters, See all ticks, Pool kept. Last build was round 92.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (real merge commit, 2026-12-17) + every fork round through 91. No newer official release as of 2026-12-18.
-- Recent rounds: 86 / 86b / 86c Explore polish; 87 lighter saved-subtitle restore, Home top no longer clips Continue Watching, kept shuffle episode with details selector (87b round buttons); 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel last saved set, Explore Down from Movies / Shows; 92 profile weather as the W1 pill; 93 Activity late clearlogo (unbuilt); 94 Explore alignment, markers, Pool kept (unbuilt).
+- Recent rounds: 87 lighter saved-subtitle restore, Home top keeps Continue Watching, kept shuffle episode (87b round buttons); 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel last saved set, Explore Down from Movies / Shows; 92 profile weather as the W1 pill; 93 Activity late clearlogo (unbuilt); 94 Explore alignment, markers, Pool kept (unbuilt); 95 list panel tabs and Library slim bar (unbuilt).
 - Branch `round85-explore` is still on GitHub (the proxy can't delete branches).
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only branch build: add `-f publish=false -f all_tests=true`.
 
@@ -23,6 +23,8 @@ Updated: 2026-12-18. Rounds 93 and 94 pushed, NOT built yet (owner asked to hold
 - No hourly build, so check upstream at the start of each session.
 
 ## Still to check on the TV (this build)
+- Round 95 panel (details +, Home and poster long-press): pill tabs on top with MDBList first (dot + tick count), focus opens on the first MDBList list (not a tab), Up reaches the tabs, moving across tabs swaps the lists, past five lists the box scrolls on its own with "N more lists below" and the tabs / Save never move; no ring cut at any edge; held keys stop at ends.
+- Round 95 Library: title line "Library  MDBList · Watchlist" with Saved / Cloud right; one bar, posters start higher; dropdowns open as before; round buttons show their name on focus; Up from the first poster row reaches the bar and the page is back at the top; Down from the bar lands on the first poster; held Left / Right / Up / Down on posters stop at the grid edge (no sidebar, no wrap, no jump into the bar); held keys stop at the bar's ends; nothing clipped.
 - Round 94 (next build, canvas "Nuvio C: Explore" R94): start "FILTERS" header on the card top, More filters on the card bottom, rows even, nothing clipped (also with Clear all / Undo); All filters: start screen no longer shows through, 48 dp rows, three columns end on one line, Show status under "Shows only", Now set box fills the rest.
 - Round 94 See all / Pool: with All titles, watched films get the accent tick a moment after the page shows, library titles the bookmark, tick wins; started shows no tick. Pool kept after leaving Explore and a restart (other filters back to Any), Clear all sets Balanced, Pool follows the profile to another TV.
 - Round 93 (next build): Activity side card on a title not opened before shows the clearlogo within a moment of landing on the row (fades in over the text title if the add-on is slow), without scrolling away and back; titles with no logo keep the name.
@@ -32,9 +34,8 @@ Updated: 2026-12-18. Rounds 93 and 94 pushed, NOT built yet (owner asked to hold
 - Round 89: Watch Party panel shows every person as a tile, code in the heading, Invite / Leave / End work, no cut focus ring; top pill reads "All in sync" (green) or the lag news (amber); Details About reaches the panel bottom, genres on the date line, fade + arrow on long text.
 - Round 88: carousel order context line, logo, tagline (none = no line), ratings | badges, 3-line synopsis, year • seasons | rating + genres; buttons, dots and rows unmoved; "NEW EPISODE TUESDAY" accent, "APPLE TV+ ORIGINAL" soft white.
 - Round 87: no extra start buffer on a title with saved subtitle timing (adb `NuvioCSyncMemory` "restored saved timing (light)"); sidebar Home from deep rows keeps Continue Watching whole; shuffled show keeps the same episode on Home and details; selector: Play pill, round Shuffle again / Stop, nothing cut.
-- Round 86b / 86c: popups wide with no cut words; leaving Explore by the sidebar and coming back gives the start screen with filters on Any; 1 match shows one poster; See all Back goes to the top, then out.
 - Weather and zone suggestion call Open-Meteo, ipwho.is and ipapi.co from the TV (no keys); the weather city comes from the last-used profile's Calendar zone, else the box zone.
-- Older unchecked items (rounds 75 to 86) were trimmed on 2026-12-18; see this file at commit `a84c1f0` if one needs rechecking.
+- Older unchecked items (rounds 75 to 86c) were trimmed on 2026-12-18; see this file at commit `a84c1f0` if one needs rechecking.
 
 ## Open ideas (not approved for building)
 - Details parental guide (parked 2026-12-17, canvas "Nuvio C: Carousel C2 and parental guide"): leaning NF-D, own line led by the age chip, Netflix-style words for Moderate / Severe.
