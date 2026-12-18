@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Round 97 built earlier (All filters F1, Library); round 98 pushed and building (Library Q1 + first-poster focus, Series graph episode menu). Rounds 93 to 96 published earlier today (run 50355125095).
+Updated: 2026-12-18. Dolby Vision converter build: CI now includes the official libdovi converter (DOVI keys in `nuvio-c.yml`); no code changes. Round 98 (Library first-poster focus, Series graph episode menu) published earlier today (run 50371015019).
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (merged 2026-12-17) + every fork round through 96. No newer official release as of 2026-12-18.
@@ -22,6 +22,7 @@ Updated: 2026-12-18. Round 97 built earlier (All filters F1, Library); round 98 
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
 ## Still to check on the TV (this build)
+- DV converter: Playback > Dolby Vision Handling back on Auto; a DV Profile 7 remux (e.g. `DoVi 7.6 (MEL)`) should play instead of the NO_EXCEEDS_CAPABILITIES error; Diagnostics > Last playback should show DV Bridge Ready. If Auto still fails, try Convert to DV8.1; owner asked for official behaviour only, no rescue or diagnostics tweaks yet.
 - 98 Library: 7 posters across; opening the page lands on the first poster, Back from a title returns to that title.
 - 98 Series graph: OK on a cell opens the episode menu; Left / Right stays in the season; Back closes the menu and the graph sits on the last episode shown; Mark watched updates the dot; Play leaves the graph and Back from the player lands on that episode on details; unaired episode has Play greyed.
 - 97 All filters: What / When and how good / Availability headings level, Where from / Who level below, Age rating under Runtime, Show status greyed for films, Now set box level with Language / Origin; focus starts on Pool.

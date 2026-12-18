@@ -108,7 +108,7 @@ Explore `ui/screens/explore/` + `data/nuvioc/NuvioCExplore*.kt`; Taste `ui/scree
 
 **Releases (CI, `nuvio-c.yml`, manual runs only)**
 1. Picks the official release with the highest version (betas included), replays the `nuvio-c` diff onto it as a core patch plus optional trailer / IMDb / filmography patches (`TRAILER_PATHS`, `IMDB_PATHS`, `FILMOGRAPHY_PATHS`); a conflicting optional patch is dropped, not the build.
-2. Applies branding (`com.nuvio.tv.c`, updater, `armeabi-v7a`) and the `NUVIO_C_OFF` list, builds `:app:assembleFullRelease`, publishes `<official>+nuvioc`.
+2. Applies branding (`com.nuvio.tv.c`, updater, `armeabi-v7a`) and the `NUVIO_C_OFF` list, appends the official Dolby Vision converter keys (DOVI keys, prebuilt `DV7/libdovi`) to `local.properties` unless the secret sets them, builds `:app:assembleFullRelease`, publishes `<official>+nuvioc`.
 3. A **Tests** job (`NuvioC*`, `Calendar*`, `Search*`, `scripts/check-docs.py`) must pass before publishing. An issue opens if upstream edited `OSD_FILES`.
 
 Start: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (optional `-f release=<tag>` pins the base). Sessions do not compile locally: push, run, `gh run watch`, `gh run view --log-failed` on failure.

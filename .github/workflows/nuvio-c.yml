@@ -460,6 +460,12 @@ jobs:
           if [ -n "${QUALICACHE_KEY:-}" ] && ! grep -q '^QUALICACHE_API_KEY=' local.properties; then
             printf 'QUALICACHE_API_KEY=%s\n' "$QUALICACHE_KEY" >> local.properties
           fi
+          # Dolby Vision converter (libdovi), as official: values from local.example.properties,
+          # prebuilt library in DV7/libdovi. Without these, Convert to DV8.1 and Auto silently
+          # pass DV7 through untouched. The secret wins if it sets a key itself.
+          for kv in DOVI_NATIVE_ENABLED=true DOVI_EXTRACTOR_HOOK_READY=true DOVI_ENABLE_REAL_LINK=true DOVI_LIBDOVI_PREBUILT_ROOT=DV7/libdovi; do
+            grep -q "^${kv%%=*}=" local.properties || printf '%s\n' "$kv" >> local.properties
+          done
           # Sanity check without printing any values (key names only)
           echo "Key names found in the secret:"
           grep -oE '^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=' local.properties | tr -d ' =' | sed 's/^/  /' || true

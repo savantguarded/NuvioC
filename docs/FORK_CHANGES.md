@@ -7,6 +7,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
+- CI turns on the official Dolby Vision converter (libdovi, DOVI keys, 2026-12-18); before that Nuvio C built without it, so Convert to DV8.1 and Auto passed DV7 through untouched.
 - CI runs by hand only, replays the fork onto the highest official release; optional patches (trailer, IMDb backup, filmography) drop alone on conflict. Tests job must pass before publishing.
 - In-app updater points at this repo (`app/src/full/java/com/nuvio/tv/updater/NuvioCUpdate*.kt`, `UPDATE_REOPEN`). English-only APK, no crash reports, no launcher channels, release logs stripped, fork baseline profile `app/src/main/baselineProfiles/nuvio-c.txt`.
 
