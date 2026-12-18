@@ -2,11 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Build started for rounds 93 to 96 (run 50355125095). Docs trimmed, README rewritten, beta.7 merge log removed (kept picks summarised in FORK_CHANGES).
+Updated: 2026-12-18. Rounds 93 to 96 built and published (`1.2.0-beta.8+nuvioc`, run 50355125095, tests passed). Docs trimmed, README rewritten, beta.7 merge log removed (kept picks summarised in FORK_CHANGES).
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (merged 2026-12-17) + every fork round through 96. No newer official release as of 2026-12-18.
-- This build: 93 Activity late clearlogo; 94 Explore alignment, All filters, See all markers, Pool kept; 95 add-to-lists panel and Library slim bar; 96 faster Home after a profile pick (`STARTUP_FAST_96`).
+- Last build: 93 Activity late clearlogo; 94 Explore alignment, All filters, See all markers, Pool kept; 95 add-to-lists panel and Library slim bar; 96 faster Home after a profile pick (`STARTUP_FAST_96`).
 - Branch `round85-explore` may still be on GitHub (the proxy can't delete branches).
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
 
