@@ -3862,13 +3862,13 @@ private fun MetaDetailsContent(
             nuvioCGraphMenu?.takeIf { com.nuvio.tv.NuvioCFeatures.GRAPH_OK_MENU }?.let { ep ->
                 val key = ep.season?.let { s -> ep.episode?.let { e -> s to e } }
                 val seasonEps = remember(meta.videos, ep.season) { ep.season?.let { nuvioCGraphSeasonEpisodes(meta.videos, it) } ?: emptyList() }
-                val closeToGraph = {
+                val closeToGraph: () -> Unit = {
                     nuvioCGraphFocusEp = key
                     nuvioCGraphMenu = null
-                    nuvioCGraphFocusToken++
+                    nuvioCGraphFocusToken += 1
                 }
                 // Play leaves the graph too: Back from the player lands on the details page at that episode
-                val leaveGraph = { nuvioCGraphMenu = null; nuvioCShowGraph = false }
+                val leaveGraph: () -> Unit = { nuvioCGraphMenu = null; nuvioCShowGraph = false }
                 EpisodeOptionsOverlay(
                     episode = ep,
                     imdbRating = key?.let { visibleEpisodeImdbRatings[it] }, // IMDb even when the graph shows Mine
