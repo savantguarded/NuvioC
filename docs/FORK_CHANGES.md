@@ -74,7 +74,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 
 ## Sidebar, profiles, start-up, look
 - Sidebar styles Classic / Modern (official's) / Fade (compact, darker) (`SIDEBAR_*`, `src/NuvioCFadeSidebar.kt`).
-- Profile screen: profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather on the "Choose a profile" row under the clock (Open-Meteo, Calendar zone's city or Weather city in Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`). Official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`).
+- Profile screen: profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather pill just left of the clock in the clock's own look (round 92 W1; Open-Meteo, Calendar zone's city or Weather city in Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`). Official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`).
 - App fonts, logo sizing and contrast lift, focus rings matching shapes, 40 dp page margin, held keys stop at edges (`ui/theme/Type.kt`, `ui/components/NuvioCLogoSize.kt`, `ui/components/NuvioCHoldStops.kt`).
 
 ## Performance

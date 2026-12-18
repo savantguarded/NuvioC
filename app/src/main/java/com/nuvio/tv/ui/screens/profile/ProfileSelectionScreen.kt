@@ -410,8 +410,10 @@ fun ProfileSelectionScreen(
             val nuvioCClockAlpha by androidx.compose.animation.core.animateFloatAsState(if (nuvioCClockReady) 1f else 0f, androidx.compose.animation.core.tween(300), label = "clock")
             if (nuvioCClockReady) {
                 Box(Modifier.fillMaxSize().zIndex(1f).graphicsLayer { alpha = nuvioCClockAlpha }, contentAlignment = Alignment.TopEnd) {
-                    com.nuvio.tv.ui.components.NuvioCClockPill()
-                    if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90 && !isManagementMode) NuvioCProfileWeather90() // [fork] round 90
+                    androidx.compose.foundation.layout.Row { // [fork] round 92 W1: weather pill just left of the clock
+                        if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90 && !isManagementMode) NuvioCProfileWeather90() // [fork] round 90
+                        com.nuvio.tv.ui.components.NuvioCClockPill()
+                    }
                 }
             }
         }

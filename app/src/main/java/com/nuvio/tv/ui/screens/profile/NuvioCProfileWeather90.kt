@@ -1,5 +1,9 @@
 package com.nuvio.tv.ui.screens.profile
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.tv.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -23,12 +27,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,10 +44,10 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlin.math.roundToInt
 
-// [fork] round 90 PROFILE_WEATHER_90 (owner's W2, canvas "Nuvio C: Carousel C2 and parental guide"): the weather on the
-// "Choose a profile" row, its right edge on the clock's text (clock pill: 28 dp from the edge + 14 dp padding).
+// [fork] round 90 PROFILE_WEATHER_90; round 92 (2026-12-18, owner's W1, canvas "Nuvio C: Carousel C2 and parental guide"):
+// a pill just left of the clock in the clock's own look (app font, 15 sp semibold, 45% black backing, chip shape), so it
+// reads on any backdrop. Temperature only; the sky shows as the icon. The W2 line on the "Choose a profile" row is gone.
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -54,10 +55,11 @@ interface NuvioCWeatherEntryPoint {
     fun calendarSettings(): CalendarSettingsDataStore
 }
 
-/** Centre line of the "Choose a profile" text in root pixels, set by the greeting; the weather sits on it. */
+/** Centre line of the "Choose a profile" text in root pixels, set by the greeting (was used by the W2 line). */
 internal val nuvioCProfileRowCenter90 = mutableStateOf<Float?>(null)
 
-private val CLOCK_TEXT_END = 28.dp + 14.dp
+/** Gap between the weather pill and the clock pill. */
+private val PILL_GAP = 8.dp
 
 @Composable
 internal fun NuvioCProfileWeather90() {
@@ -70,35 +72,31 @@ internal fun NuvioCProfileWeather90() {
         NuvioCWeather90.refresh(context, zone)
     }
     val reading by NuvioCWeather90.reading.collectAsState()
-    val center by nuvioCProfileRowCenter90
     val r = reading ?: return
-    val y = center ?: return
     // a late answer fades in like the clock instead of popping in
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val fade by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.tween(300), label = "weather")
     val sky = NuvioCRound90Rules.sky(r.code)
-    val color = Color.White.copy(alpha = 0.78f)
+    val skyText = stringResource(skyName(sky))
+    val temp = NuvioCRound90Rules.temperature(r.celsius, NuvioCWeather90.fahrenheit(context))
+    val color = Color.White.copy(alpha = 0.95f)
     Row(
         modifier = Modifier
             .graphicsLayer { alpha = fade }
-            .padding(end = CLOCK_TEXT_END)
-            .layout { measurable, constraints ->
-                val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                layout(p.width, p.height) { p.place(0, (y - p.height / 2f).roundToInt().coerceAtLeast(0)) }
-            },
+            // same top as the clock pill; the clock keeps its own 28 dp end padding
+            .padding(top = 20.dp, end = PILL_GAP)
+            .background(Color.Black.copy(alpha = 0.45f), com.nuvio.tv.ui.theme.NuvioShapes.tokens.chip)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .semantics(mergeDescendants = true) { contentDescription = temp + NuvioCRound90Rules.DOT + skyText },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(imageVector = skyIcon(sky, r.isDay), contentDescription = null, tint = color, modifier = Modifier.size(15.dp))
+        Icon(imageVector = skyIcon(sky, r.isDay), contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
         Text(
-            text = NuvioCRound90Rules.temperature(r.celsius, NuvioCWeather90.fahrenheit(context)) + NuvioCRound90Rules.DOT + stringResource(skyName(sky)),
-            style = TextStyle(
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = color,
-                shadow = Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 6f)
-            ),
+            text = temp,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+            color = color,
             maxLines = 1
         )
     }
