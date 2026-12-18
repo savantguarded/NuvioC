@@ -1646,4 +1646,10 @@ object NuvioCFeatures {
     const val PROFILE_TITLE_EDGE_90 = true
     /** Calendar time zone picker: a "Suggested" row from the internet connection (ipwho.is, ipapi.co backup) under Follow this box, and the list opens on that row, or on the box's GMT offset when there is no suggestion. Off = opens on Follow this box. */
     const val CALENDAR_ZONE_SUGGEST_90 = true
+
+    // ---- Round 91: owner's asks (2026-12-18) ----
+    /** Explore start: Down from Movies / Shows goes back to the button you came up from (Shuffle or See all; See all when Shuffle can't take focus). Off = default focus search (Down could go nowhere). */
+    const val EXPLORE_DOWN_FROM_TYPE = true
+    /** Featured carousel on a fresh start: opens at once on the last set saved on this TV for the profile (titles, tagline, scores; badges from the quality cache) instead of waiting for the add-ons; the fresh set takes over at the next slide change, at once when the carousel is off screen. File nuvio_c_featured_last_<profile>.json. Off = waits for the fresh set. */
+    const val FEATURED_LAST_SET_91 = true
 }

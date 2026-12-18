@@ -2,11 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Build of round 90 (owner's picks L1 and W2 on canvas "Nuvio C: Carousel C2 and parental guide"). Round 89 built earlier today.
+Updated: 2026-12-18. Build of round 91 (carousel last set at start, Explore Down fix), which also carries rounds 90 / 90b (their runs were cancelled).
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.8` (real merge commit, 2026-12-17) + every fork round through 90. No newer official release as of 2026-12-18.
-- Recent rounds: 85 Explore replaces Roulette; 86 / 86b / 86c Explore polish, Discover off, fresh visit from the sidebar; 87 lighter saved-subtitle restore, Home top no longer clips Continue Watching, kept shuffle episode with details selector (87b round buttons); 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row.
+- Branch `nuvio-c` = official `1.2.0-beta.8` (real merge commit, 2026-12-17) + every fork round through 91. No newer official release as of 2026-12-18.
+- Recent rounds: 85 Explore replaces Roulette; 86 / 86b / 86c Explore polish, Discover off, fresh visit from the sidebar; 87 lighter saved-subtitle restore, Home top no longer clips Continue Watching, kept shuffle episode with details selector (87b round buttons); 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel opens on the last saved set (fresh set at the next slide change), Explore Down from Movies / Shows.
 - Branch `round85-explore` is still on GitHub (the proxy can't delete branches).
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only branch build: add `-f publish=false -f all_tests=true`.
 
@@ -20,6 +20,7 @@ Updated: 2026-12-18. Build of round 90 (owner's picks L1 and W2 on canvas "Nuvio
 - No hourly build, so check upstream at the start of each session.
 
 ## Still to check on the TV (this build)
+- Round 91: second start of the app opens the carousel at once on last time's titles (tagline, scores, badges in place); the next slide (timer or arrows) is from the fresh set, never a flash mid-slide; going into the rows first and back up shows the fresh set; each profile keeps its own set. Explore: Up from Shuffle / See all to Movies / Shows, then Down returns to the same button (See all when nothing matches).
 - Round 90: carousel bottom line reads "[TV-MA] 2024 · 2 seasons · Comedy · Crime", no bar; a title without scores puts badges at the left edge and never shows a lone bar; no empty tagline line stays after ~1 s; profile screen weather sits on the "Choose a profile" row, right edge on the clock's text, fades in, not in Manage profiles; title block bottom right ends on the clock pill's edge (also on the splash); Settings > Appearance > Profile Background has Weather / Fahrenheit / Weather city; Calendar time zone picker shows "Suggested: Lagos" and opens on it.
 - Round 89: Watch Party panel shows every person as a tile, code in the heading, Invite / Leave / End work, no cut focus ring; top pill reads "All in sync" (green) or the lag news (amber); Details About reaches the panel bottom, genres on the date line, fade + arrow on long text.
 - Round 88: carousel order context line, logo, tagline (none = no line), ratings | badges, 3-line synopsis, year • seasons | rating + genres; buttons, dots and rows unmoved; "NEW EPISODE TUESDAY" accent, "APPLE TV+ ORIGINAL" soft white.

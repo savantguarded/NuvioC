@@ -253,7 +253,8 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
     private val qualityRepo: com.nuvio.tv.data.quality.TitleQualityRepository, // [fork] round 66b
     private val qualityTmdb: com.nuvio.tv.core.tmdb.TmdbService,
     private val watchProgress: com.nuvio.tv.domain.repository.WatchProgressRepository, // [fork] round 67
-    private val digitalDates: com.nuvio.tv.data.quality.NuvioCDigitalDatesSource // [fork] round 67 quality_digital_gate
+    private val digitalDates: com.nuvio.tv.data.quality.NuvioCDigitalDatesSource, // [fork] round 67 quality_digital_gate
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context // [fork] round 91
 ) : ViewModel() {
 
     // ---- [fork] round 67 featured_play_text_v67: watched films (Nuvio or the active tracker), for "Watch again" ----
@@ -410,6 +411,44 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
         }
     }
 
+    // ---- [fork] round 91 FEATURED_LAST_SET_91: the last carousel set saved on this TV for the profile ----
+    private val _lastSet = MutableStateFlow<Pair<Int, List<MetaPreview>>>(0 to emptyList())
+    /** (profile, titles) of the saved set; empty until loaded or when none is saved. */
+    val lastSet: StateFlow<Pair<Int, List<MetaPreview>>> = _lastSet.asStateFlow()
+    private var lastWritten: String? = null
+
+    init {
+        if (com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91) viewModelScope.launch {
+            val profile = com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id()
+            val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { NuvioCFeaturedLastSetStore.load(appContext, profile) }
+                ?: return@launch
+            // seeded first, so the saved slides open with their tagline and scores; fresh answers replace them
+            if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES) _infos.update { saved.infos + it }
+            _taglines.update { saved.infos.mapNotNull { (id, i) -> i.tagline?.takeIf { t -> t.isNotBlank() }?.let { id to it } }.toMap() + it }
+            _ratings.update { saved.ratings + it }
+            _ratingsDone.update { it + saved.ratingsDone }
+            _lastSet.value = profile to saved.items
+        }
+    }
+
+    /** Saves the set on screen with what is known about it (skipped when nothing changed). */
+    fun saveLastSet(items: List<MetaPreview>) {
+        if (!com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91 || items.isEmpty()) return
+        val profile = com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id()
+        val ids = items.map { it.id }.toSet()
+        val infos = _infos.value.filterKeys { it in ids }.mapValues { (_, i) -> i.copy(contextTag = null) }
+        val withTaglines = _taglines.value.filterKeys { it in ids }.entries.fold(infos) { acc, (id, t) ->
+            acc + (id to (acc[id]?.copy(tagline = acc[id]?.tagline ?: t) ?: com.nuvio.tv.core.di.NuvioCFeaturedInfo(tagline = t)))
+        }
+        val set = NuvioCFeaturedLastSet(items, withTaglines, _ratings.value.filterKeys { it in ids }, _ratingsDone.value.intersect(ids))
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val text = NuvioCFeaturedLastSetStore.encode(set)
+            if (text == lastWritten) return@launch
+            NuvioCFeaturedLastSetStore.save(appContext, profile, text)
+            lastWritten = text
+        }
+    }
+
     private fun MetaPreview.toMdbMeta(): Meta = Meta(
         id = id,
         type = type,
@@ -490,7 +529,18 @@ private fun NuvioCFeaturedHome(
     actions: NuvioCFeaturedActions,
     content: @Composable () -> Unit
 ) {
-    val items = uiState.heroItems
+    // [fork] round 91 FEATURED_LAST_SET_91: with no fresh titles yet at start, open on the set saved on this TV for
+    // the profile; the fresh set takes over at the next slide change (at once when the carousel is off screen).
+    val nuvioCFresh = uiState.heroItems
+    val nuvioCLastPair by viewModel.lastSet.collectAsStateWithLifecycle()
+    val nuvioCLast = if (com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91 && nuvioCLastPair.first == com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id())
+        nuvioCLastPair.second else emptyList()
+    var nuvioCOnLast by remember { mutableStateOf<Boolean?>(null) } // null = not decided yet
+    if (com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91) LaunchedEffect(nuvioCFresh.isEmpty(), nuvioCLast.isEmpty()) {
+        if (nuvioCOnLast == null) nuvioCOnLast = com.nuvio.tv.core.nuvioc.NuvioCRound91Rules.openOnLast(nuvioCFresh.isEmpty(), nuvioCLast.isEmpty())
+    }
+    val nuvioCShowingLast = nuvioCOnLast == true && nuvioCLast.isNotEmpty()
+    val items = if (nuvioCShowingLast) nuvioCLast else nuvioCFresh
     val available = uiState.heroSectionEnabled && items.isNotEmpty()
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -527,6 +577,19 @@ private fun NuvioCFeaturedHome(
     val progress = remember { Animatable(if (carouselOn || awaiting) 0f else 1f) } // 0 = carousel, 1 = rows
 
     fun buttonRequester(i: Int) = when (i) { 1 -> detailsRequester; 2 -> nextRequester; 3 -> previousRequester; else -> playRequester }
+
+    // [fork] round 91: every slide change goes through here; while the saved set is on screen and the fresh set is in,
+    // the change lands in the fresh set (after the title on screen when it is there too).
+    fun nuvioCStep(dir: Int) {
+        if (nuvioCShowingLast && nuvioCFresh.isNotEmpty()) {
+            val i = com.nuvio.tv.core.nuvioc.NuvioCRound91Rules.entryIndex(nuvioCFresh.map { it.id }, activeId, dir)
+            activeId = nuvioCFresh.getOrNull(i)?.id
+            index = i
+            nuvioCOnLast = false
+            return
+        }
+        index = if (dir < 0) NuvioCFeaturedRules.previousIndex(index, items.size) else NuvioCFeaturedRules.nextIndex(index, items.size)
+    }
 
     // Same title kept when the list is rebuilt (enrichment, catalogs arriving, refresh).
     LaunchedEffect(items) {
@@ -697,6 +760,27 @@ private fun NuvioCFeaturedHome(
     val nuvioCEditions by viewModel.editions.collectAsStateWithLifecycle() // [fork] round 66e
     val nuvioCWatchedFilms by viewModel.watchedMovieIds.collectAsStateWithLifecycle() // [fork] round 67
     LaunchedEffect(items) { if (items.isNotEmpty()) viewModel.prefetchQuality(items) }
+    if (com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91) {
+        // [fork] round 91: off screen (rows) or a one-title saved set = hand over at once; the effect above keeps the
+        // same title by id when it is in the fresh set.
+        LaunchedEffect(nuvioCShowingLast, nuvioCFresh.isEmpty(), carouselOn) {
+            if (nuvioCShowingLast && nuvioCFresh.isNotEmpty() && com.nuvio.tv.core.nuvioc.NuvioCRound91Rules.swapNow(carouselOn, nuvioCLast.size)) nuvioCOnLast = false
+        }
+        // the fresh title the next slide change lands on gets its tagline and scores asked ahead
+        LaunchedEffect(nuvioCShowingLast, nuvioCFresh, activeId, wantRatings) {
+            if (!nuvioCShowingLast || nuvioCFresh.isEmpty()) return@LaunchedEffect
+            nuvioCFresh.getOrNull(com.nuvio.tv.core.nuvioc.NuvioCRound91Rules.entryIndex(nuvioCFresh.map { it.id }, activeId, 1))
+                ?.let { viewModel.prefetch(it, wantRatings) }
+        }
+        // the fresh set on screen is saved a few seconds after it settles or the slide changes (so taglines and scores
+        // fetched for it go along); the store skips writing an unchanged set
+        LaunchedEffect(nuvioCFresh, index, nuvioCShowingLast) {
+            if (!nuvioCShowingLast && nuvioCFresh.isNotEmpty()) {
+                kotlinx.coroutines.delay(5_000)
+                viewModel.saveLastSet(nuvioCFresh)
+            }
+        }
+    }
 
     val atRest0 by remember { derivedStateOf { progress.value == 0f } }
     // [fork] round 50 idle_quiet: no slide changes or timers while the app is in the background or the screen is off
@@ -708,13 +792,13 @@ private fun NuvioCFeaturedHome(
             count = if (carouselOn && atRest && !showPlayOptions) items.size else 0,
             activeIndex = index,
             clock = idleClock
-        ) { index = NuvioCFeaturedRules.nextIndex(index, items.size) }
+        ) { nuvioCStep(1) }
     } else {
         NuvioCHeroAutoAdvanceEffect(
             count = if (carouselOn && atRest && !showPlayOptions) items.size else 0,
             activeIndex = index,
             interaction = interaction
-        ) { index = NuvioCFeaturedRules.nextIndex(index, items.size) }
+        ) { nuvioCStep(1) }
     }
 
     // [fork] round 33 featured_polish P1: when the current slide's timer started, for the filling page pill
@@ -900,13 +984,13 @@ private fun NuvioCFeaturedHome(
                     },
                     onButtonFocused = { lastButton = it },
                     onNext = {
-                        index = NuvioCFeaturedRules.nextIndex(index, items.size)
+                        nuvioCStep(1)
                         // [fork] round 66c: Right on the last button keeps focus on that button
                         lastButton = 1
                         runCatching { detailsRequester.requestFocus() }
                     },
                     onPrevious = {
-                        index = NuvioCFeaturedRules.previousIndex(index, items.size)
+                        nuvioCStep(-1)
                         lastButton = 0
                         runCatching { playRequester.requestFocus() }
                     },
@@ -943,7 +1027,7 @@ private fun NuvioCFeaturedHome(
                     onButtonFocused = { lastButton = it },
                     timer = featuredTimer.takeIf { com.nuvio.tv.NuvioCFeatures.FEATURED_POLISH && com.nuvio.tv.NuvioCFeatures.IDLE_TIMER_LIGHT },
                     onNext = { focusFirst ->
-                        index = NuvioCFeaturedRules.nextIndex(index, items.size)
+                        nuvioCStep(1)
                         if (focusFirst) {
                             lastButton = 0
                             runCatching { playRequester.requestFocus() }
@@ -954,7 +1038,7 @@ private fun NuvioCFeaturedHome(
                         }
                     },
                     onPrevious = {
-                        index = NuvioCFeaturedRules.previousIndex(index, items.size)
+                        nuvioCStep(-1)
                         // [fork] round 51 featured_buttons: focus stays on the arrow you used
                         lastButton = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BUTTONS) 3 else 2
                         runCatching { (if (com.nuvio.tv.NuvioCFeatures.FEATURED_BUTTONS) previousRequester else nextRequester).requestFocus() }

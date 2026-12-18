@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Earlier merge decisions: `docs/BETA7_MERGE.md`. 720 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
+Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Earlier merge decisions: `docs/BETA7_MERGE.md`. 722 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -47,7 +47,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 - Simkl device login (`SIMKL_V2`), Trakt keeps login on soft refresh failures (`TRAKT_KEEP_LOGIN`). Fork settings sync with the Nuvio profile, with a per-profile copy on the TV loaded before any sync (`CLOUD_SETTINGS_*`, `core/nuvioc/NuvioCCloudSettings.kt`); passthrough stays on the TV.
 
 ## Home
-- Featured layout: full-screen carousel. Order: context line (live status in accent, network part soft white), logo, TMDB tagline (gap held 1.2 s max, one retry), ratings | quality badges (no scores = badges at the left edge), 3-line synopsis, age chip then year · seasons / length · genres; Play pill names the episode (`FEATURED_*`, `TAGS_*`, `ui/screens/home/NuvioCHomeFeatured.kt`).
+- Featured layout: full-screen carousel. Order: context line (live status in accent, network part soft white), logo, TMDB tagline (gap held 1.2 s max, one retry), ratings | quality badges (no scores = badges at the left edge), 3-line synopsis, age chip then year · seasons / length · genres; Play pill names the episode. A fresh start opens on the last set saved on the TV per profile; the fresh set takes over at the next slide change (`FEATURED_*`, `TAGS_*`, `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`).
 - Modern rows: Starring line, logos that grow into free height, rows fade under the hero, sidebar Home returns to the top without clipping Continue Watching (`STARRING_*`, `LOGO_*`, `HOME_*`, `ModernHomeContent.kt`, `ModernHomeHero.kt`).
 - Continue Watching / Upcoming cards scroll cut text, premieres only for followed shows; Extra large cards, clock, offline card, poster glow, Grid hidden (`CW_*`, `CARD_SIZE_XL`, `NO_GRID_LAYOUT`, `ui/components/NuvioCCardSize.kt`).
 
@@ -55,7 +55,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 - From upstream PR #4981, now our code: Modern and Default layouts, Modern rows use Home's card rules and peek, focused row names the query (`SEARCH_*`, `ui/screens/search/SearchScreen.kt`, `SearchModernSupport.kt`). Official Discover is off everywhere (Explore replaces it).
 
 ## Explore (replaced Roulette, round 85)
-- Sidebar page: shuffle card left (Movies / Shows, fanned real matches, live count, Shuffle / See all), filter rows right (Pool, Genres, Theme, Year, Rating, Language, Origin, Runtime, More filters); full-screen All filters; Genres panel, range popups; Saved filters per profile; See all grid with pills and Sort; No matches with Loosen; own icon (`EXPLORE_*`, `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`).
+- Sidebar page: shuffle card left (Movies / Shows, fanned real matches, live count, Shuffle / See all), filter rows right (Pool, Genres, Theme, Year, Rating, Language, Origin, Runtime, More filters); full-screen All filters; Genres panel, range popups; Saved filters per profile; Up / Down move between Movies / Shows and Shuffle / See all; See all grid with pills and Sort; No matches with Loosen; own icon (`EXPLORE_*`, `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`).
 - A sidebar visit starts fresh (one-shot `NuvioCExploreVisit` mark); region in Settings > Layout > Explore; kept from Roulette: `NuvioCRouletteRefine.kt`, `NuvioCSpinHistory77.kt`, the poster reel (`REEL_*`, `ui/components/NuvioCPosterReelV65.kt`).
 
 ## Calendar and Activity

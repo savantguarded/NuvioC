@@ -296,9 +296,12 @@ private fun ExploreStart(
                 ) {
                     var typeIndex by remember { mutableStateOf(0) }
                     val typeFocus = remember { FocusRequester() }
+                    var btnIndex by remember { mutableStateOf(0) }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.nuvioCHoldStops { setOfNotNull(NuvioCHoldDir.LEFT.takeIf { typeIndex == 0 }, NuvioCHoldDir.RIGHT.takeIf { typeIndex == 1 }) }
+                            // [fork] round 91 EXPLORE_DOWN_FROM_TYPE: Down goes back to the button Up came from (the fan is not focusable)
+                            .focusProperties { if (NuvioCFeatures.EXPLORE_DOWN_FROM_TYPE) down = if (btnIndex == 1 || noMatch) secondFocus else shuffleFocus }
                     ) {
                         NuvioCExploreType.entries.forEachIndexed { i, t ->
                             val n = ui.counts[t]
@@ -314,7 +317,6 @@ private fun ExploreStart(
                     }
                     ExploreCountLines(ui, noMatch)
                     Spacer(Modifier.height(14.dp))
-                    var btnIndex by remember { mutableStateOf(0) }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,

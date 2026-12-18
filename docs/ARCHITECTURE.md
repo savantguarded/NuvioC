@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 90 on official `1.2.0-beta.8`), 2026-12-18.
+Last verified against: branch `nuvio-c` (round 91 on official `1.2.0-beta.8`), 2026-12-18.
 
 ## 1. What this is
 
@@ -148,7 +148,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Modern player panels (card look) | `player/NuvioCPanels70.kt` (`nuvioCPanel70`, tiles, focus colours), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details tabs `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt`, Watch Party `ui/screens/party/NuvioCParty89.kt` |
 | Details Reviews (Trakt + IMDb + TMDB) | round 70 row, cards and reader `ui/screens/detail/NuvioCReviews70.kt`; `ui/screens/detail/NuvioCComments69.kt` (leaf VM), `data/nuvioc/NuvioCCommentSources.kt` (fetch, parse, merge rules); official `CommentsSection.kt` only when `COMMENTS_V69` is off |
 | Pure rules with tests (one file per round) | `core/nuvioc/NuvioCRound*Rules.kt`, tests `NuvioCRound*Test` |
-| Featured carousel C2 order, context line colours (round 88), bottom line and tagline hold (round 90) | `ui/screens/home/NuvioCHomeFeatured.kt` (`NuvioCFeaturedTextC2`), rules `core/nuvioc/NuvioCRound88Rules.kt`, `NuvioCRound90Rules.kt` |
+| Featured carousel C2 order, context line colours (round 88), bottom line and tagline hold (round 90), last set at start (round 91) | `ui/screens/home/NuvioCHomeFeatured.kt` (`NuvioCFeaturedTextC2`, `nuvioCStep`), saved set `NuvioCFeaturedLastSet.kt`, rules `core/nuvioc/NuvioCRound88Rules.kt`, `NuvioCRound90Rules.kt`, `NuvioCRound91Rules.kt` |
 | Details award laurels, watched / rated looks, bell on released films (laurels build) | `ui/screens/detail/NuvioCLaurels.kt`, rules `core/nuvioc/NuvioCLaurelRules.kt`, hooks in `MetaDetailsScreen.kt` (layer after `BackdropLayer`, bell) and `HeroSection.kt` (watched colours) |
 | Search (from upstream PR #4981, our code since round 72) | `ui/screens/search/SearchScreen.kt`, `SearchResultsContent.kt` (Modern and Default), `SearchViewModel.kt` + `SearchViewModelDiscoverModern.kt` (enrichment, hero, trailers), `SearchModernSupport.kt`; setting in `LayoutHomeSettings.kt` |
 | Where to watch (details) | `ui/screens/detail/NuvioCDetailInfo.kt` (TMDB `watch/providers`, `watchProviders()`), line in `NuvioCDetailExtras.kt` (`WhereToWatchLine`) |
