@@ -412,4 +412,15 @@
     <string name="nuvio_c_activity_finding">Finding the episode</string>
     <!-- Round 87 SHUFFLE_KEEP_PICK -->
     <string name="nuvio_c_shuffle_change_episode">Change episode</string>
+    <!-- round 90 -->
+    <string name="nuvio_c_zone_suggested">Suggested: %1$s</string>
+    <string name="nuvio_c_zone_suggested_desc">From your internet connection</string>
+    <string name="nuvio_c_sky_clear">Clear</string>
+    <string name="nuvio_c_sky_partly">Partly cloudy</string>
+    <string name="nuvio_c_sky_cloudy">Cloudy</string>
+    <string name="nuvio_c_sky_fog">Fog</string>
+    <string name="nuvio_c_sky_drizzle">Drizzle</string>
+    <string name="nuvio_c_sky_rain">Rain</string>
+    <string name="nuvio_c_sky_snow">Snow</string>
+    <string name="nuvio_c_sky_storm">Thunderstorms</string>
 </resources>

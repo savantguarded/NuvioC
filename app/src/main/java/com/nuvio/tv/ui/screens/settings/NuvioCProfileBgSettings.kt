@@ -2,6 +2,8 @@ package com.nuvio.tv.ui.screens.settings
 
 import android.content.Context
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -90,6 +92,7 @@ internal fun NuvioCProfileBgSettingsCard() {
             enabled = catalogs.isNotEmpty(),
             onClick = { showCatalogs = true }
         )
+        if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90) NuvioCWeatherSettingRows90() // [fork] round 90
     }
 
     if (showCatalogs) {
@@ -108,5 +111,96 @@ internal fun NuvioCProfileBgSettingsCard() {
             maxHeight = 460.dp,
             maxSelections = AmbientModeSettings.MAX_CATALOGS
         )
+    }
+}
+
+// ---- [fork] round 90 PROFILE_WEATHER_90: weather on the profile screen (this TV) ----------------------------------
+
+@Composable
+private fun NuvioCWeatherSettingRows90() {
+    val context = LocalContext.current
+    var weatherOn by remember { mutableStateOf(com.nuvio.tv.core.nuvioc.NuvioCWeather90.enabled(context)) }
+    var fahrenheit by remember { mutableStateOf(com.nuvio.tv.core.nuvioc.NuvioCWeather90.fahrenheit(context)) }
+    var city by remember { mutableStateOf(com.nuvio.tv.core.nuvioc.NuvioCWeather90.cityOverride(context)) }
+    var editing by remember { mutableStateOf(false) }
+    SettingsToggleRow(
+        title = "Weather",
+        subtitle = "Temperature and sky beside the clock (Open-Meteo)",
+        checked = weatherOn,
+        onToggle = {
+            weatherOn = !weatherOn
+            com.nuvio.tv.core.nuvioc.NuvioCWeather90.setEnabled(context, weatherOn)
+        }
+    )
+    if (weatherOn) {
+        SettingsToggleRow(
+            title = "Fahrenheit",
+            subtitle = if (fahrenheit) "Shown in \u00B0F" else "Off: shown in \u00B0C",
+            checked = fahrenheit,
+            onToggle = {
+                fahrenheit = !fahrenheit
+                com.nuvio.tv.core.nuvioc.NuvioCWeather90.setFahrenheit(context, fahrenheit)
+            }
+        )
+        SettingsActionRow(
+            title = "Weather city",
+            subtitle = "Empty: the city of your Calendar time zone",
+            value = city.ifBlank { "Calendar city" },
+            onClick = { editing = true }
+        )
+    }
+    if (editing) NuvioCWeatherCityDialog90(
+        current = city,
+        onSave = { value ->
+            city = value.trim()
+            com.nuvio.tv.core.nuvioc.NuvioCWeather90.setCityOverride(context, city)
+            editing = false
+        },
+        onDismiss = { editing = false }
+    )
+}
+
+@Composable
+private fun NuvioCWeatherCityDialog90(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var value by remember(current) { mutableStateOf(current) }
+    val inputFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    com.nuvio.tv.ui.components.NuvioDialog(
+        onDismiss = onDismiss,
+        title = "Weather city",
+        subtitle = "A city name, e.g. Abuja. Leave empty to use the Calendar time zone's city.",
+        width = 620.dp
+    ) {
+        androidx.tv.material3.Card(
+            onClick = { inputFocus.requestFocus() },
+            modifier = Modifier.fillMaxWidth(),
+            colors = androidx.tv.material3.CardDefaults.colors(
+                containerColor = com.nuvio.tv.ui.theme.NuvioTheme.colors.BackgroundElevated,
+                focusedContainerColor = com.nuvio.tv.ui.theme.NuvioTheme.colors.BackgroundElevated
+            ),
+            shape = androidx.tv.material3.CardDefaults.shape(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
+            scale = androidx.tv.material3.CardDefaults.scale(focusedScale = 1f)
+        ) {
+            androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                androidx.compose.foundation.text.BasicTextField(
+                    value = value,
+                    onValueChange = { value = it.take(60) },
+                    modifier = Modifier.fillMaxWidth().focusRequester(inputFocus),
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { keyboard?.hide() }),
+                    textStyle = androidx.tv.material3.MaterialTheme.typography.bodyMedium.copy(color = com.nuvio.tv.ui.theme.NuvioTheme.colors.TextPrimary),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(com.nuvio.tv.ui.theme.NuvioTheme.colors.Primary)
+                )
+            }
+        }
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp, androidx.compose.ui.Alignment.End)
+        ) {
+            androidx.tv.material3.Button(onClick = onDismiss) { androidx.tv.material3.Text("Cancel") }
+            androidx.tv.material3.Button(onClick = { onSave("") }) { androidx.tv.material3.Text("Use Calendar city") }
+            androidx.tv.material3.Button(onClick = { onSave(value) }) { androidx.tv.material3.Text("Save") }
+        }
     }
 }

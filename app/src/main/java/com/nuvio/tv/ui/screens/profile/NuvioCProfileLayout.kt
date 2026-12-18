@@ -30,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
@@ -253,7 +255,12 @@ internal fun NuvioCProfileHeading(subtitle: String, manageTitle: String? = null)
                 color = com.nuvio.tv.ui.theme.NuvioTheme.colors.TextSecondary,
                 fontSize = 15.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                maxLines = 1
+                maxLines = 1,
+                // [fork] round 90 PROFILE_WEATHER_90: the weather lines up on this row
+                modifier = if (NuvioCFeatures.PROFILE_WEATHER_90) Modifier.onGloballyPositioned { c ->
+                    val b = c.boundsInRoot()
+                    nuvioCProfileRowCenter90.value = (b.top + b.bottom) / 2f
+                } else Modifier
             )
             return@Column
         }

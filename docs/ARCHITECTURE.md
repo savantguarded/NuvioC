@@ -4,7 +4,7 @@ Read this first in every session. It tells you where things are so you open only
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 89 on official `1.2.0-beta.8`), 2026-12-18.
+Last verified against: branch `nuvio-c` (round 90 on official `1.2.0-beta.8`), 2026-12-18.
 
 ## 1. What this is
 
@@ -148,7 +148,7 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Modern player panels (card look) | `player/NuvioCPanels70.kt` (`nuvioCPanel70`, tiles, focus colours), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details tabs `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt`, Watch Party `ui/screens/party/NuvioCParty89.kt` |
 | Details Reviews (Trakt + IMDb + TMDB) | round 70 row, cards and reader `ui/screens/detail/NuvioCReviews70.kt`; `ui/screens/detail/NuvioCComments69.kt` (leaf VM), `data/nuvioc/NuvioCCommentSources.kt` (fetch, parse, merge rules); official `CommentsSection.kt` only when `COMMENTS_V69` is off |
 | Pure rules with tests (one file per round) | `core/nuvioc/NuvioCRound*Rules.kt`, tests `NuvioCRound*Test` |
-| Featured carousel C2 order, context line colours (round 88) | `ui/screens/home/NuvioCHomeFeatured.kt` (`NuvioCFeaturedTextC2`), rules `core/nuvioc/NuvioCRound88Rules.kt` |
+| Featured carousel C2 order, context line colours (round 88), bottom line and tagline hold (round 90) | `ui/screens/home/NuvioCHomeFeatured.kt` (`NuvioCFeaturedTextC2`), rules `core/nuvioc/NuvioCRound88Rules.kt`, `NuvioCRound90Rules.kt` |
 | Details award laurels, watched / rated looks, bell on released films (laurels build) | `ui/screens/detail/NuvioCLaurels.kt`, rules `core/nuvioc/NuvioCLaurelRules.kt`, hooks in `MetaDetailsScreen.kt` (layer after `BackdropLayer`, bell) and `HeroSection.kt` (watched colours) |
 | Search (from upstream PR #4981, our code since round 72) | `ui/screens/search/SearchScreen.kt`, `SearchResultsContent.kt` (Modern and Default), `SearchViewModel.kt` + `SearchViewModelDiscoverModern.kt` (enrichment, hero, trailers), `SearchModernSupport.kt`; setting in `LayoutHomeSettings.kt` |
 | Where to watch (details) | `ui/screens/detail/NuvioCDetailInfo.kt` (TMDB `watch/providers`, `watchProviders()`), line in `NuvioCDetailExtras.kt` (`WhereToWatchLine`) |
@@ -170,7 +170,8 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 | Held keys stopping at edges | `ui/components/NuvioCHoldStops.kt` (`nuvioCHoldStop`, `nuvioCHoldStops`) |
 | Activity page (round 84) | `ui/screens/activity/` (screen reuses Calendar List pieces), `data/nuvioc/NuvioCActivityRepository.kt` (Trakt months cache, other sources, TMDB stills), `NuvioCActivityStore.kt` (sidebar / hidden prefs, play log), rules `core/nuvioc/NuvioCActivityRules.kt`, APIs `data/remote/api/NuvioCActivityApis.kt`, DI `core/di/NuvioCActivityModule.kt` |
 | Taste page | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`; card pages `NuvioCTastePages65.kt` + `data/nuvioc/NuvioCTasteCards.kt` |
-| Profile screen | `ui/screens/profile/` (`NuvioCProfile*.kt`; shade stops in `NuvioCProfileLayout.kt`, round 73 `nuvioCProfileShadeStops73`), `ui/components/NuvioCProfileBg.kt` |
+| Profile screen | `ui/screens/profile/` (`NuvioCProfile*.kt`; shade stops in `NuvioCProfileLayout.kt`, round 73 `nuvioCProfileShadeStops73`), `ui/components/NuvioCProfileBg.kt`; weather (round 90) `NuvioCProfileWeather90.kt` + `core/nuvioc/NuvioCWeather90.kt`, settings in `ui/screens/settings/NuvioCProfileBgSettings.kt` |
+| Calendar time zone picker (Suggested row, opening row) | `ui/screens/settings/CalendarSettingsSection.kt` (`CalendarZoneDialog`), `core/nuvioc/NuvioCZoneSuggest90.kt`, rules `core/nuvioc/NuvioCRound90Rules.kt` |
 | Details opening speed (traces) | `ui/screens/detail/NuvioCDetailOpen.kt`, `MetaDetailsViewModel.kt` (`nuvioCDeferGate`), `data/mdblist/MdbListUserRatings.kt` (official projection) |
 | Details episodes row (round 74: official beta.5 row + fork guards) | `MetaDetailsScreen.kt` item `episodes` (`nuvioCRow`, `EPISODE_ROW_V74`; round 75 per-row requester maps `EPISODE_REQUESTERS_PER_ROW_75`), `EpisodesSection.kt` (`onSeasonEdgeReached`, `isInteractive`) |
 | Modern Subtitles rows / sync footer (round 74) | `player/NuvioCSubRows74.kt`, `SubtitleSelectionOverlay.kt` (`nuvioCRows74`, `displayOptions`, `lazyOfRow`), sync source `NuvioCSyncBy` in `PlayerRuntimeControllerNuvioCAudioSync.kt` |

@@ -1632,4 +1632,18 @@ object NuvioCFeatures {
     const val PARTY_PILL_89 = true
     /** OSD Details About tile fills the panel frame (no 270 dp cap), genres join the date / length line, a soft fade and arrow while more text is below. Off = capped tile, genres last. */
     const val OSD_ABOUT_FILL_89 = true
+
+    // ---- Round 90: owner's picks L1 and W2 on canvas "Nuvio C: Carousel C2 and parental guide" (2026-12-18) ----
+    /** Featured carousel bottom line: age rating chip, then year, seasons (films: length) and genres joined by dots, no bar; each missing part is skipped with its dot. Off = round 88 year • seasons | chip + genres. */
+    const val FEATURED_LINE_90 = true
+    /** Featured scores | badges line: the thin bar shows only once scores are on screen (no lone bar while MDBList answers); no scores = badges start at the left edge. Off = bar during the hold too. */
+    const val FEATURED_BAR_90 = true
+    /** Featured tagline: the empty line held for a late TMDB answer is kept for at most 1.2 s, then closes (the tagline still appears if it lands later); a failed TMDB answer is asked once more after 4 s. Off = line held until TMDB answers, no retry. */
+    const val FEATURED_TAGLINE_HOLD_90 = true
+    /** Profile screen weather (W2): temperature and condition on the "Choose a profile" row, right edge on the clock's text, fading in with the clock; Open-Meteo, no key; city from the Calendar time zone or Settings > Appearance > Profile Background > Weather city; cached 30 min. Who's watching only. Off = no weather. */
+    const val PROFILE_WEATHER_90 = true
+    /** Profile screen background title block ends on the clock pill's edge (28 dp from the right) instead of 40 dp. Off = 40 dp. */
+    const val PROFILE_TITLE_EDGE_90 = true
+    /** Calendar time zone picker: a "Suggested" row from the internet connection (ipwho.is, ipapi.co backup) under Follow this box, and the list opens on that row, or on the box's GMT offset when there is no suggestion. Off = opens on Follow this box. */
+    const val CALENDAR_ZONE_SUGGEST_90 = true
 }

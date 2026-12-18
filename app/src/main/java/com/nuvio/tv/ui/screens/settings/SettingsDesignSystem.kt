@@ -952,10 +952,11 @@ internal fun <T> SettingsSingleChoiceDialog(
     onDismiss: () -> Unit,
     subtitle: String? = null,
     width: Dp = 420.dp,
-    maxHeight: Dp = 320.dp
+    maxHeight: Dp = 320.dp,
+    focusIndex: Int? = null // [fork] round 90: open on this row instead of the selected one
 ) {
     val focusRequester = remember { FocusRequester() }
-    val focusedIndex = options.indexOfFirst { it.value == selectedValue }
+    val focusedIndex = focusIndex?.takeIf { it in options.indices } ?: options.indexOfFirst { it.value == selectedValue }
         .let { if (it >= 0) it else 0 }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = focusedIndex)
 

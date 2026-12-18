@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Earlier merge decisions: `docs/BETA7_MERGE.md`. 714 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
+Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Earlier merge decisions: `docs/BETA7_MERGE.md`. 720 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -47,7 +47,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 - Simkl device login (`SIMKL_V2`), Trakt keeps login on soft refresh failures (`TRAKT_KEEP_LOGIN`). Fork settings sync with the Nuvio profile, with a per-profile copy on the TV loaded before any sync (`CLOUD_SETTINGS_*`, `core/nuvioc/NuvioCCloudSettings.kt`); passthrough stays on the TV.
 
 ## Home
-- Featured layout: full-screen carousel. Order: context line (live status in accent, network part soft white), logo, TMDB tagline, ratings | quality badges, 3-line synopsis, year • seasons | age chip + genres; Play pill names the episode (`FEATURED_*`, `TAGS_*`, `ui/screens/home/NuvioCHomeFeatured.kt`).
+- Featured layout: full-screen carousel. Order: context line (live status in accent, network part soft white), logo, TMDB tagline (gap held 1.2 s max, one retry), ratings | quality badges (no scores = badges at the left edge), 3-line synopsis, age chip then year · seasons / length · genres; Play pill names the episode (`FEATURED_*`, `TAGS_*`, `ui/screens/home/NuvioCHomeFeatured.kt`).
 - Modern rows: Starring line, logos that grow into free height, rows fade under the hero, sidebar Home returns to the top without clipping Continue Watching (`STARRING_*`, `LOGO_*`, `HOME_*`, `ModernHomeContent.kt`, `ModernHomeHero.kt`).
 - Continue Watching / Upcoming cards scroll cut text, premieres only for followed shows; Extra large cards, clock, offline card, poster glow, Grid hidden (`CW_*`, `CARD_SIZE_XL`, `NO_GRID_LAYOUT`, `ui/components/NuvioCCardSize.kt`).
 
@@ -59,7 +59,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 - A sidebar visit starts fresh (one-shot `NuvioCExploreVisit` mark); region in Settings > Layout > Explore; kept from Roulette: `NuvioCRouletteRefine.kt`, `NuvioCSpinHistory77.kt`, the poster reel (`REEL_*`, `ui/components/NuvioCPosterReelV65.kt`).
 
 ## Calendar and Activity
-- Calendar (List / Month) is fully Nuvio C's: TVDB, Trakt, MDBList and TMDB Coming Soon sources, Extended switch, Coming Soon filters, bells shared with details, reminder pop-up, art fallbacks, Dropped / On hold shows leave it; Home Upcoming row (`CALENDAR_*`, `UPCOMING_*`, `core/calendar/`, `ui/screens/calendar/`).
+- Calendar (List / Month) is fully Nuvio C's: TVDB, Trakt, MDBList and TMDB Coming Soon sources, Extended switch, Coming Soon filters, bells shared with details, reminder pop-up, art fallbacks, Dropped / On hold shows leave it; time zone picker with a Suggested row from the connection (`core/nuvioc/NuvioCZoneSuggest90.kt`); Home Upcoming row (`CALENDAR_*`, `UPCOMING_*`, `core/calendar/`, `ui/screens/calendar/`).
 - Activity page after Library: play history by day in Calendar's List look, side card with clearlogo, filter and month jump, Hide / Remove, play log on this TV; Library's Watched list retired (`ACTIVITY_*`, `LIBRARY_NO_WATCHED`, `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`).
 
 ## Taste
@@ -74,7 +74,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 
 ## Sidebar, profiles, start-up, look
 - Sidebar styles Classic / Modern (official's) / Fade (compact, darker) (`SIDEBAR_*`, `src/NuvioCFadeSidebar.kt`).
-- Profile screen: profiles in a left column, TMDB background per profile with Netflix-style dithered shade (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`). Official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`).
+- Profile screen: profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather on the "Choose a profile" row under the clock (Open-Meteo, Calendar zone's city or Weather city in Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`). Official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`).
 - App fonts, logo sizing and contrast lift, focus rings matching shapes, 40 dp page margin, held keys stop at edges (`ui/theme/Type.kt`, `ui/components/NuvioCLogoSize.kt`, `ui/components/NuvioCHoldStops.kt`).
 
 ## Performance

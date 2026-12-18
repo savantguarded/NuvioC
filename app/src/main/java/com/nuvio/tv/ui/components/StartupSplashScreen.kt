@@ -146,7 +146,7 @@ fun StartupSplashScreen(
 private fun NuvioCSplashTitle70(entry: NuvioCTrendingBg.Entry, modifier: Modifier) {
     val context = LocalContext.current
     androidx.compose.foundation.layout.Column(
-        modifier = modifier.padding(end = 40.dp, bottom = 30.dp).widthIn(max = 320.dp),
+        modifier = modifier.padding(end = if (com.nuvio.tv.NuvioCFeatures.PROFILE_TITLE_EDGE_90) 28.dp else 40.dp, bottom = 30.dp) /* [fork] round 90 */.widthIn(max = 320.dp),
         horizontalAlignment = Alignment.End,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
     ) {

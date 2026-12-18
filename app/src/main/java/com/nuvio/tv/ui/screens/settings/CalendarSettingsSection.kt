@@ -297,6 +297,7 @@ internal fun LayoutCalendarSection(viewModel: CalendarSettingsViewModel = hiltVi
         onClick = { dialog = "hidden" }
     )
 
+    if (com.nuvio.tv.NuvioCFeatures.CALENDAR_ZONE_SUGGEST_90) LaunchedEffect(Unit) { com.nuvio.tv.core.nuvioc.NuvioCZoneSuggest90.warm() } // [fork] round 90
     when (dialog) {
         "start" -> SettingsSingleChoiceDialog( // [fork] calendar_start_view
             title = stringResource(R.string.nuvio_c_calendar_start_in),
@@ -351,8 +352,14 @@ private fun CalendarZoneDialog(
 ) {
     var zones by remember { mutableStateOf<List<CalendarZoneOption>?>(null) }
     val regionNames = calendarZoneRegionNames()
-    LaunchedEffect(locale, regionNames) { zones = viewModel.zoneOptions(locale, regionNames) }
+    // [fork] round 90 CALENDAR_ZONE_SUGGEST_90: the connection's zone, looked up beside the list (2.5 s at most)
+    var suggested by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(locale, regionNames) {
+        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_ZONE_SUGGEST_90) suggested = com.nuvio.tv.core.nuvioc.NuvioCZoneSuggest90.get()
+        zones = viewModel.zoneOptions(locale, regionNames)
+    }
     val loaded = zones ?: return
+    val suggestion = suggested?.takeIf { it != selected }?.let { id -> loaded.firstOrNull { it.id == id } }
     val options = buildList {
         add(
             SettingsPickerOption(
@@ -361,7 +368,25 @@ private fun CalendarZoneDialog(
                 stringResource(R.string.calendar_zone_follow_box_desc, boxZoneLabel)
             )
         )
+        if (suggestion != null) add(
+            SettingsPickerOption(
+                suggestion.id,
+                stringResource(R.string.nuvio_c_zone_suggested, suggestion.city),
+                stringResource(R.string.nuvio_c_zone_suggested_desc),
+                suggestion.offset
+            )
+        )
         loaded.forEach { add(SettingsPickerOption(it.id, it.city, it.region, it.offset)) }
+    }
+    val focusIndex = if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_ZONE_SUGGEST_90) null else remember(options, selected) {
+        val now = viewModel.now()
+        com.nuvio.tv.core.nuvioc.NuvioCRound90Rules.zoneFocusIndex(
+            ids = options.map { it.value },
+            offsets = options.mapIndexed { i, o -> if (i == 0 || (suggestion != null && i == 1)) null else runCatching { ZoneId.of(o.value).rules.getOffset(now).totalSeconds }.getOrNull() },
+            selected = selected,
+            suggestionIndex = if (suggestion != null) 1 else null,
+            boxOffset = ZoneId.systemDefault().rules.getOffset(now).totalSeconds
+        )
     }
     SettingsSingleChoiceDialog(
         title = stringResource(R.string.calendar_setting_zone),
@@ -373,7 +398,8 @@ private fun CalendarZoneDialog(
         },
         onDismiss = onDismiss,
         width = 480.dp,
-        maxHeight = 420.dp
+        maxHeight = 420.dp,
+        focusIndex = focusIndex
     )
 }
 

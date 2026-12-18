@@ -397,7 +397,13 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
         val source = taglineSource ?: return
         viewModelScope.launch {
             // featured_badges: one TMDB answer (cached) gives the tagline and the release facts for the chip
-            val info = runCatching { source.infoFor(item) }.getOrNull() ?: return@launch
+            var answer = runCatching { source.infoFor(item) }.getOrNull()
+            if (answer == null && com.nuvio.tv.NuvioCFeatures.FEATURED_TAGLINE_HOLD_90) {
+                // [fork] round 90: a slow or refused TMDB answer is asked once more
+                kotlinx.coroutines.delay(4_000L)
+                answer = runCatching { source.infoFor(item) }.getOrNull()
+            }
+            val info = answer ?: return@launch
             if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES) _infos.update { it + (item.id to info) }
             val tagline = info.tagline?.takeIf { it.isNotBlank() } ?: return@launch
             _taglines.update { it + (item.id to tagline) }
@@ -2303,7 +2309,8 @@ private fun NuvioCFeaturedTextC2(
         // tagline: TMDB only; while TMDB info is on its way one line is held so the block doesn't jump
         val tagline = info?.tagline?.let { com.nuvio.tv.ui.screens.detail.nuvioCTaglineText(it) }
         if (info == null) {
-            Spacer(Modifier.height(8.dp + 18.dp))
+            // [fork] round 90 FEATURED_TAGLINE_HOLD_90: held 1.2 s at most, so a slow or failed TMDB answer leaves no gap
+            if (!com.nuvio.tv.NuvioCFeatures.FEATURED_TAGLINE_HOLD_90 || rememberNuvioCTaglineHold90(item.id)) Spacer(Modifier.height(8.dp + 18.dp))
         } else if (tagline != null) {
             Spacer(Modifier.height(8.dp))
             CompositionLocalProvider(com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineSize provides (13f to 18f)) {
@@ -2319,7 +2326,7 @@ private fun NuvioCFeaturedTextC2(
                 if (ratings != null) MDBListRatingsRow(ratings = ratings, order = ratingOrder, maxItems = 3)
                 else if (holdRatings) MDBListRatingsRow(ratings = com.nuvio.tv.ui.screens.detail.NUVIO_C_RATINGS_PLACEHOLDER, modifier = Modifier.alpha(0f))
                 if (labels.isNotEmpty()) {
-                    if (showRatings) NuvioCFeaturedBarC2(lineColor)
+                    if (showRatings) NuvioCFeaturedBarC2(lineColor, visible = ratings != null || !com.nuvio.tv.NuvioCFeatures.FEATURED_BAR_90) // [fork] round 90: no lone bar during the hold
                     com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = null, labels = labels, max = 4, compact = true, lineColor = lineColor)
                 }
             }
@@ -2349,6 +2356,30 @@ private fun NuvioCFeaturedTextC2(
             item.genres.take(3).filter { it.isNotBlank() }.joinToString(" · ") { localizedGenreLabel(context, it) }
         }
         val rating = info?.certificate ?: item.ageRating?.takeIf { it.isNotBlank() }
+        if (com.nuvio.tv.NuvioCFeatures.FEATURED_LINE_90) {
+            // [fork] round 90 (owner's L1): age chip, then year · seasons / length · genres; missing parts drop with their dot
+            val seasons = if (isSeries) seasonCount?.takeIf { it > 0 }
+                ?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) } else null
+            val text = remember(item.id, item.releaseInfo, item.runtime, seasons, item.genres) {
+                com.nuvio.tv.core.nuvioc.NuvioCRound90Rules.bottomLine(
+                    com.nuvio.tv.ui.screens.detail.nuvioCYearText(item.releaseInfo),
+                    seasons ?: com.nuvio.tv.ui.screens.detail.nuvioCRuntimeHrMin(item.runtime),
+                    item.genres.take(3).filter { it.isNotBlank() }.map { localizedGenreLabel(context, it) }
+                )
+            }
+            if (rating != null || text != null) {
+                Spacer(Modifier.height(10.dp))
+                val (factsStyle, factsColor) = com.nuvio.tv.ui.screens.detail.nuvioCFactsTextStyle()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (rating != null) {
+                        com.nuvio.tv.ui.screens.detail.NuvioCAgeRatingChip(rating)
+                        if (text != null) Spacer(Modifier.width(10.dp))
+                    }
+                    if (text != null) Text(text, style = factsStyle, color = factsColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            return@Column
+        }
         if (lead != null || rating != null || genres.isNotBlank()) {
             Spacer(Modifier.height(10.dp))
             val (factsStyle, factsColor) = com.nuvio.tv.ui.screens.detail.nuvioCFactsTextStyle()
@@ -2367,10 +2398,21 @@ private fun NuvioCFeaturedTextC2(
 
 /** The thin bar between two parts of a carousel line, like the quality line's. */
 @Composable
-private fun NuvioCFeaturedBarC2(color: Color) {
+private fun NuvioCFeaturedBarC2(color: Color, visible: Boolean = true) {
     Spacer(Modifier.width(10.dp))
-    Box(Modifier.width(1.dp).height(12.dp).background(color.copy(alpha = 0.45f)))
+    Box(Modifier.width(1.dp).height(12.dp).background(color.copy(alpha = if (visible) 0.45f else 0f)))
     Spacer(Modifier.width(10.dp))
+}
+
+/** [fork] round 90 FEATURED_TAGLINE_HOLD_90: true for the first 1.2 s of a slide, while its TMDB answer is awaited. */
+@Composable
+private fun rememberNuvioCTaglineHold90(key: Any?): Boolean {
+    var held by remember(key) { mutableStateOf(true) }
+    LaunchedEffect(key) {
+        kotlinx.coroutines.delay(1_200L)
+        held = false
+    }
+    return held
 }
 
 // ---- [fork] round 67 FEATURED_PLAY_TEXT_V67 ------------------------------------------------------------------------

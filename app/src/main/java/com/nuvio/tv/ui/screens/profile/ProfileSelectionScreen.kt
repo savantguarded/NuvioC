@@ -409,7 +409,10 @@ fun ProfileSelectionScreen(
             androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(700); nuvioCClockReady = true }
             val nuvioCClockAlpha by androidx.compose.animation.core.animateFloatAsState(if (nuvioCClockReady) 1f else 0f, androidx.compose.animation.core.tween(300), label = "clock")
             if (nuvioCClockReady) {
-                Box(Modifier.fillMaxSize().zIndex(1f).graphicsLayer { alpha = nuvioCClockAlpha }, contentAlignment = Alignment.TopEnd) { com.nuvio.tv.ui.components.NuvioCClockPill() }
+                Box(Modifier.fillMaxSize().zIndex(1f).graphicsLayer { alpha = nuvioCClockAlpha }, contentAlignment = Alignment.TopEnd) {
+                    com.nuvio.tv.ui.components.NuvioCClockPill()
+                    if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90 && !isManagementMode) NuvioCProfileWeather90() // [fork] round 90
+                }
             }
         }
 
@@ -2940,7 +2943,7 @@ private fun NuvioCTrendingBackground(entry: com.nuvio.tv.ui.components.NuvioCTre
             // [fork] round 53: darker on the left where the profiles sit, and a bottom fade for the title block
             NuvioCProfileShade() // [fork] round 66: shared with the startup splash
             androidx.compose.foundation.layout.Column(
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 40.dp, bottom = 30.dp).widthIn(max = 320.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = if (com.nuvio.tv.NuvioCFeatures.PROFILE_TITLE_EDGE_90) 28.dp else 40.dp, bottom = 30.dp).widthIn(max = 320.dp), // [fork] round 90: on the clock's edge
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
             ) {
