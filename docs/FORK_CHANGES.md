@@ -54,7 +54,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 ## Search
 - From upstream PR #4981, now our code: Modern and Default layouts, Modern rows use Home's card rules and peek, focused row names the query (`SEARCH_*`, `ui/screens/search/SearchScreen.kt`, `SearchModernSupport.kt`). Official Discover is off everywhere (Explore replaces it).
 
-## Explore (replaced Roulette, round 85)
+## Explore (replaces Roulette)
 - Sidebar page: shuffle card left (Movies / Shows, fanned real matches, live count, Shuffle / See all), filter rows right (Pool, Genres, Theme, Year, Rating, Language, Origin, Runtime, More filters); full-screen All filters; Genres panel, range popups; Saved filters per profile; Up / Down move between Movies / Shows and Shuffle / See all; See all grid with pills and Sort; No matches with Loosen; own icon (`EXPLORE_*`, `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`).
 - Start filter column spans the card top to bottom; All filters is solid with columns ending on one line and Show status under "Shows only"; See all uses the official markers (watched tick on films first, else library bookmark) (`EXPLORE_*_94`).
 - A sidebar visit starts fresh but keeps the last Pool pick (one-shot `NuvioCExploreVisit` mark); region in Settings > Layout > Explore; kept from Roulette: `NuvioCRouletteRefine.kt`, `NuvioCSpinHistory77.kt`, the poster reel (`REEL_*`, `ui/components/NuvioCPosterReelV65.kt`).
@@ -77,7 +77,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 
 ## Sidebar, profiles, start-up, look
 - Sidebar styles Classic / Modern (official's) / Fade (compact, darker) (`SIDEBAR_*`, `src/NuvioCFadeSidebar.kt`).
-- Profile screen: profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather pill just left of the clock in the clock's own look (round 92 W1; Open-Meteo, Calendar zone's city or Weather city in Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`). Official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`). Round 96 quicker Home after a pick (`STARTUP_FAST_96`).
+- Profile screen: profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather pill left of the clock in its look (Open-Meteo; city from the Calendar zone or Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`). Official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`). Home opens quickly after a pick: no sync or picture wait, short settle, prefetch (`STARTUP_FAST_96`).
 - App fonts, logo sizing and contrast lift, focus rings matching shapes, 40 dp page margin, held keys stop at edges (`ui/theme/Type.kt`, `ui/components/NuvioCLogoSize.kt`, `ui/components/NuvioCHoldStops.kt`).
 
 ## Performance
@@ -86,7 +86,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 ## Switched off (reverted, code still present: cleanup candidates)
 - `DETAIL_FOCUS_LOG`: diagnostics only; turn on to trace a details focus bug over adb.
 - `LIBRARY_WATCHED_LOCAL`, `HOME_RATINGS_BATCH`: official covers both since beta.7.
-- `EXPLORE_TYPE_COUNTS`: owner dropped counts on Movies / Shows (round 86).
+- `EXPLORE_TYPE_COUNTS`: owner dropped counts on Movies / Shows.
 
 ## Keeping this file true
 Change the matching bullet in the same commit as the feature; describe what it does now, not its history. One line per bullet, about 400 characters at most. Update the Base line after each upstream merge.

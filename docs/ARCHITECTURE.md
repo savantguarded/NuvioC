@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 95 on official `1.2.0-beta.8`), 2026-12-18.
+Last verified against: branch `nuvio-c` (round 96 on official `1.2.0-beta.8`), 2026-12-18.
 
 ## 1. What this is
 
@@ -43,7 +43,7 @@ Root (skip anything marked "ignore"):
 | `app/src/main/res/`, `app/src/main/assets/` | Resources. Fork files are prefixed `nuvio_c_` (icons, fonts, `assets/nuvio_c_subfonts/`). |
 | `app/libs/` | Prebuilt AARs (Media3, libass, QuickJS, Nuvio engine). Ignore unless changing a decoder. |
 | `.github/workflows/nuvio-c.yml` | The Nuvio C build robot. See section 7. |
-| `docs/` | These docs, plus upstream's `essential-mode.md` and `architecture/mdblist-library.md`. |
+| `docs/` | These docs, approved plans (`SERIES_GRAPH_OK.md`), plus upstream's `essential-mode.md`, `USENET_SORTING.md`, `architecture/`. Root `*.md` other than README are upstream's; leave them for clean merges. |
 | `DV7/`, `org/`, `libmpv-android/`, `baselineprofile/`, `.idea/`, `.kotlin/` | Ignore: native/vendored/tooling. |
 
 Inside `src/`:
@@ -53,9 +53,9 @@ Inside `src/`:
 | `MainActivity.kt` | App start, splash, profile gate, keys, hosts `NuvioNavHost`. 2,900 lines, heavily forked. |
 | `NuvioApplication.kt` | Application class, Hilt entry. |
 | `NuvioCFeatures.kt` | **All fork switches** (`const val X = true/false`), grouped by round. |
-| `ui/navigation/Screen.kt` | Every route (Home, Detail, Stream, Player, Calendar, Explore (old Shuffle route redirects), Taste, Settings, ServiceHealth / ServiceHealthSources since round 67…). |
+| `ui/navigation/Screen.kt` | Every route (Home, Detail, Stream, Player, Calendar, Explore, Activity, Taste, Settings, ServiceHealth…). |
 | `ui/navigation/NuvioNavHost.kt` | Route to screen wiring. |
-| `ui/screens/<feature>/` | One folder per screen: `home`, `detail`, `stream`, `player`, `calendar`, `cast`, `library`, `profile`, `search`, `settings`, `collection`, `explore` (round 85, replaced Roulette), `taste`, `activity` (round 84), `ambient`, `party`, `account`, `addon`, `plugin`, `tmdb`. |
+| `ui/screens/<feature>/` | One folder per screen: `home`, `detail`, `stream`, `player`, `calendar`, `cast`, `library`, `profile`, `search`, `settings`, `collection`, `explore`, `taste`, `activity`, `ambient`, `party`, `account`, `addon`, `plugin`, `tmdb`. |
 | `ui/components/` | Shared composables (cards, hero carousel, sidebar, trailer player, badges). Fork ones start `NuvioC`. |
 | `ui/theme/` | Colours, typography (`Type.kt` holds the extra fonts). |
 | `core/` | Non-UI logic: `auth`, `sync`, `tracking`, `calendar`, `player`, `tmdb`, `streams`, `debrid`, `torrent`, `server` (local web config pages), `di`, `network`, `nuvioc` (fork core). |
@@ -93,10 +93,10 @@ NuvioCFeatures : read from anywhere a fork tweak branches
 `MetaDetailsViewModel` loads meta through `MetaRepositoryImpl` (your meta add-on, e.g. AIOMetadata; TMDB enrichment via `core/tmdb/`). UI: `MetaDetailsScreen.kt`, `HeroSection.kt`, row sections (`EpisodesSection`, `CastSection`, …). Background trailer: `ui/components/BackgroundTrailerLayer.kt` + `core/player/BackgroundTrailerController.kt`; trailer sources in `data/trailer/` (YouTube, IMDb backup `NuvioCImdbTrailerResolver.kt`).
 
 **Play a title**
-Details then `ui/screens/stream/StreamScreen.kt` (`StreamRepositoryImpl` asks add-ons, debrid in `core/debrid/`) then `Screen.Player` then `PlayerViewModel`/`PlayerRuntimeController` picks ExoPlayer or mpv (`NuvioMpvSurfaceView.kt`). OSD drawn in `PlayerScreen.kt` plus fork `NuvioCOsd*.kt`. Watch Party panel and top pill: `ui/screens/party/PartyPanel.kt` (Modern content and pill since round 89 in `NuvioCParty89.kt`). Progress and scrobbles go to `core/tracking/` providers.
+Details then `ui/screens/stream/StreamScreen.kt` (`StreamRepositoryImpl` asks add-ons, debrid in `core/debrid/`) then `Screen.Player` then `PlayerViewModel`/`PlayerRuntimeController` picks ExoPlayer or mpv (`NuvioMpvSurfaceView.kt`). OSD drawn in `PlayerScreen.kt` plus fork `NuvioCOsd*.kt`. Watch Party panel and top pill: `ui/screens/party/PartyPanel.kt` (Modern look in `NuvioCParty89.kt`). Progress and scrobbles go to `core/tracking/` providers.
 
 **Tracking / sync**
-`core/tracking/Tracking*Provider.kt` abstract Trakt (`data/repository/Trakt*`), Simkl (`data/simkl/`), MDBList (`data/mdblist/`). Nuvio account sync (library, progress, settings incl. Calendar settings since round 66b, profiles) in `core/sync/*SyncService.kt` over Supabase (`data/remote/supabase/`). Profiles: `core/profile/ProfileManager.kt`; per-profile stores are profile-scoped.
+`core/tracking/Tracking*Provider.kt` abstract Trakt (`data/repository/Trakt*`), Simkl (`data/simkl/`), MDBList (`data/mdblist/`). Nuvio account sync (library, progress, fork settings, profiles) in `core/sync/*SyncService.kt` over Supabase (`data/remote/supabase/`). Profiles: `core/profile/ProfileManager.kt`; per-profile stores are profile-scoped.
 
 **Calendar / Upcoming**
 Ours, not official's: official's Calendar screens, repository and sync were left out at every merge (only `domain/model/CalendarModels.kt` stays, unused). `core/calendar/` (refresh, merge, reminders, TVDB / TVMaze / MDBList / TMDB sources) feeds `ui/screens/calendar/` and Home's Upcoming row (`ui/screens/home/HomeComingUp.kt`); official's premieres in Continue Watching read our Calendar (`NuvioCPremieres78.kt`). Trakt watched / dropped shows come from official's snapshot engine (`TraktSnapshotProjection.kt`).
@@ -106,16 +106,12 @@ Explore `ui/screens/explore/` + `data/nuvioc/NuvioCExplore*.kt`; Taste `ui/scree
 
 ## 7. Build, run, test
 
-**How releases are made (CI, `nuvio-c.yml`)**
-1. Manual runs only (round 74 retired the hourly schedule; `force` rebuilds the same release): reads the official release with the highest version number (betas included; not the newest by date, so a hotfix on an older line such as 1.1.1 is ignored).
-2. Takes the diff of `nuvio-c` against official and replays it onto that release as patches: a core patch plus three optional patches (trailer, IMDb backup, cast filmography; file lists in the workflow's `TRAILER_PATHS` / `IMDB_PATHS` / `FILMOGRAPHY_PATHS`). An optional patch that conflicts is dropped, not the build.
-3. Applies branding (name, `com.nuvio.tv.c`, updater points at this repo, `armeabi-v7a` only) and the `NUVIO_C_OFF` switch list.
-4. `./gradlew :app:assembleFullRelease -x lintVitalFullRelease` (CI-only speed-ups in `gradle.properties`: build cache, parallel, 6 GB Gradle + 6 GB Kotlin compiler since round 67), publishes release tag `<official>+nuvioc` with the APK and a one-line note ("Nuvio C, a personal fork of NuvioTV, based on official <tag>.", since round 66c) plus the hidden run number.
-5. Opens an issue if upstream edited OSD files listed in `OSD_FILES`.
-Since round 83 a **Tests** job runs beside the build (`NuvioC*`, `Calendar*`, `Search*` unit tests on this branch, plus `scripts/check-docs.py`, with the build's Gradle speed-ups and cache); the build job's "Wait for the Tests job" step publishes only when it passed. Claude sessions no longer compile or test locally: push, start the run, watch it (`gh run watch`), read `gh run view --log-failed` on a failure.
+**Releases (CI, `nuvio-c.yml`, manual runs only)**
+1. Picks the official release with the highest version (betas included), replays the `nuvio-c` diff onto it as a core patch plus optional trailer / IMDb / filmography patches (`TRAILER_PATHS`, `IMDB_PATHS`, `FILMOGRAPHY_PATHS`); a conflicting optional patch is dropped, not the build.
+2. Applies branding (`com.nuvio.tv.c`, updater, `armeabi-v7a`) and the `NUVIO_C_OFF` list, builds `:app:assembleFullRelease`, publishes `<official>+nuvioc`.
+3. A **Tests** job (`NuvioC*`, `Calendar*`, `Search*`, `scripts/check-docs.py`) must pass before publishing. An issue opens if upstream edited `OSD_FILES`.
 
-Manual build: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true`
-Pinned base (optional): `-f release=<official tag>` builds on that tag instead of the highest one (added round 65; not needed since the round 66 beta.4 merge).
+Start: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (optional `-f release=<tag>` pins the base). Sessions do not compile locally: push, run, `gh run watch`, `gh run view --log-failed` on failure.
 
 **Local compile (fallback only, ~40 min on the session's 2 cores; only when a CI log can't explain a failure)**: SDK `platforms;android-36` + `build-tools;36.0.0` in `/home/claude/android-sdk`, dummy `TRAKT_CLIENT_ID` / `TRAKT_CLIENT_SECRET`, then `./gradlew :app:compileFullDebugKotlin --no-daemon -q --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4g -XX:+UseSerialGC"`. Maven Central 429s: point repo.maven.apache.org at Google's mirror with a Gradle init script.
 
@@ -135,57 +131,49 @@ Pinned base (optional): `-f release=<official tag>` builds on that tag instead o
 
 ## 9. Where to look first
 
+Paths are under `src/` unless they start with `app/` or `.github/`.
+
 | Task | Open first |
 |---|---|
-| Player controls (OSD), badges, buttons | `ui/screens/player/NuvioCOsd*.kt`, then `PlayerScreen.kt` (`PlayerControlsOverlay`) |
-| Subtitles (lift, font, SDH, style) | `player/NuvioCSubtitle*.kt`, `NuvioCSdh.kt`, `SubtitleSelectionOverlay.kt`, `PlayerRuntimeControllerTracks.kt`; mpv styling `NuvioMpvSurfaceView.kt` (official plain / ASS styles since beta.4) |
-| Subtitle sync (official auto sync and Sync panel, drawn by `NuvioCSyncPanelB7.kt` in the Modern look) | `player/autosync/`, `player/audiosync/`, `SubtitleSyncSidePanel.kt`, `PlayerRuntimeControllerAutomaticSubtitleSync.kt`, `PlayerRuntimeControllerNuvioCAudioSync.kt` |
-| Audio, passthrough, night mode | `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`, `AudioSelectionOverlay.kt`, `GainAudioProcessor.kt` |
-| HDR / Dolby Vision dim or detection | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
-| Next episode ready early (round 76: kept list, pick unlocked ahead) | `player/NuvioCNextUp76.kt` (`nuvioCNextEarlyTick`, `nuvioCKeptNextFlow`), hooks in `PlayerRuntimeControllerStreams.kt` (`playNextEpisode`, `loadStreamsForEpisode`) and `…Metadata.kt` (`evaluatePostPlayOverlayVisibility`) |
-| Playback start, sources, engine | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
-| Stats / info panel | `player/NuvioCStatsPanel.kt`, `NuvioCPlayerInfo.kt`, `NuvioCPlaybackStats.kt` |
-| Modern player panels (card look) | `player/NuvioCPanels70.kt` (`nuvioCPanel70`, tiles, focus colours), `NuvioCPanelLook` in `SubtitleSelectionOverlay.kt`, Details tabs `NuvioCOsdCast.kt` + `NuvioCOsdAbout.kt`, Watch Party `ui/screens/party/NuvioCParty89.kt` |
-| Details Reviews (Trakt + IMDb + TMDB) | round 70 row, cards and reader `ui/screens/detail/NuvioCReviews70.kt`; `ui/screens/detail/NuvioCComments69.kt` (leaf VM), `data/nuvioc/NuvioCCommentSources.kt` (fetch, parse, merge rules); official `CommentsSection.kt` only when `COMMENTS_V69` is off |
-| Pure rules with tests (one file per round) | `core/nuvioc/NuvioCRound*Rules.kt`, tests `NuvioCRound*Test` |
-| Featured carousel C2 order, context line colours (round 88), bottom line and tagline hold (round 90), last set at start (round 91) | `ui/screens/home/NuvioCHomeFeatured.kt` (`NuvioCFeaturedTextC2`, `nuvioCStep`), saved set `NuvioCFeaturedLastSet.kt`, rules `core/nuvioc/NuvioCRound88Rules.kt`, `NuvioCRound90Rules.kt`, `NuvioCRound91Rules.kt` |
-| Details award laurels, watched / rated looks, bell on released films (laurels build) | `ui/screens/detail/NuvioCLaurels.kt`, rules `core/nuvioc/NuvioCLaurelRules.kt`, hooks in `MetaDetailsScreen.kt` (layer after `BackdropLayer`, bell) and `HeroSection.kt` (watched colours) |
-| Search (from upstream PR #4981, our code since round 72) | `ui/screens/search/SearchScreen.kt`, `SearchResultsContent.kt` (Modern and Default), `SearchViewModel.kt` + `SearchViewModelDiscoverModern.kt` (enrichment, hero, trailers), `SearchModernSupport.kt`; setting in `LayoutHomeSettings.kt` |
-| Where to watch (details) | `ui/screens/detail/NuvioCDetailInfo.kt` (TMDB `watch/providers`, `watchProviders()`), line in `NuvioCDetailExtras.kt` (`WhereToWatchLine`) |
-| Player message spot, sync memory | `player/NuvioCMessageSpot.kt`, `player/NuvioCSyncMemory.kt` (hooks in `PlayerRuntimeControllerAutomaticSubtitleSync.kt`, `PlayerRuntimeController.kt`) |
-| Home rows, hero, Featured | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`, `NuvioCHero*`), `ui/components/HeroCarousel.kt` |
+| Player controls (OSD), badges, buttons | `ui/screens/player/NuvioCOsd*.kt`, `PlayerScreen.kt` (`PlayerControlsOverlay`) |
+| Modern player panels | `player/NuvioCPanels70.kt`, `SubtitleSelectionOverlay.kt`, `NuvioCOsdCast.kt`, `NuvioCOsdAbout.kt`, `ui/screens/party/NuvioCParty89.kt` |
+| Subtitles | `player/NuvioCSubtitle*.kt`, `NuvioCSdh.kt`, `NuvioCSubRows74.kt`, `PlayerRuntimeControllerTracks.kt`, mpv styling `NuvioMpvSurfaceView.kt` |
+| Subtitle sync | `player/autosync/`, `player/audiosync/`, `NuvioCSyncPanelB7.kt`, `NuvioCSyncMemory.kt`, `PlayerRuntimeControllerAutomaticSubtitleSync.kt` |
+| Audio, passthrough, night mode | `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`, `AudioSelectionOverlay.kt` |
+| HDR / Dolby Vision dim | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
+| Next episode ready early | `player/NuvioCNextUp76.kt`, hooks in `PlayerRuntimeControllerStreams.kt` |
+| Playback start, sources | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
+| Stream info HUD, message spot | `player/NuvioCStatsPanel.kt`, `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
+| Home rows, hero | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`), `ui/components/HeroCarousel.kt` |
+| Featured carousel | `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`, rules `core/nuvioc/NuvioCRound88Rules.kt`, `NuvioCRound90Rules.kt`, `NuvioCRound91Rules.kt` |
 | Card sizes, posters | `ui/components/NuvioCCardSize.kt`, `ContentCard.kt`, `PosterCardDefaults.kt` |
-| Details page | `ui/screens/detail/MetaDetailsScreen.kt`, `HeroSection.kt`, `NuvioCDetail*.kt` (opening placeholder / fade: `NuvioCDetailOpen.kt`) |
-| Series ratings graph (layer over details) | `ui/screens/detail/NuvioCSeriesGraph.kt`, hero button in `HeroSection.kt`, data `data/repository/ImdbEpisodeRatingsRepository.kt`, Mine in `data/nuvioc/NuvioCRatingService.kt` |
-| Service health (Add-ons page) | `core/nuvioc/health/` (rules, own HTTP client, parsers, checker, `NuvioCHealthCombine`), `ui/screens/addon/NuvioCHealth*.kt`, hooks in `AddonManagerScreen.kt`; phone field `core/server/AddonWebPage.kt` |
-| Details quality badges, editions | `data/quality/` (parser incl. editions, plan, cache, Torrentio / QualiCache, `NuvioCEditionBlocklist.kt`), `ui/screens/detail/NuvioCQualityLine.kt`, digital gate `data/quality/NuvioCDigitalGate.kt` (round 67), logos `res/drawable/nuvio_c_logo_*.xml` (OSD reuses them) |
+| Details page, opening speed | `ui/screens/detail/MetaDetailsScreen.kt`, `HeroSection.kt`, `NuvioCDetail*.kt`, `NuvioCDetailOpen.kt`, `MetaDetailsViewModel.kt` |
+| Details episodes row | `MetaDetailsScreen.kt` (`EPISODE_ROW_V74`), `EpisodesSection.kt` |
+| Quality badges, editions | `data/quality/`, `ui/screens/detail/NuvioCQualityLine.kt`, logos `res/drawable/nuvio_c_logo_*.xml` |
+| Award laurels, Where to watch | `ui/screens/detail/NuvioCLaurels.kt`, `core/nuvioc/NuvioCLaurelRules.kt`, `NuvioCDetailInfo.kt`, `NuvioCDetailExtras.kt` |
+| Reviews | `ui/screens/detail/NuvioCReviews70.kt`, `NuvioCComments69.kt`, `data/nuvioc/NuvioCCommentSources.kt` |
+| Series ratings graph | `ui/screens/detail/NuvioCSeriesGraph.kt`, `data/repository/ImdbEpisodeRatingsRepository.kt` |
 | Background trailers | `ui/components/BackgroundTrailerLayer.kt`, `NuvioCTrailer*.kt`, `core/player/BackgroundTrailerController.kt`, `data/trailer/` |
-| Ratings dialog / sync to trackers | `data/nuvioc/NuvioCRatingService.kt`, `core/tracking/TrackingRatings.kt` |
-| Calendar / Upcoming row | `core/calendar/`, `ui/screens/calendar/` (List rows / side card `CalendarScreen.kt`, round 68 sizes and focus room `NuvioCCalendarRound68.kt`, Month cell posters and round 78 motion `CalendarMonthView.kt`, art fallbacks `NuvioCCalendarFallback78.kt`), `ui/screens/home/HomeComingUp.kt` |
-| Extended calendar, Coming Soon filters (round 78) | rules `core/calendar/NuvioCCalendar78.kt`, Coming Soon client `core/calendar/NuvioCTmdbSoonCalendar.kt` (levels, Trakt anticipated), gate in `CalendarRefresher.kt`, settings `ui/screens/settings/NuvioCCalendarSettings78.kt` + `CalendarSettingsSection.kt` |
-| Cast page / filmography | `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
-| Collections (folder pages, title info order) | `ui/screens/collection/FolderDetailViewModel.kt` (`onItemFocused`), `NuvioCFolderMetaOrder.kt` (round 67) |
-| Library slim bar, add-to-lists panel (round 95) | `ui/screens/library/NuvioCLibraryBar95.kt` (hooks in `LibraryScreen.kt`), `ui/components/posteroptions/NuvioCListPicker95.kt`, `core/nuvioc/NuvioCRound95Rules.kt` |
-| Explore (round 85, Roulette's slot) | `ui/screens/explore/` (`NuvioCExploreScreen.kt` start / spin / result, `NuvioCExploreGrid.kt` See all, `NuvioCExploreDialogs.kt` rows and Saved, `NuvioCExplorePanels.kt` popups and All filters), data `data/nuvioc/NuvioCExploreQuery.kt` (filters to TMDB), `NuvioCExploreRepository.kt`, `NuvioCExplorePrefs.kt`, `NuvioCExploreRules.kt`; settings `NuvioCExploreSettings.kt` |
-| Episode shuffle (random episode; round 87 kept pick) | official `domain/model/EpisodeShuffle.kt` + `RandomEpisodePicker`, store `data/local/EpisodeShuffleStore.kt` (per profile, `nuvioc_pick:` keys), kept pick `domain/model/NuvioCShufflePick.kt`, Home `ui/screens/home/HomeEpisodeShuffle.kt`, details `DetailEpisodeShuffle.kt`, selector `EpisodeShuffleDialog.kt` / `EpisodeShufflePreview.kt`, player next `core/player/EpisodeShufflePlayback.kt` |
-| Held keys stopping at edges | `ui/components/NuvioCHoldStops.kt` (`nuvioCHoldStop`, `nuvioCHoldStops`) |
-| Activity page (round 84) | `ui/screens/activity/` (screen reuses Calendar List pieces), `data/nuvioc/NuvioCActivityRepository.kt` (Trakt months cache, other sources, TMDB stills), `NuvioCActivityStore.kt` (sidebar / hidden prefs, play log), rules `core/nuvioc/NuvioCActivityRules.kt`, APIs `data/remote/api/NuvioCActivityApis.kt`, DI `core/di/NuvioCActivityModule.kt` |
-| Taste page | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`; card pages `NuvioCTastePages65.kt` + `data/nuvioc/NuvioCTasteCards.kt` |
-| Profile screen | `ui/screens/profile/` (`NuvioCProfile*.kt`; shade stops in `NuvioCProfileLayout.kt`, round 73 `nuvioCProfileShadeStops73`), `ui/components/NuvioCProfileBg.kt`; weather (W1 pill) `NuvioCProfileWeather90.kt` + `core/nuvioc/NuvioCWeather90.kt`, settings in `ui/screens/settings/NuvioCProfileBgSettings.kt` |
-| Calendar time zone picker (Suggested row, opening row) | `ui/screens/settings/CalendarSettingsSection.kt` (`CalendarZoneDialog`), `core/nuvioc/NuvioCZoneSuggest90.kt`, rules `core/nuvioc/NuvioCRound90Rules.kt` |
-| Details opening speed (traces) | `ui/screens/detail/NuvioCDetailOpen.kt`, `MetaDetailsViewModel.kt` (`nuvioCDeferGate`), `data/mdblist/MdbListUserRatings.kt` (official projection) |
-| Details episodes row (round 74: official beta.5 row + fork guards) | `MetaDetailsScreen.kt` item `episodes` (`nuvioCRow`, `EPISODE_ROW_V74`; round 75 per-row requester maps `EPISODE_REQUESTERS_PER_ROW_75`), `EpisodesSection.kt` (`onSeasonEdgeReached`, `isInteractive`) |
-| Modern Subtitles rows / sync footer (round 74) | `player/NuvioCSubRows74.kt`, `SubtitleSelectionOverlay.kt` (`nuvioCRows74`, `displayOptions`, `lazyOfRow`), sync source `NuvioCSyncBy` in `PlayerRuntimeControllerNuvioCAudioSync.kt` |
-| Startup / splash / jank | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `NuvioCStartupSweep.kt`, `core/NuvioCPerf.kt` |
-| Sidebar | `ui/components/SidebarNavigation.kt`, `NuvioCSidebarSettle.kt`; Fade style `src/NuvioCFadeSidebar.kt` (drawn inside `MainActivity.ModernSidebarScaffold`) + choice `ui/components/NuvioCSidebarStyle.kt`, sizes in `core/nuvioc/NuvioCRound83Rules.kt`; Modern is official's (`src/ModernSidebarBlurPanel.kt`) |
-| Settings UI for a fork option | `ui/screens/settings/NuvioC*Settings.kt`, then the matching `Layout*Settings.kt` / `Playback*Settings.kt` |
-| Fork prefs storage | `core/nuvioc/NuvioCPrefs.kt`, `NuvioCCloudSettings.kt` (fork toggles: per-profile copy on the TV, synced per profile), `NuvioCActiveProfile.kt` |
-| Trakt / Simkl / MDBList | `data/repository/Trakt*.kt`, `data/simkl/`, `data/mdblist/`, `core/tracking/` |
-| API keys (TVDB, OMDb, TMDB) | `core/nuvioc/NuvioCApiKeys.kt`, `ui/screens/settings/NuvioCApiKeySettings.kt`, `app/build.gradle.kts` |
+| Episode shuffle | `domain/model/NuvioCShufflePick.kt`, `data/local/EpisodeShuffleStore.kt`, `EpisodeShuffleDialog.kt`, `core/player/EpisodeShufflePlayback.kt` |
+| Ratings to trackers | `data/nuvioc/NuvioCRatingService.kt`, `core/tracking/TrackingRatings.kt` |
+| Search | `ui/screens/search/SearchScreen.kt`, `SearchResultsContent.kt`, `SearchViewModel.kt`, `SearchModernSupport.kt` |
+| Explore | `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`, settings `NuvioCExploreSettings.kt` |
+| Calendar, Upcoming row | `core/calendar/`, `ui/screens/calendar/`, `ui/screens/home/HomeComingUp.kt`, settings `CalendarSettingsSection.kt`, `NuvioCCalendarSettings78.kt` |
+| Activity | `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`, `NuvioCActivityStore.kt` |
+| Taste | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt` |
+| Library bar, add-to-lists panel | `ui/screens/library/NuvioCLibraryBar95.kt`, `ui/components/posteroptions/NuvioCListPicker95.kt` |
+| Collections, Cast | `ui/screens/collection/FolderDetailViewModel.kt`, `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
+| Service health | `core/nuvioc/health/`, `ui/screens/addon/NuvioCHealth*.kt`, `AddonManagerScreen.kt` |
+| Profile screen, weather | `ui/screens/profile/NuvioCProfile*.kt`, `ui/components/NuvioCProfileBg.kt`, `core/nuvioc/NuvioCWeather90.kt`, `NuvioCZoneSuggest90.kt` |
+| Start-up, splash | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `core/NuvioCPerf.kt` |
+| Sidebar | `ui/components/SidebarNavigation.kt`, `src/NuvioCFadeSidebar.kt`, `ui/components/NuvioCSidebarStyle.kt`, `src/ModernSidebarBlurPanel.kt` |
+| Held keys stopping at edges | `ui/components/NuvioCHoldStops.kt` |
+| Fork settings, prefs | `ui/screens/settings/NuvioC*Settings.kt`, `core/nuvioc/NuvioCPrefs.kt`, `NuvioCCloudSettings.kt`, `NuvioCActiveProfile.kt` |
+| Trakt / Simkl / MDBList, API keys | `data/repository/Trakt*.kt`, `data/simkl/`, `data/mdblist/`, `core/nuvioc/NuvioCApiKeys.kt` |
 | Fonts | `ui/theme/Type.kt`, `res/font/nuvio_c_*`, `player/NuvioCSubtitleFont.kt` |
-| In-app updater | `app/src/full/java/com/nuvio/tv/updater/`, `src/updater/`, `ui/screens/settings/` (update section) |
-| Build robot / releases | `.github/workflows/nuvio-c.yml` |
-| Merging a new official release | `docs/FORK_CHANGES.md` (hotspot files), then `git diff <old-tag> <new-tag> --stat` |
+| Updater, build robot | `app/src/full/java/com/nuvio/tv/updater/`, `.github/workflows/nuvio-c.yml` |
+| Pure rules with tests | `core/nuvioc/NuvioCRound*Rules.kt`, tests `NuvioCRound*Test` |
+| Merging an official release | `docs/FORK_CHANGES.md`, hotspots below, `git diff <old-tag> <new-tag> --stat` |
 
 **Hotspots** (official files with the most fork lines; check these first after an upstream merge): `PlayerScreen.kt` (~1,750), `SubtitleSelectionOverlay.kt` (~580), `MainActivity.kt` (~440), `HeroSection.kt`, `ProfileSelectionScreen.kt`, `MetaDetailsScreen.kt` (~270 each), `AudioSelectionOverlay.kt` (~200). Past merges also conflicted in the official Calendar files, `ModernHomeHero.kt`, `Synopsis.kt`, `SearchScreen.kt`.
 
