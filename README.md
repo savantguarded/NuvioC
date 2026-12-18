@@ -38,7 +38,7 @@ A personal fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) for Android
 - **Modern Home.** Longer synopsis, a Starring line, logos sized to the space, rows that fade under the hero, Extra large cards.
 - **Search.** Modern and Default result layouts with the query shown on the focused row.
 - **Library.** Slim one-bar layout with official status tabs and Random pick; a redesigned add-to-lists panel with source tabs.
-- **Sidebar.** An extra Fade style; held keys stop at page edges instead of wrapping.
+- **Sidebar.** Extra Fade and Prism styles (Prism: a glass menu that morphs from the page pill, with profile switching inside it); held keys stop at page edges instead of wrapping.
 
 ### Discovery
 - **Explore.** Filter-driven picks from TMDB (genre, theme, year, rating, language, origin, runtime and more), with Shuffle, See all and saved filters.

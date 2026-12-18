@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 100 on official `1.2.0-beta.8`), 2026-12-18.
+Last verified against: branch `nuvio-c` (round 101 on official `1.2.0-beta.8`), 2026-12-19.
 
 ## 1. What this is
 
@@ -27,7 +27,7 @@ Last verified against: branch `nuvio-c` (round 100 on official `1.2.0-beta.8`), 
 | Native | `app/src/main/cpp/` (Dolby Vision bridge), `DV7/libdovi/` prebuilt libs, `ffmpeg-decoder-downmix/` module |
 | Build | AGP 8.13, Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`, SDK compile/target 36, min 24 |
 
-Gradle modules (`settings.gradle.kts`): `:app`, `:baselineprofile`, `:ffmpeg-decoder-downmix`.
+Gradle modules (`settings.gradle.kts`): `:app`, `:baselineprofile`, `:ffmpeg-decoder-downmix`, `:sidebar-renderer` (fork: Prism sidebar GPU blur).
 Flavors: `full` (sideload, what Nuvio C ships) and `playstore` (unused by the fork). Code under `app/src/full/` and `app/src/playstore/` is flavor-only.
 
 ## 3. Folder map
@@ -166,7 +166,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Service health | `core/nuvioc/health/`, `ui/screens/addon/NuvioCHealth*.kt`, `AddonManagerScreen.kt` |
 | Profile screen, weather | `ui/screens/profile/NuvioCProfile*.kt`, `ui/components/NuvioCProfileBg.kt`, `core/nuvioc/NuvioCWeather90.kt`, `NuvioCZoneSuggest90.kt` |
 | Start-up, splash | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `core/NuvioCPerf.kt` |
-| Sidebar | `ui/components/SidebarNavigation.kt`, `src/NuvioCFadeSidebar.kt`, `ui/components/NuvioCSidebarStyle.kt`, `src/ModernSidebarBlurPanel.kt` |
+| Sidebar | `ui/components/SidebarNavigation.kt`, `src/NuvioCFadeSidebar.kt`, `ui/components/NuvioCSidebarStyle.kt`, `src/ModernSidebarBlurPanel.kt`; Prism: `src/NuvioCPrismScaffold.kt` (morph, keys), `src/NuvioCPrismPanel.kt` (look, picker), `src/NuvioCPrismProfiles.kt` (switch, PIN, Add Profile), `sidebar-renderer/` |
 | Held keys stopping at edges | `ui/components/NuvioCHoldStops.kt` |
 | Fork settings, prefs | `ui/screens/settings/NuvioC*Settings.kt`, `core/nuvioc/NuvioCPrefs.kt`, `NuvioCCloudSettings.kt`, `NuvioCActiveProfile.kt` |
 | Trakt / Simkl / MDBList, API keys | `data/repository/Trakt*.kt`, `data/simkl/`, `data/mdblist/`, `core/nuvioc/NuvioCApiKeys.kt` |

@@ -480,6 +480,7 @@ val downloadAudioSyncRuntime by tasks.registering {
 }
 
 dependencies {
+    implementation(project(":sidebar-renderer")) // [fork] round 101 Prism sidebar
     implementation(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     val composeBom = platform("androidx.compose:compose-bom:2026.05.01")

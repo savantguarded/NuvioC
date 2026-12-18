@@ -2988,3 +2988,26 @@ private fun NuvioCTrendingBackground(entry: com.nuvio.tv.ui.components.NuvioCTre
         }
     }
 }
+
+/** [fork] round 101 SIDEBAR_PRISM: this screen's own PIN entry, for a PIN profile picked in the Prism sidebar. */
+@Composable
+internal fun NuvioCPrismPinEntry(
+    profile: UserProfile,
+    isWorking: Boolean,
+    errorMessage: String?,
+    onClearError: () -> Unit,
+    onDismiss: () -> Unit,
+    onSubmit: (String) -> Unit
+) {
+    val state = remember(profile) { ProfilePinOverlayState.Unlock(profile) }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        ProfilePinOverlay(
+            state = state,
+            isWorking = isWorking,
+            errorMessage = errorMessage,
+            onClearError = onClearError,
+            onDismiss = onDismiss,
+            onSubmit = onSubmit
+        )
+    }
+}

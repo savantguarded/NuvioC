@@ -51,8 +51,8 @@ class NuvioCRound69Test {
 
     @Test fun sidebarChoiceRoundTrip() {
         NuvioCSidebarStyleChoice.entries.forEach { c ->
-            val (modern, fade) = NuvioCSidebarStyle.store(c)
-            assertEquals(c, NuvioCSidebarStyle.choice(modern, fade))
+            val (modern, fade, prism) = NuvioCSidebarStyle.store(c)
+            assertEquals(c, NuvioCSidebarStyle.choice(modern, fade, prism))
         }
         assertEquals(NuvioCSidebarStyleChoice.CLASSIC, NuvioCSidebarStyle.choice(false, true))
     }

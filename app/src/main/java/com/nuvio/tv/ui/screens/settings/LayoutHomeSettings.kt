@@ -370,14 +370,16 @@ internal fun LayoutSidebarSection(
         )
     }
     val nuvioCFade by com.nuvio.tv.ui.components.NuvioCSidebarStyle.fade.collectAsState()
+    val nuvioCPrism by com.nuvio.tv.ui.components.NuvioCSidebarStyle.prism.collectAsState() // [fork] round 101
     androidx.compose.runtime.LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCContext) }
     if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE) {
         var showStyles by remember { mutableStateOf(false) }
-        val current = com.nuvio.tv.ui.components.NuvioCSidebarStyle.choice(uiState.modernSidebarEnabled, nuvioCFade)
+        val current = com.nuvio.tv.ui.components.NuvioCSidebarStyle.choice(uiState.modernSidebarEnabled, nuvioCFade, nuvioCPrism)
         val labels = mapOf(
             com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.CLASSIC to stringResource(R.string.nuvio_c_sidebar_classic),
             com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.MODERN to stringResource(R.string.nuvio_c_sidebar_modern),
-            com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.FADE to stringResource(R.string.nuvio_c_sidebar_fade)
+            com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.FADE to stringResource(R.string.nuvio_c_sidebar_fade),
+            com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.PRISM to stringResource(R.string.nuvio_c_sidebar_prism)
         )
         SettingsActionRow(
             title = stringResource(R.string.nuvio_c_sidebar_style),
@@ -388,11 +390,11 @@ internal fun LayoutSidebarSection(
         if (showStyles) {
             SettingsSingleChoiceDialog(
                 title = stringResource(R.string.nuvio_c_sidebar_style),
-                options = com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.entries.map { SettingsPickerOption(value = it.name, title = labels.getValue(it)) },
+                options = com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.entries.filter { com.nuvio.tv.NuvioCFeatures.SIDEBAR_PRISM || it != com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.PRISM }.map { SettingsPickerOption(value = it.name, title = labels.getValue(it)) },
                 selectedValue = current.name,
                 onOptionSelected = { name ->
-                    val (modern, fade) = com.nuvio.tv.ui.components.NuvioCSidebarStyle.store(com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.valueOf(name))
-                    com.nuvio.tv.ui.components.NuvioCSidebarStyle.setFade(nuvioCContext, fade)
+                    val (modern, fade, prism) = com.nuvio.tv.ui.components.NuvioCSidebarStyle.store(com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.valueOf(name))
+                    com.nuvio.tv.ui.components.NuvioCSidebarStyle.setStyle(nuvioCContext, fade, prism) // [fork] round 101: + Prism
                     if (modern != uiState.modernSidebarEnabled) onEvent(LayoutSettingsEvent.SetModernSidebarEnabled(modern))
                     showStyles = false
                 },

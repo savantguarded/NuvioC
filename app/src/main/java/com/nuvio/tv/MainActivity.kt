@@ -359,6 +359,9 @@ open class MainActivity : ComponentActivity() {
     @Inject
     lateinit var trailerPlayerPool: com.nuvio.tv.core.player.TrailerPlayerPool
 
+    @Inject
+    lateinit var nuvioCPrismLocks: com.nuvio.tv.data.local.ProfileLockStateDataStore // [fork] round 101 SIDEBAR_PRISM
+
     // [fork] library_calendar / calendar_page / calendar_bells (ysosrs123's Calendar). The refresher and the
     // episode resolver are only built when something asks for them.
     @Inject
@@ -1448,6 +1451,36 @@ open class MainActivity : ComponentActivity() {
                             focusedSplashTheme = null
                             hasSelectedProfileThisSession = false
                         }
+                        // [fork] round 101 SIDEBAR_PRISM: switch profiles from the Prism sidebar. `finish` is what a pick on the
+                        // profile screen does: the new profile becomes active, prefs reload for it and Home is built from scratch.
+                        val nuvioCPrismSwitch = remember { NuvioCPrismSwitch() }
+                        androidx.compose.runtime.DisposableEffect(modernSidebarEnabled, currentRoute) { onDispose { nuvioCPrismSwitch.cancelCheck() } }
+                        val nuvioCPrismChoices = remember(profiles, avatarCatalog) {
+                            profiles.map { profile ->
+                                PrismProfileChoice(
+                                    profile.id, profile.name, profile.avatarColorHex,
+                                    profile.avatarUrl?.takeIf { it.isNotBlank() }
+                                        ?: profile.avatarId?.let { avatarRepository.getAvatarImageUrl(it, avatarCatalog) }
+                                )
+                            }
+                        }
+                        val nuvioCPrismFinish: suspend (Int) -> Unit = { id ->
+                            check(profileManager.profiles.value.any { it.id == id })
+                            if (com.nuvio.tv.NuvioCFeatures.STARTUP_FAST_96) nuvioCHomePrefetcher.get().refreshOnPick(id)
+                            profileManager.setActiveProfile(id)
+                            checkNotNull(kotlinx.coroutines.withTimeoutOrNull(PRISM_PROFILE_REQUEST_TIMEOUT_MS) {
+                                profileManager.activeProfileId.first { it == id }
+                            }) { "Timed out waiting for the active profile" }
+                            startupSession++
+                            profileSwitchedManually = true
+                            splashTriggered = false
+                            focusedSplashColor = null
+                            focusedSplashBgUrl = null
+                            focusedSplashCacheKey = null
+                            focusedSplashTheme = null
+                            hasSelectedProfileThisSession = true
+                            if (authManager.authState.value is AuthState.FullAccount) startupSyncService.requestSyncNow()
+                        }
                         CompositionLocalProvider( // [fork] library_calendar
                             com.nuvio.tv.ui.screens.calendar.LocalCalendarReminderCenter provides
                                 if (com.nuvio.tv.NuvioCFeatures.LIBRARY_CALENDAR) calendarReminders.get() else null
@@ -1463,7 +1496,45 @@ open class MainActivity : ComponentActivity() {
                                 val nuvioCFadeSidebar by com.nuvio.tv.ui.components.NuvioCSidebarStyle.fade.collectAsState() // [fork] round 69
                                 val nuvioCStyleContext = androidx.compose.ui.platform.LocalContext.current
                                 LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCStyleContext) }
-                                if (modernSidebarEnabled) {
+                                val nuvioCPrism by com.nuvio.tv.ui.components.NuvioCSidebarStyle.prism.collectAsState() // [fork] round 101
+                                if (modernSidebarEnabled && com.nuvio.tv.NuvioCFeatures.SIDEBAR_PRISM && nuvioCPrism) {
+                                    NuvioCPrismScaffold( // [fork] round 101 SIDEBAR_PRISM
+                                        longPressBackHeld = longPressBackHeld,
+                                        navController = navController,
+                                        startDestination = startDestination,
+                                        currentRoute = currentRoute,
+                                        rootRoutes = rootRoutes,
+                                        drawerItems = drawerItems,
+                                        selectedDrawerRoute = selectedDrawerRoute,
+                                        selectedDrawerItem = selectedDrawerItem,
+                                        sidebarCollapsed = sidebarCollapsed,
+                                        modernSidebarBlurEnabled = modernSidebarBlurEnabled,
+                                        hideBuiltInHeaders = hideBuiltInHeadersForFloatingPill,
+                                        activeProfileName = activeProfile?.name ?: "",
+                                        activeProfileColorHex = activeProfile?.avatarColorHex ?: "#1E88E5",
+                                        activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,
+                                        showProfileSelector = profiles.isNotEmpty(),
+                                        profileChoices = nuvioCPrismChoices,
+                                        activeProfileId = activeProfileId,
+                                        profileSwitchId = nuvioCPrismSwitch.switchId,
+                                        profileSwitchBusy = nuvioCPrismSwitch.busy,
+                                        profilePinVisible = nuvioCPrismSwitch.overlayOpen,
+                                        registerProfileBack = { nuvioCPrismBackAction = it },
+                                        onProfileChoose = { id ->
+                                            nuvioCPrismSwitch.choose(
+                                                id = id, activeId = activeProfileId, scope = lifecycleScope, context = context,
+                                                profiles = { profileManager.profiles.value }, authManager = authManager,
+                                                profileSyncService = profileSyncService, locks = nuvioCPrismLocks,
+                                                onLockStates = { profilePinStates = it }, finish = nuvioCPrismFinish
+                                            )
+                                        },
+                                        onCancelProfileCheck = { nuvioCPrismSwitch.cancelCheck() },
+                                        onAddProfile = { nuvioCPrismSwitch.addProfileOpen = true },
+                                        diagnostics = nuvioCPrismPerf,
+                                        onNavigate = { optimisticRoute = it },
+                                        onExitApp = handleExitApp
+                                    )
+                                } else if (modernSidebarEnabled) {
                                     ModernSidebarScaffold(
                                         nuvioCFade = com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar,
                                         nuvioCOfficial = com.nuvio.tv.NuvioCFeatures.SIDEBAR_MODERN_OFFICIAL && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFadeSidebar), // [fork] round 73
@@ -1508,6 +1579,23 @@ open class MainActivity : ComponentActivity() {
                                 }
                             }
 
+                            if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_PRISM && modernSidebarEnabled) { // [fork] round 101: Prism's PIN prompt and Add Profile form
+                                nuvioCPrismSwitch.pinTarget?.let { target ->
+                                    com.nuvio.tv.ui.screens.profile.NuvioCPrismPinEntry(
+                                        profile = target,
+                                        isWorking = nuvioCPrismSwitch.busy,
+                                        errorMessage = nuvioCPrismSwitch.pinError,
+                                        onClearError = { nuvioCPrismSwitch.pinError = null },
+                                        onDismiss = { nuvioCPrismSwitch.dismissPin() },
+                                        onSubmit = { pin ->
+                                            nuvioCPrismSwitch.submitPin(pin, lifecycleScope, context, authManager, profileSyncService, nuvioCPrismFinish)
+                                        }
+                                    )
+                                }
+                                if (nuvioCPrismSwitch.addProfileOpen) {
+                                    NuvioCPrismAddProfile(onClose = { nuvioCPrismSwitch.addProfileOpen = false })
+                                }
+                            }
                             com.nuvio.tv.ui.components.NuvioCBrowseClock(actualRoute) // [fork] clock on Home and collection folders
                             val autoNextOverlay by externalPlaybackTracker.autoNextOverlay.collectAsState()
                             autoNextOverlay?.let { ov ->
@@ -1808,6 +1896,10 @@ open class MainActivity : ComponentActivity() {
     val longPressBackHeld = mutableStateOf(false)
 
     private val ambientIdleController = AmbientIdleController()
+    // [fork] round 101 SIDEBAR_PRISM: the Prism profile picker owns a whole Back press (down and up) before page BackHandlers
+    private var nuvioCPrismBackAction: (() -> Unit)? = null
+    private val nuvioCPrismBackGesture = NuvioCPrismBackGesture()
+    private val nuvioCPrismPerf = NuvioCPrismDiagnostics()
 
     override fun onUserInteraction() {
         super.onUserInteraction()
@@ -1854,6 +1946,7 @@ open class MainActivity : ComponentActivity() {
             }
             return true
         }
+        if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_PRISM && nuvioCPrismBackGesture.consume(event, nuvioCPrismBackAction)) return true // [fork] round 101
         return super.dispatchKeyEvent(event)
     }
 
@@ -1889,7 +1982,7 @@ open class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun SidebarFocusRecoveryEffect(
+internal fun SidebarFocusRecoveryEffect( // [fork] round 101: shared with NuvioCPrismScaffold
     drawerItems: List<DrawerItem>,
     selectedDrawerRoute: String?,
     drawerItemFocusRequesters: Map<String, FocusRequester>,
@@ -3031,7 +3124,7 @@ private fun CollapsedSidebarPill(
     }
 }
 
-private fun navigateToDrawerRoute(
+internal fun navigateToDrawerRoute( // [fork] round 101: shared with NuvioCPrismScaffold
     navController: NavHostController,
     currentRoute: String?,
     targetRoute: String
@@ -3088,7 +3181,7 @@ private fun navigateToDrawerRoute(
     }
 }
 
-private fun isBlockedContentKey(key: Key): Boolean {
+internal fun isBlockedContentKey(key: Key): Boolean { // [fork] round 101: shared with NuvioCPrismScaffold
     return key == Key.DirectionUp ||
         key == Key.DirectionDown ||
         key == Key.DirectionLeft ||

@@ -1698,4 +1698,8 @@ object NuvioCFeatures {
     // ---- Round 100: owner's ask (2026-12-18): obscure titles with few votes and inflated TMDB scores in Explore ----
     /** Explore rating trust: with a minimum Rating set (or See all sorted by rating), a title needs enough TMDB votes that its score still clears the bar after a weighted (IMDb Top 250 style) correction, so a 9.0 from 15 votes no longer passes a 7+ filter. Films need about 100 x (bar - 6.3) votes, shows 60 x (bar - 7.0), half that before 1980; the Pool's own floor still applies when higher. With no Rating filter, Everything and Hidden gems are unchanged. Off = TMDB's raw score with the Pool floor only. */
     const val EXPLORE_RATING_TRUST_100 = true
+
+    // ---- Round 101: owner's ask (2026-12-18, canvas "Nuvio C: Prism sidebar"): a 4th sidebar style ----
+    /** Prism sidebar (Settings > Layout > Sidebar style): the proposed official Modern sidebar rework (issue #5304) ported whole: one glass surface morphs between the page pill and the menu, the focused item fills with the accent, the profile header opens an in-sidebar picker (PIN prompt, Add Profile), see-through grey or optional GPU blur (:sidebar-renderer), no header clock, sidebar pages switch without a transition. Classic, Modern and Fade unchanged. Off = Prism hidden from the style list. */
+    const val SIDEBAR_PRISM = true
 }

@@ -199,6 +199,7 @@ class NuvioCCloudSettings @Inject constructor(
     ) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) extraLocal() else emptyMap()) +
         (if (NuvioCFeatures.SYNC_PILL_CLOUD_74) mapOf("sub_sync_pill" to JsonPrimitive(prefs.getBoolean("sub_sync_pill", true))) else emptyMap()) + // [fork] round 74
         (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, false))) else emptyMap()) + // [fork] round 69
+        (if (NuvioCFeatures.SIDEBAR_PRISM) mapOf("sidebar_prism" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY_PRISM, false))) else emptyMap()) + // [fork] round 101
         (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive(prefs.getString(com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.KEY, null) ?: "trakt,imdb,tmdb")) else emptyMap()) // [fork] round 69b
 
     /** [fork] round 51 cloud_settings_all: controls style and button orders, night mode switches, the TheTVDB key. Never the passthrough switches (this TV only). */
@@ -301,9 +302,10 @@ class NuvioCCloudSettings @Inject constructor(
             v["subtitle_font"]?.contentOrNull?.let { putString("subtitle_font", it) }
             if (NuvioCFeatures.SYNC_PILL_CLOUD_74) v["sub_sync_pill"]?.booleanOrNull?.let { putBoolean("sub_sync_pill", it) } // [fork] round 74
             if (NuvioCFeatures.SIDEBAR_FADE) v["sidebar_fade"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, it) } // [fork] round 69
+            if (NuvioCFeatures.SIDEBAR_PRISM) v["sidebar_prism"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY_PRISM, it) } // [fork] round 101
             if (NuvioCFeatures.COMMENTS_V69B) v["comment_sources"]?.contentOrNull?.let { putString(com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.KEY, it) } // [fork] round 69b
         }
-        if (NuvioCFeatures.SIDEBAR_FADE) com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(context)
+        if (NuvioCFeatures.SIDEBAR_FADE || NuvioCFeatures.SIDEBAR_PRISM) com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(context)
         v["calendar_start"]?.contentOrNull
             ?.let { runCatching { NuvioCCalendarStart.valueOf(it) }.getOrNull() }
             ?.let { if (it != calendarView.start.value) calendarView.setStart(it) }

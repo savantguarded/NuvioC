@@ -282,10 +282,12 @@
     <string name="nuvio_c_sub_track_number">Track %1$d</string>
     <string name="nuvio_c_more_sync_audio_v70">Sync subtitles to audio</string>
     <string name="nuvio_c_sidebar_style">Sidebar style</string>
-    <string name="nuvio_c_sidebar_style_sub">Classic, Modern, or Fade (a dark fade from the left, no box)</string>
+    <string name="nuvio_c_sidebar_style_sub">Classic, Modern, Fade (a dark fade from the left, no box) or Prism (glass menu with profile switching)</string>
     <string name="nuvio_c_sidebar_classic">Classic</string>
     <string name="nuvio_c_sidebar_modern">Modern</string>
     <string name="nuvio_c_sidebar_fade">Fade</string>
+    <string name="nuvio_c_sidebar_prism">Prism</string>
+    <string name="nuvio_c_sidebar_switch_profile">Switch Profile</string>
     <!-- Round 77 -->
     <string name="nuvio_c_more_like_this_trakt_tmdb">Powered by Trakt · TMDB</string>
     <string name="nuvio_c_stream_last_played">Last played</string>
