@@ -379,8 +379,9 @@ fun PartyStatusPill(
     members: List<PartyMember>,
     message: String?,
     modifier: Modifier = Modifier,
+    nuvioCSelfId: String? = null, // [fork] round 99
 ) {
-    if (com.nuvio.tv.NuvioCFeatures.PARTY_PILL_89) { NuvioCPartyPill89(visible, members, message, modifier); return } // [fork] round 89
+    if (com.nuvio.tv.NuvioCFeatures.PARTY_PILL_89) { NuvioCPartyPill89(visible, members, message, modifier, nuvioCSelfId); return } // [fork] round 89
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(),

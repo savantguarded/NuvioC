@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -334,7 +335,13 @@ internal fun NuvioCPartyPill89(
     members: List<PartyMember>,
     message: String?,
     modifier: Modifier = Modifier,
+    selfId: String? = null,
 ) {
+    // [fork] round 99 PARTY_NAMES_99: tell the message spot whether the pill is on screen, so it can sit under it
+    if (com.nuvio.tv.NuvioCFeatures.PARTY_NAMES_99) {
+        androidx.compose.runtime.SideEffect { com.nuvio.tv.ui.screens.player.NuvioCPartyPillSpot99.shown = visible }
+        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.nuvio.tv.ui.screens.player.NuvioCPartyPillSpot99.shown = false } }
+    }
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
         enter = androidx.compose.animation.fadeIn(),
@@ -353,7 +360,19 @@ internal fun NuvioCPartyPill89(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AvatarStack(members = members, size = 24.dp, ringColor = com.nuvio.tv.ui.screens.player.NuvioCPanels69.FILL)
-            Text(stringResource(R.string.party_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+            if (com.nuvio.tv.NuvioCFeatures.PARTY_NAMES_99) {
+                // [fork] round 99: up to two full names (others first, then you), "+N" for the rest
+                val pick = com.nuvio.tv.core.nuvioc.NuvioCRound99Rules.pillNames(members.map { it.id to it.displayName }, selfId)
+                if (pick.names.isNotEmpty() || pick.extra > 0) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    pick.names.forEachIndexed { i, name ->
+                        Text(
+                            if (i < pick.names.lastIndex) "$name," else name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp),
+                        )
+                    }
+                    if (pick.extra > 0) Text("+${pick.extra}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.7f), maxLines = 1)
+                } else Text(stringResource(R.string.party_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+            } else Text(stringResource(R.string.party_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
             Box(Modifier.size(width = 1.dp, height = 14.dp).background(Color.White.copy(alpha = 0.2f)))
             Box(Modifier.size(7.dp).background(if (message == null) Color(0xFF4ADE80) else Color(0xFFF0A640), RoundedCornerShape(50)))
             androidx.compose.animation.AnimatedContent(

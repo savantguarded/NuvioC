@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 735 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
+Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 737 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -13,10 +13,10 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 
 ## Player controls (OSD)
 - Two styles (`OSD_CLEAN`): Default (official row plus tweaks) and Modern (code says "Clean"): text pills left, centred playback, icon pill right, More sheet with a Sound section (`MORE_SOUND`). Files `ui/screens/player/NuvioCOsd*.kt`, `NuvioCCleanLayout.kt`, hooks in `PlayerScreen.kt`.
-- Clearlogo top-left, quality badges (details order, Dolby / DTS logos), focused-button labels, Start over / Previous episode, Next label, 8 s timeout, flat seek bar with 11 dp knob, logo while seeking, Skip Intro above the bar. Button order editor for both styles (`ui/screens/settings/NuvioCButtonsEditor69.kt`).
+- Clearlogo top-left, quality badges (details order, Dolby / DTS logos), focused-button labels, Start over / Previous episode, Next label, 8 s timeout, flat seek bar with 11 dp knob, logo while seeking, Skip Intro above the bar, Modern Play 46 dp with no focus zoom (`PLAY_COMPACT_99`). Button order editor for both styles (`ui/screens/settings/NuvioCButtonsEditor69.kt`).
 - Modern panels (Subtitles, Audio, Sources, Episodes, Chapters, More, Details, Watch Party, Delay): one card look, 12 dp tiles, one 320 dp frame on the seek bar line, accent focus ring, slide-in like Sources, shared heading size (`PANEL_*`, `OSD_PANELS_*`, `player/NuvioCPanels70.kt`).
 - Details panel: Cast / Crew / About tabs, About tile fills the frame with a fade + arrow when more text is below (`OSD_ABOUT*`, `NuvioCOsdCast.kt`, `NuvioCOsdAbout.kt`).
-- Watch Party: panel in the card look (code in the heading, people / Invite / Leave tiles) and a top pill with "All in sync" or the latest news (`PARTY_*`, `ui/screens/party/NuvioCParty89.kt`).
+- Watch Party: panel in the card look (code in the heading, people / Invite / Leave tiles) and a top pill with up to two full names (+N), "All in sync" or the latest news; the message spot drops under the pill while it shows (`PARTY_*`, `ui/screens/party/NuvioCParty89.kt`).
 - Stream info HUD on the right, one fixed column, steady rows (`HUD_*`, `STATS_*`, `player/NuvioCStatsPanel.kt`). One message spot top-centre for night mode and sync notes (`player/NuvioCMessageSpot.kt`).
 
 ## Subtitles

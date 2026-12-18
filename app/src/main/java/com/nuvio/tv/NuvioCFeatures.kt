@@ -1688,4 +1688,10 @@ object NuvioCFeatures {
     const val LIBRARY_FOCUS_FIRST_97 = true
     /** Series graph: OK on an episode cell opens the details episode menu (official EpisodeOptionsOverlay) over the graph; Play leaves the graph (Back from the player lands on the details page at that episode); closing the menu moves the graph to the episode it ended on; IMDb rating in the menu; unaired episodes get Play greyed. Off = OK on a cell does nothing. */
     const val GRAPH_OK_MENU = true
+
+    // ---- Round 99: owner's asks (2026-12-18, canvas "Nuvio C: Round 89", section Round 99, options B and B) ----
+    /** Modern OSD Play: 46 dp (was 52) with no zoom on focus, so its white focus fill sits about 10 dp under the seek bar; nothing else moves. Off = 52 dp with the 1.04 zoom. */
+    const val PLAY_COMPACT_99 = true
+    /** Watch Party pill: "Watch party" gives way to up to two full names (others first, then you) and "+N" for the rest; the night mode / subtitle sync spot drops under the pill only while the pill is on screen. Needs PARTY_PILL_89. Off = round 89 pill, spot always top centre. */
+    const val PARTY_NAMES_99 = true
 }

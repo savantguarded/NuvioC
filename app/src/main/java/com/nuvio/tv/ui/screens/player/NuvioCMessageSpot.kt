@@ -136,3 +136,16 @@ internal fun NuvioCMessageSpotView(free: Boolean, hdrDim: Boolean, modifier: Mod
         }
     }
 }
+
+/** [fork] round 99 PARTY_NAMES_99: whether the Watch Party pill is on screen (set by the pill itself). */
+internal object NuvioCPartyPillSpot99 {
+    var shown by mutableStateOf(false)
+}
+
+/** Top padding of the message spot: under the party pill (28 dp + 40 dp pill + 8 dp gap) only while it shows, else top centre. */
+@Composable
+internal fun nuvioCSpotTop99(): androidx.compose.ui.unit.Dp {
+    val under = com.nuvio.tv.NuvioCFeatures.PARTY_NAMES_99 && com.nuvio.tv.NuvioCFeatures.PARTY_PILL_89 && NuvioCPartyPillSpot99.shown
+    val top by androidx.compose.animation.core.animateDpAsState(if (under) 76.dp else 28.dp, tween(220), label = "spotTop99")
+    return top
+}

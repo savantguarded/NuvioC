@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Dolby Vision converter build: CI now includes the official libdovi converter (DOVI keys in `nuvio-c.yml`); no code changes. Round 98 (Library first-poster focus, Series graph episode menu) published earlier today (run 50371015019).
+Updated: 2026-12-18. Round 99 committed, not built (owner asked to wait). Last published build: Dolby Vision converter (libdovi DOVI keys in `nuvio-c.yml`), on top of round 98 (run 50371015019).
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (merged 2026-12-17) + every fork round through 96. No newer official release as of 2026-12-18.
@@ -13,7 +13,7 @@ Updated: 2026-12-18. Dolby Vision converter build: CI now includes the official 
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
 
 ## Approved, not built
-- None.
+- Round 99 (committed, build not started): Modern Play 46 dp, no focus zoom (`PLAY_COMPACT_99`); Watch Party pill shows up to two full names, others first, then you, "+N" for the rest, and the night mode / sync note sits under the pill only while it shows (`PARTY_NAMES_99`). Canvas "Nuvio C: Round 89", section Round 99, options B / B.
 
 ## Known gaps (owner accepted)
 - Explore: See all keeps loaded poster data in memory; seen memory 30 days per profile; age ratings are US; Play on a show starts S1E1 on the sources screen.
@@ -21,7 +21,10 @@ Updated: 2026-12-18. Dolby Vision converter build: CI now includes the official 
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
-## Still to check on the TV (this build)
+## Still to check on the TV (after the round 99 build)
+- 99: focused Play's white fill clear of the seek bar (about 10 dp), nothing else moved; party pill names (long names end with …, +N past two); sync / night note under the pill while it shows, back at top centre when it hides or the party ends.
+
+## Still to check on the TV (last build)
 - DV converter: Playback > Dolby Vision Handling back on Auto; a DV Profile 7 remux (e.g. `DoVi 7.6 (MEL)`) should play instead of the NO_EXCEEDS_CAPABILITIES error; Diagnostics > Last playback should show DV Bridge Ready. If Auto still fails, try Convert to DV8.1; owner asked for official behaviour only, no rescue or diagnostics tweaks yet.
 - 98 Library: 7 posters across; opening the page lands on the first poster, Back from a title returns to that title.
 - 98 Series graph: OK on a cell opens the episode menu; Left / Right stays in the season; Back closes the menu and the graph sits on the last episode shown; Mark watched updates the dot; Play leaves the graph and Back from the player lands on that episode on details; unaired episode has Play greyed.

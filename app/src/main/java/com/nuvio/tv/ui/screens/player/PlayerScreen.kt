@@ -2003,7 +2003,7 @@ fun PlayerScreen(
         NuvioCMessageSpotView( // [fork] round 70 OSD_MESSAGE_SPOT: night mode + subtitle sync notes, top centre
             free = !uiState.showLoadingOverlay && !uiState.showPauseOverlay && uiState.error == null,
             hdrDim = nuvioCHdr,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 28.dp).zIndex(3.2f)
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = nuvioCSpotTop99()).zIndex(3.2f) // [fork] round 99: under a showing party pill
         )
         NuvioCNightToast( // [fork] round 34 night_schedule
             ready = !uiState.showLoadingOverlay,
@@ -2037,6 +2037,7 @@ fun PlayerScreen(
                 visible = (uiState.showControls || waitingNames.isNotEmpty() || !party.connected || noticeText != null || partyPausedBehind) &&
                     !uiState.showPartyPanel && uiState.error == null,
                 members = party.members,
+                nuvioCSelfId = party.memberId, // [fork] round 99 PARTY_NAMES_99
                 message = when {
                     !party.connected -> stringResource(R.string.party_reconnecting)
                     waitingNames.isNotEmpty() -> stringResource(R.string.party_waiting_for, waitingNames.joinToString())
@@ -4409,10 +4410,10 @@ private fun NuvioCCleanControlsV2(
                     upFocusRequester = progressUpTarget,
                     onDownKey = onHideControls,
                     onFocused = onResetHideTimer,
-                    nuvioCSize = if (cleanIcons) 52.dp else 48.dp,
+                    nuvioCSize = if (cleanIcons) (if (com.nuvio.tv.NuvioCFeatures.PLAY_COMPACT_99) 46.dp else 52.dp) else 48.dp, // [fork] round 99 PLAY_COMPACT_99
                     nuvioCLabel = if (com.nuvio.tv.NuvioCFeatures.CLEAN_PLAY_RING) "" else null, // [fork] round 51 clean_play_ring: no Play label
-                    nuvioCFocusScale = if (com.nuvio.tv.NuvioCFeatures.CLEAN_PLAY_RING_TUNE) 1.04f else null, // [fork] round 52: tighter, clear of the seek bar
-                    nuvioCGlyph = if (cleanIcons) 30.dp else null // [fork] round 49
+                    nuvioCFocusScale = if (com.nuvio.tv.NuvioCFeatures.PLAY_COMPACT_99) 1f else if (com.nuvio.tv.NuvioCFeatures.CLEAN_PLAY_RING_TUNE) 1.04f else null, // [fork] round 52: tighter, clear of the seek bar; round 99: no zoom
+                    nuvioCGlyph = if (cleanIcons) (if (com.nuvio.tv.NuvioCFeatures.PLAY_COMPACT_99) 27.dp else 30.dp) else null // [fork] round 49; round 99
                 )
                 Box(Modifier.size(iconButtonSize)) {
                     if (showNext && zoneOf(NuvioCOsdButton.NEXT) == NuvioCCleanZone.CENTRE) icon(Icons.Default.SkipNext, labels.getValue(NuvioCOsdButton.NEXT), onPlayNextEpisode, painter = nextPainter, label = nuvioCNextLabel(uiState.nextEpisode, labels.getValue(NuvioCOsdButton.NEXT))) /* [fork] round 48 */
