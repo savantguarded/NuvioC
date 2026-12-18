@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Earlier merge decisions: `docs/BETA7_MERGE.md`. 723 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
+Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Earlier merge decisions: `docs/BETA7_MERGE.md`. 727 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -56,7 +56,8 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 
 ## Explore (replaced Roulette, round 85)
 - Sidebar page: shuffle card left (Movies / Shows, fanned real matches, live count, Shuffle / See all), filter rows right (Pool, Genres, Theme, Year, Rating, Language, Origin, Runtime, More filters); full-screen All filters; Genres panel, range popups; Saved filters per profile; Up / Down move between Movies / Shows and Shuffle / See all; See all grid with pills and Sort; No matches with Loosen; own icon (`EXPLORE_*`, `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`).
-- A sidebar visit starts fresh (one-shot `NuvioCExploreVisit` mark); region in Settings > Layout > Explore; kept from Roulette: `NuvioCRouletteRefine.kt`, `NuvioCSpinHistory77.kt`, the poster reel (`REEL_*`, `ui/components/NuvioCPosterReelV65.kt`).
+- Start filter column spans the card top to bottom; All filters is solid with columns ending on one line and Show status under "Shows only"; See all uses the official markers (watched tick on films first, else library bookmark) (`EXPLORE_*_94`).
+- A sidebar visit starts fresh but keeps the last Pool pick (one-shot `NuvioCExploreVisit` mark); region in Settings > Layout > Explore; kept from Roulette: `NuvioCRouletteRefine.kt`, `NuvioCSpinHistory77.kt`, the poster reel (`REEL_*`, `ui/components/NuvioCPosterReelV65.kt`).
 
 ## Calendar and Activity
 - Calendar (List / Month) is fully Nuvio C's: TVDB, Trakt, MDBList and TMDB Coming Soon sources, Extended switch, Coming Soon filters, bells shared with details, reminder pop-up, art fallbacks, Dropped / On hold shows leave it; time zone picker with a Suggested row from the connection (`core/nuvioc/NuvioCZoneSuggest90.kt`); Home Upcoming row (`CALENDAR_*`, `UPCOMING_*`, `core/calendar/`, `ui/screens/calendar/`).

@@ -257,7 +257,9 @@ internal fun ExploreGrid(
                                 item = preview,
                                 posterCardStyle = style,
                                 showLabel = false,
-                                isInLibrary = false,
+                                // [fork] round 94 EXPLORE_GRID_MARKERS_94: official markers (watched tick first, else library bookmark)
+                                isWatched = NuvioCFeatures.EXPLORE_GRID_MARKERS_94 && t.key in ui.gridWatched,
+                                isInLibrary = NuvioCFeatures.EXPLORE_GRID_MARKERS_94 && t.item.ids().any { it in ui.library },
                                 focusRequester = req(i),
                                 onFocused = {
                                     focusedIndex = i
@@ -266,7 +268,7 @@ internal fun ExploreGrid(
                                 },
                                 onClick = { onOpen(t) }
                             )
-                            if (t.item.ids().any { it in ui.library }) Box(
+                            if (!NuvioCFeatures.EXPLORE_GRID_MARKERS_94 && t.item.ids().any { it in ui.library }) Box(
                                 Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).background(Color(0xCC141210), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) { Icon(Icons.Default.Bookmark, contentDescription = null, tint = NuvioTheme.focusRing.solidColor, modifier = Modifier.size(13.dp)) }

@@ -89,7 +89,8 @@ internal fun ExploreFilterRow(
     onSearch: (String) -> Unit,
     onOpenRange: (NuvioCExploreFilterId) -> Unit,
     modifier: Modifier = Modifier,
-    accentValue: Boolean = false
+    accentValue: Boolean = false,
+    height: androidx.compose.ui.unit.Dp? = null // [fork] round 94: All filters rows
 ) {
     val applies = id.applies(type)
     val set = filters.isSet(id) && applies
@@ -97,14 +98,14 @@ internal fun ExploreFilterRow(
     val panel = exploreEditOf(id) == ExploreEdit.RANGE || (id == NuvioCExploreFilterId.GENRES && com.nuvio.tv.NuvioCFeatures.EXPLORE_GENRES_PANEL)
     when {
         panel -> ExploreFilterRowShell(
-            label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact,
+            label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact, height = height,
             enabled = applies, onClick = { if (applies) onOpenRange(id) }, onLongClick = clear, modifier = modifier,
             accentValue = accentValue, chevronRight = true
         )
         exploreEditOf(id) == ExploreEdit.TOGGLE -> {
             val on = filters.isSet(id)
             ExploreFilterRowShell(
-                label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact,
+                label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact, height = height,
                 enabled = applies, hint = exploreHint(id, filters, region), showChevron = false,
                 onClick = { onChange(if (filters.isSet(id)) filters.without(id) else when (id) {
                     NuvioCExploreFilterId.AT_HOME -> filters.copy(atHome = true)
@@ -119,7 +120,7 @@ internal fun ExploreFilterRow(
             var size by remember { mutableStateOf(IntSize.Zero) }
             Box(modifier) {
                 ExploreFilterRowShell(
-                    label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact,
+                    label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact, height = height,
                     enabled = applies, hint = exploreHint(id, filters, region), accentValue = accentValue,
                     onClick = { expanded = true }, onLongClick = clear, onSize = { size = it }
                 )

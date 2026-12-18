@@ -2,11 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-18. Round 93 pushed, NOT built yet (owner asked to hold the build): Activity side card swaps in a late clearlogo. Last build was round 92 (profile weather as the W1 pill beside the clock), which carried round 91.
+Updated: 2026-12-18. Rounds 93 and 94 pushed, NOT built yet (owner asked to hold the build). 93: Activity side card swaps in a late clearlogo. 94: Explore alignment (S-A), All filters layout, See all watched ticks, Pool kept between visits. Last build was round 92 (profile weather as the W1 pill beside the clock), which carried round 91.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (real merge commit, 2026-12-17) + every fork round through 91. No newer official release as of 2026-12-18.
-- Recent rounds: 86 / 86b / 86c Explore polish; 87 lighter saved-subtitle restore, Home top no longer clips Continue Watching, kept shuffle episode with details selector (87b round buttons); 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel opens on the last saved set (fresh set at the next slide change), Explore Down from Movies / Shows; 92 profile weather as the W1 pill; 93 Activity late clearlogo (unbuilt).
+- Recent rounds: 86 / 86b / 86c Explore polish; 87 lighter saved-subtitle restore, Home top no longer clips Continue Watching, kept shuffle episode with details selector (87b round buttons); 88 Featured carousel C2 order and two-colour context line; 89 Watch Party panel and pill in the panel look, OSD About fills the panel; 90 carousel bottom line, tagline gap fix, profile weather, Calendar zone Suggested row; 91 carousel last saved set, Explore Down from Movies / Shows; 92 profile weather as the W1 pill; 93 Activity late clearlogo (unbuilt); 94 Explore alignment, markers, Pool kept (unbuilt).
 - Branch `round85-explore` is still on GitHub (the proxy can't delete branches).
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only branch build: add `-f publish=false -f all_tests=true`.
 
@@ -20,6 +20,8 @@ Updated: 2026-12-18. Round 93 pushed, NOT built yet (owner asked to hold the bui
 - No hourly build, so check upstream at the start of each session.
 
 ## Still to check on the TV (this build)
+- Round 94 (next build, canvas "Nuvio C: Explore" R94): start "FILTERS" header on the card top, More filters on the card bottom, rows even, nothing clipped (also with Clear all / Undo); All filters: start screen no longer shows through, 48 dp rows, three columns end on one line, Show status under "Shows only", Now set box fills the rest.
+- Round 94 See all / Pool: with All titles, watched films get the accent tick a moment after the page shows, library titles the bookmark, tick wins; started shows no tick. Pool kept after leaving Explore and a restart (other filters back to Any), Clear all sets Balanced, Pool follows the profile to another TV.
 - Round 93 (next build): Activity side card on a title not opened before shows the clearlogo within a moment of landing on the row (fades in over the text title if the add-on is slow), without scrolling away and back; titles with no logo keep the name.
 - Round 92: profile screen weather is a pill left of the clock, same font, size, height and dark backing as the clock, icon + temperature only ("29°"), fades in, readable on a bright backdrop; the clock does not move when the weather arrives; not in Manage profiles.
 - Round 91: second start of the app opens the carousel at once on last time's titles (tagline, scores, badges in place); the next slide (timer or arrows) is from the fresh set, never a flash mid-slide; going into the rows first and back up shows the fresh set; each profile keeps its own set. Explore: Up from Shuffle / See all to Movies / Shows, then Down returns to the same button (See all when nothing matches).

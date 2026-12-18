@@ -1656,4 +1656,14 @@ object NuvioCFeatures {
     // ---- Round 93: owner's ask (2026-12-18) ----
     /** Activity side card: when the clearlogo lands after the 300 ms wait (meta add-on slower than that), it fades in over the text title instead of waiting for focus to leave and come back. Off = the first choice stays (title until you scroll away and back). */
     const val ACTIVITY_LATE_LOGO_93 = true
+
+    // ---- Round 94: owner's asks (2026-12-18, canvas "Nuvio C: Explore", R94) ----
+    /** Explore start (S-A): the filter column spans the shuffle card exactly, header level with the card top and More filters ending on the card bottom (rows spread evenly). Off = rows stacked from the top, 4 dp apart. */
+    const val EXPLORE_START_ALIGN_94 = true
+    /** Explore All filters: solid background (the start screen no longer shows through), 48 dp rows, the three columns share top and bottom, Show status under its own "Shows only" heading, the Now set box fills the rest of the third column. Off = round 86 layout. */
+    const val EXPLORE_ALL_ALIGN_94 = true
+    /** Explore See all: the official poster markers (accent circle top-right: watched tick first, else library bookmark), watched from the profile's watched list. Off = our dark bookmark only. */
+    const val EXPLORE_GRID_MARKERS_94 = true
+    /** Explore: a fresh sidebar visit resets filters but keeps the last Pool pick (it is stored and synced with the filters, so it also survives restarts); Clear all still sets Balanced. Off = Pool resets too. */
+    const val EXPLORE_KEEP_POOL_94 = true
 }

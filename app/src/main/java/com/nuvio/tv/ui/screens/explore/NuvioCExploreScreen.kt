@@ -380,7 +380,8 @@ private fun ExploreFilterColumn(
     Column(
         Modifier.width(292.dp).fillMaxHeight()
             .nuvioCHoldStops { setOfNotNull(NuvioCHoldDir.UP.takeIf { rowIndex == 0 }, NuvioCHoldDir.DOWN.takeIf { rowIndex == lastIndex }, NuvioCHoldDir.RIGHT, NuvioCHoldDir.LEFT) },
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        // [fork] round 94 EXPLORE_START_ALIGN_94 (S-A): header on the card top, More filters on the card bottom
+        verticalArrangement = if (NuvioCFeatures.EXPLORE_START_ALIGN_94) Arrangement.SpaceBetween else Arrangement.spacedBy(4.dp)
     ) {
         val undo = ui.undo?.takeIf { (it.kind == NuvioCExploreUndo.Kind.CLEARED || it.kind == NuvioCExploreUndo.Kind.REMOVED) && it.where == NuvioCExplorePhase.START }
         val undoFocus = remember { FocusRequester() }

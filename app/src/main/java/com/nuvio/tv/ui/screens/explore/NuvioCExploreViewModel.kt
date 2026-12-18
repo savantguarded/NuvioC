@@ -102,6 +102,8 @@ data class NuvioCExploreUi(
     val sort: NuvioCExploreQuery.Sort = NuvioCExploreQuery.Sort.POPULAR,
     val gridFocus: Int = 0,
     val library: Set<String> = emptySet(),
+    /** [fork] round 94 EXPLORE_GRID_MARKERS_94: See all titles (keys) that get the watched tick (films only). */
+    val gridWatched: Set<String> = emptySet(),
     // misc
     val undo: NuvioCExploreUndo? = null,
     /** Saved filters: matches per set (refreshed when the dialog opens). */
@@ -254,7 +256,7 @@ class NuvioCExploreViewModel @Inject constructor(
 
     /**
      * [fork] round 86b EXPLORE_FRESH_VISIT (owner's pick: screen and filters): entering Explore from the sidebar is a
-     * fresh visit: start screen, every filter back to Any (Pool Balanced; type and the watched chip kept), no loaded
+     * fresh visit: start screen, every filter back to Any (Pool kept since round 94; type and the watched chip kept), no loaded
      * set. Back from a title's details still keeps the result or the grid. Saved filters is how a set is kept.
      */
     fun openFresh() {
@@ -262,7 +264,7 @@ class NuvioCExploreViewModel @Inject constructor(
         if (!NuvioCFeatures.EXPLORE_FRESH_VISIT) return
         rollJob?.cancel(); gridJob?.cancel(); undoJob?.cancel()
         fromGrid = false
-        val f = _ui.value.filters.cleared()
+        val f = _ui.value.filters.cleared().let { c -> if (NuvioCFeatures.EXPLORE_KEEP_POOL_94) c.copy(pool = _ui.value.filters.pool) else c } // [fork] round 94
         if (f != _ui.value.filters) prefs.setFilters(f)
         _ui.update { it.copy(filters = f, inUse = prefs.config.value.inUse, undo = null, dropped = 0, allSeen = false, grid = emptyList(), pick = null, spin = null, landed = false, phase = NuvioCExplorePhase.START) }
     }
@@ -597,7 +599,7 @@ class NuvioCExploreViewModel @Inject constructor(
         gridJob?.cancel()
         val u = _ui.value
         pager = repo.pager(u.filters, u.type, u.region, u.sort)
-        _ui.update { it.copy(phase = NuvioCExplorePhase.GRID, grid = emptyList(), gridTotal = it.count ?: 0, gridEnd = false, gridError = false, gridLoading = false, gridFocus = 0) }
+        _ui.update { it.copy(phase = NuvioCExplorePhase.GRID, grid = emptyList(), gridWatched = emptySet(), gridTotal = it.count ?: 0, gridEnd = false, gridError = false, gridLoading = false, gridFocus = 0) }
         loadMore()
     }
 
@@ -632,14 +634,22 @@ class NuvioCExploreViewModel @Inject constructor(
                 if (page.isEmpty()) { end = true; break }
                 for (t in page) if (keeps(t, p, u, spin = false)) out += t
             }
+            // [fork] round 94 EXPLORE_GRID_MARKERS_94: watched tick on films (a started show is not "watched");
+            // with the Watched chip every kept film is watched; with All titles they are looked up after the page shows
+            val ticked = if (NuvioCFeatures.EXPLORE_GRID_MARKERS_94 && u.watch == NuvioCWatchFilter.WATCHED) out.filter { !it.item.isShow }.map { it.key } else emptyList()
             if (pager !== pg) return@launch
             _ui.update {
                 val seen = it.grid.map { g -> g.key }.toHashSet()
                 it.copy(
                     grid = it.grid + out.filter { t -> seen.add(t.key) },
+                    gridWatched = if (ticked.isEmpty()) it.gridWatched else it.gridWatched + ticked,
                     gridTotal = pg.total.takeIf { n -> n > 0 } ?: it.gridTotal,
                     gridLoading = false, gridEnd = end, gridError = error
                 )
+            }
+            if (NuvioCFeatures.EXPLORE_GRID_MARKERS_94 && u.watch == NuvioCWatchFilter.ALL) for (t in out) {
+                if (t.item.isShow || pager !== pg) continue
+                if (runCatching { repo.isWatched(t, p) }.getOrDefault(false)) _ui.update { it.copy(gridWatched = it.gridWatched + t.key) }
             }
         }
     }

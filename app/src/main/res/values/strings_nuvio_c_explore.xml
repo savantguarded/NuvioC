@@ -200,6 +200,7 @@
     <string name="nuvio_c_explore_sec_when">When and how good</string>
     <string name="nuvio_c_explore_sec_who">Who</string>
     <string name="nuvio_c_explore_sec_availability">Availability</string>
+    <string name="nuvio_c_explore_sec_shows_only">Shows only</string>
     <string name="nuvio_c_explore_now_set">Now set · %1$d</string>
     <string name="nuvio_c_explore_nothing_set">Nothing set yet. Every title in the pool can come up.</string>
     <string name="nuvio_c_explore_hold_clears">Hold OK on a row to clear it</string>

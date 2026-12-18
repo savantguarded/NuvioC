@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -301,9 +302,11 @@ internal fun ExploreAllFiltersPage(
     LaunchedEffect(undoClear) { if (undoClear) undoFocus.requestFocusAfterFrames() }
     val count = rememberPanelCount(filters, type, countFor)
     var ready by remember { mutableStateOf(false) }
+    val a94 = com.nuvio.tv.NuvioCFeatures.EXPLORE_ALL_ALIGN_94
+    val rowH = if (a94) 48.dp else null
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
-            Modifier.fillMaxSize().background(NuvioTheme.colors.Background.copy(alpha = 0.97f))
+            Modifier.fillMaxSize().background(NuvioTheme.colors.Background.copy(alpha = if (a94) 1f else 0.97f)) // [fork] round 94: solid, nothing shows through
                 .onPreviewKeyEvent { e ->
                     // the OK that opened this page must not also press the first row (NuvioDialog's gate)
                     val n = e.nativeKeyEvent
@@ -319,34 +322,45 @@ internal fun ExploreAllFiltersPage(
                     PanelCountText(count, type)
                 }
                 Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // [fork] round 94 EXPLORE_ALL_ALIGN_94: the three columns share top and bottom (intrinsic height)
+                Row(
+                    if (a94) Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min) else Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     val row: @Composable ColumnScope.(NuvioCExploreFilterId, Boolean) -> Unit = { id, isFirst ->
                         ExploreFilterRow(
                             id = id, filters = filters, type = type, region = region, compact = true, inlineRange = false,
                             onChange = onChange, onSearch = onSearch, onOpenRange = onOpenPanel,
-                            modifier = if (isFirst) Modifier.focusRequester(first) else Modifier
+                            modifier = if (isFirst) Modifier.focusRequester(first) else Modifier, height = rowH
                         )
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f).then(if (a94) Modifier.fillMaxHeight() else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Section(stringResource(R.string.nuvio_c_explore_sec_what))
                         row(NuvioCExploreFilterId.POOL, true); row(NuvioCExploreFilterId.GENRES, false); row(NuvioCExploreFilterId.THEME, false); row(NuvioCExploreFilterId.LEAVE_OUT, false)
                         Section(stringResource(R.string.nuvio_c_explore_sec_where_from))
                         row(NuvioCExploreFilterId.LANGUAGE, false); row(NuvioCExploreFilterId.ORIGIN, false)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f).then(if (a94) Modifier.fillMaxHeight() else Modifier), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Section(stringResource(R.string.nuvio_c_explore_sec_when))
                         row(NuvioCExploreFilterId.YEAR, false); row(NuvioCExploreFilterId.RATING, false); row(NuvioCExploreFilterId.RUNTIME, false)
                         Section(stringResource(R.string.nuvio_c_explore_sec_who))
                         row(NuvioCExploreFilterId.PEOPLE, false); row(NuvioCExploreFilterId.STUDIO, false); row(NuvioCExploreFilterId.AGE, false)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val colMod = if (a94) Modifier.fillMaxHeight() else Modifier
+                    Column(Modifier.weight(1f).then(colMod), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Section(stringResource(R.string.nuvio_c_explore_sec_availability))
-                        row(NuvioCExploreFilterId.STATUS, false); row(NuvioCExploreFilterId.WHERE, false); row(NuvioCExploreFilterId.AT_HOME, false); row(NuvioCExploreFilterId.HIDE_LIBRARY, false)
+                        if (a94) {
+                            row(NuvioCExploreFilterId.WHERE, false); row(NuvioCExploreFilterId.AT_HOME, false); row(NuvioCExploreFilterId.HIDE_LIBRARY, false)
+                            Section(stringResource(R.string.nuvio_c_explore_sec_shows_only))
+                            row(NuvioCExploreFilterId.STATUS, false)
+                        } else {
+                            row(NuvioCExploreFilterId.STATUS, false); row(NuvioCExploreFilterId.WHERE, false); row(NuvioCExploreFilterId.AT_HOME, false); row(NuvioCExploreFilterId.HIDE_LIBRARY, false)
+                        }
                         // what is set now, in words
                         val set = filters.setIds(type).size
                         val dash = NuvioTheme.colors.Border
                         Column(
-                            Modifier.fillMaxWidth().padding(top = 10.dp)
+                            Modifier.fillMaxWidth().then(if (a94) Modifier.padding(top = 6.dp).weight(1f) else Modifier.padding(top = 10.dp))
                                 .border(NuvioTheme.spacing.hairline, dash, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 14.dp, vertical = 12.dp)
                         ) {
@@ -359,6 +373,7 @@ internal fun ExploreAllFiltersPage(
                         }
                     }
                 }
+                if (a94) Spacer(Modifier.weight(1f))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.nuvio_c_explore_hold_clears), style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextTertiary, maxLines = 1, modifier = Modifier.weight(1f))
                     if (undoClear) ExploreDialogButton(stringResource(R.string.nuvio_c_explore_undo_clear), modifier = Modifier.focusRequester(undoFocus)) { onUndo() }
