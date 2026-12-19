@@ -514,7 +514,9 @@ internal object NuvioCOsdBadges {
         val decoderHdr = decoderTransfer?.takeIf { it == C.COLOR_TRANSFER_ST2084 || it == C.COLOR_TRANSFER_HLG }
         val transfer = decoderHdr ?: colorTransfer?.takeIf { it != Format.NO_VALUE }
         return when {
-            dvConverted -> "DV"
+            // [fork] DV_ARMED_FIX_104: "converter armed" is set from the setting before the file is known
+            // (Auto + libdovi build), so it only counts on a DV or PQ track; SDR stays SDR.
+            dvConverted && (isDv || transfer == C.COLOR_TRANSFER_ST2084) -> "DV"
             isDv && !dvStripped -> "DV"
             transfer == C.COLOR_TRANSFER_ST2084 || transfer == C.COLOR_TRANSFER_HLG -> transferLabel(transfer, fromName)!!
             isDv -> "HDR10" // DV stripped to its base layer

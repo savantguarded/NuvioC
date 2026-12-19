@@ -42,6 +42,11 @@ class NuvioCOsdBadgesTest {
         assertEquals("DV", v(mime = MimeTypes.VIDEO_DOLBY_VISION, codecs = "dvhe.08.06"))
         assertEquals("HDR10", v(mime = MimeTypes.VIDEO_DOLBY_VISION, transfer = C.COLOR_TRANSFER_ST2084, stripped = true))
         assertEquals("DV", v(transfer = C.COLOR_TRANSFER_ST2084, converted = true))
+        // round 104: converter armed by the Auto setting must not turn SDR into DV
+        assertEquals("SDR", v(transfer = C.COLOR_TRANSFER_SDR, converted = true))
+        assertEquals("SDR", v(mime = MimeTypes.VIDEO_H264, converted = true))
+        assertEquals("SDR", v(mime = MimeTypes.VIDEO_H265, converted = true))
+        assertEquals("DV", v(mime = MimeTypes.VIDEO_DOLBY_VISION, codecs = "dvhe.08.06", converted = true))
         assertEquals("HDR10", v(transfer = C.COLOR_TRANSFER_ST2084, names = "Movie DV HDR10"))
         assertEquals("HDR10+", v(transfer = C.COLOR_TRANSFER_ST2084, names = "Movie.HDR10+.2160p"))
         assertEquals("HLG", v(transfer = C.COLOR_TRANSFER_HLG))

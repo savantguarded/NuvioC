@@ -2,10 +2,10 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-19. Last published build: rounds 102 and 103 (run 50421748481, release `1.2.0-beta.8+nuvioc`).
+Updated: 2026-12-19. Round 104 (bug fix) pushed and building: SDR files were badged DOLBY VISION and set off the HDR dim since the libdovi converter build (Auto armed the converter for every file and the badge read that as DV). Last published before it: rounds 102 and 103 (run 50421748481).
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.8` (merged 2026-12-17) + every fork round through 103. No newer official release as of 2026-12-19.
+- Branch `nuvio-c` = official `1.2.0-beta.8` (merged 2026-12-17) + every fork round through 104. No newer official release as of 2026-12-19.
 - Round 99: Modern Play 46 dp, no focus zoom (`PLAY_COMPACT_99`); Watch Party pill names (`PARTY_NAMES_99`).
 - Round 100: Explore rating trust, vote floor for high Rating bars and Rated sort (`EXPLORE_RATING_TRUST_100`).
 - Round 101: Prism sidebar style (`SIDEBAR_PRISM`), canvas "Nuvio C: Prism sidebar". Ported whole from official issue #5304 (ii-g's `modern-tv-sidebar`), hooked in place of ModernSidebarScaffold when chosen; adds the `:sidebar-renderer` module and instant sidebar page switches (Prism only).
@@ -20,7 +20,10 @@ Updated: 2026-12-19. Last published build: rounds 102 and 103 (run 50421748481, 
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
-## Still to check on the TV (this build: rounds 102 and 103)
+## Still to check on the TV (round 104)
+- SDR file (e.g. a 1080p web release): OSD badge shows no DOLBY VISION / HDR, controls and subtitles at full brightness. A real DV file still shows DOLBY VISION and dims; a DV7 remux on Auto still plays.
+
+## Still to check on the TV (rounds 102 and 103 build)
 - 103: Activity opens on the Nuvio-only profile with no freeze; rows, totals and the week line look as before; Trakt profiles unchanged. If anything is missing, switch `ACTIVITY_FAST_103` off.
 - 103: Home after a profile pick back to the old settled start (about 5 s, splash until rows and pictures are ready).
 - 102 picker: OK on your avatar, focus on you shows an accent ring under the tick; move to another profile: ring follows, others fade, name in accent; ring never touches a neighbour, a name or the panel edge (try 5 profiles + Add). No Supporter+ under your name.
