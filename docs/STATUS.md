@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-19. Last published build: rounds 99, 100 and 101 (run 50406768868, release `1.2.0-beta.8+nuvioc`). This session builds rounds 102 and 103 together (run id in git log of the next status commit).
+Updated: 2026-12-19. Last published build: rounds 102 and 103 (run 50421748481, release `1.2.0-beta.8+nuvioc`).
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (merged 2026-12-17) + every fork round through 103. No newer official release as of 2026-12-19.
