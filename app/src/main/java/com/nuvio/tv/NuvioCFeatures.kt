@@ -1675,7 +1675,7 @@ object NuvioCFeatures {
 
     // ---- Round 96: owner's ask (2026-12-18): Home opens faster after picking a profile ----
     /** Start-up screen after a profile pick (A-E): no wait for the account sync (A) or for pictures, and no 50-poster warm-up behind it (B); settled = 0.4 s of smooth frames, 4 s cap (C); the picked profile's first Home rows are fetched the moment you press it when it is the profile the app opened on (D); profiles dissolve in 150 ms and the screen fades out in 250 ms (E, were 300 + 500). Official's own Home loading is unchanged. Off = round 33 settle (sync and picture waits, 1.4 s steady, 20 s cap). */
-    const val STARTUP_FAST_96 = true
+    const val STARTUP_FAST_96 = false // round 103: owner asked for the full revert (Home felt unsettled on start)
 
     // ---- Round 97: owner's asks (2026-12-18, canvases "Nuvio C: Explore" F1 and "Nuvio C: Library panel" Q2) ----
     /** Explore All filters (F1): two bands so every heading sits on one line. Top band, four rows each: What (Pool, Genres, Theme, Leave out) | When and how good (Year, Rating, Runtime, Age rating) | Availability (Where to watch, At home, Hide library, Show status). Bottom band, two rows each: Where from (Language, Origin) | Who (People, Studio / Network) | the Now set box. Off = round 94 columns. */
@@ -1714,4 +1714,8 @@ object NuvioCFeatures {
     const val PRISM_LIGHT_FRAMES_102 = true
     /** Prism blur cost: the first downscale step goes straight to a quarter of the screen instead of half (same look at this blur size, about half the GPU work). Off = round 101 pyramid. */
     const val PRISM_BLUR_LITE_102 = true
+
+    // ---- Round 103: owner's report (2026-12-19): Activity froze (ANR) on a Nuvio-Sync-only profile ----
+    /** Activity: merging the history with Continue Watching and pairing this TV's play log use an id index instead of comparing every row with every other row (and re-running the id regexes each time), and the history / unfinished lists are prepared off the main thread. Same rows as before; a profile with thousands of watched items opens without freezing. Off = round 84 merge on the main thread. */
+    const val ACTIVITY_FAST_103 = true
 }

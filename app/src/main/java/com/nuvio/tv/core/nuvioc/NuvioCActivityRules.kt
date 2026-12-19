@@ -124,6 +124,53 @@ object NuvioCActivityRules {
         return (kept + open).sortedByDescending { it.atMs }
     }
 
+    // ---- round 103 ACTIVITY_FAST_103: same results as merge / pairPlayLog, without the n x n alias regexes --------
+    // A Nuvio-Sync-only profile hands the page its whole watched history at once (thousands of episodes); the plain
+    // versions compare every row with every kept row and re-run the id regexes each time, which froze the page (ANR).
+
+    private fun playKeys(isFilm: Boolean, season: Int?, episode: Int?, names: Set<String>): List<String> =
+        names.map { "$isFilm|${season ?: -1}|${episode ?: -1}|$it" }
+
+    fun mergeFast(finished: List<NuvioCActivityEntry>, unfinished: List<NuvioCActivityEntry>): List<NuvioCActivityEntry> {
+        val kept = ArrayList<NuvioCActivityEntry>()
+        val times = HashMap<String, MutableList<Long>>()
+        val newest = HashMap<String, Long>()
+        for (e in finished.sortedByDescending { it.atMs }) {
+            val keys = playKeys(e.isFilm, e.season, e.episode, aliases(e))
+            if (keys.any { k -> times[k]?.any { kotlin.math.abs(it - e.atMs) <= SAME_PLAY_MS } == true }) continue
+            kept += e
+            keys.forEach { k ->
+                times.getOrPut(k) { ArrayList() } += e.atMs
+                if ((newest[k] ?: Long.MIN_VALUE) < e.atMs) newest[k] = e.atMs
+            }
+        }
+        val open = unfinished.filter { u ->
+            playKeys(u.isFilm, u.season, u.episode, aliases(u)).none { k -> (newest[k] ?: Long.MIN_VALUE) >= u.atMs - SAME_PLAY_MS }
+        }.distinctBy { "${titleKey(it)}|${it.season}|${it.episode}" }
+        return (kept + open).sortedByDescending { it.atMs }
+    }
+
+    fun pairPlayLogFast(entries: List<NuvioCActivityEntry>, log: List<NuvioCPlayRecord>): List<NuvioCActivityEntry> {
+        if (log.isEmpty()) return entries
+        val logNames = log.map { aliases(it.contentId) }
+        val bySlot = log.indices.groupBy { log[it].season to log[it].episode }
+        val used = HashSet<Int>()
+        return entries.sortedByDescending { it.atMs }.map { e ->
+            val names = aliases(e)
+            var best = -1
+            var bestGap = Long.MAX_VALUE
+            for (i in bySlot[e.season to e.episode].orEmpty()) {
+                if (i in used) continue
+                val r = log[i]
+                if ((e.isFilm) != (r.season == null && r.episode == null)) continue
+                if (logNames[i].none { it in names }) continue
+                val gap = kotlin.math.abs(r.stopMs - e.atMs)
+                if (gap <= LOG_PAIR_MS && r.startMs <= e.atMs && gap < bestGap) { best = i; bestGap = gap }
+            }
+            if (best < 0) e else { used += best; e.copy(startMs = log[best].startMs) }
+        }
+    }
+
     /**
      * Gives rows the start time this TV logged: the record of the same title / episode that stopped closest to the row's
      * time (within 30 min) and started before it. Each record is used once, the newest rows first.

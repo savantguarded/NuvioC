@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 744 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
+Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 745 switches, 5 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -63,7 +63,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 
 ## Calendar and Activity
 - Calendar (List / Month) is fully Nuvio C's: TVDB, Trakt, MDBList and TMDB Coming Soon sources, Extended switch, Coming Soon filters, bells shared with details, reminder pop-up, art fallbacks, Dropped / On hold shows leave it; time zone picker with a Suggested row from the connection (`core/nuvioc/NuvioCZoneSuggest90.kt`); Home Upcoming row (`CALENDAR_*`, `UPCOMING_*`, `core/calendar/`, `ui/screens/calendar/`).
-- Activity page after Library: play history by day in Calendar's List look, side card with clearlogo (a late logo fades in over the name, `ACTIVITY_LATE_LOGO_93`), filter and month jump, Hide / Remove, play log on this TV; Library's Watched list retired (`ACTIVITY_*`, `LIBRARY_NO_WATCHED`, `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`).
+- Activity page after Library: play history by day in Calendar's List look, side card with clearlogo (a late logo fades in over the name, `ACTIVITY_LATE_LOGO_93`), filter and month jump, Hide / Remove, play log on this TV; Library's Watched list retired; whole-history profiles (Nuvio Sync only) merge by id index off the main thread (`ACTIVITY_FAST_103`) (`ACTIVITY_*`, `LIBRARY_NO_WATCHED`, `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`).
 
 ## Taste
 - Per-profile stats: Overview / Discover / Stats / Wrapped, scope pills, every card opens a page, faces open a list (`TASTE_*`, `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`). Strictly per profile.
@@ -80,7 +80,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 ## Sidebar, profiles, start-up, look
 - Sidebar styles Classic / Modern (official's) / Fade (compact, darker) / Prism (`SIDEBAR_*`, `src/NuvioCFadeSidebar.kt`). Prism: the proposed official Modern rework (issue #5304) ported whole: one glass surface morphs page pill <-> menu, accent focused item, profile header opens an in-sidebar picker (PIN prompt, Add Profile), see-through grey or optional GPU blur (`:sidebar-renderer` module), no header clock, sidebar pages switch with no transition (`SIDEBAR_PRISM`, `src/NuvioCPrism*.kt`).
 - Prism round 102: no Supporter+ badge (`PRISM_NO_BADGE_102`); picker focus ring outside the avatar, others dimmed, name in accent, spacing so rings never touch (`PRISM_PICKER_RING_102`); blur only while open, closed pill grey (`PRISM_BLUR_OPEN_ONLY_102`); rows move in layout / draw, no shadow mid-morph (`PRISM_LIGHT_FRAMES_102`); quarter-size first blur step (`PRISM_BLUR_LITE_102`).
-- Profile screen: profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather pill left of the clock in its look (Open-Meteo; city from the Calendar zone or Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`). Official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`). Home opens quickly after a pick: no sync or picture wait, short settle, prefetch (`STARTUP_FAST_96`).
+- Profile screen: profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather pill left of the clock in its look (Open-Meteo; city from the Calendar zone or Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`). Official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`). Home waits for sync and pictures before showing (round 33 settle; the round 96 fast start is switched off).
 - App fonts, logo sizing and contrast lift, focus rings matching shapes, 40 dp page margin, held keys stop at edges (`ui/theme/Type.kt`, `ui/components/NuvioCLogoSize.kt`, `ui/components/NuvioCHoldStops.kt`).
 
 ## Performance
@@ -90,6 +90,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 - `DETAIL_FOCUS_LOG`: diagnostics only; turn on to trace a details focus bug over adb.
 - `LIBRARY_WATCHED_LOCAL`, `HOME_RATINGS_BATCH`: official covers both since beta.7.
 - `EXPLORE_TYPE_COUNTS`: owner dropped counts on Movies / Shows.
+- `STARTUP_FAST_96`: owner reverted to the settled start (Home felt unsettled); round 33 sync and picture waits are back.
 
 ## Keeping this file true
 Change the matching bullet in the same commit as the feature; describe what it does now, not its history. One line per bullet, about 400 characters at most. Update the Base line after each upstream merge.

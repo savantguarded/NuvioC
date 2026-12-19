@@ -385,13 +385,19 @@ class NuvioCActivityViewModel @Inject constructor(
         oldest = oldest
     )
 
+    // round 103 ACTIVITY_FAST_103: indexed merge / pairing (see NuvioCActivityRules.mergeFast)
+    private fun mergeRows(f: List<NuvioCActivityEntry>, u: List<NuvioCActivityEntry>) =
+        if (NuvioCFeatures.ACTIVITY_FAST_103) NuvioCActivityRules.mergeFast(f, u) else NuvioCActivityRules.merge(f, u)
+    private fun pairRows(e: List<NuvioCActivityEntry>, log: List<NuvioCPlayRecord>) =
+        if (NuvioCFeatures.ACTIVITY_FAST_103) NuvioCActivityRules.pairPlayLogFast(e, log) else NuvioCActivityRules.pairPlayLog(e, log)
+
     private fun build(s: Snapshot): Built {
         val zone = s.ui.zone
         val end = NuvioCActivityRules.monthRange(s.ui.topMonth, zone).second.toEpochMilli()
         val start = s.startMs?.let { if (it == Long.MAX_VALUE) end else it } ?: Long.MIN_VALUE
         val finished = (s.showPlays ?: s.all).filter { it.atMs < end && it.atMs >= start }
         val open = s.unfinished.filter { it.atMs < end && it.atMs >= start }
-        val merged = NuvioCActivityRules.pairPlayLog(NuvioCActivityRules.merge(finished, open), s.log).map { e ->
+        val merged = pairRows(mergeRows(finished, open), s.log).map { e ->
             val a = s.arts[e.key]
             if (a == null) e else e.copy(
                 runtimeMin = a.runtimeMin ?: e.runtimeMin,
@@ -404,9 +410,9 @@ class NuvioCActivityViewModel @Inject constructor(
         val items = ArrayList<NuvioCActivityItem>(shown.size + days.size)
         days.forEach { d -> items += NuvioCActivityItem.Day(d); d.entries.forEach { items += NuvioCActivityItem.Row(it) } }
         val now = System.currentTimeMillis()
-        val all = NuvioCActivityRules.merge(s.all, s.unfinished)
+        val all = mergeRows(s.all, s.unfinished)
         val weekSource = all.filter { NuvioCActivityRules.hideKey(it) !in s.hidden }
-        val weekRuntime = NuvioCActivityRules.pairPlayLog(weekSource, s.log).map { e -> s.arts[e.key]?.runtimeMin?.let { e.copy(runtimeMin = it) } ?: e }
+        val weekRuntime = pairRows(weekSource, s.log).map { e -> s.arts[e.key]?.runtimeMin?.let { e.copy(runtimeMin = it) } ?: e }
         val newest = YearMonth.now(zone)
         return Built(
             items = items,

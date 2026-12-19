@@ -82,6 +82,43 @@ class NuvioCActivityTest {
         assertNull(R.pairPlayLog(listOf(ep("c", "tt1", 1, 1, t + 3_600_000L * 5)), log).single().startMs)
     }
 
+    // round 103 ACTIVITY_FAST_103: the indexed merge / pairing give exactly the plain results, and stay quick on a
+    // Nuvio-Sync-only profile's whole history (the plain versions froze the page there)
+    @Test fun fastMergeAndPairingMatchThePlainRules103() {
+        val rnd = java.util.Random(103)
+        val ids = listOf("tt1", "tt2", "tmdb:7", "tt3:1:2", "TT4", "", "tmdb:8:extra")
+        repeat(40) {
+            val t0 = 1_800_000_000_000L
+            fun row(i: Int, unfinished: Boolean): NuvioCActivityEntry {
+                val id = ids[rnd.nextInt(ids.size)]
+                val atMs = t0 + rnd.nextInt(200) * 60_000L
+                return if (rnd.nextInt(4) == 0) film("f$it-$i-$unfinished", id, atMs, if (unfinished) 0.5f else null)
+                else ep("e$it-$i-$unfinished", id, 1 + rnd.nextInt(2), 1 + rnd.nextInt(3), atMs,
+                    if (unfinished) NuvioCActivitySource.UNFINISHED else NuvioCActivitySource.NUVIO,
+                    tmdb = if (rnd.nextBoolean()) 7 else null)
+            }
+            val finished = (0 until 60).map { i -> row(i, false) }
+            val open = (0 until 15).map { i -> row(i, true) }
+            assertEquals(R.merge(finished, open), R.mergeFast(finished, open))
+            val log = (0 until 30).map {
+                val stop = t0 + rnd.nextInt(200) * 60_000L
+                val film = rnd.nextInt(4) == 0
+                NuvioCPlayRecord(ids[rnd.nextInt(ids.size)], if (film) null else 1 + rnd.nextInt(2),
+                    if (film) null else 1 + rnd.nextInt(3), stop - rnd.nextInt(60) * 60_000L, stop)
+            }
+            assertEquals(R.pairPlayLog(finished, log), R.pairPlayLogFast(finished, log))
+        }
+    }
+
+    @Test fun fastMergeHandlesAWholeHistoryQuickly103() {
+        val big = (0 until 6_000).map { i -> ep("k$i", "tt${i % 400}", 1 + i % 9, 1 + i % 23, 1_800_000_000_000L - i * 600_000L, NuvioCActivitySource.NUVIO) }
+        val log = (0 until 800).map { i -> NuvioCPlayRecord("tt${i % 400}", 1 + i % 9, 1 + i % 23, 1_800_000_000_000L - i * 700_000L, 1_800_000_000_000L - i * 600_000L) }
+        val start = System.nanoTime()
+        val merged = R.mergeFast(big, emptyList())
+        R.pairPlayLogFast(merged, log)
+        assertTrue((System.nanoTime() - start) / 1_000_000L < 3_000L)
+    }
+
     @Test fun playLogMatchesTmdbAndImdbIds() {
         val row = ep("a", "tt1", 1, 1, 1_000_000L, tmdb = 42)
         val log = listOf(NuvioCPlayRecord("tmdb:42", 1, 1, 100_000L, 990_000L))
