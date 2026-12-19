@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -81,6 +82,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp as lerpFloat
@@ -133,8 +137,8 @@ internal fun Modifier.prismGlassSurface(
     val tint = Color(0xFF363638).copy(alpha = tintOpacity)
     val rim = Color.White.copy(alpha = 0.08f)
     return this
-        .shadow((48 * referenceScale).dp, shape, clip = false,
-            ambientColor = Color.Black.copy(alpha = shadowOpacity), spotColor = Color.Black.copy(alpha = shadowOpacity))
+        .then(if (shadowOpacity <= 0f) Modifier else Modifier.shadow((48 * referenceScale).dp, shape, clip = false,
+            ambientColor = Color.Black.copy(alpha = shadowOpacity), spotColor = Color.Black.copy(alpha = shadowOpacity))) // [fork] round 102: no shadow while the glass changes shape
         .clip(shape)
         .background(tint, shape)
         .sidebarGpuBackdrop(gpuMaterial)
@@ -150,7 +154,8 @@ internal fun PrismMorphSurface(
     opacity: Float,
     scale: Float,
     material: SidebarGpuMaterial?,
-    translucentFallback: Boolean = false
+    translucentFallback: Boolean = false,
+    shadow: Boolean = true
 ) {
     Box(
         modifier = modifier
@@ -160,7 +165,7 @@ internal fun PrismMorphSurface(
                 scaleY = scale
                 transformOrigin = TransformOrigin.Center
             }
-            .prismGlassSurface(shape, referenceScale, material, translucentFallback)
+            .prismGlassSurface(shape, referenceScale, material, translucentFallback, if (shadow) 0.4f else 0f)
     )
 }
 
@@ -171,9 +176,9 @@ internal fun NuvioCPrismPanel(
     drawerItems: List<DrawerItem>,
     selectedDrawerRoute: String?,
     keepSidebarFocusDuringCollapse: Boolean,
-    sidebarExpandProgress: Float,
-    listScale: Float,
-    listOffset: Float,
+    sidebarExpandProgress: () -> Float, // [fork] round 102 PRISM_LIGHT_FRAMES_102: read in layout / draw, not composition
+    listScale: () -> Float,
+    listOffset: () -> Float,
     referenceScale: Float,
     drawerItemFocusRequesters: Map<String, FocusRequester>,
     profileHeaderFocusRequester: FocusRequester,
@@ -188,9 +193,8 @@ internal fun NuvioCPrismPanel(
     var focusedRoute by remember { mutableStateOf<String?>(null) }
     var profileFocused by remember { mutableStateOf(false) }
     val focusEnabled = keepSidebarFocusDuringCollapse
-    val p = sidebarExpandProgress.coerceIn(0f, 1f)
-    val reveal = p
-    val avatarScale = 1.5f - 0.5f * p
+    val reveal = { sidebarExpandProgress().coerceIn(0f, 1f) }
+    val avatarScale = { 1.5f - 0.5f * reveal() }
     val startPivot = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else 0f
     val activeRoute = if (profileFocused) null else focusedRoute ?: selectedDrawerRoute
 
@@ -198,10 +202,14 @@ internal fun NuvioCPrismPanel(
         Row(
             modifier = Modifier
                 .wrapContentSize(Alignment.TopStart, unbounded = true)
-                .offset(x = ((29f + listOffset) * referenceScale).dp, y = ((24f + listOffset) * referenceScale).dp)
-                .width(((358f * listScale - listOffset - 58f).coerceAtLeast(1f) * referenceScale).dp)
-                .height((60 * referenceScale).dp)
-                .graphicsLayer { alpha = reveal },
+                .offset { IntOffset(((29f + listOffset()) * referenceScale).dp.roundToPx(), ((24f + listOffset()) * referenceScale).dp.roundToPx()) }
+                .layout { measurable, _ ->
+                    val w = ((358f * listScale() - listOffset() - 58f).coerceAtLeast(1f) * referenceScale).dp.roundToPx()
+                    val h = (60 * referenceScale).dp.roundToPx()
+                    val placeable = measurable.measure(Constraints.fixed(w, h))
+                    layout(w, h) { placeable.place(0, 0) }
+                }
+                .graphicsLayer { alpha = reveal() },
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (showProfileSelector && activeProfileName.isNotEmpty()) {
@@ -221,7 +229,7 @@ internal fun NuvioCPrismPanel(
                 )
             } else if (activeProfileName.isNotEmpty()) {
                 Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    ProfileAvatarCircle(name = activeProfileName, colorHex = activeProfileColorHex, size = (50 * referenceScale).dp, avatarImageUrl = activeProfileAvatarImageUrl, imageCrossfade = false, modifier = Modifier.graphicsLayer { scaleX = avatarScale; scaleY = avatarScale })
+                    ProfileAvatarCircle(name = activeProfileName, colorHex = activeProfileColorHex, size = (50 * referenceScale).dp, avatarImageUrl = activeProfileAvatarImageUrl, imageCrossfade = false, modifier = Modifier.graphicsLayer { scaleX = avatarScale(); scaleY = avatarScale() })
                     Spacer(Modifier.width((12 * referenceScale).dp))
                     PrismProfileLabel(
                         name = activeProfileName,
@@ -242,7 +250,6 @@ internal fun NuvioCPrismPanel(
         }
         drawerItems.forEachIndexed { index, item ->
             key(item.route) {
-                val rowY = listOffset + 82f + (54f + index * 76f) * listScale
                 val highlighted = activeRoute == item.route
                 PrismNavigationItem(
                     label = item.label,
@@ -264,12 +271,15 @@ internal fun NuvioCPrismPanel(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .wrapContentSize(Alignment.TopStart, unbounded = true)
-                        .offset(x = ((listOffset + 19f) * referenceScale).dp, y = (rowY * referenceScale).dp)
+                        .offset {
+                            val rowY = listOffset() + 82f + (54f + index * 76f) * listScale()
+                            IntOffset(((listOffset() + 19f) * referenceScale).dp.roundToPx(), (rowY * referenceScale).dp.roundToPx())
+                        }
                         .width((320f * referenceScale).dp)
                         .graphicsLayer {
-                            alpha = reveal
-                            scaleX = listScale
-                            scaleY = listScale
+                            alpha = reveal()
+                            scaleX = listScale()
+                            scaleY = listScale()
                             transformOrigin = TransformOrigin(startPivot, 0f)
                         }
                         .focusRequester(drawerItemFocusRequesters.getValue(item.route))
@@ -529,7 +539,7 @@ private fun PrismProfileItem(
     profileColorHex: String,
     profileAvatarImageUrl: String?,
     referenceScale: Float,
-    avatarScale: Float,
+    avatarScale: () -> Float,
     focusEnabled: Boolean,
     onFocusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -567,8 +577,8 @@ private fun PrismProfileItem(
             Box(
                 modifier = Modifier.size((58 * referenceScale).dp)
                     .graphicsLayer {
-                        scaleX = avatarScale
-                        scaleY = avatarScale
+                        scaleX = avatarScale()
+                        scaleY = avatarScale()
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -630,7 +640,7 @@ private fun PrismProfileLabel(
                 textAlign = textAlignment,
                 modifier = Modifier.fillMaxWidth()
             )
-        } else {
+        } else if (!com.nuvio.tv.NuvioCFeatures.PRISM_NO_BADGE_102) { // [fork] round 102: no Supporter+ badge
             Membership.tier?.let { tier ->
                 PrismMemberBadge(tier, referenceScale)
             }
@@ -661,11 +671,22 @@ private fun PrismMemberBadge(tier: MemberTier, referenceScale: Float) {
 /** A second content state of the same glass surface; no new account system. */
 // Reference default text tier: 160 avatar, +20 focus zoom, 16 column gap,
 // 58 row gap, 24 border, 48 radius; active badge 36 with a 16 glyph.
-internal fun prismProfileGridWidth(count: Int): Float = 48f + 160f * minOf(count.coerceAtLeast(1), 2) +
-    16f * (minOf(count.coerceAtLeast(1), 2) - 1)
+// [fork] round 102 PRISM_PICKER_RING_102: wider spacing (32 padding, 32 column gap, 28 row gap,
+// 24 under the avatar) keeps the zoomed focus ring (about 16 units past the picture) clear of
+// neighbours, names and the panel edge.
+internal const val PRISM_PICKER_PAD = 32f
+internal const val PRISM_PICKER_COL_GAP = 32f
+internal const val PRISM_PICKER_ROW_GAP = 28f
+internal const val PRISM_PICKER_NAME_GAP = 24f
+internal fun prismProfileGridWidth(count: Int): Float {
+    val cols = minOf(count.coerceAtLeast(1), 2)
+    return if (com.nuvio.tv.NuvioCFeatures.PRISM_PICKER_RING_102) 2f * PRISM_PICKER_PAD + 160f * cols + PRISM_PICKER_COL_GAP * (cols - 1)
+    else 48f + 160f * cols + 16f * (cols - 1)
+}
 internal fun prismProfileGridHeight(count: Int): Float {
     val rows = (count.coerceAtLeast(1) + 1) / 2
-    return 24f + 160f * rows + 68f + 58f * (rows - 1)
+    return if (com.nuvio.tv.NuvioCFeatures.PRISM_PICKER_RING_102) 2f * PRISM_PICKER_PAD + 4f + (190f + PRISM_PICKER_NAME_GAP) * rows + PRISM_PICKER_ROW_GAP * (rows - 1)
+    else 24f + 160f * rows + 68f + 58f * (rows - 1)
 }
 
 internal fun Modifier.prismProfileNavigation(
@@ -711,13 +732,17 @@ internal fun PrismProfilePicker(
         entries.mapIndexed { index, _ -> if (index == initialFocusIndex) focusRequester else FocusRequester() }
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val ring102 = com.nuvio.tv.NuvioCFeatures.PRISM_PICKER_RING_102
+    var focusedIndex by remember { mutableStateOf(-1) }
+    val ringBrush = NuvioTheme.palette.accentBrush()
     Column(
         Modifier.fillMaxSize().onFocusChanged { onGridFocusChanged(it.hasFocus) }
-            .focusGroup().padding(horizontal = (24 * referenceScale).dp, vertical = (24 * referenceScale).dp),
-        verticalArrangement = Arrangement.spacedBy((18 * referenceScale).dp)
+            .focusGroup().padding(horizontal = ((if (ring102) PRISM_PICKER_PAD else 24f) * referenceScale).dp,
+                vertical = ((if (ring102) PRISM_PICKER_PAD else 24f) * referenceScale).dp),
+        verticalArrangement = Arrangement.spacedBy(((if (ring102) PRISM_PICKER_ROW_GAP else 18f) * referenceScale).dp)
     ) {
         entries.chunked(2).forEachIndexed { row, pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy((16 * referenceScale).dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(((if (ring102) PRISM_PICKER_COL_GAP else 16f) * referenceScale).dp)) {
                 pair.forEachIndexed { column, profile ->
                     val index = row * 2 + column
                     key(profile?.id ?: -1) {
@@ -726,12 +751,19 @@ internal fun PrismProfilePicker(
                             targetValue = if (focused) 1.08f else 1f,
                             animationSpec = NuvioMotion.focusSpring(), label = "profileAvatarZoom"
                         )
+                        val dimTarget = if (ring102 && focusedIndex >= 0 && focusedIndex != index) 0.4f else 1f
+                        val dim by animateFloatAsState(dimTarget, tween(160), label = "profileDim")
+                        val ringAmount by animateFloatAsState(if (ring102 && focused) 1f else 0f, tween(if (focused) 120 else 180), label = "profileRing")
                         val previous = if (column == 1) requesters[index - 1] else FocusRequester.Cancel
                         val next = if (column == 0 && index + 1 < entries.size) requesters[index + 1] else FocusRequester.Cancel
                         Box(
-                            modifier = Modifier.width((160 * referenceScale).dp).height((200 * referenceScale).dp)
+                            modifier = Modifier.width((160 * referenceScale).dp)
+                                .height(((if (ring102) 190f + PRISM_PICKER_NAME_GAP else 200f) * referenceScale).dp)
                                 .focusRequester(requesters[index])
-                                .onFocusChanged { focused = it.hasFocus }
+                                .onFocusChanged {
+                                    focused = it.hasFocus
+                                    if (it.hasFocus) focusedIndex = index else if (focusedIndex == index) focusedIndex = -1
+                                }
                                 .focusProperties {
                                     canFocus = enabled
                                     left = if (rtl) next else previous
@@ -750,15 +782,30 @@ internal fun PrismProfilePicker(
                                 }
                         ) {
                             Column(
-                                Modifier.fillMaxSize().then(if (opacity >= 1f) Modifier else Modifier.graphicsLayer {
-                                    alpha = opacity.coerceIn(0f, 1f)
+                                Modifier.fillMaxSize().then(if (opacity >= 1f && dim >= 1f) Modifier else Modifier.graphicsLayer {
+                                    alpha = (opacity * dim).coerceIn(0f, 1f)
                                     compositingStrategy = CompositingStrategy.ModulateAlpha
                                 })
                                     .semantics { selected = profile?.id == activeId },
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(Modifier.size((160 * referenceScale).dp)
-                                    .graphicsLayer { scaleX = zoom; scaleY = zoom },
+                                    .graphicsLayer { scaleX = zoom; scaleY = zoom }
+                                    .drawWithContent {
+                                        // [fork] round 102: accent ring outside the picture, 4-unit gap, 5-unit stroke,
+                                        // drawn under the content so the current-profile tick stays on top.
+                                        if (ringAmount > 0.001f) {
+                                            val unit = referenceScale.dp.toPx()
+                                            val stroke = 5f * unit
+                                            drawCircle(
+                                                brush = ringBrush,
+                                                radius = size.minDimension / 2f + 4f * unit + stroke / 2f,
+                                                alpha = ringAmount.coerceIn(0f, 1f),
+                                                style = Stroke(stroke)
+                                            )
+                                        }
+                                        drawContent()
+                                    },
                                     contentAlignment = Alignment.Center) {
                                     if (profile == null) {
                                         Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.20f), CircleShape),
@@ -801,12 +848,13 @@ internal fun PrismProfilePicker(
                                         }
                                     }
                                 }
-                                Spacer(Modifier.height((10 * referenceScale).dp))
+                                Spacer(Modifier.height(((if (ring102) PRISM_PICKER_NAME_GAP else 10f) * referenceScale).dp))
+                                val accentName = ring102 && focused
                                 Text(profile?.name ?: stringResource(R.string.profile_add),
-                                    color = if (focused) Color.White else Color.White.copy(alpha = 0.5f),
+                                    color = if (accentName) Color.Unspecified else if (focused) Color.White else Color.White.copy(alpha = 0.5f),
                                     fontSize = (23 * referenceScale).sp,
-                                    fontWeight = FontWeight.Medium,
-                                    style = LocalTextStyle.current.copy(shadow = if (focused) Shadow(
+                                    fontWeight = if (accentName) FontWeight.SemiBold else FontWeight.Medium,
+                                    style = LocalTextStyle.current.copy(brush = if (accentName) ringBrush else null, shadow = if (focused) Shadow(
                                         color = Color.Black.copy(alpha = .4f),
                                         offset = Offset(0f, with(LocalDensity.current) { (4f * referenceScale).dp.toPx() }),
                                         blurRadius = with(LocalDensity.current) { (4f * referenceScale).dp.toPx() }

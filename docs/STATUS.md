@@ -2,13 +2,14 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-19. Last published build: rounds 99, 100 and 101 (run 50406768868, release `1.2.0-beta.8+nuvioc`).
+Updated: 2026-12-19. Last published build: rounds 99, 100 and 101 (run 50406768868, release `1.2.0-beta.8+nuvioc`). Round 102 is committed and pushed but NOT built yet (owner asked to hold the build).
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.8` (merged 2026-12-17) + every fork round through 101. No newer official release as of 2026-12-19.
 - Round 99: Modern Play 46 dp, no focus zoom (`PLAY_COMPACT_99`); Watch Party pill names (`PARTY_NAMES_99`).
 - Round 100: Explore rating trust, vote floor for high Rating bars and Rated sort (`EXPLORE_RATING_TRUST_100`).
 - Round 101: Prism sidebar style (`SIDEBAR_PRISM`), canvas "Nuvio C: Prism sidebar". Ported whole from official issue #5304 (ii-g's `modern-tv-sidebar`), hooked in place of ModernSidebarScaffold when chosen; adds the `:sidebar-renderer` module and instant sidebar page switches (Prism only).
+- Round 102 (unbuilt, canvas "Nuvio C: Prism sidebar", Round 102 option C): Prism Supporter+ badge removed (`PRISM_NO_BADGE_102`), picker focus ring C (`PRISM_PICKER_RING_102`), stutter fixes (`PRISM_BLUR_OPEN_ONLY_102`, `PRISM_LIGHT_FRAMES_102`, `PRISM_BLUR_LITE_102`).
 - Branch `round85-explore` may still be on GitHub (the proxy can't delete branches).
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
 
@@ -18,7 +19,11 @@ Updated: 2026-12-19. Last published build: rounds 99, 100 and 101 (run 504067688
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
-## Still to check on the TV (this build)
+## Still to check on the TV (next build: round 102)
+- 102 picker: OK on your avatar, focus on you shows an accent ring under the tick; move to another profile: ring follows, others fade, name in accent; ring never touches a neighbour, a name or the panel edge (try 5 profiles + Add). No Supporter+ under your name.
+- 102 stutter (TCL, blur on): scrolling Home with the closed pill is smooth (pill is see-through grey); opening / closing the menu smoother; blur still behind the open menu and picker. If the shadow blinking mid-animation shows, switch `PRISM_LIGHT_FRAMES_102` off.
+
+## Still to check on the TV (round 99-101 build)
 - 101 Prism (Settings > Layout > Sidebar style): closed pill names the page (none on Search), circle on Down; Left grows it into the menu, Right / Back shrinks it; accent focused item, no clock. Up from Home to the avatar, OK opens the picker on the current profile; Left / Up / Back return. Off: `SIDEBAR_PRISM`.
 - 101 Prism profiles: a pick reloads Home for that profile only (background, rows, Taste, Explore, Shuffle); PIN profile asks first; Add Profile creates one; Sync-only and single-profile work. Blur toggle on = GPU blur, off = see-through grey; smooth on the TCL; Fade / Modern / Classic unchanged.
 - 99: focused Play's white fill clear of the seek bar; party pill names (long names end with ..., +N past two); sync / night note under the pill while it shows.

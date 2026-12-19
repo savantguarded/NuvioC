@@ -1702,4 +1702,16 @@ object NuvioCFeatures {
     // ---- Round 101: owner's ask (2026-12-18, canvas "Nuvio C: Prism sidebar"): a 4th sidebar style ----
     /** Prism sidebar (Settings > Layout > Sidebar style): the proposed official Modern sidebar rework (issue #5304) ported whole: one glass surface morphs between the page pill and the menu, the focused item fills with the accent, the profile header opens an in-sidebar picker (PIN prompt, Add Profile), see-through grey or optional GPU blur (:sidebar-renderer), no header clock, sidebar pages switch without a transition. Classic, Modern and Fade unchanged. Off = Prism hidden from the style list. */
     const val SIDEBAR_PRISM = true
+
+    // ---- Round 102: owner's asks (2026-12-19, canvas "Nuvio C: Prism sidebar", Round 102 option C) ----
+    /** Prism: no member badge (Supporter+) under the profile name in the sidebar header. Off = badge shown. */
+    const val PRISM_NO_BADGE_102 = true
+    /** Prism profile picker focus (C): accent ring around the focused avatar (clear gap, drawn outside the picture), other avatars and names fade to 40%, focused name in the accent; picker spacing widened so a zoomed ring never touches a neighbour, a name or the panel edge. Off = round 101 zoom and white name only. */
+    const val PRISM_PICKER_RING_102 = true
+    /** Prism blur only while the menu or picker is open or opening: the closed page pill uses the see-through grey, so scrolling a page with blur on no longer re-blurs the screen every frame. Off = blur behind the closed pill too. */
+    const val PRISM_BLUR_OPEN_ONLY_102 = true
+    /** Prism open / close frames: menu rows are moved and faded in the draw and layout passes instead of being rebuilt every frame, and the glass drop shadow is left out while the glass is changing shape. Off = round 101 behaviour. */
+    const val PRISM_LIGHT_FRAMES_102 = true
+    /** Prism blur cost: the first downscale step goes straight to a quarter of the screen instead of half (same look at this blur size, about half the GPU work). Off = round 101 pyramid. */
+    const val PRISM_BLUR_LITE_102 = true
 }

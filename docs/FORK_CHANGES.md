@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 739 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
+Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left out again, its Dropped / On hold rule ported as `CALENDAR_LOCAL_DROPPED`). Kept from the beta.7 merge: official launch logo, sync engine (our panel look), status tabs, Home pipeline; our Calendar and details hero stay (`*_B7` switches). 744 switches, 4 off. Check: `git diff --stat 1.2.0-beta.8 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -79,6 +79,7 @@ Base: official `1.2.0-beta.8` (merged 2026-12-17; official Calendar files left o
 
 ## Sidebar, profiles, start-up, look
 - Sidebar styles Classic / Modern (official's) / Fade (compact, darker) / Prism (`SIDEBAR_*`, `src/NuvioCFadeSidebar.kt`). Prism: the proposed official Modern rework (issue #5304) ported whole: one glass surface morphs page pill <-> menu, accent focused item, profile header opens an in-sidebar picker (PIN prompt, Add Profile), see-through grey or optional GPU blur (`:sidebar-renderer` module), no header clock, sidebar pages switch with no transition (`SIDEBAR_PRISM`, `src/NuvioCPrism*.kt`).
+- Prism round 102: no Supporter+ badge (`PRISM_NO_BADGE_102`); picker focus ring outside the avatar, others dimmed, name in accent, spacing so rings never touch (`PRISM_PICKER_RING_102`); blur only while open, closed pill grey (`PRISM_BLUR_OPEN_ONLY_102`); rows move in layout / draw, no shadow mid-morph (`PRISM_LIGHT_FRAMES_102`); quarter-size first blur step (`PRISM_BLUR_LITE_102`).
 - Profile screen: profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather pill left of the clock in its look (Open-Meteo; city from the Calendar zone or Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`). Official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`). Home opens quickly after a pick: no sync or picture wait, short settle, prefetch (`STARTUP_FAST_96`).
 - App fonts, logo sizing and contrast lift, focus rings matching shapes, 40 dp page margin, held keys stop at edges (`ui/theme/Type.kt`, `ui/components/NuvioCLogoSize.kt`, `ui/components/NuvioCHoldStops.kt`).
 

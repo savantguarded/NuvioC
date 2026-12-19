@@ -48,7 +48,8 @@ class SidebarGpuMaterial internal constructor(
     private val blurredLayer: GraphicsLayer,
     private val materialLayer: GraphicsLayer,
     private val radius: Float,
-    private val materialEffect: RenderEffect
+    private val materialEffect: RenderEffect,
+    private val lite: Boolean = false
 ) {
     private data class BackdropSize(val source: IntSize, val reduced: IntSize)
 
@@ -110,7 +111,7 @@ class SidebarGpuMaterial internal constructor(
     private fun DrawScope.prepareBackdrop(dimensions: IntSize): BackdropSize {
         var input = sourceLayer
         var inputSize = dimensions
-        SidebarMaterialMath.sizes(dimensions.width, dimensions.height, radius).forEachIndexed { index, outputSize ->
+        SidebarMaterialMath.sizes(dimensions.width, dimensions.height, radius, lite).forEachIndexed { index, outputSize ->
             val output = pyramid[index]
             val previous = input
             val sx = outputSize.width.toFloat() / inputSize.width
@@ -199,7 +200,7 @@ class SidebarGpuMaterial internal constructor(
 }
 
 @Composable
-fun rememberSidebarGpuMaterial(active: Boolean, radiusPx: Float): SidebarGpuMaterial? {
+fun rememberSidebarGpuMaterial(active: Boolean, radiusPx: Float, lite: Boolean = false): SidebarGpuMaterial? {
     if (!supportsModernSidebarBlur) return null
     var initialized by remember { mutableStateOf(false) }
     if (active && !initialized) SideEffect { initialized = true }
@@ -210,9 +211,9 @@ fun rememberSidebarGpuMaterial(active: Boolean, radiusPx: Float): SidebarGpuMate
     val horizontal = rememberGraphicsLayer()
     val blurred = rememberGraphicsLayer()
     val material = rememberGraphicsLayer()
-    return remember(source, radiusPx) {
+    return remember(source, radiusPx, lite) {
         runCatching {
-            SidebarGpuMaterial(source, levels, horizontal, blurred, material, radiusPx, SidebarGpuEffects.material())
+            SidebarGpuMaterial(source, levels, horizontal, blurred, material, radiusPx, SidebarGpuEffects.material(), lite)
         }.onFailure { Log.w("NuvioSidebarGPU", "Unable to initialize material", it) }.getOrNull()
     }
 }

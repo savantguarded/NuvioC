@@ -17,13 +17,14 @@ internal object SidebarMaterialMath {
     }
 
     /** Reusable progressively smaller render targets, including the fractional final level. */
-    fun sizes(width: Int, height: Int, radius: Float): List<IntSize> {
+    fun sizes(width: Int, height: Int, radius: Float, lite: Boolean = false): List<IntSize> {
         if (width <= 0 || height <= 0) return emptyList()
         val wanted = reduction(radius).coerceAtLeast(1f / 256f)
         var factor = 1f
         val result = ArrayList<IntSize>(MAX_LEVELS)
-        repeat(MAX_LEVELS) {
-            factor = maxOf(wanted, factor * 0.5f)
+        repeat(MAX_LEVELS) { level ->
+            // [fork] round 102 PRISM_BLUR_LITE_102: lite skips the half-size level.
+            factor = maxOf(wanted, factor * if (lite && level == 0) 0.25f else 0.5f)
             val size = IntSize(ceil(width * factor).toInt().coerceAtLeast(1),
                 ceil(height * factor).toInt().coerceAtLeast(1))
             if (result.lastOrNull() != size) result.add(size)

@@ -546,12 +546,17 @@ internal fun NuvioCPrismScaffold(
         target.isCompact || target == PrismMenuState.Expanded ||
             surfaceAnimationVisible || pendingContentFocusTransfer
         )
-    val translucentFallback = !(modernSidebarBlurEnabled && supportsModernSidebarBlur) // [fork] owner: see-through grey whenever GPU blur is off
+    // [fork] round 102 PRISM_BLUR_OPEN_ONLY_102: blur only while the menu or picker is open or moving.
+    val menuOpenOrMoving by remember { derivedStateOf { sidebarExpandProgress > 0.001f } }
+    val blurWanted = !com.nuvio.tv.NuvioCFeatures.PRISM_BLUR_OPEN_ONLY_102 ||
+        target == PrismMenuState.Expanded || menuOpenOrMoving || pickerAnimating || profileOverlayOwnsFocus
     val gpuMaterialActive = modernSidebarBlurEnabled && supportsModernSidebarBlur && showSidebar && !profilePinVisible &&
-        (surfaceVisible || pickerAnimating)
+        (surfaceVisible || pickerAnimating) && blurWanted
+    val translucentFallback = !(modernSidebarBlurEnabled && supportsModernSidebarBlur) || !gpuMaterialActive // [fork] owner: see-through grey whenever GPU blur is off (round 102: and behind the closed pill)
     val gpuMaterial = rememberSidebarGpuMaterial(
         active = gpuMaterialActive,
-        radiusPx = with(density) { (DEFAULT_SIDEBAR_BLUR_RADIUS * glassUnit).dp.toPx() }
+        radiusPx = with(density) { (DEFAULT_SIDEBAR_BLUR_RADIUS * glassUnit).dp.toPx() },
+        lite = com.nuvio.tv.NuvioCFeatures.PRISM_BLUR_LITE_102
     )
 
     // Keep the content draw modifier instance stable through menu animation frames.
@@ -739,6 +744,14 @@ internal fun NuvioCPrismScaffold(
             val glassShape = RoundedCornerShape(((PRISM_COMPACT_HEIGHT / 2f + 22f * progress) * glassUnit).dp)
             val listOffset = 35f - insetUnits
             val pillOffset = PRISM_PILL_INSET - insetUnits
+            // [fork] round 102 PRISM_LIGHT_FRAMES_102: stable providers so the menu rows skip
+            // recomposition and only move in layout / draw while the glass morphs.
+            val panelProgressState = rememberUpdatedState(sidebarExpandProgress)
+            val panelScaleState = rememberUpdatedState((glassWidth.value / (358f * glassUnit)).coerceIn(0.1f, 1f))
+            val panelOffsetState = rememberUpdatedState(listOffset)
+            val panelProgressProvider: () -> Float = if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelProgressState.value } } else { { panelProgressState.value } }
+            val panelScaleProvider: () -> Float = if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelScaleState.value } } else { { panelScaleState.value } }
+            val panelOffsetProvider: () -> Float = if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelOffsetState.value } } else { { panelOffsetState.value } }
 
             if (!profilePinVisible) {
                 PrismPillChevron(
@@ -764,7 +777,8 @@ internal fun NuvioCPrismScaffold(
                         opacity = materialOpacity,
                         scale = visualScale,
                         material = gpuMaterial,
-                        translucentFallback = translucentFallback
+                        translucentFallback = translucentFallback,
+                        shadow = !(com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102 && transition.isRunning) // [fork] round 102
                     )
                     Box(
                         modifier = Modifier.fillMaxSize().clip(glassShape)
@@ -829,9 +843,9 @@ internal fun NuvioCPrismScaffold(
                         drawerItems = drawerItems,
                         selectedDrawerRoute = selectedDrawerRoute,
                         keepSidebarFocusDuringCollapse = keepSidebarFocusDuringCollapse && (!showProfilePicker || openingProfiles) && !profilePinVisible,
-                        sidebarExpandProgress = sidebarExpandProgress,
-                        listScale = (glassWidth.value / (358f * glassUnit)).coerceIn(0.1f, 1f),
-                        listOffset = listOffset,
+                        sidebarExpandProgress = panelProgressProvider,
+                        listScale = panelScaleProvider,
+                        listOffset = panelOffsetProvider,
                         referenceScale = glassUnit,
                         drawerItemFocusRequesters = drawerItemFocusRequesters,
                         profileHeaderFocusRequester = profileHeaderFocusRequester,
