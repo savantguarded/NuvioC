@@ -99,6 +99,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch as coroutineLaunch
 import androidx.compose.ui.res.stringResource
 import com.nuvio.tv.R
+import com.nuvio.tv.ui.util.toAbsoluteAlignment
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -915,6 +916,19 @@ private fun EpisodeItem(
         ) {
             // Thumbnail with episode badge
             val stillDensity = androidx.compose.ui.platform.LocalDensity.current
+            val context = LocalContext.current
+            val thumbnailRequest = remember(context, episode.thumbnail, shouldBlur, p70, stillDensity) {
+                ImageRequest.Builder(context)
+                    .data(episode.thumbnail)
+                    .apply { if (p70) with(stillDensity) { size(120.dp.roundToPx(), 68.dp.roundToPx()) } } // [fork] round 70: decoded at its size
+                    .crossfade(true)
+                    .apply {
+                        if (shouldBlur) {
+                            transformations(com.nuvio.tv.ui.util.BlurTransformation())
+                        }
+                    }
+                    .build()
+            }
             Box(
                 modifier = Modifier
                     .width(if (p70) 120.dp else 130.dp)
@@ -923,16 +937,7 @@ private fun EpisodeItem(
                     .background(NuvioTheme.colors.SurfaceVariant)
             ) {
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(episode.thumbnail)
-                        .apply { if (p70) with(stillDensity) { size(120.dp.roundToPx(), 68.dp.roundToPx()) } } // [fork] round 70: decoded at its size
-                        .crossfade(true)
-                        .apply {
-                            if (shouldBlur) {
-                                transformations(com.nuvio.tv.ui.util.BlurTransformation())
-                            }
-                        }
-                        .build(),
+                    model = thumbnailRequest,
                     contentDescription = episodeTitle,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
@@ -1001,15 +1006,15 @@ private fun EpisodeItem(
                 val nuvioCTitleScroll = com.nuvio.tv.NuvioCFeatures.EPISODE_TITLE_MARQUEE && isFocused // [fork] round 48
                 Text(
                     text = episodeTitle,
-                    style = if (p70) MaterialTheme.typography.titleMedium.copy(fontSize = NuvioCPanels70.TITLE_SP, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) else MaterialTheme.typography.titleMedium,
+                    style = if (p70) MaterialTheme.typography.titleMedium.copy(fontSize = NuvioCPanels70.TITLE_SP, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, textDirection = episodeTitle.contentTextDirection()) else MaterialTheme.typography.titleMedium.copy(textDirection = episodeTitle.contentTextDirection()),
                     color = fg70 ?: NuvioTheme.colors.TextPrimary,
                     maxLines = 1,
                     overflow = if (nuvioCTitleScroll) TextOverflow.Clip else TextOverflow.Ellipsis,
-                    modifier = if (nuvioCTitleScroll) Modifier.basicMarquee(
+                    modifier = Modifier.align(episodeTitle.contentTextDirection().toAbsoluteAlignment()).then(if (nuvioCTitleScroll) Modifier.basicMarquee(
                         iterations = Int.MAX_VALUE,
                         initialDelayMillis = 1_200,
                         repeatDelayMillis = 1_200
-                    ) else Modifier
+                    ) else Modifier)
                 )
 
                 // [fork] round 31 player_episode_ratings: the episode's IMDb rating joins the date line (same height)

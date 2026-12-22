@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -78,7 +80,7 @@ internal fun ModernSidebarBlurPanel(
     keepSidebarFocusDuringCollapse: Boolean,
     sidebarLabelAlpha: Float,
     sidebarIconScale: Float,
-    sidebarExpandProgress: Float,
+    sidebarExpandProgressState: State<Float>,
     blurEnabled: Boolean,
     sidebarHazeState: HazeState,
     panelShape: RoundedCornerShape,
@@ -93,14 +95,15 @@ internal fun ModernSidebarBlurPanel(
     showProfileSelector: Boolean,
     onSwitchProfile: () -> Unit
 ) {
-    val delayedBlurProgress =
-        ((sidebarExpandProgress - 0.34f) / 0.66f).coerceIn(0f, 1f)
-    // official beta.5 keeps the blur while the panel closes (its radius shrinks with it), which is what the fork's
-    // sidebar_close_smooth did, so the fork condition is gone
-    val showPanelBlur = blurEnabled && delayedBlurProgress > 0f
+    val showPanelBlur by remember(blurEnabled, sidebarExpandProgressState) {
+        derivedStateOf { blurEnabled && sidebarExpandProgressState.value > 0.34f }
+    }
+    val blurPanelRadius = NuvioTheme.effects.blurPanel
     val expandedPanelBlurModifier = if (showPanelBlur) {
         Modifier.hazeEffect(state = sidebarHazeState) {
-            blurRadius = NuvioTheme.effects.blurPanel * delayedBlurProgress
+            val delayedBlurProgress =
+                ((sidebarExpandProgressState.value - 0.34f) / 0.66f).coerceIn(0f, 1f)
+            blurRadius = blurPanelRadius * delayedBlurProgress
             noiseFactor = 0.04f * delayedBlurProgress
             inputScale = HazeInputScale.Fixed(0.66f)
         }
@@ -132,7 +135,7 @@ internal fun ModernSidebarBlurPanel(
         modifier = Modifier
             .fillMaxHeight()
             .graphicsLayer {
-                val p = sidebarExpandProgress
+                val p = sidebarExpandProgressState.value
                 alpha = p
                 val s = 0.97f + (0.03f * p)
                 scaleX = s

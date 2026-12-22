@@ -1364,8 +1364,6 @@ object NuvioCFeatures {
     // ---- Round 76 ----
     /** Player: about 1 min into smooth playback the next episode's sources are searched once and kept for the whole episode; the stream Next would pick (same release group / next file first) is unlocked ahead (debrid resolver, re-warmed every 12 min; add-on links with a 1-byte request), a list older than 30 min is searched again in the last 3 min, and Next / auto-play / the episode list use the kept list instead of searching. Off = official (search when Next is pressed, or official's preload just before the card). */
     const val NEXT_EARLY_76 = true
-    /** Details episode cards: the text shade is drawn straight over the picture (no off-screen copy per card) with its gradient built once per size. Off = official card drawing. */
-    const val EPISODE_CARD_LEAN_76 = true
     /** Details backdrop and hand-over picture fade with ModulateAlpha (no full-screen off-screen copy while faded, e.g. scrolled past the hero at 15%). Off = default layer. */
     const val BACKDROP_MODULATE_76 = true
     /** Modern OSD: Details panel tabs take official's tab look (focus = solid accent, selected = white); Sources / episode add-on chips show the selected chip white without the grey outline, so it no longer looks focused; Episodes panel playing / watched marks in the accent. Off = round 74 look. */

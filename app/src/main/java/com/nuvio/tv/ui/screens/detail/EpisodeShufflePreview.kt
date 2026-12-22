@@ -59,6 +59,8 @@ import com.nuvio.tv.ui.components.PlayManualOverrideDialog
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.localizeEpisodeTitle
 import com.nuvio.tv.ui.screens.ambient.AmbientDialogEffect
+import com.nuvio.tv.ui.util.contentTextDirection
+import com.nuvio.tv.ui.util.toAbsoluteAlignment
 
 @Composable
 internal fun EpisodeShufflePreview(
@@ -161,11 +163,15 @@ internal fun EpisodeShufflePreview(
                             )
                         }
                     } else {
-                    Text(episode.title.localizeEpisodeTitle(LocalContext.current),
-                        style = titleStyle,
+                    val episodeName = episode.title.localizeEpisodeTitle(LocalContext.current)
+                    Text(episodeName,
+                        modifier = Modifier.align(episodeName.contentTextDirection().toAbsoluteAlignment()),
+                        style = titleStyle.copy(textDirection = episodeName.contentTextDirection()),
                         color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     episode.overview?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary,
+                        Text(it, modifier = Modifier.align(it.contentTextDirection().toAbsoluteAlignment()),
+                            style = MaterialTheme.typography.bodyMedium.copy(textDirection = it.contentTextDirection()),
+                            color = NuvioTheme.colors.TextSecondary,
                             maxLines = if (compact) 3 else 4, overflow = TextOverflow.Ellipsis)
                     }
                     }

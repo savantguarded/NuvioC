@@ -52,11 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -129,6 +126,7 @@ import com.nuvio.tv.ui.util.contentTextDirection
 import com.nuvio.tv.ui.util.localizeEpisodeTitle
 import com.nuvio.tv.ui.util.SmoothDownscaleTransformation
 import com.nuvio.tv.ui.util.rememberLongPressKeyTracker
+import com.nuvio.tv.ui.util.toAbsoluteAlignment
 
 private const val EPISODE_CARD_CONTENT_TYPE = "episode_card"
 private const val EPISODE_SCROLL_REPEAT_THROTTLE_MS = 80L
@@ -573,8 +571,16 @@ fun EpisodesRow(
             targetIndex.coerceAtLeast(0)
         }
     }
+    val initialEpisodeScrollOffset = remember(initialEpisodeIndex, restoreEpisodeId, cardMetrics, density) {
+        if (restoreEpisodeId != null && dedupedEpisodes.indexOfFirst { it.id == restoreEpisodeId } > 0) {
+            with(density) { (cardMetrics.cardWidth / 3f + cardMetrics.itemSpacing * 2f).roundToPx() }
+        } else {
+            0
+        }
+    }
     val lazyListState = rememberLazyListState(
         initialFirstVisibleItemIndex = initialEpisodeIndex,
+        initialFirstVisibleItemScrollOffset = initialEpisodeScrollOffset,
         prefetchStrategy = rowPrefetchStrategy
     )
     val episodeWindowIds = remember(dedupedEpisodes) { dedupedEpisodes.map { it.id } }
@@ -1183,65 +1189,36 @@ private fun EpisodeCard(
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(
-                        // [fork] round 76 EPISODE_CARD_LEAN_76: the shade is a plain draw over the picture, so no
-                        // off-screen copy per card, and its gradient is built once per size, not every frame.
-                        if (com.nuvio.tv.NuvioCFeatures.EPISODE_CARD_LEAN_76) Modifier
-                            .clipToBounds()
-                            .drawWithCache {
-                                val shade = Brush.verticalGradient(
-                                    colorStops = arrayOf(
-                                        0.0f to Color.Transparent,
-                                        0.20f to Color.Black.copy(alpha = 0.04f),
-                                        0.38f to Color.Black.copy(alpha = 0.26f),
-                                        0.54f to Color.Black.copy(alpha = 0.56f),
-                                        0.70f to Color.Black.copy(alpha = 0.76f),
-                                        0.86f to Color.Black.copy(alpha = 0.88f),
-                                        1.0f to Color.Black.copy(alpha = 0.95f)
-                                    ),
-                                    startY = 0f,
-                                    endY = size.height
-                                )
-                                onDrawWithContent {
-                                    drawContent()
-                                    drawRect(brush = shade, alpha = if (isFocusedState.value) 1f else 0.94f)
-                                }
-                            }
-                        else Modifier
-                        .graphicsLayer {
-                            compositingStrategy =
-                                CompositingStrategy.Offscreen
-                        }
-                        .clipToBounds()
+                    .clipToBounds()
 
-                        //Gradient for text legibility
-                        .drawWithContent {
+                    //Gradient for text legibility
+                    .drawWithCache {
+                        // Floor-fade text-protection scrim across the whole card: fully transparent
+                        // over the artwork up top, easing in gradually (no abrupt onset, which banded
+                        // into a visible "line" over smooth/blurred thumbnails) and ramping to ~95%
+                        // black in the bottom strip where the text sits. The scrim — not the shadow —
+                        // carries legibility (WCAG 3:1 title / ~4.5:1 description).
+                        val localBrush = Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.Transparent,
+                                0.20f to Color.Black.copy(alpha = 0.04f),
+                                0.38f to Color.Black.copy(alpha = 0.26f),
+                                0.54f to Color.Black.copy(alpha = 0.56f),
+                                0.70f to Color.Black.copy(alpha = 0.76f),
+                                0.86f to Color.Black.copy(alpha = 0.88f),
+                                1.0f to Color.Black.copy(alpha = 0.95f)
+                            ),
+                            startY = 0f,
+                            endY = size.height
+                        )
+                        onDrawWithContent {
                             drawContent()
-
-                            // Floor-fade text-protection scrim across the whole card: fully transparent
-                            // over the artwork up top, easing in gradually (no abrupt onset, which banded
-                            // into a visible "line" over smooth/blurred thumbnails) and ramping to ~95%
-                            // black in the bottom strip where the text sits. The scrim — not the shadow —
-                            // carries legibility (WCAG 3:1 title / ~4.5:1 description).
-                            val localBrush = Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0.0f to Color.Transparent,
-                                    0.20f to Color.Black.copy(alpha = 0.04f),
-                                    0.38f to Color.Black.copy(alpha = 0.26f),
-                                    0.54f to Color.Black.copy(alpha = 0.56f),
-                                    0.70f to Color.Black.copy(alpha = 0.76f),
-                                    0.86f to Color.Black.copy(alpha = 0.88f),
-                                    1.0f to Color.Black.copy(alpha = 0.95f)
-                                ),
-                                startY = 0f,
-                                endY = size.height
-                            )
                             drawRect(
                                 brush = localBrush,
                                 alpha = if (isFocusedState.value) 1f else 0.94f
                             )
                         }
-                    ),
+                    },
                 contentScale = ContentScale.Crop,
                 placeholder = bgPainter,
                 error = bgPainter,
@@ -1278,16 +1255,19 @@ private fun EpisodeCard(
                     )
                 }
 
+                val episodeName = episode.title.localizeEpisodeTitle(context)
                 FocusMarqueeText(
-                    text = episode.title.localizeEpisodeTitle(context),
+                    text = episodeName,
                     focused = isFocused && !suppressMarquee,
-                    style = titleStyle,
+                    modifier = Modifier.align(episodeName.contentTextDirection().toAbsoluteAlignment()),
+                    style = titleStyle.copy(textDirection = episodeName.contentTextDirection()),
                     color = textPrimary,
                 )
 
                 if (description.isNotBlank()) {
                     Text(
                         text = description,
+                        modifier = Modifier.align(description.contentTextDirection().toAbsoluteAlignment()),
                         style = descriptionStyle.copy(textDirection = description.contentTextDirection()),
                         maxLines = cardMetrics.descriptionMaxLines,
                         overflow = TextOverflow.Ellipsis
