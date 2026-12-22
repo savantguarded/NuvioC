@@ -20,6 +20,15 @@ object NuvioCPrefs {
     fun subSyncPill(context: Context): Boolean = prefs(context).getBoolean("sub_sync_pill", true)
     fun setSubSyncPill(context: Context, value: Boolean) { prefs(context).edit { putBoolean("sub_sync_pill", value) } }
 
+    // [fork] round 105 SUB_SOURCE_105: which subtitle starts by itself when both exist in your language
+    fun addonSubsFirst(context: Context): Boolean = prefs(context).getBoolean("addon_subs_first", false)
+    fun setAddonSubsFirst(context: Context, value: Boolean) { prefs(context).edit { putBoolean("addon_subs_first", value) } }
+
+    /** [fork] round 105 TRAILER_IDLE_FULL_105: seconds without a key, on Play, before a background trailer goes full screen; 0 = never. */
+    fun trailerIdleFull(context: Context): Int = prefs(context).getInt("trailer_idle_full", TRAILER_IDLE_DEFAULT)
+    fun setTrailerIdleFull(context: Context, seconds: Int) { prefs(context).edit { putInt("trailer_idle_full", seconds) } }
+    const val TRAILER_IDLE_DEFAULT = 20
+
     fun setPreferSdh(context: Context, value: Boolean) {
         prefs(context).edit { putBoolean(KEY_PREFER_SDH, value) }
     }

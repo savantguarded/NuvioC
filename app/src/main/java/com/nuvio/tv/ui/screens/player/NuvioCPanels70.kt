@@ -238,7 +238,7 @@ internal fun NuvioCPanelTile70(
                             .background(if (focused && !NuvioCPanels70.accent) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
-                        androidx.tv.material3.Text(pill.uppercase(), fontSize = 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = if (focused) dark.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.9f), maxLines = 1)
+                        androidx.tv.material3.Text(pill.uppercase(), fontSize = if (com.nuvio.tv.NuvioCFeatures.PANEL_TAGS_105) 10.sp else 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = if (focused) dark.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.9f), maxLines = 1)
                     }
                     androidx.tv.material3.Text(
                         title, fontSize = NuvioCPanels70.TITLE_SP, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = fg, maxLines = 1,

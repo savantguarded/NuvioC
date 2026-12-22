@@ -904,7 +904,7 @@ private fun Discover53(
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    Text("Spin my taste", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                    Text("Shuffle my taste", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
                     val spinLine = listOfNotNull(all.genres.getOrNull(0)?.name, all.genres.getOrNull(1)?.name, all.topDecade?.let { "${it}s" }).joinToString(" · ")
                     if (com.nuvio.tv.NuvioCFeatures.MARQUEE_MORE) com.nuvio.tv.ui.components.FocusMarqueeText(spinLine, spinFocused, MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = accent) // [fork] round 60 marquee_more
                     else Text(spinLine, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Normal, color = accent, maxLines = 1)
@@ -1168,7 +1168,7 @@ private fun NewProfile53(focus: FocusRequester, accent: Color, onSpin: () -> Uni
         Spacer(Modifier.height(6.dp))
         Text("Stats appear as you watch on this profile.", style = MaterialTheme.typography.bodyMedium, color = C_MUTE)
         Spacer(Modifier.height(14.dp))
-        Pill53("Spin something", false, accent, Modifier.focusRequester(focus)) { onSpin() }
+        Pill53("Shuffle something", false, accent, Modifier.focusRequester(focus)) { onSpin() }
     }
 }
 

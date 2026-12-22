@@ -31,6 +31,8 @@ data class SearchUiState(
     val isSearching: Boolean = false,
     val error: String? = null,
     val catalogRows: List<CatalogRow> = emptyList(),
+    /** [fork] round 105 SEARCH_FAST_105: the submitted query whose top row is on screen, so focus may move into it. */
+    val nuvioCTopReadyFor: String? = null,
     val installedAddons: List<Addon> = emptyList(),
     val discoverLocation: DiscoverLocation = DiscoverLocation.IN_SEARCH,
     val discoverInitialized: Boolean = false,

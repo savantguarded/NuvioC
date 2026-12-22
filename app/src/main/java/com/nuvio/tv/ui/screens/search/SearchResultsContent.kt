@@ -1145,6 +1145,17 @@ internal fun ClassicSearchResults(
         }.takeIf { it >= 0 } ?: 0
     }
     var classicResultsHaveFocus by remember { mutableStateOf(false) }
+    val nuvioCRowKeys = remember(effectiveCatalogRows) {
+        if (!com.nuvio.tv.NuvioCFeatures.SEARCH_FAST_105) null else {
+            val seen = HashMap<String, Int>()
+            effectiveCatalogRows.map { row ->
+                val key = row.stableKey()
+                val n = seen.getOrDefault(key, 0)
+                seen[key] = n + 1
+                if (n == 0) key else "$key#$n"
+            }
+        }
+    }
 
     LaunchedEffect(focusResultsNonce, firstRealRowIndex, effectiveCatalogRows) {
         if (!focusResults) return@LaunchedEffect
@@ -1199,7 +1210,9 @@ internal fun ClassicSearchResults(
 
             itemsIndexed(
                 items = effectiveCatalogRows,
-                key = { index, item -> "${item.stableKey()}_$index" },
+                // [fork] round 105 SEARCH_FAST_105: named by the row, not its position, so a slow catalog dropping out or
+                // joining above never rebuilds (and unfocuses) the row you are on
+                key = { index, item -> if (nuvioCRowKeys != null) nuvioCRowKeys[index] else "${item.stableKey()}_$index" },
                 contentType = { _, _ -> "catalog_row" }
             ) { index, catalogRow ->
                 val catalogKey = catalogRow.stableKey()
@@ -1218,6 +1231,7 @@ internal fun ClassicSearchResults(
                 val entryFocusRequester = searchRowEntryFocusRequesters.getOrPut(catalogKey) { FocusRequester() }
 
                 CatalogRowSection(
+                    sideMargin = com.nuvio.tv.ui.components.nuvioCPageSide105, // [fork] round 105
                     catalogRow = catalogRow,
                     posterCardStyle = classicCatalogPosterCardStyle,
                     modifier = if (index == 0 || (com.nuvio.tv.NuvioCFeatures.SEARCH_TWO_LAYOUTS && index <= firstRealRowIndex)) {

@@ -395,7 +395,7 @@ private fun HeroSection(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, top = if (nuvioCCompact) NUVIO_C_HERO_TOP else NuvioTheme.spacing.xxl, bottom = if (nuvioCCompact) NUVIO_C_HERO_BOTTOM else NuvioTheme.spacing.sm), // [fork] top was spacing.xxl, bottom spacing.sm
+            .padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = if (nuvioCCompact) NUVIO_C_HERO_TOP else NuvioTheme.spacing.xxl, bottom = if (nuvioCCompact) NUVIO_C_HERO_BOTTOM else NuvioTheme.spacing.sm), // [fork] top was spacing.xxl, bottom spacing.sm
         verticalAlignment = Alignment.Top
     ) {
         // Avatar / Profile Photo
@@ -606,7 +606,7 @@ private fun SectionHeader(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl,
+                start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105,
                 top = if (nuvioCCompact) NUVIO_C_HEADER_TOP else NuvioTheme.spacing.md, // [fork] was spacing.md
                 bottom = if (nuvioCCompact) NUVIO_C_HEADER_BOTTOM else NuvioTheme.spacing.sm // [fork] was spacing.sm
             ),
@@ -727,7 +727,7 @@ private fun FilmographyRow(
             .then(nuvioCBack.rowModifier()) // [fork]
             .focusRestorer { if (restorePending) restoreFocusRequester else firstItemFocusRequester },
         state = lazyListState,
-        contentPadding = PaddingValues(horizontal = NuvioTheme.spacing.xxxl, vertical = NuvioTheme.spacing.xs),
+        contentPadding = PaddingValues(horizontal = com.nuvio.tv.ui.components.nuvioCPageSide105, vertical = NuvioTheme.spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
     ) {
         itemsIndexed(
@@ -818,7 +818,7 @@ private fun CastDetailSkeleton(personName: String) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, top = NuvioTheme.spacing.xxl, bottom = NuvioTheme.spacing.sm),
+                    .padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = NuvioTheme.spacing.xxl, bottom = NuvioTheme.spacing.sm),
                 verticalAlignment = Alignment.Top
             ) {
                 Box(
@@ -871,7 +871,7 @@ private fun CastDetailSkeleton(personName: String) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, top = NuvioTheme.spacing.md, bottom = NuvioTheme.spacing.sm),
+                    .padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = NuvioTheme.spacing.md, bottom = NuvioTheme.spacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -895,7 +895,7 @@ private fun CastDetailSkeleton(personName: String) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, top = NuvioTheme.spacing.xs),
+                    .padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = NuvioTheme.spacing.xs),
                 horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
             ) {
                 repeat(7) {

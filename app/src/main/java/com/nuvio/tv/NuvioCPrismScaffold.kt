@@ -729,31 +729,45 @@ internal fun NuvioCPrismScaffold(
         // A single persistent surface morphs between the pill and expanded menu.
         // The focusable menu children are present only during expansion/handoff.
         if (surfaceVisible) {
-            val progress = sidebarExpandProgress.coerceIn(0f, 1f)
-            val compactOpacity = pillOpacity.coerceIn(0f, 1f)
-            val materialOpacity = backgroundOpacity.coerceIn(0f, 1f)
-            val visualScale = 0.8f + 0.2f * pillScaleProgress.coerceIn(0f, 1f)
+            // [fork] round 105 PRISM_GLASS_DRAW_105: with it on nothing here reads a running animation while composing
+            // (the values below stay at rest); the glass reads them in layout and draw through `glass105`.
+            val live105 = com.nuvio.tv.NuvioCFeatures.PRISM_GLASS_DRAW_105
+            val progress = if (live105) 0f else sidebarExpandProgress.coerceIn(0f, 1f)
+            val compactOpacity = if (live105) 1f else pillOpacity.coerceIn(0f, 1f)
+            val materialOpacity = if (live105) 1f else backgroundOpacity.coerceIn(0f, 1f)
+            val visualScale = if (live105) 1f else 0.8f + 0.2f * pillScaleProgress.coerceIn(0f, 1f)
+            val legacyCircle = if (live105) 0f else circleProgress
             val navigationHeight = (136f + 66f * drawerItems.size +
                 10f * (drawerItems.size - 1).coerceAtLeast(0) + 19f).coerceAtMost(1010f)
             val expandedHeight = navigationHeight
             val insetUnits = PRISM_PILL_INSET - 24f * progress
             val inset = (insetUnits * glassUnit).dp
-            val indicatorWidth = prismCompactIndicatorWidth(compactWidth, circleProgress)
+            val indicatorWidth = prismCompactIndicatorWidth(compactWidth, legacyCircle)
             val glassWidth = (prismSurfaceWidth(progress, compactOpacity, indicatorWidth) * glassUnit).dp
             val glassHeight = ((PRISM_COMPACT_HEIGHT + (expandedHeight - PRISM_COMPACT_HEIGHT) * progress) * glassUnit).dp
             val glassShape = RoundedCornerShape(((PRISM_COMPACT_HEIGHT / 2f + 22f * progress) * glassUnit).dp)
             val listOffset = 35f - insetUnits
+            val glass105 = remember(compactWidth, expandedHeight, glassUnit) {
+                PrismGlass105(
+                    expand = { sidebarExpandProgress }, pill = { pillOpacity }, circle = { circleProgress },
+                    material = { backgroundOpacity }, scaleProgress = { pillScaleProgress },
+                    pillWidth = compactWidth, expandedHeight = expandedHeight, unit = glassUnit
+                )
+            }
+            val panelNeeded105 by remember { derivedStateOf { sidebarExpandProgress > 0.005f } }
             val pillOffset = PRISM_PILL_INSET - insetUnits
             // [fork] round 102 PRISM_LIGHT_FRAMES_102: stable providers so the menu rows skip
             // recomposition and only move in layout / draw while the glass morphs.
-            val panelProgressState = rememberUpdatedState(sidebarExpandProgress)
+            val panelProgressState = rememberUpdatedState(if (live105) 0f else sidebarExpandProgress)
             val panelScaleState = rememberUpdatedState((glassWidth.value / (358f * glassUnit)).coerceIn(0.1f, 1f))
             val panelOffsetState = rememberUpdatedState(listOffset)
-            val panelProgressProvider: () -> Float = if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelProgressState.value } } else { { panelProgressState.value } }
-            val panelScaleProvider: () -> Float = if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelScaleState.value } } else { { panelScaleState.value } }
-            val panelOffsetProvider: () -> Float = if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelOffsetState.value } } else { { panelOffsetState.value } }
+            val panelProgressProvider: () -> Float = if (live105) remember(glass105) { { glass105.progress() } } else if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelProgressState.value } } else { { panelProgressState.value } }
+            val panelScaleProvider: () -> Float = if (live105) remember(glass105) { { (glass105.width() / 358f).coerceIn(0.1f, 1f) } } else if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelScaleState.value } } else { { panelScaleState.value } }
+            val panelOffsetProvider: () -> Float = if (live105) remember(glass105) { { 35f - glass105.inset() } } else if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelOffsetState.value } } else { { panelOffsetState.value } }
 
-            if (!profilePinVisible) {
+            if (live105) {
+                if (!profilePinVisible) PrismChevron105(glass105)
+            } else if (!profilePinVisible) {
                 PrismPillChevron(
                     referenceScale = glassUnit,
                     pillOpacity = compactOpacity,
@@ -766,10 +780,19 @@ internal fun NuvioCPrismScaffold(
             // around its own center; keep list and title in reference coordinates.
             run {
                 Box(
-                    modifier = Modifier.align(Alignment.TopStart)
+                    modifier = if (live105) Modifier.align(Alignment.TopStart).prismGlassBounds105(glass105)
+                    else Modifier.align(Alignment.TopStart)
                         .padding(start = inset, top = inset)
                         .width(glassWidth).height(glassHeight)
                 ) {
+                    if (live105) PrismGlassSurface105(
+                        glass = glass105,
+                        restingExpanded = target == PrismMenuState.Expanded,
+                        material = gpuMaterial,
+                        translucentFallback = translucentFallback,
+                        shadow = !transition.isRunning,
+                        modifier = Modifier.fillMaxSize()
+                    ) else
                     PrismMorphSurface(
                         modifier = Modifier.fillMaxSize(),
                         shape = glassShape,
@@ -781,7 +804,7 @@ internal fun NuvioCPrismScaffold(
                         shadow = !(com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102 && transition.isRunning) // [fork] round 102
                     )
                     Box(
-                        modifier = Modifier.fillMaxSize().clip(glassShape)
+                        modifier = Modifier.fillMaxSize().then(if (live105) Modifier.prismGlassClip105(glass105) else Modifier.clip(glassShape))
                     .selectableGroup()
                     .onFocusChanged { sidebarHasFocus = it.hasFocus }
                     .focusGroup()
@@ -837,7 +860,7 @@ internal fun NuvioCPrismScaffold(
                         }
                     }
                     ) {
-                    if (isSidebarExpanded || openingProfiles || progress > 0.005f || (pendingContentFocusTransfer && !profileOverlayOwnsFocus)) {
+                    if (isSidebarExpanded || openingProfiles || (if (live105) panelNeeded105 else progress > 0.005f) || (pendingContentFocusTransfer && !profileOverlayOwnsFocus)) {
                     Box(Modifier.fillMaxSize()) {
                     NuvioCPrismPanel(
                         drawerItems = drawerItems,
@@ -885,7 +908,18 @@ internal fun NuvioCPrismScaffold(
                     }
                     // Keep the compact title in the same composition slot while
                     // it fades, but never enable a hit target during handoff.
-                    PrismCompactContent(
+                    if (live105) PrismCompact105(
+                        glass = glass105,
+                        item = compactItem,
+                        contentFade = { compactFade },
+                        rtl = isRtl,
+                        interactive = target.isCompact && !transition.isRunning &&
+                            !pendingContentFocusTransfer && !profileOverlayOwnsFocus && !pickerAnimating,
+                        onExpand = {
+                            showProfilePicker = false
+                            openSidebar()
+                        }
+                    ) else PrismCompactContent(
                             item = compactItem,
                             referenceScale = glassUnit,
                             opacity = compactOpacity,

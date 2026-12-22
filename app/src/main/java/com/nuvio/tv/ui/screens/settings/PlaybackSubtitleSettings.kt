@@ -45,6 +45,10 @@ internal fun PlaybackSubtitlesSection(
     val enabled = settings.playerPreference != PlayerPreference.EXTERNAL
     val languageSelectionEnabled = enabled || settings.externalPlayerForwardSubtitles
 
+    if (com.nuvio.tv.NuvioCFeatures.SUB_SETTINGS_105) { // [fork] round 105: Choosing, Sync, Look, Advanced
+        NuvioCSubtitlesSection105(settings, onUpdate, onOpenDialog, enabled, languageSelectionEnabled)
+        return
+    }
     SettingsSectionLabel(text = stringResource(R.string.sub_languages_label))
     SettingsActionRow(
         title = stringResource(R.string.sub_preferred_lang),
@@ -188,7 +192,7 @@ internal fun subtitleLanguageLabel(style: SubtitleStyleSettings): String = when 
 }
 
 @Composable
-private fun libassRenderModeLabel(mode: LibassRenderMode): String = when (mode) {
+internal fun libassRenderModeLabel(mode: LibassRenderMode): String = when (mode) {
     LibassRenderMode.VIDEO_EFFECT -> stringResource(R.string.sub_libass_render_mode_video_effect)
     LibassRenderMode.OVERLAY -> stringResource(R.string.sub_libass_render_mode_overlay)
 }

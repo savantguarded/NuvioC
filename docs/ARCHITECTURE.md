@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 101 on official `1.2.0-beta.8`), 2026-12-19.
+Last verified against: branch `nuvio-c` (round 105 on official `1.2.0-beta.9`), 2026-12-22.
 
 ## 1. What this is
 

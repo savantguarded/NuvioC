@@ -2,6 +2,8 @@
 
 package com.nuvio.tv.ui.screens.party
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -138,7 +140,7 @@ internal fun NuvioCPartyContent89(
                 repeat(party.maxMembers.coerceIn(0, 12)) { i ->
                     Box(
                         Modifier.size(width = 14.dp, height = 4.dp)
-                            .background(if (i < party.members.size) NuvioCParty89.SEAT_ON else Color.White.copy(alpha = 0.2f), RoundedCornerShape(2.dp))
+                            .background(if (i < party.members.size) (if (com.nuvio.tv.NuvioCFeatures.PARTY_TOGGLES_105) com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary else NuvioCParty89.SEAT_ON) else Color.White.copy(alpha = 0.2f), RoundedCornerShape(2.dp))
                     )
                 }
             }
@@ -209,13 +211,13 @@ internal fun NuvioCPartyContent89(
                 val off = stringResource(R.string.nuvio_c_party_off)
                 PartyTile89(
                     title = stringResource(R.string.party_host_only_title),
-                    value = if (party.hostOnly) on else off,
+                    value = if (party.hostOnly) on else off, toggle = party.hostOnly,
                     onClick = { onHostOnlyChange(!party.hostOnly) }
                 )
                 PartyTile89(
                     title = stringResource(R.string.party_share_title),
                     detail = if (party.sharing && !canShareStream) stringResource(R.string.party_share_unavailable) else null,
-                    value = if (party.sharing) on else off,
+                    value = if (party.sharing) on else off, toggle = party.sharing,
                     onClick = { onSharingChange(!party.sharing) }
                 )
             } else if (party.hostOnly) {
@@ -257,6 +259,20 @@ internal fun NuvioCPartyContent89(
     if (inviting) InviteDialog(code = party.code, link = party.inviteLink, onDismiss = { inviting = false })
 }
 
+/** [fork] round 105 PARTY_TOGGLES_105: the settings switch at panel size, accent when on. */
+@Composable
+private fun PartySwitch105(on: Boolean, label: String) {
+    val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary
+    val place by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, androidx.compose.animation.core.tween(140), label = "partySwitch")
+    val off = Color(0xFF3A3A40)
+    androidx.compose.foundation.Canvas(Modifier.size(width = 36.dp, height = 20.dp).semantics { contentDescription = label }) {
+        val r = size.height / 2f
+        drawRoundRect(androidx.compose.ui.graphics.lerp(off, accent, place), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r))
+        val knob = r - 2.dp.toPx()
+        drawCircle(Color.White, radius = knob, center = androidx.compose.ui.geometry.Offset(r + (size.width - 2 * r) * place, r))
+    }
+}
+
 /** One 44 dp party tile: the panels' tile, ring and grow when it can be pressed; a plain tile when it can't. */
 @Composable
 private fun PartyTile89(
@@ -267,6 +283,7 @@ private fun PartyTile89(
     titleSuffix: String? = null,
     badge: String? = null,
     value: String? = null,
+    toggle: Boolean? = null, // [fork] round 105 PARTY_TOGGLES_105: a switch in place of the On / Off text
     icon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
     leading: (@Composable () -> Unit)? = null,
@@ -287,8 +304,8 @@ private fun PartyTile89(
                     color = fg.copy(alpha = 0.6f), maxLines = 1
                 )
                 if (badge != null) Text(
-                    badge, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
-                    color = Color(0xFF8FB3FF), maxLines = 1, modifier = Modifier.padding(start = 6.dp)
+                    badge, fontSize = if (com.nuvio.tv.NuvioCFeatures.PANEL_TAGS_105) 10.sp else 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
+                    color = if (com.nuvio.tv.NuvioCFeatures.PARTY_TOGGLES_105) com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary else Color(0xFF8FB3FF), maxLines = 1, modifier = Modifier.padding(start = 6.dp)
                 )
             }
             if (!detail.isNullOrBlank()) Text(
@@ -296,7 +313,8 @@ private fun PartyTile89(
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)
             )
         }
-        if (value != null) Text(value, fontSize = NuvioCPanels70.DETAIL_SP, color = fg.copy(alpha = 0.62f), maxLines = 1)
+        if (toggle != null && com.nuvio.tv.NuvioCFeatures.PARTY_TOGGLES_105) PartySwitch105(on = toggle, label = value.orEmpty())
+        else if (value != null) Text(value, fontSize = NuvioCPanels70.DETAIL_SP, color = fg.copy(alpha = 0.62f), maxLines = 1)
         if (trailingIcon != null) Icon(trailingIcon, contentDescription = null, tint = fg.copy(alpha = 0.62f), modifier = Modifier.size(16.dp))
     }
     val rowModifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp)

@@ -58,11 +58,15 @@ internal const val NUVIO_C_DESCRIPTION_ALPHA = 0.72f
 internal const val NUVIO_C_BLOCK_ALPHA_61 = 0.60f // round 62: was 0.70
 
 /** Detail-page trailer state the fork threads from the screen down to the hero and backdrop. */
-data class NuvioCTrailerUi(
+internal data class NuvioCTrailerUi(
     /** Layer active: switch on and official "Play in Background" on. */
     val featureOn: Boolean = false,
     /** Page-level countdown (see NuvioCTrailerAutostart.kt). */
-    val autostart: NuvioCTrailerAutostart? = null
+    val autostart: NuvioCTrailerAutostart? = null,
+    /** round 105: full screen because the page was left alone; [onIdle] asks for it. */
+    val idleFull: Boolean = false,
+    val idle: NuvioCTrailerIdle? = null,
+    val onIdle: () -> Unit = {}
 )
 
 internal fun nuvioCLayerOn(playInBackground: Boolean): Boolean =

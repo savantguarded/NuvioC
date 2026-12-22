@@ -33,3 +33,10 @@ val nuvioCListPageEnd: Dp
 /** Pushes a heading (or a view without the list's focus room) back onto the 40 dp line. */
 val nuvioCListHeadingInset: Dp
     get() = if (NuvioCFeatures.PAGE_MARGIN_84B) NuvioTheme.spacing.sm else 0.dp
+
+// [fork] round 105 PAGE_MARGIN_105: the pages still on 48 dp (Library, collections, Cast, Explore, Search) join the same
+// 40 dp line, so nothing shifts sideways when you move between a page and a title.
+
+/** Side margin of Library, collections, Cast, Explore and Search (was 48 dp; Search's history was 52). */
+val nuvioCPageSide105: Dp
+    get() = if (NuvioCFeatures.PAGE_MARGIN_105) NUVIO_C_PAGE_MARGIN else NuvioTheme.spacing.xxxl

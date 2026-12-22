@@ -41,6 +41,9 @@ object NuvioCTrendingBg {
     @Volatile private var pool: List<Entry> = emptyList()
     /** This launch's picture per profile (pool index), decided once at start. */
     private val picks = java.util.concurrent.ConcurrentHashMap<Int, Int>()
+    /** [fork] round 105 PROFILE_BG_LOCK_105: the picture itself, once shown. A sync or a fresh pool swaps the list the
+     * index points into, which used to change the background while moving between profiles. */
+    private val locked = java.util.concurrent.ConcurrentHashMap<Int, Entry>()
     @Volatile private var started = false
 
     // ---- [fork] round 53d profile_bg_catalogs: up to three catalogs from the app, as in Ambient mode ---------------
@@ -98,6 +101,7 @@ object NuvioCTrendingBg {
         catalogOn.value = on
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(pk(activeId(), KEY_CATALOG_ON), on).apply()
         if (perProfile()) { profilePools.remove(activeId()); picks.remove(activeId()) }
+        locked.remove(activeId()) // your own change shows at once
         switchPool(context.applicationContext)
     }
 
@@ -138,7 +142,7 @@ object NuvioCTrendingBg {
                 if (catalogOn.value && (pool.isEmpty() || poolIsTrending)) { pool = entries; poolIsTrending = false; picks.clear() }
                 val keep = (entries + parse(runCatching { File(dir(app), POOL).readText() }.getOrDefault("[]")) +
                     (dir(app).listFiles()?.filter { it.name.startsWith("pool_catalogs") }?.flatMap { f -> parse(runCatching { f.readText() }.getOrDefault("[]")) }.orEmpty()))
-                    .map { fileFor(app, it).name }.toSet()
+                    .plus(locked.values).map { fileFor(app, it).name }.toSet()
                 dir(app).listFiles()?.filter { it.name.endsWith(".jpg") && it.name !in keep }?.forEach { it.delete() }
                 val heads = nextIds(app).toSet()
                 val missing = entries.filter { fileFor(app, it).length() == 0L }
@@ -179,7 +183,7 @@ object NuvioCTrendingBg {
                 if (NuvioCFeatures.PROFILE_BG_POOL_WIDE) {
                     // [fork] round 53: keep the folder to the pool, fetch what profiles show next, then up to 8 more a launch
                     val keep = (saved + (dir(app).listFiles()?.filter { it.name.startsWith("pool_catalogs") }?.flatMap { f -> parse(runCatching { f.readText() }.getOrDefault("[]")) }.orEmpty())) // [fork] round 65: every profile's pool
-                        .map { fileFor(app, it).name }.toSet()
+                        .plus(locked.values).map { fileFor(app, it).name }.toSet()
                     dir(app).listFiles()?.filter { it.name.endsWith(".jpg") && it.name !in keep }?.forEach { it.delete() }
                     val heads = nextIds(app).toSet()
                     val missing = saved.filter { fileFor(app, it).length() == 0L }
@@ -193,6 +197,7 @@ object NuvioCTrendingBg {
     /** The picture for [profileId] this launch, never the one it had last launch. Null = use the profile's own. */
     fun entryFor(context: Context, profileId: Int, profileIndex: Int): Entry? {
         if (!NuvioCFeatures.PROFILE_BG_BUILTIN) return null
+        if (NuvioCFeatures.PROFILE_BG_LOCK_105) locked[profileId]?.let { return it }
         val p = poolFor(context.applicationContext, profileId) // [fork] round 65: per profile
         if (p.isEmpty()) return null
         val index = picks.getOrPut(profileId) {
@@ -204,7 +209,8 @@ object NuvioCTrendingBg {
             prefs.edit().putInt("last_$profileId", i).putInt("seed", prefs.getInt("seed", 0) + 1).apply()
             i
         }
-        return p.getOrNull(index % p.size)
+        val entry = p.getOrNull(index % p.size) ?: return null
+        return if (NuvioCFeatures.PROFILE_BG_LOCK_105) locked.putIfAbsent(profileId, entry) ?: entry else entry
     }
 
     /**
@@ -230,7 +236,21 @@ object NuvioCTrendingBg {
     fun splashUrlFor(context: Context, profileId: Int): String? {
         if (!NuvioCFeatures.PROFILE_BG_BUILTIN) return null
         val e = entryFor(context, profileId, 0) ?: return null
+        noteShown(context, e) // [fork] round 105: a switch from the sidebar skips the profile screen, so the splash's logo and text need this
         return (model(context, e) as? File)?.toURI()?.toString()
+    }
+
+    /**
+     * [fork] round 105 PRISM_SWITCH_SMOOTH_105: the saved picture shown while the sidebar switches to [profileId]: this
+     * launch's own, else (not downloaded yet) another saved one from the profile's pool. Null = nothing saved.
+     */
+    fun switchUrlFor(context: Context, profileId: Int): String? {
+        splashUrlFor(context, profileId)?.let { return it }
+        if (!NuvioCFeatures.PROFILE_BG_BUILTIN) return null
+        val app = context.applicationContext
+        val saved = poolFor(app, profileId).firstOrNull { fileFor(app, it).length() > 0L } ?: return null
+        noteShown(app, saved)
+        return fileFor(app, saved).toURI().toString()
     }
 
     /** The ids every known profile shows next, so their pictures are on disk before the next cold start. */

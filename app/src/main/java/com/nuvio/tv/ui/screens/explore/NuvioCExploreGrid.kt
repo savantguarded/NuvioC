@@ -112,7 +112,7 @@ internal fun ExploreGrid(
     }
     LaunchedEffect(ui.grid.isEmpty(), ui.gridLoading) { if (ui.grid.isEmpty() && !ui.gridLoading) headerFocus.requestFocusAfterFrames() }
     val noun = exploreNoun(ui.type)
-    Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 28.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = 28.dp)) {
         // header
         var chipIndex by remember { mutableStateOf(0) }
         Row(verticalAlignment = Alignment.CenterVertically) {

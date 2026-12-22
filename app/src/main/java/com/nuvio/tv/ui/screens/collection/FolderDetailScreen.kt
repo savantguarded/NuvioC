@@ -248,7 +248,7 @@ private fun FolderHeader(folder: com.nuvio.tv.domain.model.CollectionFolder) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = NuvioTheme.spacing.xxxl, vertical = NuvioTheme.spacing.sm),
+            .padding(horizontal = com.nuvio.tv.ui.components.nuvioCPageSide105, vertical = NuvioTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
     ) {
@@ -312,7 +312,7 @@ private fun TabbedGridContent(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, top = NuvioTheme.spacing.sm, bottom = NuvioTheme.spacing.sm),
+            .padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = NuvioTheme.spacing.sm, bottom = NuvioTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
     ) {
@@ -524,8 +524,8 @@ private fun TabbedGridContent(
                     }
                     .dpadRepeatThrottle(),
                 contentPadding = PaddingValues(
-                    start = NuvioTheme.spacing.xxxl,
-                    end = NuvioTheme.spacing.xxxl,
+                    start = com.nuvio.tv.ui.components.nuvioCPageSide105,
+                    end = com.nuvio.tv.ui.components.nuvioCPageSide105,
                     top = NuvioTheme.spacing.lg,
                     bottom = NuvioTheme.spacing.xxxl
                 ),
@@ -837,7 +837,7 @@ private fun RowsContent(
                                 text = rowTitle,
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = NuvioTheme.colors.TextPrimary,
-                                modifier = Modifier.padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, bottom = NuvioTheme.spacing.md)
+                                modifier = Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, bottom = NuvioTheme.spacing.md)
                             )
                             Box(
                                 modifier = Modifier
@@ -855,7 +855,7 @@ private fun RowsContent(
                                 text = rowTitle,
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = NuvioTheme.colors.TextPrimary,
-                                modifier = Modifier.padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, bottom = NuvioTheme.spacing.md)
+                                modifier = Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, bottom = NuvioTheme.spacing.md)
                             )
                             Box(
                                 modifier = Modifier
@@ -875,6 +875,7 @@ private fun RowsContent(
                         }
                         val rowFocusRequester = rowFocusRequesters.getOrPut(rowKey) { FocusRequester() }
                         CatalogRowSection(
+                            sideMargin = com.nuvio.tv.ui.components.nuvioCPageSide105, // [fork] round 105
                             catalogRow = catalogRow,
                             onItemClick = onNavigateToDetail,
                             onItemLongPress = onItemLongPress,

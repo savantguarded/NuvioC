@@ -3,6 +3,7 @@
 // with names prefixed Prism so an official merge of the same code cannot clash. Owner: no clock in the header.
 package com.nuvio.tv
 
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -751,7 +752,7 @@ internal fun PrismProfilePicker(
                             targetValue = if (focused) 1.08f else 1f,
                             animationSpec = NuvioMotion.focusSpring(), label = "profileAvatarZoom"
                         )
-                        val dimTarget = if (ring102 && focusedIndex >= 0 && focusedIndex != index) 0.4f else 1f
+                        val dimTarget = if (ring102 && focusedIndex >= 0 && focusedIndex != index) (if (com.nuvio.tv.NuvioCFeatures.PRISM_PICKER_BRIGHT_105) 0.85f else 0.4f) else 1f
                         val dim by animateFloatAsState(dimTarget, tween(160), label = "profileDim")
                         val ringAmount by animateFloatAsState(if (ring102 && focused) 1f else 0f, tween(if (focused) 120 else 180), label = "profileRing")
                         val previous = if (column == 1) requesters[index - 1] else FocusRequester.Cancel
@@ -831,7 +832,9 @@ internal fun PrismProfilePicker(
                                                     .background(badgeBrush, CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Text("✓", color = checkColor, fontSize = (16 * referenceScale).sp)
+                                                // [fork] round 105: the profile screen's drawn tick (the text "✓" leaned in the app font)
+                                                Icon(imageVector = androidx.compose.material.icons.Icons.Default.Check, contentDescription = null,
+                                                    tint = checkColor, modifier = Modifier.size((23 * referenceScale).dp))
                                             }
                                         }
                                         if (profile.id == switchingProfileId) {
@@ -839,7 +842,9 @@ internal fun PrismProfilePicker(
                                                 Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f), CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                CircularProgressIndicator(
+                                                // [fork] round 105 PRISM_SWITCH_SMOOTH_105: no spinner (it stuttered while the app
+                                                // switched); the shaded picture inside its focus ring says which profile is loading
+                                                if (!com.nuvio.tv.NuvioCFeatures.PRISM_SWITCH_SMOOTH_105) CircularProgressIndicator(
                                                     modifier = Modifier.size((48 * referenceScale).dp),
                                                     color = Color.White,
                                                     strokeWidth = (5 * referenceScale).dp
@@ -851,7 +856,7 @@ internal fun PrismProfilePicker(
                                 Spacer(Modifier.height(((if (ring102) PRISM_PICKER_NAME_GAP else 10f) * referenceScale).dp))
                                 val accentName = ring102 && focused
                                 Text(profile?.name ?: stringResource(R.string.profile_add),
-                                    color = if (accentName) Color.Unspecified else if (focused) Color.White else Color.White.copy(alpha = 0.5f),
+                                    color = if (accentName) Color.Unspecified else if (focused) Color.White else Color.White.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.PRISM_PICKER_BRIGHT_105) 1f else 0.5f),
                                     fontSize = (23 * referenceScale).sp,
                                     fontWeight = if (accentName) FontWeight.SemiBold else FontWeight.Medium,
                                     style = LocalTextStyle.current.copy(brush = if (accentName) ringBrush else null, shadow = if (focused) Shadow(

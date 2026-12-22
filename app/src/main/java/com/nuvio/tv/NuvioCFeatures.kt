@@ -1716,4 +1716,48 @@ object NuvioCFeatures {
     // ---- Round 103: owner's report (2026-12-19): Activity froze (ANR) on a Nuvio-Sync-only profile ----
     /** Activity: merging the history with Continue Watching and pairing this TV's play log use an id index instead of comparing every row with every other row (and re-running the id regexes each time), and the history / unfinished lists are prepared off the main thread. Same rows as before; a profile with thousands of watched items opens without freezing. Off = round 84 merge on the main thread. */
     const val ACTIVITY_FAST_103 = true
+
+    // ---- Round 105: owner's asks (2026-12-22, canvas "Nuvio C: Round 105"), built with the official 1.2.0-beta.9 merge ----
+    /** Profile screen background: the picture shown for a profile stays the one picked for this app start (coming back or switching doesn't swap it halfway). Off = round 90 behaviour. */
+    const val PROFILE_BG_LOCK_105 = true
+    /** Switching profile from the sidebar: the cover fades in, the switch happens behind it, Home fades out of it; no spinner. Off = round 101 spinner. */
+    const val PRISM_SWITCH_SMOOTH_105 = true
+    /** Sidebar profile picker: faces that aren't focused sit at 85% and names stay white. Off = 40% (round 102). */
+    const val PRISM_PICKER_BRIGHT_105 = true
+    /** Modern (Prism) sidebar glass: the moving glass is drawn from values read while drawing, so opening and closing no longer rebuilds the menu each frame. Off = round 102 drawing. */
+    const val PRISM_GLASS_DRAW_105 = true
+    /** Sidebar styles: official's Modern is no longer offered and Prism takes its name; anyone on the old Modern gets the new one. Off = Classic, Modern, Fade and Prism. */
+    const val SIDEBAR_MODERN_IS_PRISM_105 = true
+    /** Details: after a cast page (or any page over it) the Information and Reviews sections load again and scrolling is always handed back. Off = official + round 72 behaviour. */
+    const val DETAIL_SCROLL_RELEASE_105 = true
+    /** Library: 6 larger posters across, the focused title with its year on one line, the count on the title's baseline. Off = round 97 grid. */
+    const val LIBRARY_TITLE_105 = true
+    /** Library: Down from the filter row always lands on the first poster of a fresh list. Off = the last focused poster. */
+    const val LIBRARY_DOWN_FIRST_105 = true
+    /** One side margin for Library, Collections, cast pages, Explore and Search. Off = each page's own. */
+    const val PAGE_MARGIN_105 = true
+    /** Search: the top results show as soon as they arrive, and focus goes to them without waiting for every add-on. Off = beta.9 / round 72 order. */
+    const val SEARCH_FAST_105 = true
+    /** Featured carousel: badges and taglines for the title on screen are fetched first and retried; a title without a tagline leaves no gap, and a late one waits for its next turn. Off = held space and one try. */
+    const val FEATURED_READY_105 = true
+    /** Details buttons: bell, library and shuffle, when on, look like Watched does (dark button, accent icon). Off = white / accent fills. */
+    const val STATE_LOOK_105 = true
+    /** Watch Party panel: real switches for "Only the host controls" and sharing, and the accent in place of the fixed blue. Off = On / Off text. */
+    const val PARTY_TOGGLES_105 = true
+    /** Explore settings: "Reset hidden picks" (this profile's 30-day hidden titles) in place of Refresh. Off = Refresh. */
+    const val EXPLORE_RESET_105 = true
+    /** A background trailer opens full screen after the chosen time with focus on Play and no button pressed (Off / 10 / 20 / 30 s, 20 by default, per profile); any button brings the page back. Same sound setting as the background trailer. Off = never, and no setting. */
+    const val TRAILER_IDLE_FULL_105 = true
+    /** Default subtitle source, Built-in or Add-on (per profile, synced): with Add-on, the built-in subtitle shows until the add-on one is ready. Never replaces your own choice. Off = built-in first, no setting. */
+    const val SUB_SOURCE_105 = true
+    /** Subtitle settings in four groups (Choosing, Sync, Look, Advanced) with one Sound descriptions choice for the two SDH switches. Off = official's order. */
+    const val SUB_SETTINGS_105 = true
+    /** Content warnings: 10 s, larger, on a soft corner shade; drawn from one clock with nothing redrawn while they hold; opening the controls fades them at once. Off = official 5 s, no shade. */
+    const val PARENTAL_GUIDE_105 = true
+    /** Loading screen: the file name, status, info line and synopsis are brighter; sizes unchanged. Off = round 57 levels. */
+    const val LOADING_CLEAR_105 = true
+    /** Player panels: the smallest tags (8 and 9 sp) at 10 sp. Off = as before. */
+    const val PANEL_TAGS_105 = true
+    /** Appearance settings: Weather in its own card. Off = inside Profile background. */
+    const val WEATHER_CARD_105 = true
 }

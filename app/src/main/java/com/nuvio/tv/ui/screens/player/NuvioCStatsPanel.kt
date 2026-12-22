@@ -417,7 +417,7 @@ private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) 
             ) {
                 Text(
                     text = section.header,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = if (com.nuvio.tv.NuvioCFeatures.PANEL_TAGS_105) 10.sp else 9.sp, lineHeight = if (com.nuvio.tv.NuvioCFeatures.PANEL_TAGS_105) 12.sp else 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold),
                     color = accent.copy(alpha = 0.9f),
                     maxLines = 1
                 )

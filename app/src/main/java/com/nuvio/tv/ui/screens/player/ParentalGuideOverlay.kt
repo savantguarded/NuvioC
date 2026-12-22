@@ -50,9 +50,15 @@ fun ParentalGuideOverlay(
     isVisible: Boolean,
     onAnimationComplete: () -> Unit,
     modifier: Modifier = Modifier,
-    beforeShow: suspend () -> Unit = {} // [fork] round 82 PARENTAL_HDR_WAIT_82: waits out the TV's HDR badge
+    beforeShow: suspend () -> Unit = {}, // [fork] round 82 PARENTAL_HDR_WAIT_82: waits out the TV's HDR badge
+    nuvioCControls: Boolean = false, // [fork] round 105 PARENTAL_GUIDE_105
+    nuvioCOnScreen: androidx.compose.runtime.MutableState<Boolean>? = null
 ) {
     if (warnings.isEmpty()) return
+    if (com.nuvio.tv.NuvioCFeatures.PARENTAL_GUIDE_105) { // [fork] round 105
+        NuvioCParentalGuide105(warnings, isVisible, nuvioCControls, nuvioCOnScreen, onAnimationComplete, modifier, beforeShow)
+        return
+    }
 
     val count = warnings.size
     val totalLineHeight = (ROW_HEIGHT.value * count) + (ROW_GAP.value * (count - 1))

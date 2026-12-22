@@ -13,6 +13,7 @@ package com.nuvio.tv.ui.screens.detail
 //   (the first, the first time); Up from any card to the selected tab; Up from the tabs to the row above.
 // Leaf view model: no MetaDetailsUiState updates; the official Trakt-only loader stays idle while this is on.
 
+import androidx.compose.material.icons.filled.Check
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -495,7 +496,13 @@ private fun SortDropdown(newest: Boolean, onPick: (Boolean) -> Unit, onDismiss: 
                     )
                 ) {
                     Box(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                        Text((if (value == newest) "✓  " else "    ") + label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        // [fork] round 105: a drawn tick (the text "✓" leaned in the app font)
+                        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.width(22.dp)) {
+                                if (value == newest) androidx.tv.material3.Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(15.dp))
+                            }
+                            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        }
                     }
                 }
             }

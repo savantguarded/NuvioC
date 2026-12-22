@@ -56,6 +56,7 @@ internal fun LazyGridScope.libraryServerContent(
             if (row != null && row.items.isNotEmpty()) {
                 item(key = "server_shelf_${shelf.key}", span = { GridItemSpan(maxLineSpan) }) {
                     CatalogRowSection(
+                        sideMargin = com.nuvio.tv.ui.components.nuvioCPageSide105, // [fork] round 105
                         catalogRow = row,
                         onItemClick = onItemClick,
                         onSeeAll = { onSeeAll(row) },

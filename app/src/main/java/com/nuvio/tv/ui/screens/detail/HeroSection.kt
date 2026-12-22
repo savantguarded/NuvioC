@@ -417,7 +417,9 @@ fun HeroContentSection(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         NuvioCLift(nuvioCBlockLift) { // [fork] round 61 trailer_block_dim: focused button back to full
+                            val nuvioCIdle = LocalNuvioCTrailerIdle.current // [fork] round 105 TRAILER_IDLE_FULL_105
                             PlayButton(
+                                modifier = Modifier.onFocusChanged { nuvioCIdle?.playFocused = it.hasFocus },
                                 text = if (isPlayEnabled) nextToWatch?.displayText else stringResource(R.string.playback_unavailable),
                                 enabled = isPlayEnabled,
                                 onClick = onPlayClick,
@@ -445,8 +447,9 @@ fun HeroContentSection(
                                     }),
                                     onClick = { if (!shuffleActionPending) onRandomEpisodeClick() },
                                     selected = episodeShuffle.enabled,
-                                    selectedContainerColor = Color.White,
-                                    selectedContentColor = Color.Black,
+                                    // [fork] round 105 STATE_LOOK_105: on = navy with an accent icon, like watched; the accent fill means focus only
+                                    selectedContainerColor = if (com.nuvio.tv.NuvioCFeatures.STATE_LOOK_105) NuvioTheme.colors.BackgroundCard else Color.White,
+                                    selectedContentColor = if (com.nuvio.tv.NuvioCFeatures.STATE_LOOK_105) NuvioTheme.colors.Secondary else Color.Black,
                                     onFocused = onHeroActionFocused,
                                     focusRequester = randomEpisodeFocusRequester
                                 )
@@ -460,8 +463,9 @@ fun HeroContentSection(
                                     contentDescription = stringResource(if (nuvioCBellOn) R.string.nuvio_c_bell_on else R.string.nuvio_c_bell_off),
                                     onClick = onNuvioCBell,
                                     selected = nuvioCBellOn,
-                                    selectedContainerColor = Color.White,
-                                    selectedContentColor = Color.Black,
+                                    // [fork] round 105 STATE_LOOK_105: on = navy with an accent icon, like watched; the accent fill means focus only
+                                    selectedContainerColor = if (com.nuvio.tv.NuvioCFeatures.STATE_LOOK_105) NuvioTheme.colors.BackgroundCard else Color.White,
+                                    selectedContentColor = if (com.nuvio.tv.NuvioCFeatures.STATE_LOOK_105) NuvioTheme.colors.Secondary else Color.Black,
                                     onFocused = onHeroActionFocused
                                 )
                             }
@@ -479,6 +483,9 @@ fun HeroContentSection(
                                 // [fork] detail_plus_picker: click opens the library list, hold does the one-step add/remove
                                 onClick = if (com.nuvio.tv.NuvioCFeatures.DETAIL_PLUS_PICKER) onLibraryLongPress else onToggleLibrary,
                                 onLongPress = if (com.nuvio.tv.NuvioCFeatures.DETAIL_PLUS_PICKER) onToggleLibrary else onLibraryLongPress,
+                                selected = com.nuvio.tv.NuvioCFeatures.STATE_LOOK_105 && isInLibrary, // [fork] round 105
+                                selectedContainerColor = NuvioTheme.colors.BackgroundCard,
+                                selectedContentColor = NuvioTheme.colors.Secondary,
                                 onFocused = onHeroActionFocused
                             )
                         }

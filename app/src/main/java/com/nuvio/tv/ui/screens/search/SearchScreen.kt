@@ -501,6 +501,7 @@ fun SearchScreen(
         pendingFocusMoveSawSearching,
         pendingFocusMoveHadExistingSearchRows,
         uiState.isSearching,
+        uiState.nuvioCTopReadyFor, // [fork] round 105
         uiState.submittedQuery,
         canMoveToResults,
         isDiscoverMode
@@ -508,6 +509,18 @@ fun SearchScreen(
         val pendingQuery = pendingFocusMoveToResultsQuery ?: return@LaunchedEffect
         val currentSubmittedQuery = uiState.submittedQuery.trim()
         if (currentSubmittedQuery != pendingQuery) return@LaunchedEffect
+
+        // [fork] round 105 SEARCH_FAST_105: go to the first result as soon as the top row is in, whether the search is
+        // still waiting for slower catalogs or had already finished while typing
+        if (com.nuvio.tv.NuvioCFeatures.SEARCH_FAST_105 && !isDiscoverMode) {
+            if (uiState.nuvioCTopReadyFor != pendingQuery || !canMoveToResults) return@LaunchedEffect
+            delay(40)
+            triggerFocusResults()
+            pendingFocusMoveToResultsQuery = null
+            pendingFocusMoveSawSearching = false
+            pendingFocusMoveHadExistingSearchRows = false
+            return@LaunchedEffect
+        }
 
         if (uiState.isSearching) {
             pendingFocusMoveSawSearching = true
@@ -885,7 +898,7 @@ fun SearchScreen(
                                 },
                                 onNavigateUpToInput = scrollToInputFromHistory,
                                 emptyHistoryFocusRequester = searchFocusRequester,
-                                modifier = Modifier.padding(horizontal = 52.dp)
+                                modifier = Modifier.padding(horizontal = if (com.nuvio.tv.NuvioCFeatures.PAGE_MARGIN_105) com.nuvio.tv.ui.components.nuvioCPageSide105 else 52.dp)
                             )
                         }
                     } else {
@@ -922,7 +935,7 @@ fun SearchScreen(
                                     },
                                     onNavigateUpToInput = scrollToInputFromHistory,
                                     emptyHistoryFocusRequester = searchFocusRequester,
-                                    modifier = Modifier.padding(horizontal = 52.dp)
+                                    modifier = Modifier.padding(horizontal = if (com.nuvio.tv.NuvioCFeatures.PAGE_MARGIN_105) com.nuvio.tv.ui.components.nuvioCPageSide105 else 52.dp)
                                 )
                             }
                         }
@@ -1367,7 +1380,7 @@ private fun SearchInputField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = NuvioTheme.spacing.xxxl)
+            .padding(horizontal = com.nuvio.tv.ui.components.nuvioCPageSide105) // [fork] round 105
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                     when {

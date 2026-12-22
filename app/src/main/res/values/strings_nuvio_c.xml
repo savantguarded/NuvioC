@@ -30,7 +30,7 @@
         <item>Superb</item>
         <item>Masterpiece</item>
     </string-array>
-    <string name="nuvio_c_prefer_imdb_trailers">Prefer IMDb Trailers</string>
+    <string name="nuvio_c_prefer_imdb_trailers">Prefer IMDb trailers</string>
     <string name="nuvio_c_prefer_imdb_trailers_sub">IMDb first for every trailer, YouTube only when IMDb has nothing in HD. IMDb trailers take a few seconds longer to start</string>
     <string name="nuvio_c_pause_watching">You\'re watching</string>
     <string name="nuvio_c_pause_paused">Paused</string>
@@ -282,7 +282,7 @@
     <string name="nuvio_c_sub_track_number">Track %1$d</string>
     <string name="nuvio_c_more_sync_audio_v70">Sync subtitles to audio</string>
     <string name="nuvio_c_sidebar_style">Sidebar style</string>
-    <string name="nuvio_c_sidebar_style_sub">Classic, Modern, Fade (a dark fade from the left, no box) or Prism (glass menu with profile switching)</string>
+    <string name="nuvio_c_sidebar_style_sub">Classic, Modern (glass menu with profile switching) or Fade (a dark fade from the left, no box)</string>
     <string name="nuvio_c_sidebar_classic">Classic</string>
     <string name="nuvio_c_sidebar_modern">Modern</string>
     <string name="nuvio_c_sidebar_fade">Fade</string>
@@ -335,9 +335,9 @@
     <string name="nuvio_c_lang_te">Telugu</string>
     <string name="nuvio_c_lang_th">Thai</string>
     <string name="nuvio_c_lang_id">Indonesian</string>
-    <string name="nuvio_c_spin_similar">Spin similar</string>
-    <string name="nuvio_c_spins_button">Recent spins</string>
-    <string name="nuvio_c_spins_title">Recent spins</string>
+    <string name="nuvio_c_spin_similar">Shuffle similar</string>
+    <string name="nuvio_c_spins_button">Recent picks</string>
+    <string name="nuvio_c_spins_title">Recent picks</string>
     <string name="nuvio_c_spins_sub">Your last 20 picks on this profile. OK opens the title.</string>
     <string name="nuvio_c_spins_empty">Your picks on this profile will show here.</string>
     <string name="nuvio_c_spins_played">Played</string>
@@ -436,4 +436,30 @@
         <item quantity="other">%1$d more lists below</item>
     </plurals>
     <string name="nuvio_c_library_source_cd">%1$s, your Library source</string>
+
+    <!-- [fork] round 105 -->
+    <string name="nuvio_c_sub_group_choosing">Choosing</string>
+    <string name="nuvio_c_sub_group_sync">Sync</string>
+    <string name="nuvio_c_sub_group_look">Look</string>
+    <string name="nuvio_c_sub_source">Default source</string>
+    <string name="nuvio_c_sub_source_builtin">Built-in</string>
+    <string name="nuvio_c_sub_source_addon">Add-on</string>
+    <string name="nuvio_c_sub_source_builtin_desc">The file\'s own subtitles first, add-ons when it has none in your language</string>
+    <string name="nuvio_c_sub_source_addon_desc">Built-in shows until the add-on subtitle is ready</string>
+    <string name="nuvio_c_sub_sdh">Sound descriptions (SDH)</string>
+    <string name="nuvio_c_sub_sdh_none">No preference</string>
+    <string name="nuvio_c_sub_sdh_prefer">Prefer</string>
+    <string name="nuvio_c_sub_sdh_hide">Hide</string>
+    <string name="nuvio_c_sub_sdh_none_desc">Uses the best match, shown as it is</string>
+    <string name="nuvio_c_sub_sdh_prefer_desc">Picks a track with sound descriptions when there is one</string>
+    <string name="nuvio_c_sub_sdh_hide_desc">Takes [music] and speaker names out of the text</string>
+    <string name="nuvio_c_sub_look_styled">Use my look on styled subtitles</string>
+    <string name="nuvio_c_sub_look_styled_desc">Your appearance also applies to subtitles that bring their own (ASS/SSA)</string>
+    <string name="nuvio_c_trailer_idle">Open full screen when idle</string>
+    <string name="nuvio_c_trailer_idle_sub">With focus on Play and no button pressed. Any button brings the page back.</string>
+    <string name="nuvio_c_trailer_idle_off">Off</string>
+    <string name="nuvio_c_trailer_idle_after">After %1$d seconds</string>
+    <string name="nuvio_c_sidebar_classic_desc">The original side menu.</string>
+    <string name="nuvio_c_sidebar_modern_desc">Glass menu with profile switching.</string>
+    <string name="nuvio_c_sidebar_fade_desc">A dark fade from the left, no box.</string>
 </resources>

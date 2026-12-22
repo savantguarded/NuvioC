@@ -159,7 +159,7 @@ private fun NuvioCLoadingBand(
             verticalAlignment = Alignment.Bottom
         ) {
             Column(Modifier.widthIn(max = if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) 520.dp else 470.dp), verticalArrangement = Arrangement.spacedBy(if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) 4.dp else 6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.graphicsLayer { this.alpha = if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) 0.62f else 1f }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.graphicsLayer { this.alpha = if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET && !com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.62f else 1f }) {
                     if (line.isNotBlank()) {
                         Text(
                             text = line,
@@ -182,7 +182,7 @@ private fun NuvioCLoadingBand(
                     Text(
                         text = it,
                         style = if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp) else MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp),
-                        color = Color.White.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) 0.42f else 0.62f),
+                        color = Color.White.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.65f else if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) 0.42f else 0.62f),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -200,19 +200,19 @@ private fun NuvioCLoadingBand(
                 val text = remember(base, ext) {
                     androidx.compose.ui.text.buildAnnotatedString {
                         append(base)
-                        if (ext != null) withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.22f))) { append(ext) }
+                        if (ext != null) withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = (if (com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.50f else 0.22f)))) { append(ext) }
                     }
                 }
                 Text(
                     text = androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_loading_filename_label),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, lineHeight = 10.sp, letterSpacing = 1.2.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                    color = Color.White.copy(alpha = 0.28f),
+                    color = Color.White.copy(alpha = (if (com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.55f else 0.28f)) /* [fork] round 105: less faint, same size */,
                     maxLines = 1
                 )
                 Text(
                     text = text,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 13.sp, letterSpacing = 0.15.sp, fontFeatureSettings = "tnum"),
-                    color = Color.White.copy(alpha = 0.38f),
+                    color = Color.White.copy(alpha = (if (com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.70f else 0.38f)),
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     softWrap = false,
@@ -239,7 +239,7 @@ private fun NuvioCLoadingBand(
                 Text(
                     text = status,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 15.sp, fontFeatureSettings = "tnum"),
-                    color = Color.White.copy(alpha = 0.45f),
+                    color = Color.White.copy(alpha = (if (com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.70f else 0.45f)),
                     textAlign = TextAlign.End,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis

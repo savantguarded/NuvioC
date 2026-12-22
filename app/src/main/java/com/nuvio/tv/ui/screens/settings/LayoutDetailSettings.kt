@@ -89,6 +89,7 @@ internal fun LayoutDetailPageSection(
                     }
                 )
                 NuvioCBackgroundTrailerMutedRow() // [fork]
+                NuvioCTrailerIdleRow() // [fork] round 105
             }
             SliderSettingsItem(
                 title = stringResource(R.string.audio_trailer_delay),

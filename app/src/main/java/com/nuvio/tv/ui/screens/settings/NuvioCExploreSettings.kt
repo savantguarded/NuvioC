@@ -2,7 +2,7 @@ package com.nuvio.tv.ui.screens.settings
 
 // [fork] Nuvio C round 85 EXPLORE_REGION (plan A4): Settings > Layout > Explore, where Roulette's settings were.
 // Show Explore in the sidebar, Your region (per profile, synced; Nigeria preselected; the US where TMDB has
-// little data), and Refresh (clears the session's match counts).
+// little data), and Reset hidden picks (round 105; was Refresh, the match counts renew daily on their own).
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,6 +56,17 @@ class NuvioCExploreSettingsViewModel @Inject constructor(
     fun setMenuVisible(on: Boolean) = prefs.setMenuVisible(on)
     fun setRegion(code: String) = prefs.setRegion(code)
 
+    /** [fork] round 105 EXPLORE_RESET_105: true for a few seconds after a reset. */
+    private val _reset = MutableStateFlow(false)
+    val reset: StateFlow<Boolean> = _reset.asStateFlow()
+
+    /** Titles this profile already shuffled may come up again. Recent picks stay; match counts refresh daily by themselves. */
+    fun resetHidden() {
+        repo.clearSeen()
+        _reset.value = true
+        viewModelScope.launch { delay(4_000); _reset.value = false }
+    }
+
     fun refreshCounts() {
         if (_refresh.value == -1) return
         _refresh.value = -1
@@ -89,8 +100,18 @@ internal fun LayoutExploreSection(viewModel: NuvioCExploreSettingsViewModel = hi
         value = NuvioCExploreRegion.CHOICES.firstOrNull { it.first == config.region }?.second ?: config.region,
         onClick = { regionOpen = true }
     )
+    if (com.nuvio.tv.NuvioCFeatures.EXPLORE_RESET_105) {
+        val done by viewModel.reset.collectAsState()
+        SettingsActionRow(
+            title = stringResource(R.string.nuvio_c_explore_reset),
+            subtitle = stringResource(R.string.nuvio_c_explore_reset_sub),
+            value = if (done) stringResource(R.string.nuvio_c_explore_reset_done) else null,
+            trailingIcon = if (done) Icons.Default.Check else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            onClick = { viewModel.resetHidden() }
+        )
+    }
     val status by viewModel.refresh.collectAsState()
-    SettingsActionRow(
+    if (!com.nuvio.tv.NuvioCFeatures.EXPLORE_RESET_105) SettingsActionRow(
         title = stringResource(R.string.nuvio_c_explore_setting_refresh),
         subtitle = stringResource(R.string.nuvio_c_explore_setting_refresh_sub),
         value = when (val s = status) {

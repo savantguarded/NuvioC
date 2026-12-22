@@ -336,6 +336,19 @@ fun LibraryScreen(
     }
 
     val lastKeyRepeatTime = remember { longArrayOf(0L) }
+    // [fork] round 105 LIBRARY_DOWN_FIRST_105: set while Down from the header asks for the first poster, so the grid's own
+    // "back to the last poster" step stays out of the way
+    val nuvioCToFirst = remember { booleanArrayOf(false) }
+    val nuvioCShownKey = remember { mutableStateOf<String?>(null) } // [fork] round 105 LIBRARY_TITLE_105
+    val nuvioCBuildFirst: () -> Unit = {
+        scope.launch {
+            runCatching { gridState.scrollToItem(0) }
+            nuvioCToFirst[0] = true
+            try {
+                requestLibraryFocus(attempts = 6, retryDelayMs = 24) { firstVisibleCardKey?.let { posterFocusRequesters[it] }?.requestFocus() ?: false }
+            } finally { nuvioCToFirst[0] = false }
+        }
+    }
     val nuvioCPosterFocus95 = remember { booleanArrayOf(false) } // [fork] round 95: focus is on a poster
 
     val globalLandscape = com.nuvio.tv.ui.components.LocalLandscapePosterMode.current
@@ -421,7 +434,13 @@ fun LibraryScreen(
                         showManageLists = uiState.listManagement != null && uiState.isSourceAvailable,
                         onManageLists = viewModel::onOpenManageLists,
                         actionsBelow = below,
-                        lastRowModifier = if (below) Modifier.nuvioCDownToFirst { firstVisibleCardKey?.let { posterFocusRequesters[it] } } else Modifier,
+                        focusedTitle = if (!NuvioCFeatures.LIBRARY_TITLE_105 || !below) null else {
+                            {
+                                nuvioCShownKey.value?.let { visibleItemIndexByKey[it] }?.let { uiState.visibleItems.getOrNull(it) }
+                                    ?.let { entry -> entry.name to entry.releaseInfo?.let { NUVIO_C_LIBRARY_YEAR_105.find(it)?.value } }
+                            }
+                        },
+                        lastRowModifier = if (below) Modifier.nuvioCDownToFirst(arm = { nuvioCToFirst[0] = it }, missing = nuvioCBuildFirst) { firstVisibleCardKey?.let { posterFocusRequesters[it] } } else Modifier,
                         modifier = Modifier
                             .onFocusChanged { state ->
                                 // Focus on the bar brings the page back to the top (title line in view).
@@ -430,13 +449,13 @@ fun LibraryScreen(
                                     scope.launch { runCatching { gridState.animateScrollToItem(0) } }
                                 }
                             }
-                            .then(if (below) Modifier else Modifier.nuvioCDownToFirst { firstVisibleCardKey?.let { posterFocusRequesters[it] } })
+                            .then(if (below) Modifier else Modifier.nuvioCDownToFirst(arm = { nuvioCToFirst[0] = it }, missing = nuvioCBuildFirst) { firstVisibleCardKey?.let { posterFocusRequesters[it] } })
                     )
     }
     Column(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
     if (static97) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, top = NuvioTheme.spacing.xl),
+            modifier = Modifier.fillMaxWidth().padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = NuvioTheme.spacing.xl),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             nuvioCHeader97()
@@ -444,9 +463,9 @@ fun LibraryScreen(
         }
     }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-    val cols97 = if (globalLandscape) 4 else 7
+    val cols97 = if (globalLandscape) 4 else if (NuvioCFeatures.LIBRARY_TITLE_105) 6 else 7 // [fork] round 105: 6 across
     val gap97 = 12.dp
-    val cell97 = (maxWidth - NuvioTheme.spacing.xxxl * 2 - gap97 * (cols97 - 1)) / cols97
+    val cell97 = (maxWidth - com.nuvio.tv.ui.components.nuvioCPageSide105 * 2 - gap97 * (cols97 - 1)) / cols97
     val savedCardStyle = if (!grid97) posterCardStyle
         else if (globalLandscape) posterCardStyle.copy(width = cell97, height = cell97)
         else posterCardStyle.copy(width = cell97, height = cell97 * 1.5f)
@@ -458,7 +477,7 @@ fun LibraryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
-            .restoreGridFocus {
+            .restoreGridFocus(direct = { nuvioCToFirst[0] }) {
                 val key = lastFocusedPosterKey?.takeIf { it in visibleItemIndexByKey } ?: firstVisibleCardKey
                 key?.let { posterFocusRequesters[it] }
             }
@@ -486,7 +505,7 @@ fun LibraryScreen(
                 }
                 false
             },
-        contentPadding = PaddingValues(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xxxl, top = if (static97) 14.dp else NuvioTheme.spacing.xl, bottom = NuvioTheme.spacing.xxl),
+        contentPadding = PaddingValues(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = if (static97) 14.dp else NuvioTheme.spacing.xl, bottom = NuvioTheme.spacing.xxl),
         horizontalArrangement = Arrangement.spacedBy(if (grid97) gap97 else NuvioTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(if (grid97) 14.dp else NuvioTheme.spacing.lg)
     ) {
@@ -585,7 +604,7 @@ fun LibraryScreen(
                         upFocusRequester = primaryFocusRequester,
                         // [fork] library_down_first: the last header row sends Down to the first poster
                         lastRowModifier = if (nuvioCActionsRowShown(uiState)) Modifier
-                            else Modifier.nuvioCDownToFirst { firstVisibleCardKey?.let { posterFocusRequesters[it] } },
+                            else Modifier.nuvioCDownToFirst(arm = { nuvioCToFirst[0] = it }, missing = nuvioCBuildFirst) { firstVisibleCardKey?.let { posterFocusRequesters[it] } },
                         expandedPicker = expandedPicker,
                         onExpandedChange = { picker, shouldExpand ->
                             expandedPicker = if (shouldExpand) picker else null
@@ -631,7 +650,7 @@ fun LibraryScreen(
                                 nuvioCRandomItem = nuvioCRandomPicker.pick(uiState.visibleItems)
                                 nuvioCRandomToken++
                             },
-                            modifier = Modifier.nuvioCDownToFirst { firstVisibleCardKey?.let { posterFocusRequesters[it] } }
+                            modifier = Modifier.nuvioCDownToFirst(arm = { nuvioCToFirst[0] = it }, missing = nuvioCBuildFirst) { firstVisibleCardKey?.let { posterFocusRequesters[it] } }
                         )
                     }
                 }
@@ -673,9 +692,11 @@ fun LibraryScreen(
                     isWatched = if (isSeries) item.id in watchedSeriesIds else item.id in watchedMovieIds,
                     isInLibrary = false,
                     focusRequester = posterFocusRequesters.getOrPut(focusKey) { FocusRequester() },
-                    showLabel = true,
+                    // [fork] round 105 LIBRARY_TITLE_105: the focused title and year show once, above the grid; a card with no poster keeps its name
+                    showLabel = !(NuvioCFeatures.LIBRARY_TITLE_105 && static97) || item.poster.isNullOrBlank(),
                     onFocused = {
                         lastFocusedPosterKey = focusKey
+                        nuvioCShownKey.value = focusKey // [fork] round 105: read only by the title line
                         nuvioCPosterFocus95[0] = true // [fork] round 95
                         viewModel.prefetchMetaOnFocus(item.id, item.type)
                     },
@@ -695,7 +716,7 @@ fun LibraryScreen(
             libraryServerContent(
                 shelves = serverShelves,
                 posterCardStyle = posterCardStyle,
-                rowInset = NuvioTheme.spacing.xxxl,
+                rowInset = com.nuvio.tv.ui.components.nuvioCPageSide105,
                 focusTarget = serverFocusTarget,
                 focusedIndexes = serversViewModel.focusedIndexes,
                 onItemFocused = { shelfKey, index ->

@@ -187,3 +187,32 @@ internal fun NuvioCPrismAddProfile(
         }
     )
 }
+
+/**
+ * [fork] round 105 PRISM_SWITCH_SMOOTH_105: the picture and title logo of the background shown while the sidebar
+ * switches to [profileId], decoded before the fade starts so it never runs over a half-loaded picture (at most 600 ms;
+ * a slow logo then simply joins later). Null = no saved picture.
+ */
+internal suspend fun nuvioCPrepareSwitchCover(context: Context, profileId: Int): String? {
+    val app = context.applicationContext
+    val url = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching { com.nuvio.tv.ui.components.NuvioCTrendingBg.switchUrlFor(app, profileId) }.getOrNull()
+    } ?: return null
+    withTimeoutOrNull(600L) {
+        kotlinx.coroutines.coroutineScope {
+            val loader = coil3.SingletonImageLoader.get(app)
+            val metrics = app.resources.displayMetrics
+            launch {
+                loader.execute(
+                    coil3.request.ImageRequest.Builder(app).data(java.io.File(java.net.URI(url)))
+                        .size(metrics.widthPixels, metrics.heightPixels)
+                        .memoryCacheKey("trending-splash-$url").build()
+                )
+            }
+            com.nuvio.tv.ui.components.NuvioCTrendingBg.entryForUrl(url)?.logo?.let { logo ->
+                launch { loader.execute(coil3.request.ImageRequest.Builder(app).data(logo).size(500, 200).build()) }
+            }
+        }
+    }
+    return url
+}

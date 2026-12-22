@@ -1704,6 +1704,10 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
     val state = _uiState.value
     val preferredTargets = subtitleLanguageTargets()
     val primaryTarget = preferredTargets.firstOrNull()
+    // [fork] round 105 SUB_SOURCE_105: with "Default source: Add-on" a built-in subtitle picked by itself only fills in
+    // until the add-on one arrives. A choice remembered for the title, or made by you, is never replaced.
+    val nuvioCAddonFirst = com.nuvio.tv.NuvioCFeatures.SUB_SOURCE_105 && com.nuvio.tv.core.nuvioc.NuvioCPrefs.addonSubsFirst(context)
+    val nuvioCFillIn = nuvioCAddonFirst && nuvioCAutoInternalUrl != null && nuvioCAutoInternalUrl == currentStreamUrl && state.selectedAddonSubtitle == null
 
     if (autoSubtitleSelected) {
         val currentSelectedLang = when {
@@ -1716,7 +1720,7 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
         val hasBetterAddonMatch = !isPrimarySatisfied && primaryTarget != null &&
             state.addonSubtitles.any { PlayerSubtitleUtils.matchesLanguageCode(it.lang, primaryTarget) }
 
-        if (!hasBetterAddonMatch) return
+        if (!hasBetterAddonMatch && !nuvioCFillIn) return
     }
     val selectedAudioTrack = selectedAudioTrackForSubtitleMatching(state)
     val useForcedSubtitles = state.subtitleStyle.useForcedSubtitles
@@ -1762,6 +1766,26 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
         normalOnly = !forcedOnly,
         selectedAudioTrack = selectedAudioTrack
     )
+    if (nuvioCAddonFirst && !forcedOnly && hasScannedTextTracksOnce) { // [fork] round 105 SUB_SOURCE_105
+        val ready = if (isUsingMpvEngine()) mpvView != null else _exoPlayer?.playbackState == Player.STATE_READY
+        val builtInAt = if (internalIndex < 0) -1 else state.subtitleTracks[internalIndex].let { track ->
+            val variant = PlayerSubtitleUtils.detectTrackLanguageVariant(language = track.language, name = track.name, trackId = track.trackId)
+            targets.indexOfFirst { t -> variant == PlayerSubtitleUtils.normalizeLanguageCode(t) || PlayerSubtitleUtils.matchesLanguageCode(variant, t) }
+        }
+        fun addonFor(target: String) = state.addonSubtitles.firstOrNull { s ->
+            (!useForcedSubtitles || !addonSubtitleIsForced(s)) && PlayerSubtitleUtils.matchesLanguageCode(s.lang, target)
+        }
+        val addonAt = targets.indexOfFirst { addonFor(it) != null }
+        if (ready && com.nuvio.tv.core.nuvioc.NuvioCRound105Rules.addonWins(addonAt, builtInAt)) {
+            val pick = addonFor(targets[addonAt]) ?: return
+            nuvioCAutoInternalUrl = null
+            autoSubtitleSelected = true
+            Log.d(PlayerRuntimeController.TAG, "AUTO_SUB pick addon first lang=${pick.lang} id=${pick.id}")
+            selectAddonSubtitle(pick)
+            maybeRunAutomaticSubtitleSync(pick) // AutoSync hook
+            return
+        }
+    }
     if (internalIndex >= 0 && hasScannedTextTracksOnce) {
         // Determine which target position this internal match satisfies,
         // taking regional variant into account so that e.g. a PT-BR track
@@ -1803,6 +1827,7 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
             }
         }
         autoSubtitleSelected = true
+        nuvioCAutoInternalUrl = currentStreamUrl // [fork] round 105
         val currentInternal = state.selectedSubtitleTrackIndex
         val currentAddon = state.selectedAddonSubtitle
         if (currentInternal != internalIndex || currentAddon != null) {

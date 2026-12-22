@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -67,6 +68,7 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.localizedGenreLabel
 
 internal val NUVIO_C_BAR_PILL_95 = 36.dp
+internal val NUVIO_C_LIBRARY_YEAR_105 = Regex("""\b(19|20)\d{2}\b""")
 
 /** Face of a compact LibraryDropdownPicker: "Type  All ⌄" on one line. */
 @Composable
@@ -119,8 +121,11 @@ internal fun NuvioCLibraryHeader95(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // [fork] round 105: both texts stand on one line of writing (they were centred one by one, so the small one floated)
+        val nuvioCLine = if (com.nuvio.tv.NuvioCFeatures.LIBRARY_TITLE_105) Modifier.alignByBaseline() else Modifier
         Text(
             text = stringResource(R.string.library_title),
+            modifier = nuvioCLine,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.SemiBold,
             color = if (showTitle) NuvioTheme.colors.TextPrimary else Color.Transparent
@@ -132,7 +137,7 @@ internal fun NuvioCLibraryHeader95(
             color = if (showTitle) NuvioTheme.colors.TextSecondary else Color.Transparent,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = nuvioCLine.weight(1f)
         )
         trailing?.let { it(); Spacer(Modifier.width(12.dp)) }
         if (modes.isNotEmpty()) {
@@ -219,7 +224,8 @@ internal fun NuvioCLibrarySlimBar95(
     onManageLists: () -> Unit,
     modifier: Modifier = Modifier,
     actionsBelow: Boolean = false, // [fork] round 97 LIBRARY_STATIC_97: buttons on their own row, labelled
-    lastRowModifier: Modifier = Modifier // [fork] round 97: Down from the last row goes to the first poster
+    lastRowModifier: Modifier = Modifier, // [fork] round 97: Down from the last row goes to the first poster
+    focusedTitle: (() -> Pair<String, String?>?)? = null // [fork] round 105 LIBRARY_TITLE_105: name and year at the end of the buttons row
 ) {
     val allLabel = stringResource(R.string.library_type_all)
     val selectedListLabel = listTabs.firstOrNull { it.key == selectedListKey }?.localizedTitle()
@@ -383,8 +389,16 @@ internal fun NuvioCLibrarySlimBar95(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            pickersRow(Modifier.fillMaxWidth().then(if (actions.isEmpty()) lastRowModifier else Modifier))
-            actionsRow(lastRowModifier)
+            // [fork] round 105: the strips keep 4 dp of room for the focus ring; drawn 4 dp earlier so the pills start on the page's line
+            val onLine = if (com.nuvio.tv.NuvioCFeatures.LIBRARY_TITLE_105) Modifier.offset(x = (-4).dp) else Modifier
+            pickersRow(onLine.fillMaxWidth().then(if (actions.isEmpty()) lastRowModifier else Modifier))
+            if (focusedTitle == null) actionsRow(lastRowModifier) else Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                actionsRow(onLine.then(lastRowModifier))
+                NuvioCLibraryFocusedTitle105(focusedTitle, Modifier.weight(1f).padding(start = 16.dp))
+            }
         }
     } else {
         Row(
@@ -395,6 +409,26 @@ internal fun NuvioCLibrarySlimBar95(
             if (actions.isNotEmpty()) {
                 Spacer(Modifier.width(8.dp))
                 actionsRow(Modifier)
+            }
+        }
+    }
+}
+
+/** [fork] round 105 LIBRARY_TITLE_105: the focused poster's name and year, right-aligned. In its own scope, so moving along
+ * the grid redraws this line only. The name gives way first when space runs out. */
+@Composable
+private fun NuvioCLibraryFocusedTitle105(title: () -> Pair<String, String?>?, modifier: Modifier) {
+    val current = title()
+    Row(modifier, horizontalArrangement = Arrangement.End) {
+        if (current != null) {
+            Text(
+                current.first, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).alignByBaseline()
+            )
+            current.second?.let {
+                Text(it, style = MaterialTheme.typography.titleMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1,
+                    modifier = Modifier.padding(start = 10.dp).alignByBaseline())
             }
         }
     }

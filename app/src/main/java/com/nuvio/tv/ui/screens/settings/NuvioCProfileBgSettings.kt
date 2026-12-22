@@ -73,7 +73,7 @@ internal fun NuvioCProfileBgSettingsCard() {
 
     SettingsGroupCard(
         modifier = Modifier.fillMaxWidth(),
-        title = "Profile Background",
+        title = "Profile background",
         subtitle = "Pictures behind the profiles when the app starts"
     ) {
         SettingsToggleRow(
@@ -92,12 +92,17 @@ internal fun NuvioCProfileBgSettingsCard() {
             enabled = catalogs.isNotEmpty(),
             onClick = { showCatalogs = true }
         )
-        if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90) NuvioCWeatherSettingRows90() // [fork] round 90
+        if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90 && !com.nuvio.tv.NuvioCFeatures.WEATHER_CARD_105) NuvioCWeatherSettingRows90() // [fork] round 90
     }
+    if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90 && com.nuvio.tv.NuvioCFeatures.WEATHER_CARD_105) SettingsGroupCard( // [fork] round 105: its own card, it isn't a background
+        modifier = Modifier.fillMaxWidth(),
+        title = "Weather",
+        subtitle = "On the profile screen"
+    ) { NuvioCWeatherSettingRows90() }
 
     if (showCatalogs) {
         SettingsMultiChoiceDialog(
-            title = "Profile Background Catalogs",
+            title = "Profile background catalogs",
             subtitle = "Pick up to ${AmbientModeSettings.MAX_CATALOGS}",
             options = catalogs.map { c -> SettingsPickerOption(c.key, c.title, description = c.source) },
             selectedValues = selected,
@@ -124,7 +129,7 @@ private fun NuvioCWeatherSettingRows90() {
     var city by remember { mutableStateOf(com.nuvio.tv.core.nuvioc.NuvioCWeather90.cityOverride(context)) }
     var editing by remember { mutableStateOf(false) }
     SettingsToggleRow(
-        title = "Weather",
+        title = if (com.nuvio.tv.NuvioCFeatures.WEATHER_CARD_105) "Show weather" else "Weather",
         subtitle = "Temperature and sky beside the clock (Open-Meteo)",
         checked = weatherOn,
         onToggle = {
@@ -143,7 +148,7 @@ private fun NuvioCWeatherSettingRows90() {
             }
         )
         SettingsActionRow(
-            title = "Weather city",
+            title = if (com.nuvio.tv.NuvioCFeatures.WEATHER_CARD_105) "City" else "Weather city",
             subtitle = "Empty: the city of your Calendar time zone",
             value = city.ifBlank { "Calendar city" },
             onClick = { editing = true }

@@ -232,10 +232,18 @@ internal fun NuvioCRandomPickDialog(
  * goes to the first poster. Official left it to the geometry, which picked the poster under the focused
  * control (often the second column). Falls back to normal focus search if that poster isn't on screen.
  */
-internal fun Modifier.nuvioCDownToFirst(target: () -> FocusRequester?): Modifier =
+internal fun Modifier.nuvioCDownToFirst(arm: (Boolean) -> Unit = {}, missing: () -> Unit = {}, target: () -> FocusRequester?): Modifier =
     if (!NuvioCFeatures.LIBRARY_DOWN_FIRST) this else onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown || event.key != Key.DirectionDown) return@onPreviewKeyEvent false
         if (event.nativeKeyEvent.keyCode != AndroidKeyEvent.KEYCODE_DPAD_DOWN) return@onPreviewKeyEvent false
-        val requester = target() ?: return@onPreviewKeyEvent false
-        runCatching { requester.requestFocus() }.getOrDefault(false)
+        if (!NuvioCFeatures.LIBRARY_DOWN_FIRST_105) {
+            val requester = target() ?: return@onPreviewKeyEvent false
+            return@onPreviewKeyEvent runCatching { requester.requestFocus() }.getOrDefault(false)
+        }
+        // [fork] round 105 LIBRARY_DOWN_FIRST_105: always the first poster; when it isn't built (the grid is still
+        // scrolled down) the grid goes to the top first and `missing` focuses it there
+        arm(true)
+        val landed = try { target()?.let { runCatching { it.requestFocus() }.getOrDefault(false) } ?: false } finally { arm(false) }
+        if (!landed) missing()
+        true
     }

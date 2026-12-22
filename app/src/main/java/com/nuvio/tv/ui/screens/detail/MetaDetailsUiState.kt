@@ -41,6 +41,7 @@ data class MetaDetailsUiState(
     val isTrailerPlaying: Boolean = false,
     val isBackgroundTrailerPlaying: Boolean = false,
     val pauseBackgroundTrailerOnScroll: Boolean = true,
+    val nuvioCIdleFull: Boolean = false, // [fork] round 105 TRAILER_IDLE_FULL_105: full screen because the page was left alone
     val nuvioCBackgroundLayer: Boolean = false, // [fork] Nuvio C layer on official background trailers
     val isTrailerLoading: Boolean = false,
     val showTrailerControls: Boolean = false,
@@ -128,6 +129,8 @@ sealed class MetaDetailsEvent {
     data object OnTrailerEnded : MetaDetailsEvent()
     /** [fork] round 31 trailer_resume: Back on the full trailer hands it back to the background, still playing. */
     data object NuvioCTrailerToBackground : MetaDetailsEvent()
+    /** [fork] round 105 TRAILER_IDLE_FULL_105: the page was left alone, the background trailer goes full screen. */
+    data object NuvioCTrailerIdle : MetaDetailsEvent()
     /** User pressed Back while the full-screen trailer was showing. */
     data object OnTrailerBackPress : MetaDetailsEvent()
     data class OnSharedTrailerSelected(val trailer: MetaTrailer) : MetaDetailsEvent()

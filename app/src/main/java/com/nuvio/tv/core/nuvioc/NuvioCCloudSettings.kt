@@ -198,6 +198,8 @@ class NuvioCCloudSettings @Inject constructor(
         "calendar_tmdb_soon" to JsonPrimitive(cal.useTmdbSoonCalendar)
     ) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) extraLocal() else emptyMap()) +
         (if (NuvioCFeatures.SYNC_PILL_CLOUD_74) mapOf("sub_sync_pill" to JsonPrimitive(prefs.getBoolean("sub_sync_pill", true))) else emptyMap()) + // [fork] round 74
+        // [fork] round 105: the default subtitle source and the idle full-screen trailer
+        mapOf("addon_subs_first" to JsonPrimitive(prefs.getBoolean("addon_subs_first", false)), "trailer_idle_full" to JsonPrimitive(prefs.getInt("trailer_idle_full", NuvioCPrefs.TRAILER_IDLE_DEFAULT))) +
         (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, false))) else emptyMap()) + // [fork] round 69
         (if (NuvioCFeatures.SIDEBAR_PRISM) mapOf("sidebar_prism" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY_PRISM, false))) else emptyMap()) + // [fork] round 101
         (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive(prefs.getString(com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.KEY, null) ?: "trakt,imdb,tmdb")) else emptyMap()) // [fork] round 69b
@@ -300,6 +302,9 @@ class NuvioCCloudSettings @Inject constructor(
             v["prefer_imdb_trailers"]?.booleanOrNull?.let { putBoolean("prefer_imdb_trailers", it) }
             v["prefer_sdh_subtitles"]?.booleanOrNull?.let { putBoolean("prefer_sdh_subtitles", it) }
             v["subtitle_font"]?.contentOrNull?.let { putString("subtitle_font", it) }
+            // [fork] round 105: a copy saved before these existed means their defaults, never the previous profile's choice
+            v["addon_subs_first"]?.booleanOrNull.let { if (it == null) remove("addon_subs_first") else putBoolean("addon_subs_first", it) }
+            v["trailer_idle_full"]?.intOrNull.let { if (it == null) remove("trailer_idle_full") else putInt("trailer_idle_full", it.coerceIn(0, 120)) }
             if (NuvioCFeatures.SYNC_PILL_CLOUD_74) v["sub_sync_pill"]?.booleanOrNull?.let { putBoolean("sub_sync_pill", it) } // [fork] round 74
             if (NuvioCFeatures.SIDEBAR_FADE) v["sidebar_fade"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, it) } // [fork] round 69
             if (NuvioCFeatures.SIDEBAR_PRISM) v["sidebar_prism"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY_PRISM, it) } // [fork] round 101
@@ -391,6 +396,8 @@ class NuvioCCloudSettings @Inject constructor(
                 "bg_trailer_muted" to JsonPrimitive(true),
                 "prefer_imdb_trailers" to JsonPrimitive(false),
                 "prefer_sdh_subtitles" to JsonPrimitive(false),
+                "addon_subs_first" to JsonPrimitive(false), // [fork] round 105
+                "trailer_idle_full" to JsonPrimitive(NuvioCPrefs.TRAILER_IDLE_DEFAULT),
                 "subtitle_font" to JsonPrimitive(""),
                 "calendar_start" to JsonPrimitive(NuvioCCalendarStart.LAST_USED.name),
                 "calendar_menu_visible" to JsonPrimitive(CalendarSettings().menuVisible),

@@ -100,7 +100,7 @@ internal fun NuvioCSubTile74(
                             .background(if (focused && !NuvioCPanels70.accent) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
-                        Text(chip.uppercase(), fontSize = 8.sp, fontWeight = FontWeight.Bold, color = if (focused) dark.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.85f), maxLines = 1)
+                        Text(chip.uppercase(), fontSize = if (com.nuvio.tv.NuvioCFeatures.PANEL_TAGS_105) 10.sp else 8.sp, fontWeight = FontWeight.Bold, color = if (focused) dark.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.85f), maxLines = 1)
                     }
                 }
                 if (selected) {

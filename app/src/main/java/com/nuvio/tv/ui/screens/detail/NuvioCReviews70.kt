@@ -13,6 +13,8 @@ package com.nuvio.tv.ui.screens.detail
 //   wide source logo top right, no "click back to close" hint; spoilers stay hidden until OK.
 // The data and paging are the round 69 view model's (NuvioCComments69ViewModel).
 
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.Icons
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -417,7 +419,13 @@ private fun ReviewSortDropdown(newest: Boolean, onPick: (Boolean) -> Unit, onDis
                     )
                 ) {
                     Box(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
-                        Text((if (value == newest) "✓  " else "    ") + label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        // [fork] round 105: a drawn tick (the text "✓" leaned in the app font)
+                        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.width(22.dp)) {
+                                if (value == newest) androidx.tv.material3.Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(15.dp))
+                            }
+                            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        }
                     }
                 }
             }

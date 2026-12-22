@@ -539,7 +539,9 @@ fun MetaDetailsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // [fork] round 31 detail_info_block / detail_next_ep_badge: release info and next-episode time (NuvioCDetailInfo.kt)
     val nuvioCInfoViewModel: NuvioCDetailInfoViewModel = hiltViewModel()
-    LaunchedEffect(uiState.meta?.id) { uiState.meta?.let(nuvioCInfoViewModel::load) }
+    // [fork] round 105 DETAIL_SCROLL_RELEASE_105: again when a page opened from here closes (the info shown is one shared slot)
+    val nuvioCCovered = com.nuvio.tv.NuvioCFeatures.DETAIL_SCROLL_RELEASE_105 && LocalDetailChildOverlayVisible.current
+    LaunchedEffect(uiState.meta?.id, nuvioCCovered) { if (!nuvioCCovered) uiState.meta?.let(nuvioCInfoViewModel::load) }
     // [fork] timing log (NuvioCPerf): first frame and meta arriving after a Home / carousel press
     LaunchedEffect(Unit) { withFrameNanos { }; com.nuvio.tv.core.NuvioCPerf.detailStage("first frame") }
     val nuvioCMetaReady = uiState.meta != null
@@ -599,6 +601,8 @@ fun MetaDetailsScreen(
 
     val currentIsTrailerPlaying by rememberUpdatedState(uiState.isTrailerPlaying)
     val currentShowTrailerControls by rememberUpdatedState(uiState.showTrailerControls)
+    val nuvioCIdleFullNow by rememberUpdatedState(uiState.nuvioCIdleFull) // [fork] round 105 TRAILER_IDLE_FULL_105
+    val nuvioCIdle = remember { NuvioCTrailerIdle() }
     val trailerControllerFocusRequester = remember { FocusRequester() }
     var trailerSeekOverlayVisible by remember { mutableStateOf(false) }
     val trailerSeekOverlayState = remember { TrailerSeekOverlayState() }
@@ -679,6 +683,12 @@ fun MetaDetailsScreen(
                 if (!ownTrailerRendering) drawRect(rootBackgroundColor)
             }
             .onPreviewKeyEvent { keyEvent ->
+                // [fork] round 105 TRAILER_IDLE_FULL_105: any button brings the page back, and does nothing else
+                if (com.nuvio.tv.NuvioCFeatures.TRAILER_IDLE_FULL_105 && nuvioCIdle.onKey(keyEvent.nativeKeyEvent, currentIsTrailerPlaying && nuvioCIdleFullNow) {
+                        restorePlayFocusAfterTrailerBackToken += 1
+                        viewModel.onEvent(MetaDetailsEvent.NuvioCTrailerToBackground)
+                    }
+                ) return@onPreviewKeyEvent true
                 if (currentIsTrailerPlaying) {
                     if (currentShowTrailerControls) {
                         if (keyEvent.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) {
@@ -1172,7 +1182,7 @@ fun MetaDetailsScreen(
                     isTrailerPlaying = uiState.isTrailerPlaying,
                     isBackgroundTrailerPlaying = uiState.isBackgroundTrailerPlaying,
                     pauseBackgroundTrailerOnScroll = uiState.pauseBackgroundTrailerOnScroll,
-                    nuvioCTrailer = NuvioCTrailerUi(uiState.nuvioCBackgroundLayer, viewModel.nuvioCAutostart), // [fork]
+                    nuvioCTrailer = NuvioCTrailerUi(uiState.nuvioCBackgroundLayer, viewModel.nuvioCAutostart, uiState.nuvioCIdleFull, nuvioCIdle, remember(viewModel) { { viewModel.onEvent(MetaDetailsEvent.NuvioCTrailerIdle) } }), // [fork]; round 105: + idle
                     isTrailerPaused = isTrailerPaused,
                     showTrailerControls = uiState.showTrailerControls,
                     hideLogoDuringTrailer = uiState.hideLogoDuringTrailer,
@@ -2027,14 +2037,29 @@ private fun MetaDetailsContent(
         }
         coroutineScope.launch {
             if (nuvioCHero) heroPlayButtonFocusRequester.requestFocusAfterFrames(1)
-            if (index >= 0) {
-                if (nuvioCInstant) listState.scrollToItem(index, offset) else animateDetailScrollTo(index, offset)
+            try {
+                if (index >= 0) {
+                    if (nuvioCInstant) listState.scrollToItem(index, offset) else animateDetailScrollTo(index, offset)
+                }
+            } catch (stopped: kotlinx.coroutines.CancellationException) {
+                // [fork] round 105 DETAIL_SCROLL_RELEASE_105: a key press or another scroll stopped this one. The focus
+                // step still has to run: it is what lets the page scroll again.
+                if (!com.nuvio.tv.NuvioCFeatures.DETAIL_SCROLL_RELEASE_105) throw stopped
             }
             if (bumpCompany) {
                 companyRestoreToken += 1
             }
             restoreFocusToken += 1
         }
+    }
+
+    // [fork] round 105 DETAIL_SCROLL_RELEASE_105: while a row waits to take focus back after its page closed (Cast, More
+    // like this, Collection, Companies) the details page does not scroll. When the row never answered it stayed that
+    // way, so the rows further down (Reviews, Information) could not be reached. Now it is let go after 1.5 s at most.
+    if (com.nuvio.tv.NuvioCFeatures.DETAIL_SCROLL_RELEASE_105) LaunchedEffect(suppressRestoreBringIntoView, childOverlayVisible, restoreOnNextResume) {
+        if (!suppressRestoreBringIntoView || childOverlayVisible) return@LaunchedEffect
+        delay(1_500L)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) clearPendingRestore()
     }
 
     LaunchedEffect(childClosedEpoch, childOverlayVisible) {
@@ -2828,6 +2853,12 @@ private fun MetaDetailsContent(
             overlayOpen = nuvioCOverlayOpen || isSharedTrailerOverlayVisible,
             scrolling = { listState.isScrollInProgress } // [fork] read in snapshotFlow, not here
         )
+        NuvioCTrailerIdleEffect( // [fork] round 105 TRAILER_IDLE_FULL_105
+            idle = nuvioCTrailer.idle,
+            active = nuvioCTrailer.featureOn && isBackgroundTrailerPlaying && !isTrailerPlaying && !nuvioCOverlayOpen && !childOverlayVisible && !isSharedTrailerOverlayVisible,
+            rendering = { contentBackgroundTrailerController?.isRendering(trailerUrl) == true },
+            onFull = nuvioCTrailer.onIdle
+        )
         // Sticky background — backdrop or trailer
         BackdropLayer(
             backdropRequest = backdropRequest,
@@ -2838,6 +2869,7 @@ private fun MetaDetailsContent(
             isBackgroundTrailerPlaying = isBackgroundTrailerPlaying,
             pauseBackgroundTrailerOnScroll = pauseBackgroundTrailerOnScroll,
             nuvioCLayer = nuvioCTrailer.featureOn, // [fork]
+            nuvioCIdleFull = nuvioCTrailer.idleFull, // [fork] round 105
             nuvioCHold = nuvioCTrailer.featureOn && (nuvioCOverlayOpen || childOverlayVisible), // [fork] covered: pause, resume on close
             isTrailerPaused = isTrailerPaused,
             showTrailerControls = showTrailerControls,
@@ -2860,6 +2892,7 @@ private fun MetaDetailsContent(
 
         // Single scrollable column with hero + content
         CompositionLocalProvider(
+            LocalNuvioCTrailerIdle provides nuvioCTrailer.idle, // [fork] round 105: Play reports its focus here
             // The hero grows to full height during a trailer; keep the list from
             // scrolling to follow the focused hero while it resizes.
             LocalBringIntoViewSpec provides if (suppressRestoreBringIntoView || isTrailerPlaying) {
@@ -4104,6 +4137,7 @@ private fun BackdropLayer(
     isBackgroundTrailerPlaying: Boolean,
     pauseBackgroundTrailerOnScroll: Boolean,
     nuvioCLayer: Boolean = false, // [fork]
+    nuvioCIdleFull: Boolean = false, // [fork] round 105: full screen by itself: same sound setting as the background trailer
     nuvioCHold: Boolean = false, // [fork]
     isTrailerPaused: Boolean = false,
     showTrailerControls: Boolean,
@@ -4194,7 +4228,7 @@ private fun BackdropLayer(
                     videoUrl = trailerUrl,
                     audioUrl = trailerAudioUrl,
                     isPaused = isTrailerPlaybackPaused || (isBackgroundTrailerPlaying && nuvioCHold), // [fork] hold under covering pages
-                    muted = nuvioCLayer && isBackgroundTrailerPlaying && nuvioCBackgroundMuted, // [fork] "Play Trailer Muted"; trailer button = sound
+                    muted = nuvioCLayer && (isBackgroundTrailerPlaying || (nuvioCIdleFull && isTrailerPlaying)) && nuvioCBackgroundMuted, // [fork] "Play Trailer Muted"; trailer button = sound
                     nuvioCFadeInOnStart = nuvioCLayer && isBackgroundTrailerPlaying && !nuvioCBackgroundMuted, // [fork]
                     nuvioCHold = isBackgroundTrailerPlaying && nuvioCHold, // [fork]
                     nuvioCResume = nuvioCLayer && (isBackgroundTrailerPlaying || isTrailerPlaying), // [fork] round 31 trailer_resume
@@ -4222,7 +4256,7 @@ private fun BackdropLayer(
                 trailerAudioUrl = trailerAudioUrl,
                 isPlaying = isTrailerPlaying || isBackgroundTrailerPlaying,
                 isPaused = isTrailerPlaybackPaused || (isBackgroundTrailerPlaying && nuvioCHold), // [fork] hold under covering pages
-                muted = nuvioCLayer && isBackgroundTrailerPlaying && nuvioCBackgroundMuted, // [fork] "Play Trailer Muted"; trailer button = sound
+                muted = nuvioCLayer && (isBackgroundTrailerPlaying || (nuvioCIdleFull && isTrailerPlaying)) && nuvioCBackgroundMuted, // [fork] "Play Trailer Muted"; trailer button = sound
                 nuvioCFadeInOnStart = nuvioCLayer && isBackgroundTrailerPlaying && !nuvioCBackgroundMuted, // [fork]
                 nuvioCHold = isBackgroundTrailerPlaying && nuvioCHold, // [fork]
                 nuvioCResume = nuvioCLayer && (isBackgroundTrailerPlaying || isTrailerPlaying), // [fork] round 31 trailer_resume

@@ -163,6 +163,10 @@ class SearchViewModel @Inject constructor(
     private var lastCompletedRequestKey: String? = null
     private var hasRenderedFirstCatalog = false
     private var pendingCatalogResponses = 0
+    // [fork] round 105 SEARCH_FAST_105
+    private val nuvioCSettled = HashSet<String>()
+    private var nuvioCGraceOver = false
+    private var nuvioCGraceJob: Job? = null
     private var revealBatchAfterNextDiscoverFetch = false
     private var hideUnreleasedContent = false
 
@@ -175,7 +179,11 @@ class SearchViewModel @Inject constructor(
          * Live search fires while typing, but each run fans out to every enabled addon catalog, so
          * it waits longer than the suggestion debounce to avoid a request storm per keystroke.
          */
-        const val LIVE_SEARCH_DEBOUNCE_MS = 350L
+        val LIVE_SEARCH_DEBOUNCE_MS = if (com.nuvio.tv.NuvioCFeatures.SEARCH_FAST_105) 250L else 350L // [fork] round 105
+        /** [fork] round 105 SEARCH_FAST_105: how long the first results wait for catalogs that belong above them. */
+        const val NUVIO_C_TOP_GRACE_MS = 600L
+        /** [fork] round 105: a catalog that has not answered by then no longer keeps the search "running". */
+        const val NUVIO_C_CATALOG_CAP_MS = 15_000L
 
         const val MAX_SUGGESTIONS = 8
         /** Splits titles and queries into words. */
@@ -619,6 +627,10 @@ class SearchViewModel @Inject constructor(
         catalogOrder.clear()
         hasRenderedFirstCatalog = false
         pendingCatalogResponses = 0
+        nuvioCSettled.clear()
+        nuvioCGraceOver = false
+        nuvioCGraceJob?.cancel()
+        nuvioCGraceJob = null
     }
 
     private fun cancelSearchRun() {
@@ -724,6 +736,8 @@ class SearchViewModel @Inject constructor(
             val alreadySatisfied = requestKey == lastRequestKey &&
                 (requestKey == lastCompletedRequestKey || activeSearchJobs.any { it.isActive })
             if (alreadySatisfied) {
+                // [fork] round 105 SEARCH_FAST_105: Done after live search had finished never moved focus (nothing ran again)
+                if (com.nuvio.tv.NuvioCFeatures.SEARCH_FAST_105) updateCatalogRowsNow()
                 // An explicit submit that lands on a query the live search already finished still
                 // counts as a search the user confirmed, so remember it instead of skipping out
                 // of the history save below.
@@ -744,7 +758,7 @@ class SearchViewModel @Inject constructor(
 
             // Rows are left alone here. Clearing them produced an empty frame between the old
             // results and the placeholders below, which is the flash this screen used to show.
-            _uiState.update { it.copy(isSearching = true, error = null, installedAddons = addons) }
+            _uiState.update { it.copy(isSearching = true, error = null, installedAddons = addons, nuvioCTopReadyFor = null) }
 
             if (searchTargets.isEmpty()) {
                 _uiState.update {
@@ -824,7 +838,15 @@ class SearchViewModel @Inject constructor(
 
             val jobs = searchTargets.map { (addon, catalog) ->
                 launch {
-                    loadCatalog(addon, catalog, query, generation)
+                    if (!com.nuvio.tv.NuvioCFeatures.SEARCH_FAST_105) loadCatalog(addon, catalog, query, generation)
+                    else if (kotlinx.coroutines.withTimeoutOrNull(NUVIO_C_CATALOG_CAP_MS) { loadCatalog(addon, catalog, query, generation); true } == null &&
+                        isCurrentSearch(generation, query)
+                    ) {
+                        // [fork] round 105: this one never answered; let its place go
+                        nuvioCSettled.add(catalogKey(addonId = addon.id, addonBaseUrl = addon.baseUrl, type = catalog.apiType, catalogId = catalog.id))
+                        pendingCatalogResponses = (pendingCatalogResponses - 1).coerceAtLeast(0)
+                        scheduleCatalogRowsUpdate()
+                    }
                 }
             }
             pendingCatalogResponses = jobs.size
@@ -887,12 +909,15 @@ class SearchViewModel @Inject constructor(
                         catalogId = catalog.id
                     )
                     catalogsMap[key] = result.data
+                    nuvioCSettled.add(key)
+                    nuvioCStartGrace(generation, query, result.data.items.isNotEmpty())
                     pendingCatalogResponses = (pendingCatalogResponses - 1).coerceAtLeast(0)
                     scheduleCatalogRowsUpdate()
                 }
                 is NetworkResult.Error -> {
                     if (!isCurrentSearch(generation, query)) return@collect
                     pendingCatalogResponses = (pendingCatalogResponses - 1).coerceAtLeast(0)
+                    nuvioCSettled.add(catalogKey(addonId = addon.id, addonBaseUrl = addon.baseUrl, type = catalog.apiType, catalogId = catalog.id))
                     // Ignore per-catalog errors unless we have nothing to show.
                     if (catalogsMap.isEmpty()) {
                         _uiState.update { it.copy(error = result.message ?: context.getString(com.nuvio.tv.R.string.search_error_failed)) }
@@ -981,7 +1006,30 @@ class SearchViewModel @Inject constructor(
         scheduleCatalogRowsUpdate()
     }
 
+    /** [fork] round 105 SEARCH_FAST_105: the first real results start the short wait for the catalogs above them. */
+    private fun nuvioCStartGrace(generation: Long, query: String, hasItems: Boolean) {
+        if (!com.nuvio.tv.NuvioCFeatures.SEARCH_FAST_105 || !hasItems || nuvioCGraceOver || nuvioCGraceJob != null) return
+        nuvioCGraceJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(NUVIO_C_TOP_GRACE_MS)
+            if (!isCurrentSearch(generation, query)) return@launch
+            nuvioCGraceOver = true
+            updateCatalogRowsNow()
+        }
+    }
+
+    /** True once the row focus should land in is known: every catalog above it has answered, or the short wait is over. */
+    private fun nuvioCTopReady(): Boolean {
+        catalogOrder.forEach { key ->
+            if (catalogsMap[key]?.items?.isNotEmpty() == true) return true
+            if (key !in nuvioCSettled && !nuvioCGraceOver) return false
+        }
+        return false
+    }
+
     private fun scheduleCatalogRowsUpdate() {
+        // [fork] round 105 SEARCH_FAST_105: an update already on its way picks this answer up too. Starting its wait
+        // again for every answer kept the rows back while many catalogs were answering.
+        if (com.nuvio.tv.NuvioCFeatures.SEARCH_FAST_105 && catalogRowsUpdateJob?.isActive == true) return
         catalogRowsUpdateJob?.cancel()
         catalogRowsUpdateJob = viewModelScope.launch {
             if (!hasRenderedFirstCatalog && catalogsMap.isNotEmpty()) {
@@ -1001,12 +1049,18 @@ class SearchViewModel @Inject constructor(
 
     private fun updateCatalogRowsNow() {
         val enrichedById = _enrichedPreviews.value
+        val topReady = com.nuvio.tv.NuvioCFeatures.SEARCH_FAST_105 && nuvioCTopReady() // [fork] round 105
         _uiState.update { state ->
             val syncAllFields = state.searchLayout != com.nuvio.tv.domain.model.HomeLayout.MODERN
             val orderedRows = catalogOrder.map { key ->
                 catalogsMap[key]
                     ?: state.catalogRows.find {
                         it.stableKey() == key
+                    }?.takeUnless { stale ->
+                        // [fork] round 105: a row still showing the previous search goes once this search's top row is in,
+                        // so focus can't land on an old result; a catalog that failed gives its place up as well
+                        com.nuvio.tv.NuvioCFeatures.SEARCH_FAST_105 && (key in nuvioCSettled ||
+                            (topReady && stale.items.firstOrNull()?.id?.startsWith("__placeholder_") != true))
                     }
             }.filterNotNull().filter { row ->
                 // Keep placeholder rows (shimmer) and rows with real items.
@@ -1031,7 +1085,8 @@ class SearchViewModel @Inject constructor(
                 orderedRows
             }
             state.copy(
-                catalogRows = filteredRows
+                catalogRows = filteredRows,
+                nuvioCTopReadyFor = if (topReady) state.submittedQuery.trim() else state.nuvioCTopReadyFor
             )
         }
     }

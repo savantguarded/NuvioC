@@ -315,7 +315,7 @@ internal fun ExploreAllFiltersPage(
                     select && !ready
                 }
         ) {
-            Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 26.dp, bottom = 22.dp)) {
+            Column(Modifier.fillMaxSize().padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = 26.dp, bottom = 22.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(stringResource(R.string.nuvio_c_explore_all_filters), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = NuvioTheme.colors.TextPrimary, maxLines = 1)
                     Text(stringResource(R.string.nuvio_c_explore_changes_apply), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

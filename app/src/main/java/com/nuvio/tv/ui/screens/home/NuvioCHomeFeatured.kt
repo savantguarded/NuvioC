@@ -130,6 +130,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -294,6 +295,81 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
         }
     }
 
+    // ---- [fork] round 105 FEATURED_READY_105: badges, taglines and facts for the slide on screen first, then the next ----
+    private var wantedQuality: List<MetaPreview> = emptyList()
+    private val qualitySettled = HashSet<String>()
+    private val qualityTries = HashMap<String, Int>()
+    private val qualityNextTry = HashMap<String, Long>()
+    private var qualityWorker: kotlinx.coroutines.Job? = null
+
+    /**
+     * Badge lookups one at a time, in the order the carousel will show the titles from [index] on. A lookup that failed
+     * (offline, a busy server, settings not loaded yet on a cold start) is asked again, up to three times; round 66b asked
+     * in list order, 4 s after Home, and never again.
+     */
+    fun wantQuality(items: List<MetaPreview>, index: Int) {
+        if (!com.nuvio.tv.NuvioCFeatures.FEATURED_V66B || !com.nuvio.tv.NuvioCFeatures.DETAIL_QUALITY_LINE || items.isEmpty()) return
+        val fresh = items.filter { qualityAsked.add(it.id) }
+        if (fresh.isNotEmpty()) {
+            val cached = fresh.filterNot { nuvioCGateUnknown(it) }
+                .mapNotNull { item -> qualityRepo.cache.peekMetaStale(item.id)?.quality?.labels?.takeIf { it.isNotEmpty() }?.let { item.id to it } }
+            fresh.forEach { item -> keepEditions(item.id, qualityRepo.cache.peekMetaStale(item.id)?.quality) }
+            if (cached.isNotEmpty()) _quality.update { it + cached }
+        }
+        val start = index.coerceIn(0, items.size - 1)
+        wantedQuality = items.drop(start) + items.take(start)
+        if (qualityWorker?.isActive == true) return
+        qualityWorker = viewModelScope.launch {
+            var done = 0
+            while (true) {
+                val open = wantedQuality.filter { it.id !in qualitySettled && (qualityTries[it.id] ?: 0) < 3 }
+                if (open.isEmpty()) break
+                val now = android.os.SystemClock.uptimeMillis()
+                val item = open.firstOrNull { (qualityNextTry[it.id] ?: 0L) <= now }
+                if (item == null) { kotlinx.coroutines.delay(500L); continue }
+                val tries = (qualityTries[item.id] ?: 0) + 1
+                qualityTries[item.id] = tries
+                val settled = qualityLock.withLock { runCatching { qualityOne(item, lastTry = tries >= 3) }.getOrDefault(false) }
+                if (settled) qualitySettled.add(item.id) else qualityNextTry[item.id] = android.os.SystemClock.uptimeMillis() + 2_000L * tries
+                // the slide on screen and the next go straight away; the rest leave the start-up some air
+                if (++done >= 2) kotlinx.coroutines.delay(600L)
+            }
+        }
+    }
+
+    private var infoWorker: kotlinx.coroutines.Job? = null
+    /** Taglines and facts for the rest of the set, one after the other once the first two are asked. */
+    fun prefetchInfos(items: List<MetaPreview>, index: Int) {
+        if (items.size <= 2 || taglineSource == null) return
+        val start = index.coerceIn(0, items.size - 1)
+        val rest = (items.drop(start) + items.take(start)).drop(2)
+        infoWorker?.cancel()
+        infoWorker = viewModelScope.launch {
+            kotlinx.coroutines.delay(2_500L)
+            rest.forEach { item -> if (infoAsked.add(item.id)) { askInfo(item); kotlinx.coroutines.delay(300L) } }
+        }
+    }
+
+    private val infoAsked = HashSet<String>()
+    /** One TMDB answer for a title, asked again after 1, 3 and 8 s when it didn't come. */
+    private fun askInfo(item: MetaPreview) {
+        val source = taglineSource ?: return
+        viewModelScope.launch {
+            var info: com.nuvio.tv.core.di.NuvioCFeaturedInfo? = null
+            for (wait in longArrayOf(0L, 1_000L, 3_000L, 8_000L)) {
+                kotlinx.coroutines.delay(wait)
+                info = try { source.infoFor(item) } catch (stop: kotlinx.coroutines.CancellationException) { throw stop } catch (_: Exception) { null }
+                if (info != null) break
+            }
+            if (info == null) { infoAsked.remove(item.id); return@launch } // offline: the slide's next turn asks again
+            if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES) _infos.update { it + (item.id to info) }
+            info.tagline?.takeIf { it.isNotBlank() }?.let { t -> _taglines.update { it + (item.id to t) } }
+        }
+    }
+
+    /** Waits (bounded by the caller) until a title's tagline answer is in; for the first slide of a cold start. */
+    suspend fun awaitInfo(id: String) { _infos.first { id in it } }
+
     /** [fork] round 67: a film that may be gated and whose dates aren't known yet (no cached badges shown for it). */
     private fun nuvioCGateUnknown(item: MetaPreview): Boolean {
         if (!com.nuvio.tv.NuvioCFeatures.QUALITY_DIGITAL_GATE) return false
@@ -307,8 +383,10 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
             ?.let { com.nuvio.tv.data.quality.NuvioCDigitalDates(it.theatricalDate, it.anyHomeReleaseDate) }
             ?: digitalDates.peek(id)
 
-    private suspend fun qualityOne(item: MetaPreview) {
+    /** False when the lookup could not be answered, so it is worth asking again. */
+    private suspend fun qualityOne(item: MetaPreview, lastTry: Boolean = true): Boolean {
         val info = _infos.value[item.id] ?: taglineSource?.let { src -> runCatching { src.infoFor(item) }.getOrNull() }
+        if (info == null && !lastTry) return false // round 105: its dates decide what to look up, so wait for them
         val isSeries = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
         // [fork] round 67 QUALITY_DIGITAL_GATE: same rule as the details page, before any cache or lookup
         if (com.nuvio.tv.NuvioCFeatures.QUALITY_DIGITAL_GATE &&
@@ -316,7 +394,7 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
             val dates = nuvioCKnownDates(item.id) ?: digitalDates.datesFor(item.id, item.imdbId)
             if (dates != null && com.nuvio.tv.data.quality.NuvioCDigitalGate.gated(isSeries, dates.theatrical ?: info?.releaseDate, dates.anyHomeRelease, java.time.LocalDate.now())) {
                 _quality.update { it - item.id }
-                return
+                return true
             }
         }
         val t = com.nuvio.tv.data.quality.QualityTitle(
@@ -327,31 +405,32 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
             episodes = info?.lastAired?.let { (s, e, d) -> listOf(com.nuvio.tv.data.quality.QualityEpisode(s, e, d)) }.orEmpty(),
             name = item.name
         )
-        if (isSeries && t.episodes.isEmpty()) return
+        if (isSeries && t.episodes.isEmpty()) return info != null
         val today = java.time.LocalDate.now()
         var plan = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.nuvio.tv.data.quality.TitleQualityPlanner.plan(t, today) }
         val needs = plan as? com.nuvio.tv.data.quality.QualityPlan.NeedsImdb
         if (needs != null) {
             val imdb = kotlinx.coroutines.withTimeoutOrNull(5_000) { runCatching { qualityTmdb.tmdbToImdb(needs.tmdbId, if (isSeries) "series" else "movie") }.getOrNull() }
-                ?: return
+                ?: return false
             plan = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.nuvio.tv.data.quality.TitleQualityPlanner.plan(t, today, imdbOverride = imdb) }
         }
-        val lookup = plan as? com.nuvio.tv.data.quality.QualityPlan.Lookup ?: return
+        val lookup = plan as? com.nuvio.tv.data.quality.QualityPlan.Lookup ?: return true
         val hit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { qualityRepo.cache.get(lookup.cacheKey) }
         if (hit != null) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { qualityRepo.cache.link(item.id, lookup.cacheKey) }
             hit.quality?.labels?.takeIf { it.isNotEmpty() }?.let { l -> _quality.update { it + (item.id to l) } }
             keepEditions(item.id, hit.quality)
-            return
+            return true
         }
         val (result, nextRefresh) = qualityRepo.lookup(lookup.targets, lookup.year, movieTitle = item.name)
-        val found = result as? com.nuvio.tv.data.quality.QualityLookup.Found ?: return
+        val found = result as? com.nuvio.tv.data.quality.QualityLookup.Found ?: return result !is com.nuvio.tv.data.quality.QualityLookup.Failed
         val now = System.currentTimeMillis()
         val c = com.nuvio.tv.data.quality.CachedQuality(com.nuvio.tv.data.quality.CachedKind.FOUND, found.quality, now,
             com.nuvio.tv.data.quality.TitleQualityPlanner.expiry(now, lookup.releaseDate, today, nextRefresh, found.quality))
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { qualityRepo.cache.put(lookup.cacheKey, c, item.id) }
         found.quality.labels.takeIf { it.isNotEmpty() }?.let { l -> _quality.update { it + (item.id to l) } }
         keepEditions(item.id, found.quality)
+        return true
     }
 
     /** null until the store has answered, so Home never flashes plain Modern first. */
@@ -381,6 +460,7 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
 
     /** Ratings (MDBList, when shown on the hero) and tagline for a title, once per title per visit. */
     fun prefetch(item: MetaPreview, wantRatings: Boolean) {
+        if (com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105 && item.id in asked && infoAsked.add(item.id)) askInfo(item) // [fork] round 105: its facts failed last time
         if (!asked.add(item.id)) return
         if (wantRatings) {
             viewModelScope.launch {
@@ -395,6 +475,7 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
                 }
             }
         }
+        if (com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105) { if (infoAsked.add(item.id)) askInfo(item); return } // [fork] round 105
         val source = taglineSource ?: return
         viewModelScope.launch {
             // featured_badges: one TMDB answer (cached) gives the tagline and the release facts for the chip
@@ -759,7 +840,11 @@ private fun NuvioCFeaturedHome(
     val nuvioCQuality by viewModel.quality.collectAsStateWithLifecycle() // [fork] round 66b
     val nuvioCEditions by viewModel.editions.collectAsStateWithLifecycle() // [fork] round 66e
     val nuvioCWatchedFilms by viewModel.watchedMovieIds.collectAsStateWithLifecycle() // [fork] round 67
-    LaunchedEffect(items) { if (items.isNotEmpty()) viewModel.prefetchQuality(items) }
+    if (com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105) LaunchedEffect(items, index) { // [fork] round 105
+        if (items.isEmpty()) return@LaunchedEffect
+        viewModel.wantQuality(items, index)
+        viewModel.prefetchInfos(items, index)
+    } else LaunchedEffect(items) { if (items.isNotEmpty()) viewModel.prefetchQuality(items) }
     if (com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91) {
         // [fork] round 91: off screen (rows) or a one-title saved set = hand over at once; the effect above keeps the
         // same title by id when it is in the fresh set.
@@ -829,6 +914,7 @@ private fun NuvioCFeaturedHome(
     // [fork] featured_cold_start: the first time the carousel appears it fades in once, after its first
     // backdrop is decoded (same request as the slide's, so the slide finds it in memory), max 1.2 s.
     val reveal = remember { Animatable(if (coldStart && !carouselOn) 0f else 1f) }
+    remember { NuvioCCarouselShown105.shown = reveal.value == 1f; true } // [fork] round 105
     if (coldStart) {
         val revealContext = LocalContext.current
         val revealW = with(density) { configuration.screenWidthDp.dp.roundToPx() }.coerceAtLeast(1)
@@ -861,6 +947,9 @@ private fun NuvioCFeaturedHome(
                     logo?.await()
                 }
             }
+            // [fork] round 105 FEATURED_READY_105: the first slide's tagline gets a moment to arrive, so it opens complete
+            if (com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105 && first != null) kotlinx.coroutines.withTimeoutOrNull(900L) { viewModel.awaitInfo(first.id) }
+            NuvioCCarouselShown105.shown = true
             reveal.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
         }
     }
@@ -2390,9 +2479,16 @@ private fun NuvioCFeaturedTextC2(
             Text(item.name, style = MaterialTheme.typography.headlineLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = FEATURED_V66_LOGO_W * 1.4f))
         }
-        // tagline: TMDB only; while TMDB info is on its way one line is held so the block doesn't jump
-        val tagline = info?.tagline?.let { com.nuvio.tv.ui.screens.detail.nuvioCTaglineText(it) }
-        if (info == null) {
+        // [fork] round 105 FEATURED_READY_105: no line is ever held empty. What is known in the slide's first moment is
+        // drawn; a tagline or a ratings line that comes later waits for the slide's next turn, so nothing jumps.
+        val ready105 = com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105
+        val known = info?.tagline?.let { com.nuvio.tv.ui.screens.detail.nuvioCTaglineText(it) }
+        val late105 = ready105 && rememberNuvioCSlideSettled105(item.id)
+        val taglineShown = remember(item.id) { booleanArrayOf(false) }
+        val lineShown = remember(item.id) { booleanArrayOf(false) }
+        val tagline = if (!ready105 || !late105 || taglineShown[0]) known else null
+        if (tagline != null) taglineShown[0] = true
+        if (info == null && !ready105) {
             // [fork] round 90 FEATURED_TAGLINE_HOLD_90: held 1.2 s at most, so a slow or failed TMDB answer leaves no gap
             if (!com.nuvio.tv.NuvioCFeatures.FEATURED_TAGLINE_HOLD_90 || rememberNuvioCTaglineHold90(item.id)) Spacer(Modifier.height(8.dp + 18.dp))
         } else if (tagline != null) {
@@ -2402,9 +2498,11 @@ private fun NuvioCFeaturedTextC2(
             }
         }
         // ratings | quality badges (ratings space held while MDBList answers, so nothing jumps)
-        val holdRatings = ratings == null && com.nuvio.tv.ui.screens.detail.rememberNuvioCRatingsHold(ratingsPending, item.id)
+        val holdRatings = !ready105 && ratings == null && com.nuvio.tv.ui.screens.detail.rememberNuvioCRatingsHold(ratingsPending, item.id)
         val showRatings = ratings != null || holdRatings
-        if (showRatings || labels.isNotEmpty()) {
+        val lineOpen = !ready105 || !late105 || lineShown[0]
+        if (lineOpen && (showRatings || labels.isNotEmpty())) {
+            lineShown[0] = true
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (ratings != null) MDBListRatingsRow(ratings = ratings, order = ratingOrder, maxItems = 3)
@@ -2486,6 +2584,22 @@ private fun NuvioCFeaturedBarC2(color: Color, visible: Boolean = true) {
     Spacer(Modifier.width(10.dp))
     Box(Modifier.width(1.dp).height(12.dp).background(color.copy(alpha = if (visible) 0.45f else 0f)))
     Spacer(Modifier.width(10.dp))
+}
+
+/** [fork] round 105 FEATURED_READY_105: whether the carousel itself is on screen yet (it fades in once on a cold start). */
+private object NuvioCCarouselShown105 { var shown by mutableStateOf(true) }
+
+/** True once a slide has been on screen for a moment: from then on nothing new joins its text block. */
+@Composable
+private fun rememberNuvioCSlideSettled105(key: Any?): Boolean {
+    val shown = NuvioCCarouselShown105.shown
+    var settled by remember(key) { mutableStateOf(false) }
+    LaunchedEffect(key, shown) {
+        if (!shown || settled) return@LaunchedEffect
+        kotlinx.coroutines.delay(450L)
+        settled = true
+    }
+    return settled
 }
 
 /** [fork] round 90 FEATURED_TAGLINE_HOLD_90: true for the first 1.2 s of a slide, while its TMDB answer is awaited. */

@@ -188,6 +188,7 @@ class MetaDetailsViewModel @Inject constructor(
     private var trailerAutoplayEnabled = false
     private var trailerPlayInBackground = false
     private var trailerHasPlayed = false
+    private var nuvioCIdleFullUsed = false // [fork] round 105
     // [fork] Nuvio C background-trailer layer: page-level countdown, see NuvioCTrailerAutostart.kt
     internal val nuvioCAutostart = NuvioCTrailerAutostart(viewModelScope, delayMs = { trailerDelayMs }) {
         val state = _uiState.value
@@ -382,13 +383,15 @@ class MetaDetailsViewModel @Inject constructor(
         isPlaying: Boolean,
         showControls: Boolean,
         hideLogo: Boolean,
-        isBackgroundPlaying: Boolean = false
+        isBackgroundPlaying: Boolean = false,
+        idleFull: Boolean = false // [fork] round 105
     ) {
         _uiState.update { state ->
             if (state.isTrailerPlaying == isPlaying &&
                 state.isBackgroundTrailerPlaying == isBackgroundPlaying &&
                 state.showTrailerControls == showControls &&
-                state.hideLogoDuringTrailer == hideLogo
+                state.hideLogoDuringTrailer == hideLogo &&
+                state.nuvioCIdleFull == idleFull
             ) {
                 state
             } else {
@@ -396,7 +399,8 @@ class MetaDetailsViewModel @Inject constructor(
                     isTrailerPlaying = isPlaying,
                     isBackgroundTrailerPlaying = isBackgroundPlaying,
                     showTrailerControls = showControls,
-                    hideLogoDuringTrailer = hideLogo
+                    hideLogoDuringTrailer = hideLogo,
+                    nuvioCIdleFull = idleFull
                 )
             }
         }
@@ -484,6 +488,12 @@ class MetaDetailsViewModel @Inject constructor(
                     isPlayButtonFocused = false
                     setTrailerPlaybackState(isPlaying = false, showControls = false, hideLogo = false, isBackgroundPlaying = true)
                 } else handleTrailerEnded()
+            }
+            MetaDetailsEvent.NuvioCTrailerIdle -> { // [fork] round 105 TRAILER_IDLE_FULL_105: once per visit
+                if (!nuvioCIdleFullUsed && _uiState.value.isBackgroundTrailerPlaying) {
+                    nuvioCIdleFullUsed = true
+                    setTrailerPlaybackState(isPlaying = true, showControls = false, hideLogo = true, idleFull = true)
+                }
             }
             MetaDetailsEvent.OnTrailerBackPress -> handleTrailerBackPress()
             is MetaDetailsEvent.OnSharedTrailerSelected -> handleSharedTrailerSelected(event.trailer)

@@ -1464,20 +1464,41 @@ open class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
+                        val nuvioCSwitchScope = androidx.compose.runtime.rememberCoroutineScope()
                         val nuvioCPrismFinish: suspend (Int) -> Unit = { id ->
                             check(profileManager.profiles.value.any { it.id == id })
+                            // [fork] round 105 PRISM_SWITCH_SMOOTH_105: the new profile's background (picture, logo and genres
+                            // loaded first) dissolves in over the page, and only then does the app switch and rebuild Home
+                            // behind it. Off, or nothing to show: the switch happens at once, as before.
+                            val nuvioCCover = if (com.nuvio.tv.NuvioCFeatures.PRISM_SWITCH_SMOOTH_105 && com.nuvio.tv.NuvioCFeatures.STARTUP_SETTLE_TRANSITION && startupSplashEnabled)
+                                nuvioCPrepareSwitchCover(context, id) else null
+                            if (nuvioCCover != null) {
+                                focusedSplashColor = profileManager.profiles.value.first { it.id == id }.avatarColorHex
+                                focusedSplashBgUrl = nuvioCCover
+                                focusedSplashCacheKey = "trending-splash-$nuvioCCover"
+                                focusedSplashTheme = splashPrefs.getString("theme_$id", null)?.let { name -> AppTheme.entries.firstOrNull { it.name == name } } ?: AppTheme.WHITE
+                                nuvioCSwitchScope.launch { nuvioCSplashAlpha.animateTo(1f, tween(280, easing = LinearOutSlowInEasing)) }.join()
+                            }
+                            try {
                             if (com.nuvio.tv.NuvioCFeatures.STARTUP_FAST_96) nuvioCHomePrefetcher.get().refreshOnPick(id)
                             profileManager.setActiveProfile(id)
                             checkNotNull(kotlinx.coroutines.withTimeoutOrNull(PRISM_PROFILE_REQUEST_TIMEOUT_MS) {
                                 profileManager.activeProfileId.first { it == id }
                             }) { "Timed out waiting for the active profile" }
+                            } catch (failed: Exception) {
+                                // never leave the cover up over a page that did not change
+                                if (nuvioCCover != null) nuvioCSwitchScope.launch { nuvioCSplashAlpha.animateTo(0f, tween(250)) }
+                                throw failed
+                            }
                             startupSession++
                             profileSwitchedManually = true
                             splashTriggered = false
-                            focusedSplashColor = null
-                            focusedSplashBgUrl = null
-                            focusedSplashCacheKey = null
-                            focusedSplashTheme = null
+                            if (nuvioCCover == null) { // with a cover they stay until it has faded away
+                                focusedSplashColor = null
+                                focusedSplashBgUrl = null
+                                focusedSplashCacheKey = null
+                                focusedSplashTheme = null
+                            }
                             hasSelectedProfileThisSession = true
                             if (authManager.authState.value is AuthState.FullAccount) startupSyncService.requestSyncNow()
                         }

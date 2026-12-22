@@ -93,7 +93,7 @@ import com.nuvio.tv.ui.components.nuvioCHoldStops
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.NuvioTheme
 
-private val EDGE = 48.dp
+private val EDGE get() = com.nuvio.tv.ui.components.nuvioCPageSide105 // [fork] round 105 (was 48 dp)
 
 @Composable
 fun NuvioCExploreScreen(

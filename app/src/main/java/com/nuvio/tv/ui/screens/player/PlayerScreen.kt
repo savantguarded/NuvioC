@@ -1716,8 +1716,11 @@ fun PlayerScreen(
         )
 
         val nuvioCGuideUi82 = androidx.compose.runtime.rememberUpdatedState(uiState) // [fork] round 82
+        val nuvioCGuideOnScreen = remember { mutableStateOf(false) } // [fork] round 105 PARENTAL_GUIDE_105
         // Parental guide overlay (shows when video first starts playing)
         ParentalGuideOverlay(
+            nuvioCControls = uiState.showControls, // [fork] round 105: opening the controls sends it away
+            nuvioCOnScreen = nuvioCGuideOnScreen,
             warnings = uiState.parentalWarnings,
             isVisible = uiState.showParentalGuide,
             onAnimationComplete = {
@@ -1760,7 +1763,7 @@ fun PlayerScreen(
             }
         }
         val osdLogoAllowed = osdLogoDelayDone &&
-            !uiState.showParentalGuide &&
+            (if (com.nuvio.tv.NuvioCFeatures.PARENTAL_GUIDE_105) !nuvioCGuideOnScreen.value else !uiState.showParentalGuide) && // [fork] round 105: only while it is really drawn
             !uiState.showDisplayModeInfo &&
             (com.nuvio.tv.NuvioCFeatures.STATS_PANEL_RIGHT || !(uiState.playerStatsHudEnabled && uiState.playerStatsHudButtonAvailable)) // [fork] stats HUD sat top-left (now on the right)
 

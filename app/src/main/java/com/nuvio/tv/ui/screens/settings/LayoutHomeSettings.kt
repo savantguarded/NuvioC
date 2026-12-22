@@ -379,7 +379,7 @@ internal fun LayoutSidebarSection(
             com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.CLASSIC to stringResource(R.string.nuvio_c_sidebar_classic),
             com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.MODERN to stringResource(R.string.nuvio_c_sidebar_modern),
             com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.FADE to stringResource(R.string.nuvio_c_sidebar_fade),
-            com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.PRISM to stringResource(R.string.nuvio_c_sidebar_prism)
+            com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.PRISM to stringResource(if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_MODERN_IS_PRISM_105) R.string.nuvio_c_sidebar_modern else R.string.nuvio_c_sidebar_prism) // [fork] round 105
         )
         SettingsActionRow(
             title = stringResource(R.string.nuvio_c_sidebar_style),
@@ -390,7 +390,11 @@ internal fun LayoutSidebarSection(
         if (showStyles) {
             SettingsSingleChoiceDialog(
                 title = stringResource(R.string.nuvio_c_sidebar_style),
-                options = com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.entries.filter { com.nuvio.tv.NuvioCFeatures.SIDEBAR_PRISM || it != com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.PRISM }.map { SettingsPickerOption(value = it.name, title = labels.getValue(it)) },
+                options = com.nuvio.tv.ui.components.NuvioCSidebarStyle.offered().map { SettingsPickerOption(value = it.name, title = labels.getValue(it), description = if (!com.nuvio.tv.NuvioCFeatures.SIDEBAR_MODERN_IS_PRISM_105) null else stringResource(when (it) { // [fork] round 105
+                    com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.CLASSIC -> R.string.nuvio_c_sidebar_classic_desc
+                    com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.FADE -> R.string.nuvio_c_sidebar_fade_desc
+                    else -> R.string.nuvio_c_sidebar_modern_desc
+                })) },
                 selectedValue = current.name,
                 onOptionSelected = { name ->
                     val (modern, fade, prism) = com.nuvio.tv.ui.components.NuvioCSidebarStyle.store(com.nuvio.tv.ui.components.NuvioCSidebarStyleChoice.valueOf(name))

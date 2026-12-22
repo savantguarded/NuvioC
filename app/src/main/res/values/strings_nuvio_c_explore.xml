@@ -99,7 +99,7 @@
     <string name="nuvio_c_explore_pool_mainstream">Popular</string>
     <string name="nuvio_c_explore_pool_mainstream_hint">Well-known titles only</string>
     <string name="nuvio_c_explore_pool_wide">Balanced</string>
-    <string name="nuvio_c_explore_pool_wide_hint">Roulette\'s pool: known and lesser-known</string>
+    <string name="nuvio_c_explore_pool_wide_hint">Known and lesser-known</string>
     <string name="nuvio_c_explore_q_dark">Dark &amp; twisted</string>
     <string name="nuvio_c_explore_q_edge">Edge of your seat</string>
     <string name="nuvio_c_explore_q_feel_good">Feel-good</string>
@@ -132,7 +132,7 @@
     <string name="nuvio_c_explore_setting_refresh_sub">Counts the plain film and show pools again (match counts are kept for a day).</string>
     <string name="nuvio_c_explore_setting_region">Your region</string>
     <string name="nuvio_c_explore_setting_region_sub">Release dates, age ratings and where to watch. The US where TMDB has little data.</string>
-    <string name="nuvio_c_explore_settings_desc">Sidebar, region and refresh</string>
+    <string name="nuvio_c_explore_settings_desc">Sidebar, region and hidden picks</string>
     <string name="nuvio_c_explore_show">Show</string>
     <string name="nuvio_c_explore_shows">Shows</string>
     <string name="nuvio_c_explore_shows_only">Shows only</string>
@@ -222,4 +222,7 @@
     <string name="nuvio_c_explore_save_sec">Save</string>
     <string name="nuvio_c_explore_your_sets_n">Your filter sets · %1$d</string>
     <string name="nuvio_c_explore_no_sets">No saved sets yet. Set some filters, then save them here to load them in one press.</string>
+    <string name="nuvio_c_explore_reset">Reset hidden picks</string>
+    <string name="nuvio_c_explore_reset_sub">Titles you\'ve shuffled stay hidden for 30 days. This lets them come up again.</string>
+    <string name="nuvio_c_explore_reset_done">Done</string>
 </resources>

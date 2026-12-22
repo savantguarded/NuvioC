@@ -170,7 +170,7 @@ fun CastSection(
             // [fork] round 69 focus_return_v69: scroll the lazy row to the person first (anyone past the first few cards
             // isn't built yet, so one request silently failed), retry on a time budget, then hold while the row settles.
             // Person gone from the list: the first cast card, never a random spot.
-            val fromCast = com.nuvio.tv.NuvioCFeatures.DIRECTOR_IN_CAST && lastFocusedPersonKey?.startsWith("cast:$restorePersonId:") == true
+            val fromCast = com.nuvio.tv.NuvioCFeatures.DIRECTOR_IN_CAST && lastFocusedPersonKey()?.startsWith("cast:$restorePersonId:") == true
             val leadingIndex = if (fromCast) -1 else leadingCast.indexOfFirst { it.tmdbId == restorePersonId }
             val castIndex = cast.indexOfFirst { it.tmdbId == restorePersonId }
             val target = com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.castRestoreTarget(leadingIndex, castIndex, leadingCast.size, cast.size)
@@ -205,12 +205,13 @@ fun CastSection(
             return@LaunchedEffect
         }
         val nuvioCFromCast = com.nuvio.tv.NuvioCFeatures.DIRECTOR_IN_CAST && // [fork] same person in crew and cast: return to the card that was opened
-            lastFocusedPersonKey?.startsWith("cast:$restorePersonId:") == true
+            lastFocusedPersonKey()?.startsWith("cast:$restorePersonId:") == true
         val leadingIndex = if (nuvioCFromCast) -1 else leadingCast.indexOfFirst { it.tmdbId == restorePersonId }
         val castIndex = cast.indexOfFirst { it.tmdbId == restorePersonId }
         if (leadingIndex < 0 && castIndex < 0) {
             restorePending = false
             holdRestoreScrollSuppress = false
+            if (com.nuvio.tv.NuvioCFeatures.DETAIL_SCROLL_RELEASE_105) onRestoreFocusHandled() // [fork] round 105: the page must not stay locked
             return@LaunchedEffect
         }
         val targetRequester = when {
@@ -318,7 +319,7 @@ fun CastSection(
                     val isLastLeading = member == leadingCast.last()
                     val endPadding = if (isLastLeading && cast.isNotEmpty()) NuvioTheme.spacing.none else standardGap
                     val isRestoreTarget = member.tmdbId == restorePersonId &&
-                        !(com.nuvio.tv.NuvioCFeatures.DIRECTOR_IN_CAST && lastFocusedPersonKey?.startsWith("cast:$restorePersonId:") == true) // [fork]
+                        !(com.nuvio.tv.NuvioCFeatures.DIRECTOR_IN_CAST && lastFocusedPersonKey()?.startsWith("cast:$restorePersonId:") == true) // [fork]
                     val isFirstItem = index == 0
                     val focusKey = "leading:${member.tmdbId ?: member.name}:${member.character.orEmpty()}"
                     val focusRequester = if (isFirstItem) {
