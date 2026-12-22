@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-22. Round 105 + official 1.2.0-beta.9 merge, one build, pushed and building. Last published before it: round 104.
+Updated: 2026-12-22. Round 105 + official 1.2.0-beta.9 merge published in one build (run 51183935181). Its first Tests run failed on one Search test (an error leaked from an earlier test, most likely timing); the same code passed on a rerun.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 105.
