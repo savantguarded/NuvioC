@@ -2217,14 +2217,10 @@
 
     <string name="library_syncing">Traktライブラリを同期中\u2026</string>
     <string name="library_title">ライブラリ</string>
-    <string name="calendar_title">カレンダー</string>
     <string name="calendar_today">今日</string>
     <string name="calendar_tomorrow">明日</string>
     <string name="calendar_yesterday">昨日</string>
     <string name="calendar_updating">更新中…</string>
-    <string name="calendar_empty_title">今後のエピソードはありません</string>
-    <string name="calendar_empty_subtitle">ライブラリにあるシリーズや視聴中の番組の新しいエピソードがここに表示されます</string>
-    <string name="calendar_view_month">月</string>
     <string name="calendar_view_agenda">予定</string>
     <string name="calendar_previous_month">前の月</string>
     <string name="calendar_next_month">次の月</string>
@@ -2616,7 +2612,6 @@
     <string name="nav_discover">ディスカバー</string>
     <string name="nav_search">検索</string>
     <string name="nav_library">ライブラリ</string>
-    <string name="nav_calendar">カレンダー</string>
     <string name="nav_addons">アドオン</string>
     <string name="nav_movies">映画</string>
     <string name="nav_series">シリーズ</string>
