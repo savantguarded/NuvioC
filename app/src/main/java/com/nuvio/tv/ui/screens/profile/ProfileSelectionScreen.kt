@@ -914,6 +914,7 @@ private fun ProfileSelectionBackground(
     AnimatedContent(
         targetState = profileBackground,
         transitionSpec = {
+            if (com.nuvio.tv.NuvioCFeatures.PROFILE_PILL_112) fadeIn(tween(400)) togetherWith fadeOut(tween(1, delayMillis = 400)) else // [fork] round 112: the new picture fades in over the old one, no dark dip
             fadeIn(tween(320)) togetherWith fadeOut(tween(240))
         },
         contentKey = { background ->
@@ -1118,6 +1119,11 @@ internal fun ProfileGrid(
             color = NuvioTheme.colors.TextSecondary,
             fontSize = 18.sp,
             fontWeight = FontWeight.Medium
+        )
+    } else if (nuvioCClean && nuvioCProfileLeft() && com.nuvio.tv.NuvioCFeatures.PROFILE_PILL_112) { // [fork] round 112
+        NuvioCProfileColumn112(
+            profiles, activeProfileId, isManagementMode, enabled, canAddProfile, avatarImageUrlsById, profileThemes, focusRequesters, initialFocusIndex,
+            { lastFocusedIndex = it }, onProfileFocused, onProfileSelected, onProfileLongPress, onAddProfileClick
         )
     } else if (nuvioCClean && nuvioCProfileLeft()) { // [fork] profile_left: one column down the left
         NuvioCProfileLeftColumn(itemCount = totalItems) {
@@ -1490,7 +1496,7 @@ private fun ProfileCard(
     }
 }
 
-private fun parseProfileColor(colorHex: String): Color {
+internal fun parseProfileColor(colorHex: String): Color {
     return runCatching { Color(android.graphics.Color.parseColor(colorHex)) }
         .getOrDefault(NuvioPrimitives.blue500)
 }
@@ -1909,7 +1915,7 @@ internal fun CreateProfileOverlay(
     }
 }
 
-private fun isProfileSelectKey(keyCode: Int): Boolean {
+internal fun isProfileSelectKey(keyCode: Int): Boolean {
     return keyCode == AndroidKeyEvent.KEYCODE_DPAD_CENTER ||
         keyCode == AndroidKeyEvent.KEYCODE_ENTER ||
         keyCode == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER

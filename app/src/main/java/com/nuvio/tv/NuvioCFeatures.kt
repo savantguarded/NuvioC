@@ -1904,4 +1904,6 @@ object NuvioCFeatures {
     const val CONCIERGE_HERO_112 = true
     /** Delete profile asks with two buttons and opens on "Keep it". Off = one button, on Delete. */
     const val PROFILE_DELETE_112 = true
+    /** Choosing a profile: smaller circles down the left and one glass pill that glides between them and takes each name's width. Off = the large circles. */
+    const val PROFILE_PILL_112 = true
 }

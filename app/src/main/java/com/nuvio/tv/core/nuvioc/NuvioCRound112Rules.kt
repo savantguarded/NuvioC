@@ -60,4 +60,7 @@ object NuvioCRound112Rules {
         }
         return found.values.map { Service(it.provider, it.name, it.inside.toList()) }
     }
+
+    /** The profile pill's width (dp) for a name [name] dp wide: picture, name, room at the end; never under 150 or over 320. */
+    fun pill(name: Float): Float = (79f + name + 28f).coerceIn(150f, 320f)
 }
