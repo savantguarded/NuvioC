@@ -70,6 +70,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.transformations
 import com.nuvio.tv.data.nuvioc.NuvioCTasteLine
 import com.nuvio.tv.data.nuvioc.NuvioCTasteOverview
 import com.nuvio.tv.data.nuvioc.NuvioCTasteRange

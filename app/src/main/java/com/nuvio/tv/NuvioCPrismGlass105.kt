@@ -36,6 +36,7 @@ import androidx.compose.ui.util.lerp as lerpFloat
 import androidx.tv.material3.Icon
 import com.nuvio.tv.sidebar.render.SidebarGpuMaterial
 import com.nuvio.tv.sidebar.render.sidebarGpuBackdrop
+import com.nuvio.tv.ui.util.rememberRawSvgPainter
 
 /** Round 106: the resting icon, in the same units (2 = 1 dp on a 960 x 540 dp screen): 22 dp, 9 dp from the edge, centred on the page titles (41 dp down). */
 internal const val PRISM_MARGIN_SIZE_106 = 44f
