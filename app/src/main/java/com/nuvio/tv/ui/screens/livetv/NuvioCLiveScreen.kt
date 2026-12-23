@@ -187,8 +187,8 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
             LiveOption("Versions", o.ch.versions.joinToString(", ") { it.label.ifEmpty { "Standard" } }) { open = Open.Versions(o.ch) },
             LiveOption("Fix guide", "Match it by hand") { open = Open.Fix(o.ch) },
             LiveOption("Hide this channel") { vm.hide(o.ch) }
-        )) { open = null }
-        is Open.Versions -> LiveMenu(o.ch.name, "The same channel in different quality. If one drops, the next takes over.", o.ch.versions.mapIndexed { i, v -> LiveOption(v.label.ifEmpty { "Standard" }) { play(o.ch, i) } }) { open = null }
+        ), onDismiss = { open = null })
+        is Open.Versions -> LiveMenu(o.ch.name, "The same channel in different quality. If one drops, the next takes over.", o.ch.versions.mapIndexed { i, v -> LiveOption(v.label.ifEmpty { "Standard" }) { play(o.ch, i) } }, onDismiss = { open = null })
         is Open.Fix -> LiveFinder("Guide for ${o.ch.name}", "Type the channel's name", o.ch.name, { t -> vm.repo.guideNames(t).map { (gid, n) -> LiveOption(n) { vm.say("Guide changed. It fills in within a minute or two."); vm.fix(o.ch, gid) } } }, "No guide channel with that name.") { open = null }
         is Open.Game -> GameMenu(vm, o.g, config.hideScores, config.teams, onPlay = { ch, v -> open = null; vm.play(ch, v, vm.gameChannels[o.g.id].orEmpty(), "Sports"); onPlay() }, onWrong = { open = Open.Wrong(o.g) }, onMulti = { vm.multi(it); onPlay() }) { open = null }
         is Open.Wrong -> LiveFinder("Channel for ${o.g.title}", "Type the channel's name", "", { t -> if (t.isBlank()) emptyList() else vm.repo.search(t).first.map { ch -> LiveOption(ch.name, ch.group) { vm.wrongChannel(o.g, ch) } } }, "No channel with that name.") { open = null }
