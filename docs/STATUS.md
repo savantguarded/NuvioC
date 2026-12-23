@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Round 106 published (run 51206626113). `LayoutPreferenceDataStoreSearchLayoutTest` failed on the first try and passed on a rerun of the same code, the second build running: an error leaked from an earlier test. Worth finding the test it leaks from.
+Updated: 2026-12-23. Round 106 published (run 51206626113, second attempt). On the first attempt `LayoutPreferenceDataStoreSearchLayoutTest` ("disabling follow home…") failed with an AssertionError reported at its `runTest` line, not at one of its own checks; the rerun of the same code passed. Cause not found. If it fails again, get the full message from the test report first.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 106.
