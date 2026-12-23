@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Published: round 111 (Live TV), after round 110 (run 51324574753). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-23. Published: round 111 (Live TV, run 51353891354, third attempt), after round 110 (run 51324574753). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 111.
@@ -17,6 +17,7 @@ Updated: 2026-12-23. Published: round 111 (Live TV), after round 110 (run 513245
 - Prism is called Modern on screen; the code keeps the name Prism. Official's Modern sidebar code stays, unreachable.
 - Round 96 fast start stays off at owner's request (`STARTUP_FAST_96`).
 - Branch `round85-explore` may still be on GitHub (the proxy can't delete branches).
+- Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Fixing the first is waiting on the owner; until then rerun.
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
 
 ## Known gaps (owner accepted)
