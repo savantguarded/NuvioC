@@ -190,6 +190,7 @@ private fun LayoutSectionContent(
             focusRequester = customPosterQrFocusRequester
         )
         LayoutSection.DETAIL_PAGE -> LayoutDetailPageSection(uiState, onEvent)
+        LayoutSection.TRAILERS -> LayoutTrailersSection108(uiState, onEvent) // [fork] round 108
         LayoutSection.STREAMS -> LayoutStreamsSection(
             streamBadgeUiState = streamBadgeUiState,
             onShowFileSizeBadgesChange = viewModel::setShowFileSizeBadges,

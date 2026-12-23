@@ -88,7 +88,7 @@ class NuvioCExploreSettingsViewModel @Inject constructor(
 internal fun LayoutExploreSection(viewModel: NuvioCExploreSettingsViewModel = hiltViewModel()) {
     val config by viewModel.config.collectAsState()
     var regionOpen by remember { mutableStateOf(false) }
-    SettingsToggleRow(
+    if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) SettingsToggleRow( // round 108: else in Layout > Sidebar
         title = stringResource(R.string.nuvio_c_explore_setting_menu),
         subtitle = stringResource(R.string.nuvio_c_explore_setting_menu_sub),
         checked = config.menuVisible,

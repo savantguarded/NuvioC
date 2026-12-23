@@ -49,15 +49,16 @@ class SettingsStructureTest {
                 LayoutSection.HOME_LAYOUT,
                 LayoutSection.SEARCH_LAYOUT,
                 LayoutSection.HOME_CONTENT,
+                LayoutSection.CONTINUE_WATCHING, // [fork] round 108: next to Home content
                 LayoutSection.SIDEBAR,
                 LayoutSection.CALENDAR,
                 LayoutSection.EXPLORE, // [fork] round 85 (was SHUFFLE)
-                LayoutSection.CONTINUE_WATCHING,
                 LayoutSection.FOCUSED_POSTER,
                 LayoutSection.POSTER_CARD,
                 LayoutSection.CARD_DEPTH,
                 LayoutSection.CUSTOM_POSTERS,
                 LayoutSection.DETAIL_PAGE,
+                LayoutSection.TRAILERS, // [fork] round 108
                 LayoutSection.STREAMS
             ),
             visibleLayoutSections(essentialMode = false, focusedPosterHasOptions = true)

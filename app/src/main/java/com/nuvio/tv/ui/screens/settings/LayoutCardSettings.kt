@@ -203,6 +203,7 @@ internal fun LayoutContinueWatchingSection(
 
 internal fun LayoutSettingsUiState.focusedPosterHasOptions(): Boolean {
     val modernLandscape = selectedLayout == HomeLayout.MODERN && modernLandscapePostersEnabled
+    if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) return selectedLayout != HomeLayout.GRID && !modernLandscape // [fork] round 108: its trailer rows are in Trailers
     return selectedLayout != HomeLayout.GRID && (!modernLandscape || AppFeaturePolicy.inAppTrailerPlaybackEnabled)
 }
 
@@ -211,11 +212,7 @@ internal fun LayoutFocusedPosterSection(
     uiState: LayoutSettingsUiState,
     onEvent: (LayoutSettingsEvent) -> Unit
 ) {
-    val isModern = uiState.selectedLayout == HomeLayout.MODERN
-    val isLandscapeActive = uiState.modernLandscapePostersEnabled
-    val isModernLandscape = isModern && isLandscapeActive
-    val showAutoplayRow = AppFeaturePolicy.inAppTrailerPlaybackEnabled &&
-        (uiState.focusedPosterBackdropExpandEnabled || isModernLandscape)
+    val isModernLandscape = uiState.selectedLayout == HomeLayout.MODERN && uiState.modernLandscapePostersEnabled
 
     if (!isModernLandscape) {
         SettingsToggleRow(
@@ -241,6 +238,18 @@ internal fun LayoutFocusedPosterSection(
             )
         }
     }
+
+    if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) FocusedPosterTrailerRows(uiState, onEvent) // [fork] round 108: else in Layout > Trailers
+}
+
+/** [fork] round 108 SETTINGS_ORDER_108: the trailer rows of focused posters, taken out of the section above unchanged. */
+@Composable
+internal fun FocusedPosterTrailerRows(uiState: LayoutSettingsUiState, onEvent: (LayoutSettingsEvent) -> Unit) {
+    val isModern = uiState.selectedLayout == HomeLayout.MODERN
+    val isLandscapeActive = uiState.modernLandscapePostersEnabled
+    val isModernLandscape = isModern && isLandscapeActive
+    val showAutoplayRow = AppFeaturePolicy.inAppTrailerPlaybackEnabled &&
+        (uiState.focusedPosterBackdropExpandEnabled || isModernLandscape)
 
     if (showAutoplayRow) {
         SettingsToggleRow(
@@ -314,6 +323,7 @@ internal fun LayoutPosterCardSection(
         PresetOption(stringResource(R.string.layout_preset_pill), 16)
     )
 
+    if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108 && com.nuvio.tv.NuvioCFeatures.FOCUS_GLIDE_106) FocusMovementRow106() // [fork] round 108: every page follows it, so not under Home
     OptionRow(
         title = stringResource(R.string.layout_card_width),
         selectedValue = uiState.posterCardWidthDp,

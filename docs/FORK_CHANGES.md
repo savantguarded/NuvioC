@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 804 switches, 5 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
+Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 805 switches, 5 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -25,17 +25,17 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 - Sync results remembered per profile, title and file (add-on subtitles on ExoPlayer), restored lightly once the player is ready (`SYNC_*`, `player/NuvioCSyncMemory.kt`).
 
 - Settings page in four groups (Choosing, Sync, Look, Advanced); one Sound descriptions choice for the two SDH switches; Default source Built-in / Add-on per profile: with Add-on the built-in one shows until the add-on is ready, your own choice is never replaced (`SUB_SETTINGS_105`, `SUB_SOURCE_105`, `ui/screens/settings/NuvioCSubtitleSettings105.kt`, `core/nuvioc/NuvioCRound105Rules.kt`).
-- Add-on subtitle by default: taken as soon as one in your first language arrives; the built-in one stays on screen until it is loaded and synced, and stays for good if it doesn't fit (`SUB_HOLD_106`, `player/NuvioCSubHold106.kt`; ExoPlayer only). Sync message fainter and HDR-dimmed from the start (`SYNC_NOTE_SOFT_106`).
+- Add-on subtitle by default: taken as soon as one in your first language arrives; the built-in one stays on screen until it is loaded and synced, and stays for good if it doesn't fit (`SUB_HOLD_106`, `player/NuvioCSubHold106.kt`; ExoPlayer only). Sync message fainter (`SYNC_NOTE_SOFT_106`).
 
 ## Audio and HDR
 - Per-format passthrough switches per profile (off formats decode to multichannel PCM, others keep passing through), track pick ignores the switch, night mode with schedule (`PASSTHROUGH_*`, `NIGHT_*`, `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`). Never touch decoder selection.
 - 60% dim of subtitles and controls during HDR / HLG / DV, detected read-only from filename, official detection and the video header (`HDR_*`, `player/NuvioCHdrDim.kt`, `NuvioCSpsColor.kt`).
 
 ## Loading, pause, playback flow
-- Loading screen: one left column, slow logo fade, small quiet facts, synopsis (3 lines), file name (`LOADING_LEFT_106`, `player/NuvioCLoadingLeft106.kt`). Pause screen after 8 s with a fixed dark shade and an accent progress line; it never copies the video frame (froze the TCL) (`PAUSE_*`, `player/NuvioCPauseScreen.kt`).
-- Loading logo 320 x 142 dp, one breathing clock across source search and player, words slide up bottom left above the file name (`LOADING_BOLD_107`, `LOADING_SLIDE_108`, `player/NuvioCLoadingClock108.kt`). The DOLBY VISION badge needs the file to be DV or the converter to have converted something, so HDR10 says HDR10 on Auto (`DV_REAL_107`). Diagnostics > Last playback says when and why it last buffered again (`player/NuvioCPlaybackStats.kt`).
+- Loading screen: one left column, facts, 3-line synopsis, file name (`LOADING_LEFT_106`, `player/NuvioCLoadingLeft106.kt`). Pause screen after 8 s with a fixed dark shade and an accent progress line; never copies the video frame (`PAUSE_*`, `player/NuvioCPauseScreen.kt`).
+- Loading logo 320 x 142 dp, one breathing clock across source search and player, words slide up bottom left above the file name (`LOADING_BOLD_107`, `LOADING_SLIDE_108`, `player/NuvioCLoadingClock108.kt`). The DOLBY VISION badge needs the file to be DV or the converter to have converted something, so HDR10 says HDR10 on Auto (`DV_REAL_107`). Last rebuffer in Diagnostics (`player/NuvioCPlaybackStats.kt`).
 - Next without countdown, episode titles from the meta add-on, last-played stream marked and jumped to (`ui/components/NuvioCStreamMarkTab80.kt`), next episode's sources searched and unlocked ~1 min into playback (`NEXT_*`, `player/NuvioCNextUp76.kt`).
-- Parental guide: 10 s in severity colours on a soft corner shade, drawn from one clock (no redraw while it holds), fades at once when the controls open, waits 5 s on HDR for the TV's badge (`PARENTAL_*`, `player/NuvioCParentalGuide105.kt`, `ParentalGuideOverlay.kt`).
+- Parental guide: 10 s in severity colours on a soft corner shade, hidden while the controls are open, then back (`PARENTAL_RETURN_108`), waits 5 s on HDR for the TV's badge (`PARENTAL_*`, `player/NuvioCParentalGuide105.kt`, `ParentalGuideOverlay.kt`).
 
 ## Details page
 - Hero: logo box, facts / ratings / synopsis / quality line rhythm, round Shuffle / Rate / Ratings graph / Bell buttons with focus labels; watched, library, bell and shuffle share one "on" look, navy with an accent icon (`STATE_LOOK_105`); no bell on films released over 120 days ago (`HERO_*`, `DETAIL_*`, `HeroSection.kt`, `ui/screens/detail/NuvioCDetail*.kt`).
@@ -59,7 +59,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 - Featured layout: full-screen carousel. Order: context line (live status in accent, network part soft white), logo, TMDB tagline (`FEATURED_READY_105`; late lines slide in, ratings asked once the setting is known: `FEATURED_FIRST_108`), ratings | quality badges (no scores = badges at the left edge), 3-line synopsis, age chip then year · seasons / length · genres; Play pill names the episode.
 - Featured start: opens on the last set saved on the TV per profile; the fresh set takes over at the next slide change (`FEATURED_*`, `TAGS_*`, `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`).
 - Modern rows: Starring line, logos that grow into free height, rows fade under the hero, sidebar Home returns to the top without clipping Continue Watching (`STARRING_*`, `LOGO_*`, `HOME_*`, `ModernHomeContent.kt`, `ModernHomeHero.kt`).
-- Focus movement, Fixed or Gliding (Settings > Layout, per profile, synced): the focused card draws its ring and glow travelling from the last card (`FOCUS_GLIDE_106`, `ui/components/NuvioCFocusGlide106.kt`, hook in `ui/components/LightweightCard.kt`).
+- Focus movement, Fixed or Gliding (per profile, synced): the focused card draws its ring and glow travelling from the last card (`FOCUS_GLIDE_106`, `ui/components/NuvioCFocusGlide106.kt`, hook in `ui/components/LightweightCard.kt`).
 - Gliding also covers the filmography, every details row, Library, Explore and folder grids, studio pages (`FOCUS_GLIDE_MORE_107`, `GLIDE_REST_108`). Back on Home lands on the poster you left from, also after sidebar Home was used (`HOME_RETURN_107`, `home/NuvioCHomeReturn107.kt`). Carousel to rows no longer redraws both layers each frame (`CAROUSEL_LIGHT_107`).
 - Continue Watching / Upcoming cards scroll cut text, premieres only for followed shows; Extra large cards, clock, offline card, poster glow, Grid hidden (`CW_*`, `CARD_SIZE_XL`, `NO_GRID_LAYOUT`, `ui/components/NuvioCCardSize.kt`).
 
@@ -97,6 +97,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 - Prism round 105: glass drawn from values read while drawing (`PRISM_GLASS_DRAW_105`, `src/NuvioCPrismGlass105.kt`), profile switch behind a fading cover with no spinner (`PRISM_SWITCH_SMOOTH_105`), brighter picker (`PRISM_PICKER_BRIGHT_105`).
 - Prism at rest is a 27 dp see-through icon in the side margin, no label; Left grows it into the menu (`PILL_MARGIN_106`, `PILL_HIGHER_107`). Page titles show again (`PAGE_TITLES_106`).
 - Settings: full height, no page title (`SETTINGS_FULL_107`). One title look on every page (`PAGE_TITLE_LOOK_107`, `ui/components/NuvioCPageMargin.kt`).
+- Settings order: languages first in Audio, passthrough low; page switches in Sidebar; Focus movement in Poster Card; one Trailers section (`SETTINGS_ORDER_108`, `settings/NuvioCSettingsOrder108.kt`).
 - Settings descriptions get a closing full stop when drawn (`SETTINGS_STOPS_106`). "Add-on" and "show" wording for official's English texts: `app/src/full/res/values/nuvio_c_wording.xml`, written by `scripts/nuvio-c-wording.py` (rerun after a merge).
 - Profile screen: one background picture per profile per app start (`PROFILE_BG_LOCK_105`); profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather pill left of the clock in its look (Open-Meteo; city from the Calendar zone or Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`).
 - Start-up: official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`). Home waits for sync and pictures before showing (round 33 settle; the round 96 fast start is switched off).
@@ -109,7 +110,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 ## Switched off (reverted, code still present: cleanup candidates)
 - `DETAIL_FOCUS_LOG`: diagnostics only; turn on to trace a details focus bug over adb.
 - `LIBRARY_WATCHED_LOCAL`, `HOME_RATINGS_BATCH`: official covers both since beta.7.
-- `EXPLORE_TYPE_COUNTS`: owner dropped counts on Movies / Shows.
+- `EXPLORE_TYPE_COUNTS`: owner dropped the counts.
 - `STARTUP_FAST_96`: owner reverted to the settled start (Home felt unsettled); round 33 sync and picture waits are back.
 
 ## Keeping this file true

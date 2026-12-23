@@ -57,7 +57,52 @@ internal fun LayoutDetailPageSection(
         onClick = { showRatingsDialog = true }
     )
 
-    SettingsSectionLabel(text = stringResource(R.string.layout_detail_group_trailers))
+    if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) { // [fork] round 108: Layout > Trailers has them all
+        SettingsSectionLabel(text = stringResource(R.string.layout_detail_group_trailers))
+        DetailTrailerRows(uiState, onEvent, quality = true)
+    }
+
+    SettingsSectionLabel(text = stringResource(R.string.layout_detail_group_metadata))
+    SettingsToggleRow(
+        title = stringResource(R.string.layout_prefer_external_meta),
+        subtitle = stringResource(R.string.layout_prefer_external_meta_sub),
+        checked = uiState.preferExternalMetaAddonDetail,
+        onToggle = {
+            onEvent(LayoutSettingsEvent.SetPreferExternalMetaAddonDetail(!uiState.preferExternalMetaAddonDetail))
+        }
+    )
+    SettingsToggleRow(
+        title = stringResource(R.string.layout_show_full_release_date),
+        subtitle = stringResource(R.string.layout_show_full_release_date_sub),
+        checked = uiState.showFullReleaseDate,
+        onToggle = { onEvent(LayoutSettingsEvent.SetShowFullReleaseDate(!uiState.showFullReleaseDate)) }
+    )
+
+    if (showOverlayStyleDialog) {
+        EpisodeOptionsOverlayStyleDialog(
+            currentStyle = uiState.episodeOptionsOverlayStyle,
+            onStyleSelected = { style ->
+                onEvent(LayoutSettingsEvent.SetEpisodeOptionsOverlayStyle(style))
+                showOverlayStyleDialog = false
+            },
+            onDismiss = { showOverlayStyleDialog = false }
+        )
+    }
+    if (showRatingsDialog) {
+        EpisodeRatingsDialog(
+            currentVisibility = uiState.detailImdbRatingsVisibility,
+            onVisibilitySelected = { visibility ->
+                onEvent(LayoutSettingsEvent.SetDetailImdbRatingsVisibility(visibility))
+                showRatingsDialog = false
+            },
+            onDismiss = { showRatingsDialog = false }
+        )
+    }
+}
+
+/** [fork] round 108 SETTINGS_ORDER_108: the trailer rows of the details page, taken out of the section above unchanged. */
+@Composable
+internal fun DetailTrailerRows(uiState: LayoutSettingsUiState, onEvent: (LayoutSettingsEvent) -> Unit, quality: Boolean) {
     if (AppFeaturePolicy.inAppTrailerPlaybackEnabled) {
         SettingsToggleRow(
             title = stringResource(R.string.audio_autoplay_trailers),
@@ -103,6 +148,22 @@ internal fun LayoutDetailPageSection(
                 }
             )
         }
+    }
+    if (quality) DetailTrailerQualityRows(uiState, onEvent)
+    SettingsToggleRow(
+        title = stringResource(R.string.layout_trailer_button),
+        subtitle = stringResource(R.string.layout_trailer_button_sub),
+        checked = uiState.detailPageTrailerButtonEnabled,
+        onToggle = {
+            onEvent(LayoutSettingsEvent.SetDetailPageTrailerButtonEnabled(!uiState.detailPageTrailerButtonEnabled))
+        }
+    )
+}
+
+/** [fork] round 108: the rows that hold for every trailer. */
+@Composable
+internal fun DetailTrailerQualityRows(uiState: LayoutSettingsUiState, onEvent: (LayoutSettingsEvent) -> Unit) {
+    if (AppFeaturePolicy.inAppTrailerPlaybackEnabled) {
         if (AppFeaturePolicy.youTubeTrailerPlaybackEnabled) {
             SettingsToggleRow(
                 title = stringResource(R.string.layout_trailer_4k),
@@ -119,51 +180,6 @@ internal fun LayoutDetailPageSection(
         }
     }
     NuvioCPreferImdbTrailersRow() // [fork]
-    SettingsToggleRow(
-        title = stringResource(R.string.layout_trailer_button),
-        subtitle = stringResource(R.string.layout_trailer_button_sub),
-        checked = uiState.detailPageTrailerButtonEnabled,
-        onToggle = {
-            onEvent(LayoutSettingsEvent.SetDetailPageTrailerButtonEnabled(!uiState.detailPageTrailerButtonEnabled))
-        }
-    )
-
-    SettingsSectionLabel(text = stringResource(R.string.layout_detail_group_metadata))
-    SettingsToggleRow(
-        title = stringResource(R.string.layout_prefer_external_meta),
-        subtitle = stringResource(R.string.layout_prefer_external_meta_sub),
-        checked = uiState.preferExternalMetaAddonDetail,
-        onToggle = {
-            onEvent(LayoutSettingsEvent.SetPreferExternalMetaAddonDetail(!uiState.preferExternalMetaAddonDetail))
-        }
-    )
-    SettingsToggleRow(
-        title = stringResource(R.string.layout_show_full_release_date),
-        subtitle = stringResource(R.string.layout_show_full_release_date_sub),
-        checked = uiState.showFullReleaseDate,
-        onToggle = { onEvent(LayoutSettingsEvent.SetShowFullReleaseDate(!uiState.showFullReleaseDate)) }
-    )
-
-    if (showOverlayStyleDialog) {
-        EpisodeOptionsOverlayStyleDialog(
-            currentStyle = uiState.episodeOptionsOverlayStyle,
-            onStyleSelected = { style ->
-                onEvent(LayoutSettingsEvent.SetEpisodeOptionsOverlayStyle(style))
-                showOverlayStyleDialog = false
-            },
-            onDismiss = { showOverlayStyleDialog = false }
-        )
-    }
-    if (showRatingsDialog) {
-        EpisodeRatingsDialog(
-            currentVisibility = uiState.detailImdbRatingsVisibility,
-            onVisibilitySelected = { visibility ->
-                onEvent(LayoutSettingsEvent.SetDetailImdbRatingsVisibility(visibility))
-                showRatingsDialog = false
-            },
-            onDismiss = { showRatingsDialog = false }
-        )
-    }
 }
 
 @Composable

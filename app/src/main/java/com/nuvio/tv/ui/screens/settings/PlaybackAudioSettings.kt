@@ -24,72 +24,7 @@ internal fun PlaybackAudioSection(
     val enabled = settings.playerPreference != PlayerPreference.EXTERNAL
     val isExoEngine = settings.usesExoPlayerEngine
 
-    SettingsNote(text = stringResource(R.string.audio_passthrough_info))
-    // [fork] round 51 passthrough_formats: which formats go to the soundbar as they are
-    if (com.nuvio.tv.NuvioCFeatures.PASSTHROUGH_FORMATS && isExoEngine) {
-        val ptContext = androidx.compose.ui.platform.LocalContext.current
-        androidx.compose.runtime.remember { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.load(ptContext); true }
-        val choose = com.nuvio.tv.ui.screens.player.NuvioCPassthrough.choose.value
-        SettingsActionRow(
-            title = stringResource(R.string.nuvio_c_pt_title),
-            subtitle = stringResource(R.string.nuvio_c_pt_sub),
-            value = stringResource(if (choose) R.string.nuvio_c_pt_choose else R.string.nuvio_c_pt_auto),
-            enabled = enabled,
-            onClick = { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.setChoose(ptContext, !choose) }
-        )
-        if (choose) {
-            val rows = listOf(
-                com.nuvio.tv.ui.screens.player.NuvioCPassthrough.Format.DD to R.string.nuvio_c_pt_dd,
-                com.nuvio.tv.ui.screens.player.NuvioCPassthrough.Format.DDP to R.string.nuvio_c_pt_ddp,
-                com.nuvio.tv.ui.screens.player.NuvioCPassthrough.Format.TRUEHD to R.string.nuvio_c_pt_truehd,
-                com.nuvio.tv.ui.screens.player.NuvioCPassthrough.Format.DTS to R.string.nuvio_c_pt_dts,
-                com.nuvio.tv.ui.screens.player.NuvioCPassthrough.Format.DTSHD to R.string.nuvio_c_pt_dtshd
-            )
-            rows.forEach { (f, label) ->
-                val checked = com.nuvio.tv.ui.screens.player.NuvioCPassthrough.state(f).value
-                SettingsToggleRow(
-                    title = stringResource(label),
-                    subtitle = stringResource(if (checked) R.string.nuvio_c_pt_on_sub else R.string.nuvio_c_pt_off_sub),
-                    checked = checked,
-                    onToggle = { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.set(ptContext, f, !checked) },
-                    enabled = enabled
-                )
-            }
-            // [fork] round 52: what happens to the formats switched off above
-            val anyOff = rows.any { (f, _) -> !com.nuvio.tv.ui.screens.player.NuvioCPassthrough.state(f).value }
-            if (anyOff && com.nuvio.tv.NuvioCFeatures.DECODED_DIALOGUE_LIFT) {
-                androidx.compose.runtime.remember { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.liftArmed(ptContext); true }
-                val lift = com.nuvio.tv.ui.screens.player.NuvioCPassthrough.lift.value
-                val levels = com.nuvio.tv.data.local.NightModeLevel.entries
-                SettingsActionRow(
-                    title = stringResource(R.string.nuvio_c_pt_lift_title),
-                    subtitle = stringResource(R.string.nuvio_c_pt_lift_sub),
-                    value = stringResource(
-                        when (lift) {
-                            com.nuvio.tv.data.local.NightModeLevel.OFF -> R.string.nuvio_c_pt_lift_off
-                            com.nuvio.tv.data.local.NightModeLevel.LIGHT -> R.string.nuvio_c_pt_lift_light
-                            com.nuvio.tv.data.local.NightModeLevel.MEDIUM -> R.string.nuvio_c_pt_lift_medium
-                            else -> R.string.nuvio_c_pt_lift_strong
-                        }
-                    ),
-                    enabled = enabled,
-                    onClick = { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.setLift(ptContext, levels[(levels.indexOf(lift) + 1) % levels.size]) }
-                )
-            }
-            if (anyOff && com.nuvio.tv.NuvioCFeatures.DECODED_SURROUND) {
-                androidx.compose.runtime.remember { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.wantsSurround(ptContext); true }
-                val surround = com.nuvio.tv.ui.screens.player.NuvioCPassthrough.surround.value
-                SettingsToggleRow(
-                    title = stringResource(R.string.nuvio_c_pt_surround_title),
-                    subtitle = stringResource(R.string.nuvio_c_pt_surround_sub),
-                    checked = surround,
-                    onToggle = { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.setSurround(ptContext, !surround) },
-                    enabled = enabled
-                )
-            }
-        }
-    }
-
+    if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) PassthroughRows(isExoEngine, enabled) // [fork] round 108: else below, after the everyday rows
     SettingsActionRow(
         title = stringResource(R.string.audio_preferred_lang),
         subtitle = null,
@@ -161,6 +96,10 @@ internal fun PlaybackAudioSection(
         if (nightOn && com.nuvio.tv.NuvioCFeatures.NIGHT_SCHEDULE) NuvioCNightScheduleRows(enabled) // [fork] round 34
     }
 
+    if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) { // [fork] round 108
+        SettingsSectionLabel(text = stringResource(R.string.nuvio_c_pt_section_108))
+        PassthroughRows(isExoEngine, enabled)
+    }
     if (!isExoEngine) return
 
     SettingsSectionLabel(text = stringResource(R.string.audio_advanced_section))
@@ -217,6 +156,76 @@ internal fun PlaybackAudioSection(
         onToggle = { onUpdate { setForceOpticalPassthrough(!settings.forceOpticalPassthrough) } },
         enabled = enabled && settings.decoderPriority != 0
     )
+}
+
+/** [fork] round 108: what goes to the soundbar as it is, taken out of the section above unchanged. */
+@Composable
+private fun PassthroughRows(isExoEngine: Boolean, enabled: Boolean) {
+    SettingsNote(text = stringResource(R.string.audio_passthrough_info))
+    // [fork] round 51 passthrough_formats: which formats go to the soundbar as they are
+    if (com.nuvio.tv.NuvioCFeatures.PASSTHROUGH_FORMATS && isExoEngine) {
+        val ptContext = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.runtime.remember { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.load(ptContext); true }
+        val choose = com.nuvio.tv.ui.screens.player.NuvioCPassthrough.choose.value
+        SettingsActionRow(
+            title = stringResource(R.string.nuvio_c_pt_title),
+            subtitle = stringResource(R.string.nuvio_c_pt_sub),
+            value = stringResource(if (choose) R.string.nuvio_c_pt_choose else R.string.nuvio_c_pt_auto),
+            enabled = enabled,
+            onClick = { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.setChoose(ptContext, !choose) }
+        )
+        if (choose) {
+            val rows = listOf(
+                com.nuvio.tv.ui.screens.player.NuvioCPassthrough.Format.DD to R.string.nuvio_c_pt_dd,
+                com.nuvio.tv.ui.screens.player.NuvioCPassthrough.Format.DDP to R.string.nuvio_c_pt_ddp,
+                com.nuvio.tv.ui.screens.player.NuvioCPassthrough.Format.TRUEHD to R.string.nuvio_c_pt_truehd,
+                com.nuvio.tv.ui.screens.player.NuvioCPassthrough.Format.DTS to R.string.nuvio_c_pt_dts,
+                com.nuvio.tv.ui.screens.player.NuvioCPassthrough.Format.DTSHD to R.string.nuvio_c_pt_dtshd
+            )
+            rows.forEach { (f, label) ->
+                val checked = com.nuvio.tv.ui.screens.player.NuvioCPassthrough.state(f).value
+                SettingsToggleRow(
+                    title = stringResource(label),
+                    subtitle = stringResource(if (checked) R.string.nuvio_c_pt_on_sub else R.string.nuvio_c_pt_off_sub),
+                    checked = checked,
+                    onToggle = { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.set(ptContext, f, !checked) },
+                    enabled = enabled
+                )
+            }
+            // [fork] round 52: what happens to the formats switched off above
+            val anyOff = rows.any { (f, _) -> !com.nuvio.tv.ui.screens.player.NuvioCPassthrough.state(f).value }
+            if (anyOff && com.nuvio.tv.NuvioCFeatures.DECODED_DIALOGUE_LIFT) {
+                androidx.compose.runtime.remember { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.liftArmed(ptContext); true }
+                val lift = com.nuvio.tv.ui.screens.player.NuvioCPassthrough.lift.value
+                val levels = com.nuvio.tv.data.local.NightModeLevel.entries
+                SettingsActionRow(
+                    title = stringResource(R.string.nuvio_c_pt_lift_title),
+                    subtitle = stringResource(R.string.nuvio_c_pt_lift_sub),
+                    value = stringResource(
+                        when (lift) {
+                            com.nuvio.tv.data.local.NightModeLevel.OFF -> R.string.nuvio_c_pt_lift_off
+                            com.nuvio.tv.data.local.NightModeLevel.LIGHT -> R.string.nuvio_c_pt_lift_light
+                            com.nuvio.tv.data.local.NightModeLevel.MEDIUM -> R.string.nuvio_c_pt_lift_medium
+                            else -> R.string.nuvio_c_pt_lift_strong
+                        }
+                    ),
+                    enabled = enabled,
+                    onClick = { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.setLift(ptContext, levels[(levels.indexOf(lift) + 1) % levels.size]) }
+                )
+            }
+            if (anyOff && com.nuvio.tv.NuvioCFeatures.DECODED_SURROUND) {
+                androidx.compose.runtime.remember { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.wantsSurround(ptContext); true }
+                val surround = com.nuvio.tv.ui.screens.player.NuvioCPassthrough.surround.value
+                SettingsToggleRow(
+                    title = stringResource(R.string.nuvio_c_pt_surround_title),
+                    subtitle = stringResource(R.string.nuvio_c_pt_surround_sub),
+                    checked = surround,
+                    onToggle = { com.nuvio.tv.ui.screens.player.NuvioCPassthrough.setSurround(ptContext, !surround) },
+                    enabled = enabled
+                )
+            }
+        }
+    }
 }
 
 @Composable

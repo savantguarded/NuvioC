@@ -1844,4 +1844,6 @@ object NuvioCFeatures {
     const val PARENTAL_RETURN_108 = true
     /** Back from the player: the episode row is already where the focused card rests, so it no longer slides after landing. Off = round 107. */
     const val EPISODE_STILL_108 = true
+    /** Settings order: Audio starts with the languages; Sidebar starts with its look and holds every page switch; Focus movement under Poster Card; Continue Watching after Home Content; every trailer setting in one Trailers section. Off = round 107 places. */
+    const val SETTINGS_ORDER_108 = true
 }

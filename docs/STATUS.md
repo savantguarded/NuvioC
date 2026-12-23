@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Published: round 107 (run 51222651174). Round 108 is on the branch, NOT published: waiting for the owner's look at canvas "Nuvio C: Round 108" (filmography, loading, settings order). The full test suite has 12 failures in official's tests that no fork round 107 file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-23. Published: round 107 (run 51222651174). Round 108 is approved (title in accent, all five settings moves) and on the branch, tested but NOT published: the owner wants one update together with the next session's work, so the next release build carries both. The full test suite has 12 failures in official's tests that no fork round 107 file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 108.
@@ -27,6 +27,7 @@ Updated: 2026-12-23. Published: round 107 (run 51222651174). Round 108 is on the
 - Filmography: opening and closing the biography is smooth; Down / Up between photo, pills and posters; closing returns to the photo.
 - Content warnings: controls or a panel, then back: they return without the entrance. Gliding on Cast, Reviews, Companies, Trailers.
 - Episode row after the player: no slide after focus lands (Fixed and Gliding).
+- Settings: Layout > Sidebar (page switches at the end), Poster Card (Focus movement first), Trailers; Playback > Audio (languages first, passthrough low). Off: `SETTINGS_ORDER_108`.
 
 ## Still to check on the TV (round 107), riskiest first
 - Home: sidebar Home once, then open and leave titles from deep rows: focus stays on the poster (Fixed and Gliding, carousel on).
@@ -41,7 +42,7 @@ Updated: 2026-12-23. Published: round 107 (run 51222651174). Round 108 is on the
 ## Still to check on the TV (round 106)
 - Add-on subtitles by default: the built-in one stays, then the add-on one takes over with no blank gap; a pick of your own, or Off, works at once during the wait. Off: `SUB_HOLD_106`.
 - Sidebar icon: not cropped by the TV edge (TCL, Samsung, onn); Left grows it into the menu smoothly; the profile picker still opens and closes well; clear of titles and Settings (round 107: bigger, higher). Off: `PILL_HIGHER_107`.
-- Settings > Layout > Focus movement > Gliding: ring and glow travel with no flicker, held Left / Right keeps up, posters that expand, Continue Watching in every card style, labels on; second profile keeps its own choice.
+- Focus movement > Gliding (Layout > Poster Card): ring and glow travel with no flicker, held Left / Right keeps up, posters that expand, Continue Watching in every card style, labels on; second profile keeps its own choice.
 - Insights: nothing clipped in Overview (three rows per list), hours and days bars level.
 - Filmography: guest parts show S1 E3; Sort, Movies / Shows; Back from a title lands on it; opening and closing the biography.
 - Loading: logo breathes, text small and still, hand-over from the source search. HDR: the sync message never flashes bright.

@@ -214,7 +214,7 @@ internal fun LayoutCalendarSection(viewModel: CalendarSettingsViewModel = hiltVi
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     var dialog by remember { mutableStateOf<String?>(null) }
 
-    SettingsToggleRow(
+    if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) SettingsToggleRow( // [fork] round 108: else in Layout > Sidebar
         title = stringResource(R.string.calendar_setting_menu),
         subtitle = stringResource(R.string.calendar_setting_menu_sub),
         checked = current.menuVisible,

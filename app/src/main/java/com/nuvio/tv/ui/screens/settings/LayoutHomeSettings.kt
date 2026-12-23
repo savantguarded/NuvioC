@@ -279,7 +279,7 @@ private fun LayoutOptionRow(
 
 /** [fork] round 106 FOCUS_GLIDE_106: "Focus movement", Fixed or Gliding (this profile, synced). */
 @Composable
-private fun FocusMovementRow106() {
+internal fun FocusMovementRow106() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val gliding by com.nuvio.tv.ui.components.NuvioCFocusMove106.gliding.collectAsState()
     androidx.compose.runtime.LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCFocusMove106.reload(context) }
@@ -288,7 +288,7 @@ private fun FocusMovementRow106() {
     val glide = stringResource(R.string.nuvio_c_focus_gliding)
     SettingsActionRow(
         title = stringResource(R.string.nuvio_c_focus_move),
-        subtitle = stringResource(R.string.nuvio_c_focus_move_sub),
+        subtitle = stringResource(if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) R.string.nuvio_c_focus_move_sub_108 else R.string.nuvio_c_focus_move_sub),
         value = if (gliding) glide else fixed,
         onClick = { choosing = true }
     )
@@ -309,7 +309,7 @@ internal fun LayoutHomeContentSection(
     uiState: LayoutSettingsUiState,
     onEvent: (LayoutSettingsEvent) -> Unit
 ) {
-    if (com.nuvio.tv.NuvioCFeatures.FOCUS_GLIDE_106 && uiState.selectedLayout == HomeLayout.MODERN) FocusMovementRow106() // [fork] round 106
+    if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108 && com.nuvio.tv.NuvioCFeatures.FOCUS_GLIDE_106 && uiState.selectedLayout == HomeLayout.MODERN) FocusMovementRow106() // [fork] round 106
     if (uiState.selectedLayout == HomeLayout.MODERN) {
         SettingsToggleRow(
             title = stringResource(R.string.layout_poster_labels),
@@ -382,21 +382,27 @@ internal fun LayoutHomeContentSection(
 }
 
 @Composable
-internal fun LayoutSidebarSection(
-    uiState: LayoutSettingsUiState,
-    onEvent: (LayoutSettingsEvent) -> Unit
-) {
-    // [fork] round 69 SIDEBAR_FADE: one "Sidebar style" choice (Classic / Modern / Fade) instead of the Modern switch
-    val nuvioCContext = androidx.compose.ui.platform.LocalContext.current
+internal fun ActivityMenuRow() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     if (com.nuvio.tv.NuvioCFeatures.ACTIVITY) { // [fork] round 84: Activity page in the sidebar (per profile, synced)
         val nuvioCActivityMenu by com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.menu.collectAsState()
         SettingsToggleRow(
             title = stringResource(R.string.nuvio_c_activity_menu),
             subtitle = stringResource(R.string.nuvio_c_activity_menu_sub),
             checked = nuvioCActivityMenu,
-            onToggle = { com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.setMenu(nuvioCContext, !nuvioCActivityMenu) }
+            onToggle = { com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.setMenu(context, !nuvioCActivityMenu) }
         )
     }
+}
+
+@Composable
+internal fun LayoutSidebarSection(
+    uiState: LayoutSettingsUiState,
+    onEvent: (LayoutSettingsEvent) -> Unit
+) {
+    // [fork] round 69 SIDEBAR_FADE: one "Sidebar style" choice (Classic / Modern / Fade) instead of the Modern switch
+    val nuvioCContext = androidx.compose.ui.platform.LocalContext.current
+    if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) ActivityMenuRow() // [fork] round 108: else with the other pages, below
     val nuvioCFade by com.nuvio.tv.ui.components.NuvioCSidebarStyle.fade.collectAsState()
     val nuvioCPrism by com.nuvio.tv.ui.components.NuvioCSidebarStyle.prism.collectAsState() // [fork] round 101
     androidx.compose.runtime.LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCContext) }
@@ -463,6 +469,7 @@ internal fun LayoutSidebarSection(
             onToggle = { onEvent(LayoutSettingsEvent.SetSidebarCollapsed(!uiState.sidebarCollapsedByDefault)) }
         )
     }
+    if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) SidebarPagesRows108() // [fork] round 108
     if (!com.nuvio.tv.NuvioCFeatures.EXPLORE_REPLACES_DISCOVER) DiscoverLocationRow( // [fork] round 86: Explore replaces Discover
         selectedLocation = uiState.discoverLocation,
         rememberedLocation = uiState.lastNonOffDiscoverLocation,
