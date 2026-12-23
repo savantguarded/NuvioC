@@ -2286,7 +2286,7 @@ private fun buildSubtitleOptionRailItems(
                     NuvioCTrackNames.original(track.name, nuvioCTitle),
                     track.codec,
                     if (track.isForced && nuvioCTitle == null) forcedLabel else null
-                ).joinToString(" • ").ifBlank { null }),
+                ).joinToString(" · ").ifBlank { null }),
                 isSelected = "internal:${track.index}" == selectedOptionId,
                 formatBadge = track.subtitleFormatBadge(), // official beta.4
                 internalTrackIndex = track.index,

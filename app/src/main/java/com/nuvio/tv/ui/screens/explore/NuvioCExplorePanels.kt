@@ -262,7 +262,7 @@ internal fun ExploreRangePanel(
 
 @Composable
 private fun RangeEnd(caption: String, value: String?, ring: Boolean, modifier: Modifier) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier.height(76.dp)
             .background(if (ring) NuvioTheme.colors.FocusBackground else Color.White.copy(alpha = 0.06f), shape)
@@ -361,7 +361,7 @@ internal fun ExploreAllFiltersPage(
                             val set = filters.setIds(type).size
                             Column(
                                 Modifier.fillMaxWidth().weight(1f)
-                                    .border(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border, RoundedCornerShape(12.dp))
+                                    .border(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border, RoundedCornerShape(10.dp))
                                     .padding(horizontal = 14.dp, vertical = 12.dp)
                             ) {
                                 ExploreCaption(stringResource(R.string.nuvio_c_explore_now_set, set))
@@ -413,7 +413,7 @@ internal fun ExploreAllFiltersPage(
                         val dash = NuvioTheme.colors.Border
                         Column(
                             Modifier.fillMaxWidth().then(if (a94) Modifier.padding(top = 6.dp).weight(1f) else Modifier.padding(top = 10.dp))
-                                .border(NuvioTheme.spacing.hairline, dash, RoundedCornerShape(12.dp))
+                                .border(NuvioTheme.spacing.hairline, dash, RoundedCornerShape(10.dp))
                                 .padding(horizontal = 14.dp, vertical = 12.dp)
                         ) {
                             ExploreCaption(stringResource(R.string.nuvio_c_explore_now_set, set))

@@ -1902,6 +1902,8 @@ object NuvioCFeatures {
     const val CONCIERGE_FRONT_112 = true
     /** Concierge's bar on Home: larger clearlogo, a line of facts, fresher sentences. Off = round 110. */
     const val CONCIERGE_HERO_112 = true
+    /** Short messages: one dark pill in the app's font everywhere. Off = Android's own toasts. */
+    const val MESSAGES_112 = true
     /** Delete profile asks with two buttons and opens on "Keep it". Off = one button, on Delete. */
     const val PROFILE_DELETE_112 = true
     /** Choosing a profile: smaller circles down the left and one glass pill that glides between them and takes each name's width. Off = the large circles. */

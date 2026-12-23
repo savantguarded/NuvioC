@@ -481,7 +481,7 @@ private fun SortDropdown(newest: Boolean, onPick: (Boolean) -> Unit, onDismiss: 
     ) {
         LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
         Column(
-            Modifier.width(180.dp).background(Color(0xF2141519), RoundedCornerShape(14.dp)).padding(6.dp),
+            Modifier.width(180.dp).background(Color(0xF2141519), RoundedCornerShape(16.dp)).padding(6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             listOf(false to "Most liked", true to "Newest").forEach { (value, label) ->

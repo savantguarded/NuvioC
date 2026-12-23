@@ -460,5 +460,5 @@ private fun nextEpisodeDisplayLabel(nextEpisode: NextEpisodeInfo): String {
         nextEpisode.episode,
     )
     val localizedTitle = nextEpisode.title.localizeEpisodeTitle(context)
-    return "$code • $localizedTitle"
+    return "$code · $localizedTitle"
 }

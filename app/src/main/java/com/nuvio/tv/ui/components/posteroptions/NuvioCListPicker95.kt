@@ -314,7 +314,7 @@ private fun ListRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Surface(
         onClick = { if (enabled) onClick() },
         modifier = modifier

@@ -957,7 +957,7 @@ private fun MetaInfoRow(
     val genresText = remember(meta.genres) {
         meta.genres
             .take(MAX_VISIBLE_HERO_GENRES)
-            .joinToString(" • ") { localizedGenreLabel(context, it) }
+            .joinToString(" · ") { localizedGenreLabel(context, it) }
     }
     val runtimeText = remember(meta.runtime) { meta.runtime?.let { formatRuntime(it) } }
     val yearText = remember(meta.releaseInfo, meta.released, meta.type, showFullReleaseDate) {
@@ -1259,7 +1259,7 @@ private fun formatRuntime(runtime: String): String? {
 @Composable
 private fun MetaInfoDivider() {
     Text(
-        text = "•",
+        text = "·",
         style = MaterialTheme.typography.labelLarge,
         color = NuvioTheme.extendedColors.textTertiary
     )
@@ -1370,7 +1370,7 @@ internal fun nuvioCQualityLead(meta: Meta): String? {
     val year = formatYearRange(meta.releaseInfo)?.let { if (com.nuvio.tv.NuvioCFeatures.QUALITY_LINE_V62) nuvioCYears62(it) else it }
     val runtime = meta.runtime?.let { formatRuntime(it) }?.let { if (com.nuvio.tv.NuvioCFeatures.QUALITY_LINE_V63) nuvioCHrMin(it) else it }
     // round 62: blanks dropped, so a missing runtime never leaves a dangling separator
-    return listOfNotNull(year, runtime).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" \u2022 ").takeIf { it.isNotBlank() }
+    return listOfNotNull(year, runtime).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" \u00B7 ").takeIf { it.isNotBlank() }
 }
 
 /** [fork] round 63: 1h 49m reads 1 hr 49 min, 2h reads 2 hr, 24m reads 24 min. */

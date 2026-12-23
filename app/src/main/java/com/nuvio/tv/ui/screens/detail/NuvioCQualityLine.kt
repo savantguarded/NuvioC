@@ -333,8 +333,8 @@ internal fun NuvioCQualityLine(meta: Meta, modifier: Modifier = Modifier, lead: 
     Row(modifier.height(lineHeight), verticalAlignment = Alignment.CenterVertically) {
         if (leadText != null) {
             if (NuvioCFeatures.QUALITY_LINE_V63) { // round 63: more room around the dot between year and runtime
-                leadText.split(" \u2022 ").forEachIndexed { i, part ->
-                    if (i > 0) Text(text = "\u2022", style = leadStyle(color).copy(color = color.copy(alpha = QL_DOT_ALPHA)), modifier = Modifier.padding(horizontal = QL_LEAD_DOT_63))
+                leadText.split(" \u00B7 ").forEachIndexed { i, part ->
+                    if (i > 0) Text(text = "\u00B7", style = leadStyle(color).copy(color = color.copy(alpha = QL_DOT_ALPHA)), modifier = Modifier.padding(horizontal = QL_LEAD_DOT_63))
                     Text(text = part, style = leadStyle(color), maxLines = 1, softWrap = false)
                 }
             } else Text(text = leadText, style = leadStyle(color), maxLines = 1, softWrap = false)
@@ -343,7 +343,7 @@ internal fun NuvioCQualityLine(meta: Meta, modifier: Modifier = Modifier, lead: 
         if (quality != null) {
             Row(Modifier.graphicsLayer { alpha = fade.value * if (dim) QL_DIM_ALPHA else 1f }, verticalAlignment = Alignment.CenterVertically) {
                 if (leadText != null && !v62) {
-                    Text(text = "•", style = leadStyle(color).copy(color = color.copy(alpha = QL_DOT_ALPHA)), modifier = Modifier.padding(horizontal = QL_DOT_SPACE))
+                    Text(text = "·", style = leadStyle(color).copy(color = color.copy(alpha = QL_DOT_ALPHA)), modifier = Modifier.padding(horizontal = QL_DOT_SPACE))
                 } else if (rating != null || leadText != null) { // round 62: hairline between year • duration and the badges
                     Spacer(Modifier.width(QL_SEP_SPACE))
                     Box(Modifier.width(1.dp).height(QL_SEP_HEIGHT).background(color.copy(alpha = QL_SEP_ALPHA)))
@@ -506,8 +506,8 @@ internal fun NuvioCQualityLineStatic(lead: String?, labels: List<String>, modifi
     if (leadText == null && quality.isEmpty() && ratingText == null) return
     Row(modifier.height(if (NuvioCFeatures.BADGES_V70 && !NuvioCFeatures.BADGES_SIZE_69) 17.dp else QL_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
         if (leadText != null) {
-            leadText.split(" • ").forEachIndexed { i, part ->
-                if (i > 0) Text(text = "•", style = leadStyle(color).copy(color = (if (lineColor != null && NuvioCFeatures.CAROUSEL_LINE_COLOUR) color else color.copy(alpha = QL_DOT_ALPHA))), modifier = Modifier.padding(horizontal = QL_LEAD_DOT_63))
+            leadText.split(" · ").forEachIndexed { i, part ->
+                if (i > 0) Text(text = "·", style = leadStyle(color).copy(color = (if (lineColor != null && NuvioCFeatures.CAROUSEL_LINE_COLOUR) color else color.copy(alpha = QL_DOT_ALPHA))), modifier = Modifier.padding(horizontal = QL_LEAD_DOT_63))
                 Text(text = part, style = leadStyle(color), maxLines = 1, softWrap = false)
             }
         }

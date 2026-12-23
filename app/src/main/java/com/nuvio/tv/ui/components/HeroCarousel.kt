@@ -329,7 +329,7 @@ private fun HeroCarouselSlide(
         }?.trim()?.takeIf { it.isNotEmpty() }
     }
     val leadingMetaText = remember(contentTypeText, primaryGenreText) {
-        listOfNotNull(contentTypeText, primaryGenreText).joinToString(separator = " • ")
+        listOfNotNull(contentTypeText, primaryGenreText).joinToString(separator = " · ")
     }
     val trailingMetadata = remember(runtimeText, releaseYear) {
         listOfNotNull(runtimeText, releaseYear)

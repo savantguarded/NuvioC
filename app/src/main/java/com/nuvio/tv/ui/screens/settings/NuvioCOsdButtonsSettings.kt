@@ -214,7 +214,7 @@ private fun NuvioCCleanButtonsDialog(onDismiss: () -> Unit) {
                         shape = CardDefaults.shape(shape),
                         border = CardDefaults.border(
                             border = Border(BorderStroke(1.dp, Color.Transparent), shape = shape),
-                            focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = shape)
+                            focusedBorder = Border(com.nuvio.tv.ui.theme.NuvioTheme.focusRing.border(2.dp), shape = shape)
                         ),
                         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
                     ) {
@@ -251,7 +251,7 @@ private fun NuvioCCleanButtonsDialog(onDismiss: () -> Unit) {
                         shape = CardDefaults.shape(RoundedCornerShape(999.dp)),
                         border = CardDefaults.border(
                             border = Border(BorderStroke(1.dp, Color.Transparent), shape = RoundedCornerShape(999.dp)),
-                            focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(999.dp))
+                            focusedBorder = Border(com.nuvio.tv.ui.theme.NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(999.dp))
                         ),
                         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
                     ) {
@@ -341,7 +341,7 @@ private fun NuvioCOsdButtonsDialog(onDismiss: () -> Unit) {
                         shape = CardDefaults.shape(shape),
                         border = CardDefaults.border(
                             border = Border(BorderStroke(1.dp, Color.Transparent), shape = shape),
-                            focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = shape)
+                            focusedBorder = Border(com.nuvio.tv.ui.theme.NuvioTheme.focusRing.border(2.dp), shape = shape)
                         ),
                         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
                     ) {
@@ -370,7 +370,7 @@ private fun NuvioCOsdButtonsDialog(onDismiss: () -> Unit) {
                         shape = CardDefaults.shape(RoundedCornerShape(999.dp)),
                         border = CardDefaults.border(
                             border = Border(BorderStroke(1.dp, Color.Transparent), shape = RoundedCornerShape(999.dp)),
-                            focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(999.dp))
+                            focusedBorder = Border(com.nuvio.tv.ui.theme.NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(999.dp))
                         ),
                         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
                     ) {

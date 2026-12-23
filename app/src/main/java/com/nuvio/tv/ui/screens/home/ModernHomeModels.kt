@@ -541,7 +541,7 @@ internal fun buildContinueWatchingItem(
                 } else if (item.info.hasAired) {
                     code
                 } else {
-                    item.info.airDateLabel?.let { "$code • ${airsDateTemplate.format(it)}" } ?: "$code • $upcomingLabel"
+                    item.info.airDateLabel?.let { "$code · ${airsDateTemplate.format(it)}" } ?: "$code · $upcomingLabel"
                 }
             }
         },

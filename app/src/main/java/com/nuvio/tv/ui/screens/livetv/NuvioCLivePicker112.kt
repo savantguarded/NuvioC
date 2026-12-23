@@ -103,7 +103,7 @@ internal fun LivePicker(title: String, repo: NuvioCLiveRepo, free: (LiveChannel)
 
 @Composable
 private fun Pick(name: String, detail: String, trailing: String, marked: Boolean, modifier: Modifier, channel: LiveChannel? = null, onClick: () -> Unit) = Button(
-    onClick = onClick, modifier = modifier.fillMaxWidth(), shape = ButtonDefaults.shape(RoundedCornerShape(8.dp)), scale = ButtonDefaults.scale(focusedScale = 1f),
+    onClick = onClick, modifier = modifier.fillMaxWidth(), shape = ButtonDefaults.shape(RoundedCornerShape(10.dp)), scale = ButtonDefaults.scale(focusedScale = 1f),
     contentPadding = PaddingValues(horizontal = 10.dp, vertical = if (channel != null) 6.dp else 8.dp),
     colors = ButtonDefaults.colors(containerColor = if (marked) Color(0xFF2B2F36) else if (channel != null) NuvioTheme.colors.BackgroundCard else Color.Transparent, contentColor = NuvioTheme.colors.TextPrimary)
 ) {

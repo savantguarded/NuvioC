@@ -230,7 +230,7 @@ class PosterOptionsController @Inject constructor(
             }
             if (!result.requiresRemovalConfirmation) {
                 val message = appContext.withAppLocale().libraryToggleMessage(wasInLibrary, result.addedStatus)
-                Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
+                com.nuvio.tv.ui.components.NuvioCMessage112.makeText(appContext, message, Toast.LENGTH_SHORT).show()
             }
         }.onFailure { error ->
             Log.w(TAG, "Failed to toggle library for ${input.itemId}: ${error.message}")

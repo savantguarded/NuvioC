@@ -279,7 +279,7 @@ fun TmdbSourcePickerContent(
                             val seriesLabel = stringResource(R.string.type_series_plural)
                             TmdbPickerCard(
                                 title = title,
-                                subtitle = listOfNotNull(productionLabel, result.originCountry).joinToString(" • "),
+                                subtitle = listOfNotNull(productionLabel, result.originCountry).joinToString(" · "),
                                 onClick = {
                                     onAddSources(
                                         tmdbSelectedMediaTypes(uiState).map { mediaType ->

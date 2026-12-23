@@ -320,7 +320,7 @@ private fun WhereToWatchLine(providers: List<com.nuvio.tv.core.nuvioc.NuvioCRoun
                     else if (p.logoPath != null) coil3.compose.AsyncImage(
                         model = coil3.request.ImageRequest.Builder(context).data("https://image.tmdb.org/t/p/w92" + p.logoPath).size(iconPx, iconPx).build(),
                         contentDescription = null,
-                        modifier = Modifier.size(22.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
+                        modifier = Modifier.size(22.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(p.name, style = style, color = NuvioTheme.colors.TextPrimary, maxLines = 1)
@@ -341,7 +341,7 @@ private fun WhereToWatchLine(providers: List<com.nuvio.tv.core.nuvioc.NuvioCRoun
 @Composable
 internal fun WatchLogo107(name: String, logoPath: String?, px: Int) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(5.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
     val tries = androidx.compose.runtime.remember(logoPath) { androidx.compose.runtime.mutableIntStateOf(0) }
     val failed = androidx.compose.runtime.remember(logoPath) { androidx.compose.runtime.mutableStateOf(false) }
     val attempt = tries.intValue

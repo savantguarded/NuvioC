@@ -199,7 +199,7 @@ internal fun CustomThemeEditor(
                     ),
                     shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
                     border = CardDefaults.border(
-                        focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(10.dp))
+                        focusedBorder = Border(com.nuvio.tv.ui.theme.NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(10.dp))
                     ),
                     scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
                 ) {
@@ -294,7 +294,7 @@ private fun ThemeColorSlot(
         ),
         border = CardDefaults.border(
             border = if (selected) Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)), shape = shape) else Border.None,
-            focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = shape)
+            focusedBorder = Border(com.nuvio.tv.ui.theme.NuvioTheme.focusRing.border(2.dp), shape = shape)
         ),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {

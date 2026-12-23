@@ -127,7 +127,7 @@ internal fun PanelActionRow(
         shape = CardDefaults.shape(actionShape),
         border = CardDefaults.border(
             border = Border(BorderStroke(1.dp, Color.Transparent), shape = actionShape),
-            focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = actionShape)
+            focusedBorder = Border(com.nuvio.tv.ui.theme.NuvioTheme.focusRing.border(2.dp), shape = actionShape)
         ),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {

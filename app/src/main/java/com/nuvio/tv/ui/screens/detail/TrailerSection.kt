@@ -91,7 +91,7 @@ fun TrailerSection(
             val subtitle = buildList {
                 trailer.type?.takeIf { it.isNotBlank() }?.let(::add)
                 trailer.lang?.takeIf { it.isNotBlank() }?.uppercase()?.let(::add)
-            }.joinToString(" • ")
+            }.joinToString(" · ")
 
             TrailerListItem(
                 trailer = trailer,

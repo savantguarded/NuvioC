@@ -367,7 +367,7 @@ private fun EpisodeStreamsView(
             text = buildString {
                 if (season != null && episode != null) append("S$season E$episode")
                 if (!title.isNullOrBlank()) {
-                    if (isNotEmpty()) append(" • ")
+                    if (isNotEmpty()) append(" · ")
                     append(title)
                 }
             },

@@ -874,7 +874,7 @@ private fun HeroTitleContent(
                     preview.genres.firstOrNull()?.takeIf { it.isNotBlank() }?.let { genre ->
                         add(com.nuvio.tv.ui.util.localizedGenreLabel(context, genre))
                     }
-                }.joinToString(separator = " • ")
+                }.joinToString(separator = " · ")
             }
             val hasLeadingMeta = leadingMetaText.isNotBlank()
 

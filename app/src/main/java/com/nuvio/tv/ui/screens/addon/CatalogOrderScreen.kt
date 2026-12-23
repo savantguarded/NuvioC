@@ -363,7 +363,7 @@ private fun CatalogOrderCard(
                     )
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xs))
                     val subtitle = if (item.isPinnedToTop) {
-                        "${item.addonName} • ${stringResource(R.string.catalog_order_pinned_to_top)}"
+                        "${item.addonName} · ${stringResource(R.string.catalog_order_pinned_to_top)}"
                     } else {
                         item.addonName
                     }

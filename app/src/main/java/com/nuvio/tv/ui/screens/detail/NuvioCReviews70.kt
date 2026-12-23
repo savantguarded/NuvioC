@@ -302,7 +302,7 @@ internal fun NuvioCReviews70Row(
                         Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, top = 6.dp)
                             .focusRequester(emptyReq).then(if (cardsFocusRequester != null) Modifier.focusRequester(cardsFocusRequester) else Modifier).focusProperties { up = selectedControl }.nuvioCEmptyFocus70()
                             .size(REVIEW_CARD_W, REVIEW_CARD_H)
-                            .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(14.dp)),
+                            .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) { Text("No reviews yet", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary) }
                 } else {
@@ -412,7 +412,7 @@ private fun ReviewSortDropdown(newest: Boolean, onPick: (Boolean) -> Unit, onDis
         properties = androidx.compose.ui.window.PopupProperties(focusable = true)
     ) {
         LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-        Column(Modifier.width(180.dp).background(Color(0xF2141519), RoundedCornerShape(14.dp)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.width(180.dp).background(Color(0xF2141519), RoundedCornerShape(16.dp)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(false to "Most liked", true to "Newest").forEach { (value, label) ->
                 Surface(
                     onClick = { onPick(value) },
@@ -691,7 +691,7 @@ private fun Modifier.nuvioCEmptyFocus70(): Modifier {
     var f by remember { mutableStateOf(false) }
     val ring = NuvioTheme.focusRing.solidColor
     return this.onFocusChanged { f = it.isFocused }.focusable()
-        .then(if (f) Modifier.border(2.dp, ring, RoundedCornerShape(14.dp)) else Modifier)
+        .then(if (f) Modifier.border(2.dp, ring, RoundedCornerShape(16.dp)) else Modifier)
 }
 
 /** [fork] round 76 REVIEWS_ENTRY_76: the group's entry target (Compose's enter property). */

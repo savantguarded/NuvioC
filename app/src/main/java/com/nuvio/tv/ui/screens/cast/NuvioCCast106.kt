@@ -369,7 +369,7 @@ private fun CastHero108(
     val whole by remember { derivedStateOf { open.value > 0f } }
     val shortHeight = remember { intArrayOf(0) }
     Row(Modifier.fillMaxSize().padding(start = nuvioCPageSide105, end = nuvioCPageSide105, top = PAGE_TOP), verticalAlignment = Alignment.Top) {
-        val shape = RoundedCornerShape(12.dp)
+        val shape = RoundedCornerShape(10.dp)
         Card(
             onClick = { if (canOpen) onPhoto() },
             modifier = Modifier
@@ -649,7 +649,7 @@ internal fun NuvioCCastSkeleton106(personName: String) {
             }
             Spacer(Modifier.height(8.dp + NUVIO_C_BAR_PILL_95 - 6.dp + 10.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), userScrollEnabled = false) {
-                items(6) { Box(Modifier.size(POSTER_W, POSTER_H).clip(RoundedCornerShape(12.dp)).background(shimmer)) }
+                items(6) { Box(Modifier.size(POSTER_W, POSTER_H).clip(RoundedCornerShape(10.dp)).background(shimmer)) }
             }
         }
     }

@@ -104,7 +104,7 @@ internal fun ThemeColorPicker(
                         focusedContainerColor = Color(swatch or 0xFF000000.toInt())
                     ),
                     border = CardDefaults.border(
-                        focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = CircleShape)
+                        focusedBorder = Border(com.nuvio.tv.ui.theme.NuvioTheme.focusRing.border(2.dp), shape = CircleShape)
                     ),
                     scale = CardDefaults.scale(focusedScale = 1.15f, pressedScale = 1f)
                 ) { Box(Modifier.fillMaxSize()) }
@@ -183,7 +183,7 @@ private fun ColorChannelSlider(
         ),
         shape = CardDefaults.shape(shape),
         border = CardDefaults.border(
-            focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = shape)
+            focusedBorder = Border(com.nuvio.tv.ui.theme.NuvioTheme.focusRing.border(2.dp), shape = shape)
         ),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {

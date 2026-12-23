@@ -147,7 +147,7 @@ internal fun UsenetSourcesCard(
                 description = sourcesSummary(configuration.providers.size, configuration.providers.count { it.enabled },
                     R.plurals.usenet_providers_count)) {
                 configuration.providers.forEachIndexed { i, item ->
-                    SettingsActionRow(title = item.name, subtitle = "${i + 1}. ${item.host}:${item.port} • ${item.connections} • " +
+                    SettingsActionRow(title = item.name, subtitle = "${i + 1}. ${item.host}:${item.port} · ${item.connections} · " +
                         stringResource(R.string.usenet_priority_value, item.priority),
                         value = stringResource(if (item.enabled) R.string.usenet_source_enabled else R.string.usenet_source_disabled),
                         onClick = { selectedId = item.id; picker = "provider" })
@@ -162,7 +162,7 @@ internal fun UsenetSourcesCard(
                 configuration.indexers.forEachIndexed { i, item ->
                     SettingsActionRow(title = item.name, subtitle = listOfNotNull("${i + 1}. ${item.endpoint.substringBefore('?')}",
                         stringResource(R.string.usenet_priority_value, item.priority), indexerStatusLabel(indexerStatuses[item.id], now))
-                        .joinToString(" • "),
+                        .joinToString(" · "),
                         value = stringResource(if (item.enabled) R.string.usenet_source_enabled else R.string.usenet_source_disabled),
                         onClick = { selectedId = item.id; picker = "indexer" })
                 }

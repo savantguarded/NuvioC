@@ -58,7 +58,7 @@ class NuvioCRound66eTest {
     }
 
     @Test fun joinTwoPartsOrOne() {
-        assertEquals("NEW EPISODE TUESDAY  •  APPLE TV+ ORIGINAL", NuvioCFeaturedTag66e.join("NEW EPISODE TUESDAY", "APPLE TV+ ORIGINAL"))
+        assertEquals("NEW EPISODE TUESDAY  \u00B7  APPLE TV+ ORIGINAL", NuvioCFeaturedTag66e.join("NEW EPISODE TUESDAY", "APPLE TV+ ORIGINAL"))
         assertEquals("A24", NuvioCFeaturedTag66e.join(null, "A24"))
         assertEquals("NEW RELEASE", NuvioCFeaturedTag66e.join("NEW RELEASE", null))
         assertNull(NuvioCFeaturedTag66e.join(null, " "))

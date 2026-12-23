@@ -117,7 +117,7 @@ internal fun Modifier.liveCard(on: Boolean, radius: Dp, fill: Color): Modifier =
 @Composable
 internal fun ChannelTile(ch: LiveChannel, width: Dp, height: Dp, modifier: Modifier = Modifier) {
     var shown by remember(ch.logo) { mutableStateOf(false) }
-    Box(modifier.size(width, height).clip(RoundedCornerShape(5.dp)).background(Color(0xFF1D2530)), contentAlignment = Alignment.Center) {
+    Box(modifier.size(width, height).clip(RoundedCornerShape(6.dp)).background(Color(0xFF1D2530)), contentAlignment = Alignment.Center) {
         if (!shown) {
             val short = remember(ch.name) { ch.name.split(' ').filter { it.isNotBlank() }.let { w -> if (w.size == 1) w[0].take(6) else w.take(4).joinToString("") { it.take(1) } }.uppercase() }
             Text(short, style = MaterialTheme.typography.bodyMedium.merge(live((height.value * 0.3f).roundToInt().coerceIn(7, 20), FontWeight.SemiBold)), color = Color(0xFFC9D0DA), maxLines = 1)
@@ -187,7 +187,7 @@ internal fun LiveMenu(title: String, subtitle: String?, options: List<LiveOption
             itemsIndexed(options) { i, o ->
                 Button(
                     onClick = { if (!o.keepOpen) onDismiss(); o.run() }, modifier = Modifier.fillMaxWidth().then(if (i == start) Modifier.focusRequester(first) else Modifier),
-                    shape = ButtonDefaults.shape(RoundedCornerShape(8.dp)), scale = ButtonDefaults.scale(focusedScale = 1f),
+                    shape = ButtonDefaults.shape(RoundedCornerShape(10.dp)), scale = ButtonDefaults.scale(focusedScale = 1f),
                     colors = ButtonDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, contentColor = NuvioTheme.colors.TextPrimary)
                 ) {
                     Column(Modifier.fillMaxWidth()) {

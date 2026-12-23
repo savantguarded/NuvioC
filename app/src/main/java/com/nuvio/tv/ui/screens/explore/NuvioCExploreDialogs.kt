@@ -193,7 +193,7 @@ internal fun ExploreSearchDialog(
         else -> R.string.nuvio_c_explore_search_keyword
     })
     NuvioDialog(usePlatformDefaultWidth = false, onDismiss = onDismiss, title = title, subtitle = stringResource(R.string.nuvio_c_explore_search_sub), width = 560.dp, contentSpacing = 10.dp) {
-        val shape = RoundedCornerShape(14.dp)
+        val shape = RoundedCornerShape(16.dp)
         Card(
             onClick = { keyboard?.show() },
             modifier = Modifier.fillMaxWidth().height(46.dp),
@@ -256,7 +256,7 @@ internal fun ExploreNameDialog(title: String, initial: String, onDone: (String) 
     var text by remember { mutableStateOf(initial) }
     LaunchedEffect(Unit) { input.requestFocusAfterFrames(); keyboard?.show() }
     NuvioDialog(usePlatformDefaultWidth = false, onDismiss = onDismiss, title = title, width = 520.dp, contentSpacing = 10.dp) {
-        val shape = RoundedCornerShape(14.dp)
+        val shape = RoundedCornerShape(16.dp)
         Box(
             Modifier.fillMaxWidth().height(46.dp).background(NuvioTheme.colors.BackgroundCard, shape)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -409,7 +409,7 @@ internal fun ExploreHistoryDialog(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             entries.forEachIndexed { i, e ->
-                val shape = RoundedCornerShape(14.dp)
+                val shape = RoundedCornerShape(16.dp)
                 Card(
                     onClick = { onOpen(e) },
                     modifier = Modifier.fillMaxWidth().then(if (i == 0) Modifier.focusRequester(first) else Modifier),

@@ -90,7 +90,7 @@ internal class NuvioCPrismSwitch {
                 throw cancel
             } catch (error: Exception) {
                 Log.w("NuvioCPrism", "Profile switch failed", error)
-                Toast.makeText(context, R.string.account_error_generic_retry, Toast.LENGTH_SHORT).show()
+                com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, R.string.account_error_generic_retry, Toast.LENGTH_SHORT).show()
             } finally {
                 switchId = null
                 job = null
@@ -178,10 +178,10 @@ internal fun NuvioCPrismAddProfile(
                                 context.getString(R.string.profile_copy_settings_created_error)
                             else -> null
                         }
-                        message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                        message?.let { com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, it, Toast.LENGTH_SHORT).show() }
                     }
                     CreateProfileResult.Failed ->
-                        Toast.makeText(context, R.string.profile_create_error, Toast.LENGTH_SHORT).show()
+                        com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, R.string.profile_create_error, Toast.LENGTH_SHORT).show()
                 }
             }
         }

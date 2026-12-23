@@ -180,7 +180,7 @@ internal fun ExploreMenu(expanded: Boolean, options: List<ExploreOpt>, minWidth:
                     ((n.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP && focusedIndex == firstEnabled) ||
                         (n.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN && focusedIndex == lastEnabled))
             }),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         containerColor = NuvioTheme.colors.BackgroundCard,
         tonalElevation = NuvioTheme.spacing.none,
         shadowElevation = NuvioTheme.spacing.sm,

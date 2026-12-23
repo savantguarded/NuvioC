@@ -85,7 +85,7 @@ internal fun BoxScope.NuvioCOfflineNotice(onBackOnline: () -> Unit) {
     ) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(Color.Black.copy(alpha = 0.78f))
                 .padding(horizontal = 18.dp, vertical = 8.dp)
         ) {

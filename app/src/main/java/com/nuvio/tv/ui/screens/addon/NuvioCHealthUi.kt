@@ -220,8 +220,8 @@ internal fun ServiceHealthEntryCard(state: HealthState, onClick: () -> Unit, mod
         onClick = onClick,
         modifier = modifier.fillMaxWidth().onFocusChanged { isFocused = it.isFocused }.semantics { role = Role.Button },
         colors = ClickableSurfaceDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, focusedContainerColor = NuvioTheme.colors.FocusBackground),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = RoundedCornerShape(18.dp))),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(18.dp)),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = RoundedCornerShape(16.dp))),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f)
     ) {
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {

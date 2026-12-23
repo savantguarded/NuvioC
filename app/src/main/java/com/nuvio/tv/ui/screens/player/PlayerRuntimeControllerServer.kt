@@ -97,7 +97,7 @@ internal suspend fun PlayerRuntimeController.prepareServerStream(stream: Stream)
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
-        Toast.makeText(context, context.getString(error.serverPlaybackMessageRes()), Toast.LENGTH_SHORT).show()
+        com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, context.getString(error.serverPlaybackMessageRes()), Toast.LENGTH_SHORT).show()
         return null
     }
     val hints = stream.behaviorHints ?: StreamBehaviorHints(null, null, null, null)
@@ -165,7 +165,7 @@ private fun PlayerRuntimeController.restartServerStream(
     scope.launch {
         val session = restart(url)
         if (session == null) {
-            Toast.makeText(context, context.getString(failureMessage), Toast.LENGTH_SHORT).show()
+            com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, context.getString(failureMessage), Toast.LENGTH_SHORT).show()
             return@launch
         }
         if (currentStreamUrl != url) {

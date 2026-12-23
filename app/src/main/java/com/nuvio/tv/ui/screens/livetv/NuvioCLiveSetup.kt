@@ -74,8 +74,8 @@ private fun Modifier.liveHeldLeftStops() = onPreviewKeyEvent { e -> e.nativeKeyE
 
 @Composable
 private fun Choice(title: String, detail: String, onClick: () -> Unit, modifier: Modifier = Modifier, trailing: String = "", ticked: Boolean? = null) = Surface(
-    onClick = onClick, modifier = modifier, shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(9.dp)), scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-    border = ClickableSurfaceDefaults.border(focusedBorder = Border(NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(9.dp))),
+    onClick = onClick, modifier = modifier, shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)), scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+    border = ClickableSurfaceDefaults.border(focusedBorder = Border(NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(10.dp))),
     colors = ClickableSurfaceDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, focusedContainerColor = NuvioTheme.colors.FocusBackground, contentColor = NuvioTheme.colors.TextPrimary, focusedContentColor = NuvioTheme.colors.TextPrimary)
 ) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -104,7 +104,7 @@ internal fun LivePhoneCode(copying: List<LiveProvider>?, title: String, text: St
     }
     val code = remember(address) { address?.ifEmpty { null }?.let { QrCodeGenerator.generate("http://$it", 380, 2).asImageBitmap() } }
     Column(Modifier.width(250.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (code != null) Image(code, contentDescription = title, modifier = Modifier.size(170.dp).clip(RoundedCornerShape(9.dp)))
+        if (code != null) Image(code, contentDescription = title, modifier = Modifier.size(170.dp).clip(RoundedCornerShape(10.dp)))
         else if (address == "") Text("Connect this TV to your network to use a phone.", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, textAlign = TextAlign.Center)
         Line(title, live(14, FontWeight.Medium), NuvioTheme.colors.TextPrimary, Modifier.padding(top = 12.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium.merge(live(12, line = 17)), color = NuvioTheme.colors.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp))

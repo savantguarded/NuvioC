@@ -179,7 +179,7 @@ internal fun NuvioCHealthPill68(text: String, greyed: Boolean, modifier: Modifie
 private fun Counter68(number: Int, label: String, tone: HealthTone, status: androidx.compose.ui.text.font.FontFamily) {
     val lit = number > 0
     Row(
-        Modifier.background(if (lit && tone != HealthTone.GREEN) NuvioCHealthColors.wash(tone) else NuvioTheme.colors.BackgroundCard, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.background(if (lit && tone != HealthTone.GREEN) NuvioCHealthColors.wash(tone) else NuvioTheme.colors.BackgroundCard, RoundedCornerShape(10.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -192,7 +192,7 @@ private fun Counter68(number: Int, label: String, tone: HealthTone, status: andr
 /** A full-height column: the panel fills its height, the list scrolls inside; rows stay clear of the rounded bottom. */
 @Composable
 private fun Column68(title: String, modifier: Modifier, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    Column(modifier.fillMaxHeight().background(NuvioTheme.colors.BackgroundElevated, RoundedCornerShape(18.dp)).padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
+    Column(modifier.fillMaxHeight().background(NuvioTheme.colors.BackgroundElevated, RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
         Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 14.dp), content = content)
@@ -209,8 +209,8 @@ private fun Row68(verdict: HealthVerdict, title: String, host: String?, status: 
         onClick = { onClick?.invoke() },
         modifier = Modifier.fillMaxWidth(),
         colors = ClickableSurfaceDefaults.colors(containerColor = if (problem) NuvioCHealthColors.wash(tone) else Color.Transparent, focusedContainerColor = NuvioTheme.colors.FocusBackground),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = RoundedCornerShape(12.dp))),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = RoundedCornerShape(10.dp))),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {

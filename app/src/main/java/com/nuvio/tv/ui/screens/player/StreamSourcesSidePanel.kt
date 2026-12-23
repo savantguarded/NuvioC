@@ -343,7 +343,7 @@ internal fun StreamSourcesSidePanel(
                 ?.takeIf { it.isNotBlank() }
                 ?.localizeEpisodeTitle(context)
             val contentInfoText = when {
-                seasonEpisodeCode != null && localizedEpisodeTitle != null -> "$seasonEpisodeCode • $localizedEpisodeTitle"
+                seasonEpisodeCode != null && localizedEpisodeTitle != null -> "$seasonEpisodeCode · $localizedEpisodeTitle"
                 seasonEpisodeCode != null -> seasonEpisodeCode
                 else -> uiState.title
             }

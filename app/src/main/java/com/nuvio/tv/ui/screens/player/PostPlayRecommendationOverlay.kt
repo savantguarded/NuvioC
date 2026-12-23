@@ -613,7 +613,7 @@ private fun PostPlayRecommendationSummary(
                             }
                             if (metadata.isNotBlank() && (imdbRating != null || tmdbRating != null)) {
                                 Text(
-                                    text = "•",
+                                    text = "·",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = NuvioTheme.extendedColors.textTertiary
                                 )
@@ -681,7 +681,7 @@ private fun StandardRatingsRow(
         }
         if (imdbRating != null && tmdbRating != null) {
             Text(
-                text = "•",
+                text = "·",
                 style = MaterialTheme.typography.labelLarge,
                 color = NuvioTheme.extendedColors.textTertiary
             )
@@ -880,9 +880,9 @@ private fun PostPlayRecommendation.metadataLine(context: android.content.Context
             .map { localizedGenreLabel(context, it) }
             .filter { it.isNotBlank() }
             .takeIf { it.isNotEmpty() }
-            ?.joinToString(" • ")
+            ?.joinToString(" · ")
             ?.let(::add)
         releaseInfo?.takeIf { it.isNotBlank() }?.let(::add)
         formatHeroRuntime(runtime)?.takeIf { it.isNotBlank() }?.let(::add)
-    }.joinToString("  •  ")
+    }.joinToString("  ·  ")
 }

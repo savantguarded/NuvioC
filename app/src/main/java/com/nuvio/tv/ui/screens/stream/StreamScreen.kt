@@ -343,7 +343,7 @@ fun StreamScreen(
 
     LaunchedEffect(uiState.playbackErrorMessage) {
         val message = uiState.playbackErrorMessage ?: return@LaunchedEffect
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, message, Toast.LENGTH_SHORT).show()
         viewModel.onPlaybackErrorShown()
     }
 
@@ -721,7 +721,7 @@ private fun LeftContentSection(
         }
     }
     val infoText = remember(genres, year) {
-        listOfNotNull(genres, year).joinToString(" • ")
+        listOfNotNull(genres, year).joinToString(" · ")
     }
     Box(
         modifier = modifier.padding(start = NuvioTheme.spacing.xxxl, end = NuvioTheme.spacing.xl),

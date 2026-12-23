@@ -73,5 +73,5 @@ internal object NuvioCFeaturedTag66e {
         }
     }
 
-    const val SEPARATOR = "  •  "
+    const val SEPARATOR = "  \u00B7  "
 }

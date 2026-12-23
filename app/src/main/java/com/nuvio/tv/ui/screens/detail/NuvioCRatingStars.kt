@@ -62,7 +62,7 @@ internal fun NuvioCStarBar(
     val picked = score != null
     val shown = score ?: cursor
     val words = stringArrayResource(R.array.nuvio_c_rate_words)
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(10.dp)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Box(

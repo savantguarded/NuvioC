@@ -293,7 +293,7 @@ private fun MDBListApiKeyDialog(
 
     LaunchedEffect(Unit) {
         viewModel.validationError.collect {
-            Toast.makeText(context, invalidApiKeyMsg, Toast.LENGTH_SHORT).show()
+            com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, invalidApiKeyMsg, Toast.LENGTH_SHORT).show()
         }
     }
 

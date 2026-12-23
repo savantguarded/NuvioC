@@ -218,5 +218,5 @@ internal fun PlayerRuntimeController.toggleSubtitlesFromControls() {
 }
 
 private fun PlayerRuntimeController.showSubtitleToggleToast(messageRes: Int) {
-    Toast.makeText(context, context.getString(messageRes), Toast.LENGTH_SHORT).show()
+    com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, context.getString(messageRes), Toast.LENGTH_SHORT).show()
 }

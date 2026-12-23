@@ -393,7 +393,7 @@ private fun TmdbEntityHero(
             val metaLine = listOfNotNull(
                 data.header.originCountry?.takeIf { it.isNotBlank() },
                 data.header.secondaryLabel?.takeIf { it.isNotBlank() }
-            ).joinToString(" • ")
+            ).joinToString(" · ")
             if (metaLine.isNotBlank()) {
                 Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
                 Text(
@@ -640,7 +640,7 @@ private fun railTitle(rail: TmdbEntityRail): String {
         TmdbEntityRailType.TOP_RATED -> stringResource(R.string.tmdb_entity_rail_top_rated)
         TmdbEntityRailType.RECENT -> stringResource(R.string.tmdb_entity_rail_recent)
     }
-    return "$mediaLabel • $railLabel"
+    return "$mediaLabel · $railLabel"
 }
 
 /**

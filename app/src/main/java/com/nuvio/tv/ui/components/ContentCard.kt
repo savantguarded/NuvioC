@@ -684,7 +684,7 @@ fun ContentCard(
                     ) {
                         if (metaTokens.isNotEmpty()) {
                             Text(
-                                text = metaTokens.joinToString("  •  "),
+                                text = metaTokens.joinToString("  ·  "),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = NuvioTheme.extendedColors.textSecondary,
                                 maxLines = 1,
@@ -695,7 +695,7 @@ fun ContentCard(
                         if (ageRating != null) {
                             if (metaTokens.isNotEmpty()) {
                                 Text(
-                                    text = "  •  ",
+                                    text = "  ·  ",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = NuvioTheme.extendedColors.textSecondary
                                 )

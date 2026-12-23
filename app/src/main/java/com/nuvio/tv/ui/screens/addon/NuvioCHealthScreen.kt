@@ -142,7 +142,7 @@ internal fun NuvioCHealthPill(text: String, modifier: Modifier, onClick: () -> U
 private fun NuvioCHealthCounter(number: Int, label: String, tone: HealthTone, status: androidx.compose.ui.text.font.FontFamily) {
     val lit = number > 0
     Row(
-        Modifier.background(if (lit && tone != HealthTone.GREEN) NuvioCHealthColors.wash(tone) else NuvioTheme.colors.BackgroundCard, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.background(if (lit && tone != HealthTone.GREEN) NuvioCHealthColors.wash(tone) else NuvioTheme.colors.BackgroundCard, RoundedCornerShape(10.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -154,7 +154,7 @@ private fun NuvioCHealthCounter(number: Int, label: String, tone: HealthTone, st
 
 @Composable
 private fun NuvioCHealthColumn(title: String, modifier: Modifier, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    Column(modifier.fillMaxHeight().background(NuvioTheme.colors.BackgroundElevated, RoundedCornerShape(18.dp)).padding(14.dp)) {
+    Column(modifier.fillMaxHeight().background(NuvioTheme.colors.BackgroundElevated, RoundedCornerShape(16.dp)).padding(14.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
         Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(vertical = 4.dp), content = content)
@@ -170,8 +170,8 @@ private fun NuvioCHealthRow(verdict: com.nuvio.tv.core.nuvioc.health.HealthVerdi
         onClick = { onClick?.invoke() },
         modifier = Modifier.fillMaxWidth(),
         colors = ClickableSurfaceDefaults.colors(containerColor = if (problem) NuvioCHealthColors.wash(tone) else androidx.compose.ui.graphics.Color.Transparent, focusedContainerColor = NuvioTheme.colors.FocusBackground),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = RoundedCornerShape(12.dp))),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = RoundedCornerShape(10.dp))),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

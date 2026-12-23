@@ -139,7 +139,7 @@ private fun AnimeSkipClientIdDialog(
 
     LaunchedEffect(Unit) {
         viewModel.validationError.collect {
-            Toast.makeText(context, invalidClientIdMsg, Toast.LENGTH_SHORT).show()
+            com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, invalidClientIdMsg, Toast.LENGTH_SHORT).show()
         }
     }
 

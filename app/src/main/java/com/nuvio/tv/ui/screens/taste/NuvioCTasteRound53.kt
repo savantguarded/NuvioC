@@ -447,9 +447,9 @@ private fun Dropdown53(items: List<Pair<String, String?>>, selected: Int, accent
         LazyColumn(
             state = listState,
             modifier = Modifier.padding(top = 72.dp, end = 40.dp).width(210.dp).heightIn(max = 340.dp)
-                .shadow(16.dp, RoundedCornerShape(14.dp))
-                .background(Color(0xFF22232A), RoundedCornerShape(14.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)),
+                .shadow(16.dp, RoundedCornerShape(16.dp))
+                .background(Color(0xFF22232A), RoundedCornerShape(16.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp)),
             contentPadding = PaddingValues(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -497,8 +497,8 @@ private fun Center53(text: String) {
 
 @Composable
 private fun Card53(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) Column(modifier.background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 14.dp), content = content)
-    else Column(modifier.background(C_CARD, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 12.dp), content = content)
+    if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) Column(modifier.background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 14.dp), content = content)
+    else Column(modifier.background(C_CARD, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp), content = content)
 }
 
 private fun hm53(minutes: Int): String {
@@ -706,7 +706,7 @@ private fun Overview106(
 @Composable
 private fun TopShow106(o: NuvioCTasteOverview, modifier: Modifier, onOpen: (String, String) -> Unit) {
     val ms = o.mostShow
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Box(modifier.tasteOpen65(null, enabled = ms?.id != null, returnKey = "TOP_SHOW") { ms?.id?.let { onOpen(it, "series") } }.then(if (V107) Modifier.neatClip107(14.dp) else Modifier.clip(shape)).background(C_CARD).border(1.dp, C_EDGE, shape)) {
         val picture = ms?.backdrop
         if (picture != null) {
@@ -748,7 +748,7 @@ private fun Modifier.neatClip107(radius: androidx.compose.ui.unit.Dp): Modifier 
 @Composable
 private fun RowScope.Tile106(label: String, value: String, note: String, open: Modifier) {
     Column(
-        Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 7.dp),
+        Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Label53(label, C_MUTE)
@@ -763,7 +763,7 @@ private fun Faces106(people: List<com.nuvio.tv.data.nuvioc.NuvioCTastePersonStat
     val words = LocalTasteScopeWords68.current
     val accent = LocalTasteAccent65.current
     val context = LocalContext.current
-    Column(modifier.background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 12.dp)) {
+    Column(modifier.background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 12.dp)) {
         Box(Modifier.padding(start = 4.dp, bottom = 6.dp)) { Heading53("Faces you watch most", accent) }
         if (people.isEmpty()) Text("Not enough data yet", style = MaterialTheme.typography.bodySmall, color = C_MUTE, modifier = Modifier.padding(horizontal = 4.dp))
         val faces = com.nuvio.tv.core.nuvioc.NuvioCRound107Rules.faces(if (V107) people.size else 4) // [fork] round 107: fewer faces, larger, on one line
@@ -803,14 +803,14 @@ private fun Faces106(people: List<com.nuvio.tv.data.nuvioc.NuvioCTastePersonStat
 @Composable
 private fun RowScope.Tile53(label: String, value: String, sub: String, color: Color, open: Modifier = Modifier) {
     if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) { // [fork] round 57 taste_v3: label, big number, quiet note; even padding
-        Column(Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Label53(label, color)
             Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false)
             Text(sub, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Normal, color = C_MUTE, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         }
         return
     }
-    Column(Modifier.weight(1f).fillMaxHeight().background(C_CARD, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 11.dp), verticalArrangement = Arrangement.SpaceBetween) {
+    Column(Modifier.weight(1f).fillMaxHeight().background(C_CARD, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 11.dp), verticalArrangement = Arrangement.SpaceBetween) {
         Label53(label, color)
         Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1, softWrap = false)
         Text(sub, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Normal, color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
@@ -821,7 +821,7 @@ private fun RowScope.Tile53(label: String, value: String, sub: String, color: Co
 private fun RowScope.Fact53(label: String, main: String, sub: String?, color: Color, thumb: String? = null, ring: Int? = null, aside: String? = null, twoLines: Boolean = false, open: Modifier = Modifier) {
     if (com.nuvio.tv.NuvioCFeatures.TASTE_V59 && twoLines) { Fact59(label, main, sub, color, thumb, aside, open); return }
     if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) { // [fork] round 57 taste_v3: one-line value, optional poster or ring on the right
-        Row(Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+        Row(Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
                 Label53(label, color)
@@ -842,7 +842,7 @@ private fun RowScope.Fact53(label: String, main: String, sub: String?, color: Co
         }
         return
     }
-    Column(Modifier.weight(1f).fillMaxHeight().background(C_CARD, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.weight(1f).fillMaxHeight().background(C_CARD, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Label53(label, color)
         Text(main, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = Color.White, maxLines = 2, lineHeight = 20.sp, overflow = TextOverflow.Ellipsis)
         if (sub != null) Text(sub, style = MaterialTheme.typography.labelMedium, color = C_MUTE, maxLines = 2, lineHeight = 15.sp, overflow = TextOverflow.Ellipsis)
@@ -856,7 +856,7 @@ private fun RowScope.Fact53(label: String, main: String, sub: String?, color: Co
  */
 @Composable
 private fun RowScope.Fact59(label: String, main: String, sub: String?, color: Color, thumb: String?, aside: String?, open: Modifier = Modifier) {
-    Row(Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
+    Row(Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
             Label53(label, color)
@@ -987,7 +987,7 @@ private fun Stats53(s: NuvioCTasteStats, f: com.nuvio.tv.data.nuvioc.NuvioCTaste
             StripCard59("vs TMDB", s.vsCrowd?.let { "%+.1f".format(it) }, s.vsCrowd?.let { if (it >= 0) "You rate higher" else "You rate lower" } ?: "Needs 10 ratings", accent,
                 Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.VS_TMDB, enabled = s.vsCrowd != null, hintLabel = false))
         } else
-        Row(Modifier.fillMaxWidth().height(64.dp).background(C_CARD, RoundedCornerShape(14.dp)).padding(vertical = 10.dp)) {
+        Row(Modifier.fillMaxWidth().height(64.dp).background(C_CARD, RoundedCornerShape(16.dp)).padding(vertical = 10.dp)) {
             val lang = strip.languages
             if (!com.nuvio.tv.NuvioCFeatures.TASTE_V58) StripFact53("Language", lang.firstOrNull()?.let { "${it.second}% ${it.first}" }, lang.drop(1).takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "+ ") { it.first }, tint53(C_TEAL), first = true)
             StripFact53("Countries", strip.countries.takeIf { it > 0 }?.toString(), strip.topCountries.takeIf { it.isNotEmpty() }?.joinToString(" · "), tint53(C_AMBER), first = com.nuvio.tv.NuvioCFeatures.TASTE_V58)
@@ -1000,7 +1000,7 @@ private fun Stats53(s: NuvioCTasteStats, f: com.nuvio.tv.data.nuvioc.NuvioCTaste
 
 @Composable
 private fun RowScope.StripCard59(label: String, value: String?, sub: String?, color: Color, open: Modifier = Modifier) {
-    Column(Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp),
+    Column(Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
         Label53(label, color)
         Row {
@@ -1114,7 +1114,7 @@ private fun Discover53(
             Card(
                 onClick = { viewModel.discoverFocusKey = "spin"; onSpin() },
                 modifier = Modifier.width(if (com.nuvio.tv.NuvioCFeatures.TASTE_V58) 204.dp else 220.dp).fillMaxHeight().padding(4.dp)
-                    .shadow(if (spinFocused) 22.dp else 8.dp, RoundedCornerShape(18.dp), ambientColor = accent, spotColor = accent)
+                    .shadow(if (spinFocused) 22.dp else 8.dp, RoundedCornerShape(16.dp), ambientColor = accent, spotColor = accent)
                     .focusRequester(req("spin")).focusProperties {
                         up = upTarget
                         // [fork] round 54: nothing to the left inside the page, so Left never wanders up to the tabs; a held
@@ -1122,12 +1122,12 @@ private fun Discover53(
                         if (com.nuvio.tv.NuvioCFeatures.TASTE_SPIN_FLOURISH) left = FocusRequester.Cancel
                     }
                     .onFocusChanged { spinFocused = it.isFocused },
-                shape = CardDefaults.shape(RoundedCornerShape(18.dp)),
+                shape = CardDefaults.shape(RoundedCornerShape(16.dp)),
                 scale = CardDefaults.scale(focusedScale = 1f),
                 colors = CardDefaults.colors(containerColor = Color(0xFF1C2233), focusedContainerColor = Color(0xFF243052)),
                 border = CardDefaults.border(
-                    border = Border(BorderStroke(2.dp, accent.copy(alpha = 0.55f)), shape = RoundedCornerShape(18.dp)),
-                    focusedBorder = Border(BorderStroke(3.dp, if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) accent else Color.White), shape = RoundedCornerShape(18.dp))
+                    border = Border(BorderStroke(2.dp, accent.copy(alpha = 0.55f)), shape = RoundedCornerShape(16.dp)),
+                    focusedBorder = Border(BorderStroke(3.dp, if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) accent else Color.White), shape = RoundedCornerShape(16.dp))
                 )
             ) {
                 Column(
@@ -1138,7 +1138,7 @@ private fun Discover53(
                     else Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         all.spinPosters.take(3).forEach { url ->
                             val r = remember(url) { ImageRequest.Builder(context).data(url).size(80, 120).build() }
-                            AsyncImage(r, null, contentScale = ContentScale.Crop, modifier = Modifier.width(36.dp).height(54.dp).clip(RoundedCornerShape(5.dp)).background(C_INNER))
+                            AsyncImage(r, null, contentScale = ContentScale.Crop, modifier = Modifier.width(36.dp).height(54.dp).clip(RoundedCornerShape(6.dp)).background(C_INNER))
                         }
                     }
                     Spacer(Modifier.weight(1f))
@@ -1311,7 +1311,7 @@ private fun Wrapped53(y: NuvioCTasteYear, accent: Color, firstRow: FocusRequeste
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(
-                Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(accent.copy(alpha = 0.55f), C_VIOLET.copy(alpha = 0.35f), C_CARD)), RoundedCornerShape(14.dp))
+                Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(accent.copy(alpha = 0.55f), C_VIOLET.copy(alpha = 0.35f), C_CARD)), RoundedCornerShape(16.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -1435,7 +1435,7 @@ private fun Rows57(
     onOpen: (String, String) -> Unit,
     meta: (NuvioCTasteLine) -> String
 ) {
-    Column(modifier.background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 12.dp)) {
+    Column(modifier.background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 8.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Heading53(title, color)
             Spacer(Modifier.weight(1f))
@@ -1482,13 +1482,13 @@ private fun Row57(line: NuvioCTasteLine, index: Int?, meta: String, accent: Colo
     Surface(
         onClick = { val id = line.id; val type = line.type; if (id != null && type != null) onOpen(id, type) },
         modifier = modifier.onFocusChanged { rowFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(9.dp)),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent, contentColor = Color.White,
             focusedContainerColor = Color.White.copy(alpha = 0.08f), focusedContentColor = Color.White
         ),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, accent), shape = RoundedCornerShape(9.dp)))
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, accent), shape = RoundedCornerShape(10.dp)))
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (index != null) Text("$index", style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Normal, color = rankColor, maxLines = 1, modifier = Modifier.width(12.dp))
@@ -1663,11 +1663,11 @@ internal fun NuvioCTasteLoading57(state: com.nuvio.tv.data.nuvioc.NuvioCTasteSta
             Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 repeat(2) {
                     Row(Modifier.fillMaxWidth().height(84.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        repeat(4) { Box(Modifier.weight(1f).fillMaxHeight().background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp))) }
+                        repeat(4) { Box(Modifier.weight(1f).fillMaxHeight().background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp))) }
                     }
                 }
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    repeat(2) { Box(Modifier.weight(1f).fillMaxHeight().background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp))) }
+                    repeat(2) { Box(Modifier.weight(1f).fillMaxHeight().background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp))) }
                 }
             }
         }

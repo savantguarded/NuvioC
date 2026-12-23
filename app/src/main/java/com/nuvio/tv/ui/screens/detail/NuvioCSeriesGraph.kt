@@ -341,7 +341,7 @@ internal fun NuvioCSeriesGraphOverlay(
             val (panelX, panelW) = if (com.nuvio.tv.NuvioCFeatures.GRAPH_V66) nuvioCGraphPanel() else 480 to 440 // [fork] round 66: after the grid's real edge
             val panelHidden = com.nuvio.tv.NuvioCFeatures.GRAPH_V66 && (seasons.isEmpty() || (loading && imdb.isEmpty() && !mineOn) || (!loading && model.average == null))
             if (!panelHidden) Column(Modifier.offset(x = panelX.dp, y = 104.dp).width(panelW.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                val panel = RoundedCornerShape(12.dp)
+                val panel = RoundedCornerShape(10.dp)
                 Column(
                     Modifier.fillMaxWidth().clip(panel).background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.10f), panel)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -355,7 +355,7 @@ internal fun NuvioCSeriesGraphOverlay(
                     Text(c?.title ?: " ", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFEDEDED), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         val r = c?.rating
-                        Box(Modifier.clip(RoundedCornerShape(5.dp)).background(r?.let(::nuvioCGraphColor) ?: Color(0xFF1D1D24)).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                        Box(Modifier.clip(RoundedCornerShape(6.dp)).background(r?.let(::nuvioCGraphColor) ?: Color(0xFF1D1D24)).padding(horizontal = 8.dp, vertical = 3.dp)) {
                             Text(r?.let(::fmt) ?: "—", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = r?.let(::nuvioCGraphTextColor) ?: Mid)
                         }
                         Text(c?.let { compareLine(it, seasons) } ?: "", fontSize = 12.sp, color = Mid, maxLines = 1, overflow = TextOverflow.Ellipsis)

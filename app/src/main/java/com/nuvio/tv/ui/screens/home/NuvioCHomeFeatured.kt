@@ -2320,7 +2320,7 @@ private fun NuvioCFeaturedTextV66b(item: MetaPreview, info: com.nuvio.tv.core.di
             val seasons = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D && isSeries) item.seasonCount?.takeIf { it > 0 }
                 ?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) } else null
             listOfNotNull(com.nuvio.tv.ui.screens.detail.nuvioCYearText(item.releaseInfo), seasons ?: com.nuvio.tv.ui.screens.detail.nuvioCRuntimeHrMin(item.runtime))
-                .joinToString(" \u2022 ").takeIf { it.isNotBlank() }
+                .joinToString(" \u00B7 ").takeIf { it.isNotBlank() }
         }
         val lineRating = if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) null else rating
         if (lead != null || labels.isNotEmpty() || lineRating != null) {
@@ -2436,7 +2436,7 @@ private fun NuvioCFeaturedTextV66e(
             val seasons = if (isSeries) seasonCount?.takeIf { it > 0 }
                 ?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) } else null
             listOfNotNull(com.nuvio.tv.ui.screens.detail.nuvioCYearText(item.releaseInfo), seasons ?: com.nuvio.tv.ui.screens.detail.nuvioCRuntimeHrMin(item.runtime))
-                .joinToString(" \u2022 ").takeIf { it.isNotBlank() }
+                .joinToString(" \u00B7 ").takeIf { it.isNotBlank() }
         }
         if (lead != null || labels.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
@@ -2572,7 +2572,7 @@ private fun NuvioCFeaturedTextC2(
             val seasons = if (isSeries) seasonCount?.takeIf { it > 0 }
                 ?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) } else null
             listOfNotNull(com.nuvio.tv.ui.screens.detail.nuvioCYearText(item.releaseInfo), seasons ?: com.nuvio.tv.ui.screens.detail.nuvioCRuntimeHrMin(item.runtime))
-                .joinToString(" \u2022 ").takeIf { it.isNotBlank() }
+                .joinToString(" \u00B7 ").takeIf { it.isNotBlank() }
         }
         val genres = remember(item.id, item.genres) {
             item.genres.take(3).filter { it.isNotBlank() }.joinToString(" · ") { localizedGenreLabel(context, it) }

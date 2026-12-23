@@ -211,7 +211,7 @@ internal fun LiveFinder(title: String, hint: String, start: String, find: suspen
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 270.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             itemsIndexed(list) { _, o ->
                 Button(
-                    onClick = { onDismiss(); o.run() }, modifier = Modifier.fillMaxWidth(), shape = ButtonDefaults.shape(RoundedCornerShape(8.dp)), scale = ButtonDefaults.scale(focusedScale = 1f),
+                    onClick = { onDismiss(); o.run() }, modifier = Modifier.fillMaxWidth(), shape = ButtonDefaults.shape(RoundedCornerShape(10.dp)), scale = ButtonDefaults.scale(focusedScale = 1f),
                     colors = ButtonDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, contentColor = NuvioTheme.colors.TextPrimary)
                 ) {
                     Column(Modifier.fillMaxWidth()) {
@@ -333,7 +333,7 @@ private fun Info(vm: NuvioCLiveViewModel) {
     val p = NuvioCLiveRules.at(list, vm.now)
     val art = vm.art?.takeIf { it.first == p?.title }?.second
     Column(Modifier.offset(x = 676.dp, y = 71.dp).width(244.dp)) {
-        Box(Modifier.fillMaxWidth().height(137.dp).clip(RoundedCornerShape(7.dp)).background(NuvioTheme.colors.BackgroundCard), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(137.dp).clip(RoundedCornerShape(6.dp)).background(NuvioTheme.colors.BackgroundCard), contentAlignment = Alignment.Center) {
             val picture = art?.backdrop?.ifEmpty { null } ?: p?.icon?.ifEmpty { null }
             if (picture == null) ChannelTile(ch, 120.dp, 70.dp)
             else {
@@ -449,7 +449,7 @@ private fun Detail(vm: NuvioCLiveViewModel) {
             val words = p?.text?.ifEmpty { null } ?: art?.text?.ifEmpty { null } ?: if (p == null) "The channel still plays." else ""
             Text(words, style = MaterialTheme.typography.bodyMedium.merge(live(12, line = 17)), color = NuvioTheme.colors.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
         }
-        Box(Modifier.width(174.dp).height(98.dp).clip(RoundedCornerShape(7.dp)).background(NuvioTheme.colors.BackgroundCard), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(174.dp).height(98.dp).clip(RoundedCornerShape(6.dp)).background(NuvioTheme.colors.BackgroundCard), contentAlignment = Alignment.Center) {
             val picture = art?.backdrop?.ifEmpty { null } ?: p?.icon?.ifEmpty { null }
             if (picture == null) ChannelTile(ch, 84.dp, 50.dp) else AsyncImage(model = picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }

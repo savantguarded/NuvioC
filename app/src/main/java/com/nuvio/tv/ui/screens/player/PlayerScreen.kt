@@ -3512,7 +3512,7 @@ private fun PlayerControlsOverlay(
                             ?.takeIf { it.isNotBlank() }
                             ?.localizeEpisodeTitle(appContext)
                         val episodeInfo = if (localizedEpisodeTitle != null) {
-                            "$seasonEpisodeCode • $localizedEpisodeTitle"
+                            "$seasonEpisodeCode · $localizedEpisodeTitle"
                         } else {
                             seasonEpisodeCode
                         }

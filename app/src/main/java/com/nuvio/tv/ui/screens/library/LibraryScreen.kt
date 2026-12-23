@@ -1323,7 +1323,7 @@ private fun cloudLibraryMetadata(item: CloudLibraryItem): String {
         item.status?.takeIf { it.isNotBlank() } ?: stringResource(R.string.cloud_library_status_ready),
         formatCloudSize(item.sizeBytes)
     )
-    return parts.joinToString(" • ")
+    return parts.joinToString(" · ")
 }
 
 private fun formatCloudSize(sizeBytes: Long?): String? {

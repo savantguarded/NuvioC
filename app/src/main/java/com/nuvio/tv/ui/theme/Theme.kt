@@ -72,6 +72,7 @@ fun NuvioTheme(
         amoledSurfacesMode = amoledSurfacesMode
     )
     val typography = buildNuvioTypography(getFontFamily(appFont))
+    androidx.compose.runtime.SideEffect { com.nuvio.tv.ui.components.NuvioCMessage112.font = appFont } // [fork] round 112
     val textStyles = buildNuvioTextStyles(typography)
 
     val materialColorScheme = darkColorScheme(

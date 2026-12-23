@@ -26,7 +26,7 @@ fun PartyEffects(repository: PartyRepository) {
                     if (event.hostOnly) R.string.party_control_host_only else R.string.party_control_everyone,
                 )
             }
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     }
 }

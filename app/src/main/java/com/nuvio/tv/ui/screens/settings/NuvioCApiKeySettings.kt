@@ -177,7 +177,7 @@ private fun NuvioCApiKeyDialog(
     val context = LocalContext.current
     val tvdb = service == NuvioCKeyService.TVDB
     val onResult: (Int?) -> Unit = { error ->
-        if (error == null) onDone() else Toast.makeText(context, context.getString(error), Toast.LENGTH_SHORT).show()
+        if (error == null) onDone() else com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, context.getString(error), Toast.LENGTH_SHORT).show()
     }
 
     NuvioDialog(

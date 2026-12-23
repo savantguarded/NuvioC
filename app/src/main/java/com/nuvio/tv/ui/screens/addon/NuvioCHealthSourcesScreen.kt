@@ -139,8 +139,8 @@ fun NuvioCHealthSourcesScreen(viewModel: NuvioCHealthViewModel = hiltViewModel()
                         textStyle = MaterialTheme.typography.bodyMedium.copy(color = NuvioTheme.colors.TextPrimary),
                         cursorBrush = SolidColor(NuvioTheme.colors.Primary),
                         modifier = Modifier.weight(1f).focusRequester(fieldRequester).onFocusChanged { fieldFocused = it.isFocused; if (it.isFocused) keyboard?.show() }
-                            .background(NuvioTheme.colors.BackgroundCard, RoundedCornerShape(12.dp))
-                            .border(if (fieldFocused) 2.dp else 1.dp, if (fieldFocused) NuvioTheme.colors.FocusRing else NuvioTheme.colors.Border, RoundedCornerShape(12.dp))
+                            .background(NuvioTheme.colors.BackgroundCard, RoundedCornerShape(10.dp))
+                            .border(if (fieldFocused) 2.dp else 1.dp, if (fieldFocused) NuvioTheme.colors.FocusRing else NuvioTheme.colors.Border, RoundedCornerShape(10.dp))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         decorationBox = { inner ->
                             if (text.isEmpty()) Text("https://", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextTertiary)
@@ -174,7 +174,7 @@ internal fun nuvioCCheckedLine(at: Long?, now: Long): String = if (at == null) "
 @Composable
 private fun NuvioCSourceRow(on: Boolean, title: String, line: String, actions: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(NuvioTheme.colors.BackgroundCard, RoundedCornerShape(12.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().background(NuvioTheme.colors.BackgroundCard, RoundedCornerShape(10.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         NuvioCHealthDot(if (on) HealthTone.GREEN else HealthTone.GREY)

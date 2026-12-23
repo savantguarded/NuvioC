@@ -219,7 +219,7 @@ internal fun DiscoverSection(
                 uiState.selectedDiscoverGenre?.let { add(localizedGenreLabel(it)) }
             }
             Text(
-                text = metadataSegments.joinToString(" • "),
+                text = metadataSegments.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = NuvioTheme.colors.TextSecondary
             )

@@ -483,7 +483,7 @@ internal class DebugStatsSampler(context: Context) { // [fork] stats_panel_right
         val text = StringBuilder()
         val highlights = mutableListOf<IntRange>()
         parts.forEachIndexed { index, (name, completion, active) ->
-            if (index > 0) text.append("  •  ")
+            if (index > 0) text.append("  ·  ")
             if (active) highlights.add(text.length until text.length + name.length)
             text.append(name).append(completion)
         }

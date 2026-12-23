@@ -142,7 +142,7 @@ internal fun MediaServerSettingsContent(
                             leadingIcon = Icons.Default.Sync,
                             onClick = {
                                 viewModel.refreshLibraries(connection.id) { failure ->
-                                    Toast.makeText(context, context.getString(failure.messageRes()), Toast.LENGTH_SHORT).show()
+                                    com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, context.getString(failure.messageRes()), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         )

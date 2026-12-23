@@ -176,7 +176,7 @@ internal fun NuvioCTastePage65(viewModel: NuvioCTasteViewModel, onOpenTitle: (St
             Text(page?.summary.orEmpty(), fontSize = 12.sp, color = P_MUTE, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.weight(1f).alignByBaseline())
             Text(scopeChip(open), fontSize = 12.sp, color = Color.White, maxLines = 1,
-                modifier = Modifier.alignByBaseline().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 12.dp, vertical = 4.dp))
+                modifier = Modifier.alignByBaseline().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 12.dp, vertical = 4.dp))
         } else Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${open.crumb} ›", fontSize = 12.sp, color = P_MUTE, maxLines = 1)
             Spacer(Modifier.width(10.dp))
@@ -185,7 +185,7 @@ internal fun NuvioCTastePage65(viewModel: NuvioCTasteViewModel, onOpenTitle: (St
             Text(page?.summary.orEmpty(), fontSize = 12.sp, color = P_MUTE, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.weight(1f))
             Text(scopeChip(open), fontSize = 12.sp, color = Color.White, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 12.dp, vertical = 4.dp))
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 12.dp, vertical = 4.dp))
         }
         val p = page
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -202,7 +202,7 @@ internal fun NuvioCTastePage65(viewModel: NuvioCTasteViewModel, onOpenTitle: (St
 
 @Composable
 private fun PanelCard(modifier: Modifier, title: String, dot: Color, aside: String? = null, horizontal: Int = 8, content: @Composable () -> Unit) {
-    Column(modifier.background(P_CARD, RoundedCornerShape(14.dp)).border(1.dp, P_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = horizontal.dp, vertical = 14.dp)) {
+    Column(modifier.background(P_CARD, RoundedCornerShape(16.dp)).border(1.dp, P_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = horizontal.dp, vertical = 14.dp)) {
         Row(Modifier.fillMaxWidth().height(26.dp).padding(start = if (horizontal < 16) 8.dp else 0.dp, end = if (horizontal < 16) 8.dp else 0.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(7.dp).background(dot, RoundedCornerShape(4.dp)))
@@ -279,13 +279,13 @@ private fun ItemRow65(
     Surface(
         onClick = { val id = item.id; val type = item.type; if (id != null && type != null) onOpen(id, type, rowKey) },
         modifier = modifier.height(ROW.dp).focusRequester(req).onFocusChanged { focused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(9.dp)),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent, contentColor = Color.White,
             focusedContainerColor = Color.White.copy(alpha = 0.08f), focusedContentColor = Color.White
         ),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, accent), shape = RoundedCornerShape(9.dp)))
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, accent), shape = RoundedCornerShape(10.dp)))
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (index != null) Text("$index", fontSize = 11.sp, color = P_MUTE, maxLines = 1, style = TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.width(22.dp))
@@ -328,9 +328,9 @@ private fun Breakdown65(p: NuvioCTasteCardPage, onOpen: (String, String, String)
                                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) selected = i }
                                 .focusProperties { right = firstTitle }
                                 .focusable()
-                                .clip(RoundedCornerShape(9.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(if (focused || i == selected) Color.White.copy(alpha = 0.08f) else Color.Transparent)
-                                .border(2.dp, if (focused) accent else Color.Transparent, RoundedCornerShape(9.dp))
+                                .border(2.dp, if (focused) accent else Color.Transparent, RoundedCornerShape(10.dp))
                                 .padding(horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -470,8 +470,8 @@ private fun Ranked65(p: NuvioCTasteCardPage, onOpen: (String, String, String) ->
                 var f by remember { mutableStateOf(false) }
                 Text(m.label, fontSize = 12.sp, color = if (m == mode) Color.White else P_MUTE, maxLines = 1,
                     modifier = Modifier.onFocusChanged { f = it.isFocused; if (it.isFocused) mode = m }.focusable()
-                        .clip(RoundedCornerShape(12.dp)).background(if (m == mode) Color.White.copy(alpha = 0.1f) else Color.Transparent)
-                        .border(2.dp, if (f) accent else Color.Transparent, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 4.dp))
+                        .clip(RoundedCornerShape(10.dp)).background(if (m == mode) Color.White.copy(alpha = 0.1f) else Color.Transparent)
+                        .border(2.dp, if (f) accent else Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 4.dp))
             }
         }
         PanelCard(Modifier.fillMaxWidth().weight(1f), p.columns.firstOrNull() ?: "", accent, aside = if (gap) null else p.columns.drop(1).joinToString("   ")) {

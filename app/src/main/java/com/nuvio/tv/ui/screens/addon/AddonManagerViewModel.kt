@@ -617,7 +617,7 @@ class AddonManagerViewModel @Inject constructor(
         val collectionKeysSet = currentCollections.map { "collection_${it.id}" }.toSet()
         val allValidOrderKeys = availableCatalogKeys + collectionKeysSet
         val availableDisableKeyToName = currentCatalogEntries.associate { entry ->
-            entry.disableKey to "${entry.catalogName} • ${entry.addonName}"
+            entry.disableKey to "${entry.catalogName} · ${entry.addonName}"
         }
 
         val added = change.proposedUrls.filter { normalizeUrlForComparison(it) !in currentUrls }

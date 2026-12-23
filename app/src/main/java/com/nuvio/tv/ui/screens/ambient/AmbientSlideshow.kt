@@ -226,7 +226,7 @@ fun AmbientSlideshow(
             if (loaded.slide.genres.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = loaded.slide.genres.joinToString("  •  "),
+                    text = loaded.slide.genres.joinToString("  ·  "),
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center,
