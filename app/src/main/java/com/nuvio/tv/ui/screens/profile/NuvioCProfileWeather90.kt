@@ -61,8 +61,9 @@ internal val nuvioCProfileRowCenter90 = mutableStateOf<Float?>(null)
 /** Gap between the weather pill and the clock pill. */
 private val PILL_GAP = 8.dp
 
+/** The last reading, brought up to date once per visit; null until there is one. */
 @Composable
-internal fun NuvioCProfileWeather90() {
+private fun reading90(): NuvioCWeather90.Reading? {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         val ep = EntryPointAccessors.fromApplication(context.applicationContext, NuvioCWeatherEntryPoint::class.java)
@@ -72,7 +73,50 @@ internal fun NuvioCProfileWeather90() {
         NuvioCWeather90.refresh(context, zone)
     }
     val reading by NuvioCWeather90.reading.collectAsState()
-    val r = reading ?: return
+    return reading
+}
+
+/** [fork] round 114 PROFILE_BIG_114: the greeting, and under it the day and the weather (or [under], in Manage profiles). */
+@Composable
+internal fun NuvioCProfileHeading114(title: String, under: String?) {
+    val white = com.nuvio.tv.ui.theme.NuvioTheme.colors.TextPrimary
+    val soft = Color(0xFFD3D6DC)
+    val style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal)
+    androidx.compose.foundation.layout.Column(Modifier.padding(start = 4.dp, bottom = 4.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 37.sp, fontWeight = FontWeight.SemiBold), color = white, maxLines = 1)
+        Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (under != null) { Text(under, style = style, color = soft, maxLines = 1); return@Row }
+            val today = remember { java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.getDefault())) }
+            Text(today, style = style, color = soft, maxLines = 1)
+            val r = reading90() ?: return@Row
+            var shown by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { shown = true }
+            val fade by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.tween(300), label = "weather")
+            val sky = NuvioCRound90Rules.sky(r.code)
+            Row(Modifier.graphicsLayer { alpha = fade }, horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("\u00B7", style = style, color = soft)
+                Icon(skyIcon(sky, r.isDay), contentDescription = null, tint = if (sky == Sky.CLEAR) Color(0xFFFFD36B) else soft, modifier = Modifier.size(15.dp))
+                Text(stringResource(skyNow(sky), NuvioCRound90Rules.temperature(r.celsius, NuvioCWeather90.fahrenheit(LocalContext.current))), style = style, color = soft, maxLines = 1)
+            }
+        }
+    }
+}
+
+private fun skyNow(sky: Sky): Int = when (sky) {
+    Sky.CLEAR -> R.string.nuvio_c_now_clear
+    Sky.PARTLY -> R.string.nuvio_c_now_partly
+    Sky.CLOUDY -> R.string.nuvio_c_now_cloudy
+    Sky.FOG -> R.string.nuvio_c_now_fog
+    Sky.DRIZZLE -> R.string.nuvio_c_now_drizzle
+    Sky.RAIN -> R.string.nuvio_c_now_rain
+    Sky.SNOW -> R.string.nuvio_c_now_snow
+    Sky.STORM -> R.string.nuvio_c_now_storm
+}
+
+@Composable
+internal fun NuvioCProfileWeather90() {
+    val context = LocalContext.current
+    val r = reading90() ?: return
     // a late answer fades in like the clock instead of popping in
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }

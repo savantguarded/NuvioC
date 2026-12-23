@@ -83,10 +83,10 @@ private val H12 = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 private val H12_BARE = DateTimeFormatter.ofPattern("h:mm", Locale.ENGLISH)
 private val H24 = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 internal fun nuvioCLiveClock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(if (NuvioCLiveTime.h24) H24 else H12)
-/** "" today, "Tomorrow " or the weekday after that. */
+/** "" today, "Tomorrow ", the weekday after that, and with its date from a week on. */
 internal fun nuvioCLiveDay(ms: Long): String {
     val d = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate(); val today = java.time.LocalDate.now()
-    return when (d) { today -> ""; today.plusDays(1) -> "Tomorrow "; else -> d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH) + " " }
+    return when (d) { today -> ""; today.plusDays(1) -> "Tomorrow "; else -> d.format(DateTimeFormatter.ofPattern(if (d < today.plusDays(7)) "EEEE" else "EEEE d MMMM", Locale.ENGLISH)) + " " }
 }
 internal fun nuvioCLiveRange(p: LiveProgram): String =
     (if (NuvioCLiveTime.h24) nuvioCLiveClock(p.start) else Instant.ofEpochMilli(p.start).atZone(ZoneId.systemDefault()).format(H12_BARE)) + " \u2013 " + nuvioCLiveClock(p.end)

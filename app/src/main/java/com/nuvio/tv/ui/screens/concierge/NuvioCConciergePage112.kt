@@ -65,6 +65,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.request.transformations
 import com.nuvio.tv.LocalContentFocusRequester
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Fact
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeWords112
@@ -205,6 +206,7 @@ internal fun NuvioCConciergePage112(
     val watchedFilms = viewModel.watchedFilms.collectAsState()
     val watchedShows = viewModel.watchedShows.collectAsState()
 
+    if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_BACKDROP_114) front?.lead?.fact?.let { Backdrop114(it.backdrop) }
     CompositionLocalProvider(LocalBringIntoViewSpec provides vertical) {
     LazyColumn(
         state = spot.column,
@@ -267,10 +269,11 @@ private fun Front(
     onLead: () -> Unit, onDoor: (Int) -> Unit, lastDoor: () -> Int, keepDoor: (Int) -> Unit, onOpen: () -> Unit, onHold: (NuvioCConciergeCard) -> Unit, onGo: (Int) -> Unit
 ) {
     val shape = remember(corner) { RoundedCornerShape(corner) }
+    val named = com.nuvio.tv.NuvioCFeatures.CONCIERGE_TITLE_114 // [fork] round 114
     Box(Modifier.fillMaxWidth().height(HEAD + LEAD_H)) {
-        Text(hello, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(if (named) androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_concierge) else hello, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = margin, end = margin, top = 25.dp))
-        Text(under, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 18.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(if (named) (if (hello.endsWith("?")) "$hello $under" else "$hello. $under") else under, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 18.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = margin, end = margin, top = 62.dp))
         Row(Modifier.fillMaxWidth().padding(start = margin, end = margin, top = HEAD)) {
             Lead(front, shape, Modifier.weight(500f).height(LEAD_H), lead, onLead, onOpen, { onHold(front.lead) }, toDoor = { front.doors.indices.lastOrNull()?.let { doors[lastDoor().coerceIn(0, it)] } })
@@ -286,6 +289,25 @@ private fun Front(
     }
 }
 
+/**
+ * [fork] round 114 CONCIERGE_BACKDROP_114: today's pick as colour and light only. Read tiny, blurred once as it loads and kept
+ * (no live blur), then stretched; the dark over it grows towards the rows, so posters and words keep their contrast.
+ */
+@Composable
+private fun Backdrop114(url: String?) {
+    if (url.isNullOrBlank()) return
+    val context = LocalContext.current
+    val picture = remember(context, url) {
+        ImageRequest.Builder(context).data(url.replace("/t/p/w1280/", "/t/p/w300/")).size(160, 90)
+            .transformations(com.nuvio.tv.ui.util.BlurTransformation(radius = 14, downscale = 1)).crossfade(400).build()
+    }
+    Box(Modifier.fillMaxSize()) {
+        AsyncImage(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
+        Box(Modifier.fillMaxSize().background(BACKDROP_SHADE))
+    }
+}
+
+private val BACKDROP_SHADE = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.66f), 0.55f to Color.Black.copy(alpha = 0.80f), 1f to Color.Black.copy(alpha = 0.94f))
 private val LEAD_SHADE = Brush.verticalGradient(0.30f to Color.Transparent, 0.88f to Color.Black.copy(alpha = 0.92f))
 private val DOOR_SHADE = Brush.horizontalGradient(0f to PLATE, 0.34f to PLATE.copy(alpha = 0.55f), 1f to PLATE.copy(alpha = 0f))
 

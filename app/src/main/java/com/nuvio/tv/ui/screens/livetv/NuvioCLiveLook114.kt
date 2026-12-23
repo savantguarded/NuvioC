@@ -1,0 +1,359 @@
+package com.nuvio.tv.ui.screens.livetv
+
+// [fork] Nuvio C round 114 LIVE_LOOK_114: how Live TV's three pages look. Channels and Guide share one band at the top (the
+// programme under the highlight, its picture melting into the page); Sports has larger cards and two weeks of days. Where the
+// highlight goes is unchanged: NuvioCLiveNav.
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
+import com.nuvio.tv.core.nuvioc.NuvioCRound114Rules
+import com.nuvio.tv.core.nuvioc.live.LiveChannel
+import com.nuvio.tv.core.nuvioc.live.LiveProgram
+import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav
+import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Zone
+import com.nuvio.tv.core.nuvioc.live.NuvioCLiveRules
+import com.nuvio.tv.data.nuvioc.live.LiveGame
+import com.nuvio.tv.data.nuvioc.live.LiveTeam
+import com.nuvio.tv.data.nuvioc.live.NuvioCLiveSports
+import com.nuvio.tv.ui.components.LoadingIndicator
+import com.nuvio.tv.ui.theme.NuvioTheme
+import kotlinx.coroutines.flow.collectLatest
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val ROW = Color(0xFF121317)
+private val SOFT = Color(0xFFC0C4CB)
+private val DIM = Color(0xFF959BA5)
+private val LIVE_RED = Color(0xFFD8343A)
+private val UNDER = 226.dp // where the lists start, below the band
+
+// ---- the band ----
+
+@Composable
+private fun BoxScope.Band114(vm: NuvioCLiveViewModel) {
+    val (row, p) = rested(120L) { vm.rows.getOrNull(vm.pos.row) to vm.here() } // waits while a held key runs down the list
+    val ch = row ?: return
+    val art = vm.art?.takeIf { it.first == p?.title }?.second
+    val ground = NuvioTheme.colors.Background
+    val picture = art?.backdrop?.ifEmpty { null } ?: p?.icon?.ifEmpty { null }
+    Crossfade(picture, Modifier.align(Alignment.TopEnd).size(530.dp, 220.dp), tween(260), label = "liveBand") { shown ->
+        if (shown != null) Box(Modifier.fillMaxSize()) {
+            AsyncImage(model = shown, contentDescription = null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -0.4f), modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().drawWithCache {
+                val side = Brush.horizontalGradient(0f to ground, 0.34f to ground.copy(alpha = 0.62f), 0.70f to ground.copy(alpha = 0.18f), 1f to ground.copy(alpha = 0.30f))
+                val foot = Brush.verticalGradient(0.52f to ground.copy(alpha = 0f), 1f to ground)
+                val head = Brush.verticalGradient(0f to ground.copy(alpha = 0.75f), 0.32f to ground.copy(alpha = 0f))
+                onDrawBehind { drawRect(side); drawRect(foot); drawRect(head) }
+            })
+        }
+    }
+    val onNow = p != null && p.start <= vm.now && p.end > vm.now
+    Column(Modifier.offset(x = SIDE, y = 67.dp).width(500.dp)) {
+        Row(Modifier.height(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (onNow) LiveTag("LIVE", LIVE_RED, Color.White) else if (p != null && vm.hasBell(p.start, p.title)) LiveTag("REMINDER SET", color = NuvioTheme.colors.Secondary)
+            Line(ch.name, live(12, line = 17), SOFT, Modifier.weight(1f, fill = false))
+            if (p != null) Line(nuvioCLiveRange(p), live(12, line = 17), SOFT)
+        }
+        Line(p?.title ?: "No guide for this channel", live(27, FontWeight.SemiBold, 33), NuvioTheme.colors.TextPrimary)
+        val words = p?.text?.ifEmpty { null } ?: art?.text?.ifEmpty { null } ?: if (p == null) "The channel still plays." else ""
+        Text(words, Modifier.padding(top = 2.dp).height(36.dp), style = MaterialTheme.typography.bodyMedium.merge(live(13, line = 18)), color = SOFT, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (p != null) Row(Modifier.padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            if (onNow) {
+                LiveBar(nuvioCLiveDone(p, vm.now), Modifier.width(130.dp))
+                val next = vm.programs[ch.key]?.firstOrNull { it.start >= p.end }
+                Line(nuvioCLiveLeft(p.end, vm.now) + if (next == null) "" else " \u00B7 Next at ${nuvioCLiveClock(next.start)}: ${next.title}", live(12), SOFT)
+            } else if (p.start > vm.now) Line("Starts ${NuvioCRound114Rules.startsIn(p.start, vm.now)}" + if (vm.hasBell(p.start, p.title)) "" else " \u00B7 OK to be reminded", live(12), SOFT)
+        }
+    }
+}
+
+// ---- Channels ----
+
+@Composable
+internal fun BoxScope.Channels114(vm: NuvioCLiveViewModel, focused: Boolean, favourites: List<String>) {
+    val inGroups by remember { derivedStateOf { vm.pos.zone == Zone.GROUPS } }
+    val inList by remember { derivedStateOf { vm.pos.zone == Zone.LIST } }
+    val away by remember { derivedStateOf { vm.pos.away } }
+    if (vm.rows.isNotEmpty()) Band114(vm)
+    LiveGroups(vm, focused && inGroups, Modifier.offset(x = SIDE - 4.dp, y = UNDER - 4.dp).width(198.dp).height(361.dp).clipToBounds(), if (away) 8 else 7)
+    val x = 246.dp
+    if (vm.rows.isEmpty()) {
+        val special by remember { derivedStateOf { vm.groups.getOrNull(vm.pos.group)?.special != null } }
+        if (vm.rowsReady) Text(
+            if (special) "Nothing here yet. Hold OK on a channel to add it." else "No channels here.",
+            Modifier.offset(x = x + 9.dp, y = UNDER + 12.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary
+        )
+        return
+    }
+    LiveList({ vm.pos.row }, vm.rows.size, 52.dp, 6, Modifier.offset(x = x - 4.dp, y = UNDER - 4.dp).width(682.dp).height(361.dp).clipToBounds(), id = { vm.rows.getOrNull(it)?.key ?: it }) { i -> ChannelRow114(vm, i, focused && inList, favourites) }
+}
+
+/** Logo, number, what is on with the channel's name under it, how far it is, and what comes next. */
+@Composable
+private fun ChannelRow114(vm: NuvioCLiveViewModel, i: Int, listOn: Boolean, favourites: List<String>) {
+    val ch = vm.rows.getOrNull(i) ?: return
+    val here by remember(i) { derivedStateOf { i == vm.pos.row } }
+    val on = listOn && here
+    val list = vm.programs[ch.key]
+    val p = list?.let { NuvioCLiveRules.at(it, vm.now) }
+    val next = list?.firstOrNull { it.start >= (p?.end ?: vm.now) }
+    Row(
+        Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(47.dp).liveCard(on, 10.dp, if (on) NuvioTheme.colors.FocusBackground else ROW).padding(start = 8.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        ChannelTile(ch, 66.dp, 33.dp)
+        Line(ch.num.toString(), live(12), DIM, Modifier.width(32.dp))
+        Column(Modifier.weight(1f)) {
+            LiveScroll(p?.title ?: ch.name, on, live(15, FontWeight.Medium, 19), NuvioTheme.colors.TextPrimary)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Line(if (p != null) ch.name else if (list != null) "No guide for this channel" else "", live(11, line = 14), DIM, Modifier.weight(1f, fill = false))
+                if (ch.key in favourites) Icon(NuvioCLiveIcons.starOn, null, Modifier.size(9.dp), tint = NuvioTheme.colors.Secondary)
+            }
+        }
+        Column(Modifier.width(118.dp)) {
+            if (p != null) {
+                LiveBar(nuvioCLiveDone(p, vm.now), Modifier.fillMaxWidth())
+                Line(nuvioCLiveLeft(p.end, vm.now), live(11, line = 14), Color(0xFFB4BAC3), Modifier.padding(top = 4.dp))
+            }
+        }
+        Column(Modifier.width(160.dp)) {
+            if (next != null) {
+                Line("Next \u00B7 ${nuvioCLiveClock(next.start)}", live(11, line = 14), DIM)
+                LiveScroll(next.title, on, live(12, line = 17), Color(0xFFD4D7DC))
+            }
+        }
+    }
+}
+
+// ---- Guide ----
+
+private val NAMES114 = 168.dp
+private val TIMES114 = 220.dp // where the first half hour starts
+private val HALF114 = 175.dp
+
+@Composable
+internal fun BoxScope.Guide114(vm: NuvioCLiveViewModel, focused: Boolean) {
+    val floor by remember { derivedStateOf { vm.pos.from } }
+    val inPanel by remember { derivedStateOf { vm.pos.zone == Zone.PANEL } }
+    val away by remember { derivedStateOf { vm.pos.away } }
+    val group by remember { derivedStateOf { vm.groups.getOrNull(vm.pos.group) } }
+    if (vm.rows.isNotEmpty()) Band114(vm)
+    // the groups slide in beside the grid, which moves over; the band stays where it is
+    val over = animateDpAsState(if (inPanel) GROUPS_W + 8.dp else 0.dp, tween(240, easing = FastOutSlowInEasing), label = "groups")
+    val shown by remember { derivedStateOf { over.value > 0.dp } }
+    if (shown) LiveGroups(vm, focused && inPanel, Modifier.offset { IntOffset((SIDE - 4.dp - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), (UNDER - 4.dp).roundToPx()) }.width(GROUPS_W).height(361.dp).clipToBounds(), if (away) 8 else 7)
+    Box(Modifier.fillMaxSize().offset { IntOffset(over.value.roundToPx(), 0) }) {
+        Line(group?.name.orEmpty(), live(13, FontWeight.SemiBold, 17), NuvioTheme.colors.TextPrimary, Modifier.offset(x = SIDE, y = UNDER).width(NAMES114))
+        for (i in 0..4) Line(nuvioCLiveClock(floor + i * NuvioCLiveRules.HALF_HOUR), live(12, line = 17), Color(0xFFB4BAC3), Modifier.offset(x = TIMES114 + HALF114 * i, y = UNDER))
+        if (vm.rows.isEmpty() && vm.rowsReady) Text("Nothing in this group yet. Press Left for the others.", Modifier.offset(x = SIDE, y = UNDER + 32.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
+        // the line for now runs behind the blocks, so it never crosses their words
+        val nowOn = vm.now >= floor && vm.now < floor + NuvioCLiveViewModel.SPAN && vm.rows.isNotEmpty()
+        val nowAt = TIMES114 + HALF114 * ((vm.now - floor).toFloat() / NuvioCLiveRules.HALF_HOUR)
+        if (nowOn) Box(Modifier.offset(x = nowAt, y = UNDER + 21.dp).width(1.dp).height(340.dp).background(NuvioTheme.colors.Secondary))
+        Box(Modifier.offset(y = UNDER + 21.dp).fillMaxWidth().height(340.dp).clipToBounds()) {
+            LiveList({ vm.pos.row }, vm.rows.size, 47.dp, if (away) 7 else 6, Modifier.fillMaxSize(), id = { vm.rows.getOrNull(it)?.key ?: it }) { i -> GuideRow114(vm, i, focused, floor) }
+        }
+        if (nowOn) Box(Modifier.offset(x = nowAt - 3.5.dp, y = UNDER + 17.dp).size(8.dp).background(NuvioTheme.colors.Secondary, CircleShape))
+    }
+}
+
+@Composable
+private fun GuideRow114(vm: NuvioCLiveViewModel, i: Int, focused: Boolean, floor: Long) {
+    val ch = vm.rows.getOrNull(i) ?: return
+    val here by remember(i) { derivedStateOf { i == vm.pos.row && vm.pos.zone == Zone.LIST } }
+    Box(Modifier.fillMaxWidth().height(42.dp)) {
+        Row(Modifier.offset(x = SIDE).width(NAMES114).height(42.dp), verticalAlignment = Alignment.CenterVertically) {
+            ChannelTile(ch, 56.dp, 30.dp)
+            Column(Modifier.weight(1f).padding(start = 9.dp)) {
+                LiveScroll(ch.name, here && focused, live(13, FontWeight.Medium, 16), if (here) NuvioTheme.colors.TextPrimary else Color(0xFFD3D8DF))
+                Line("${ch.num}" + if (ch.versions.first().quality == 4) " \u00B7 4K" else "", live(10, line = 13), DIM)
+            }
+        }
+        Cells114(vm, ch, here && focused, floor)
+    }
+}
+
+@Composable
+private fun BoxScope.Cells114(vm: NuvioCLiveViewModel, ch: LiveChannel, rowOn: Boolean, from: Long) {
+    val to = from + NuvioCLiveViewModel.SPAN
+    val known = vm.programs[ch.key]
+    val shown = known.orEmpty().filter { it.end > from && it.start < to }
+    val per = HALF114 / NuvioCLiveRules.HALF_HOUR.toFloat()
+    @Composable
+    fun cell(a: Long, b: Long, p: LiveProgram?) {
+        val x = per * (maxOf(a, from) - from).toFloat()
+        val w = per * (minOf(b, to) - maxOf(a, from)).toFloat() - 4.dp
+        if (w < 8.dp) return
+        val on = rowOn && (if (p == null) true else vm.pos.time >= p.start && vm.pos.time < p.end)
+        val live = p != null && p.start <= vm.now && p.end > vm.now
+        Column(
+            Modifier.offset(x = TIMES114 + x).width(w).height(42.dp).liveCard(on, 9.dp, when { on -> Color(0xFF1D4470); live -> Color(0xFF22252C); else -> ROW }).padding(horizontal = if (w > 34.dp) 10.dp else 3.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            if (w > 38.dp) {
+                LiveScroll(p?.title ?: if (known != null) "No guide for this channel" else "", on && p != null, live(13, FontWeight.Medium, 17), if (p == null) NuvioTheme.colors.TextTertiary else NuvioTheme.colors.TextPrimary)
+                if (w > 100.dp && p != null) Line(nuvioCLiveRange(p), live(10, line = 14), if (on) Color(0xFFD3DCEA) else Color(0xFFA3A8B2))
+            }
+        }
+    }
+    if (shown.isEmpty()) cell(from, to, null)
+    else shown.forEach { key(it.start) { cell(it.start, it.end, it) } }
+}
+
+// ---- Sports ----
+
+private val SHORT_DAY = DateTimeFormatter.ofPattern("EEE d", Locale.ENGLISH)
+private val LONG_DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)
+
+/** Today and the two weeks after it on a strip that follows the highlight; My teams and Hide scores stay put on the right. */
+@Composable
+private fun Days114(vm: NuvioCLiveViewModel, focused: Boolean, hide: Boolean) {
+    val at by remember { derivedStateOf { if (vm.pos.zone == Zone.DAYS) vm.pos.pill else -1 } }
+    val today = LocalDate.now()
+    val strip = rememberLazyListState((vm.day - 3).coerceAtLeast(0))
+    LaunchedEffect(Unit) {
+        snapshotFlow { if (vm.pos.zone == Zone.DAYS) vm.pos.pill else vm.day }.collectLatest { i -> if (i < NuvioCLiveNav.DAY_PILLS) strip.animateScrollToItem((i - 3).coerceAtLeast(0)) }
+    }
+    val ground = NuvioTheme.colors.Background
+    Box(Modifier.offset(x = SIDE, y = 68.dp).width(655.dp).height(29.dp)) {
+        LazyRow(Modifier.fillMaxSize(), strip, horizontalArrangement = Arrangement.spacedBy(5.dp), userScrollEnabled = false) {
+            items(NuvioCLiveNav.DAY_PILLS) { i ->
+                LivePill(when (i) { 0 -> "Today"; 1 -> "Tomorrow"; else -> today.plusDays(i.toLong()).format(SHORT_DAY) }, on = i == vm.day, focused = focused && at == i)
+            }
+        }
+        val before by remember { derivedStateOf { strip.canScrollBackward } }
+        val after by remember { derivedStateOf { strip.canScrollForward } }
+        if (before) Box(Modifier.width(26.dp).fillMaxHeight().background(Brush.horizontalGradient(listOf(ground, ground.copy(alpha = 0f)))))
+        if (after) Box(Modifier.align(Alignment.CenterEnd).width(26.dp).fillMaxHeight().background(Brush.horizontalGradient(listOf(ground.copy(alpha = 0f), ground))))
+    }
+    Row(Modifier.offset(x = SIDE, y = 68.dp).width(880.dp), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End)) {
+        LivePill("My teams", on = vm.mine, focused = focused && at == NuvioCLiveNav.MINE)
+        LivePill("Hide scores", on = hide, focused = focused && at == NuvioCLiveNav.MINE + 1)
+    }
+}
+
+@Composable
+internal fun BoxScope.Sports114(vm: NuvioCLiveViewModel, focused: Boolean, hide: Boolean) {
+    val pos = vm.pos
+    val onNow = vm.liveGames(); val later = vm.laterGames()
+    Days114(vm, focused, hide)
+    if (onNow.isEmpty() && later.isEmpty()) {
+        if (!vm.gamesReady) LoadingIndicator(Modifier.offset(x = 460.dp, y = 230.dp).size(34.dp))
+        else Text(if (vm.mine) "None of your teams play. Turn off My teams to see every game." else "No games in your leagues that day. Choose more leagues in Settings, Live TV.", Modifier.offset(x = SIDE, y = 118.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
+        return
+    }
+    val title = live(16, FontWeight.SemiBold, 21)
+    if (onNow.isNotEmpty()) {
+        Line("Live now", title, NuvioTheme.colors.TextPrimary, Modifier.offset(x = SIDE, y = 113.dp))
+        LiveList({ vm.pos.live }, onNow.size, 297.dp, 3, Modifier.offset(x = SIDE - 4.dp, y = 137.dp).width(924.dp).height(173.dp).clipToBounds(), across = true, id = { onNow.getOrNull(it)?.id ?: it }) { i ->
+            onNow.getOrNull(i)?.let { GameCard114(vm, it, focused && pos.zone == Zone.LIVE && pos.live == i, hide) }
+        }
+    }
+    val y = if (onNow.isEmpty()) 113.dp else 325.dp
+    if (later.isEmpty()) return
+    Line(
+        if (vm.day == 0) if (later.any { it.state == "pre" }) "Later today" else "Finished today" else vm.day().format(LONG_DAY),
+        title, NuvioTheme.colors.TextPrimary, Modifier.offset(x = SIDE, y = y)
+    )
+    val rows = (later.size + 1) / 2
+    val tall = 540.dp - y - 24.dp
+    LiveList({ vm.pos.later / 2 }, rows, 60.dp, (tall / 60.dp).toInt(), Modifier.offset(x = SIDE - 4.dp, y = y + 24.dp).width(888.dp).height(tall).clipToBounds()) { r ->
+        Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (c in 0..1) later.getOrNull(r * 2 + c)?.let { LaterGame114(vm, it, focused && pos.zone == Zone.LATER && pos.later == r * 2 + c, hide) }
+        }
+    }
+}
+
+@Composable
+private fun GameCard114(vm: NuvioCLiveViewModel, g: LiveGame, on: Boolean, hide: Boolean) {
+    val channels = vm.gameChannels[g.id]
+    Column(Modifier.offset(x = 4.dp, y = 4.dp).width(285.dp).height(165.dp).liveCard(on, 12.dp, if (on) NuvioTheme.colors.FocusBackground else ROW).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Line(g.league, live(12), Color(0xFFB4BAC3), Modifier.weight(1f))
+            LiveTag(if (hide) NuvioCLiveSports.safeClock(g) else g.clock, LIVE_RED, Color.White)
+        }
+        Spacer(Modifier.height(10.dp))
+        val away = g.second
+        if (away == null) Text(g.home.name, style = MaterialTheme.typography.bodyMedium.merge(live(16, FontWeight.Medium, 21)), color = NuvioTheme.colors.TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        else { Side114(g.first, hide); Spacer(Modifier.height(9.dp)); Side114(away, hide) }
+        Spacer(Modifier.weight(1f))
+        Box(Modifier.padding(bottom = 8.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.09f)))
+        Line(
+            when { channels == null -> "Looking for the channel"; channels.isEmpty() -> "Not on your channels"; channels.size == 1 -> channels[0].name; else -> "${channels[0].name} and ${channels.size - 1} more" },
+            live(12), if (channels.isNullOrEmpty()) DIM else NuvioTheme.colors.TextPrimary
+        )
+    }
+}
+
+@Composable
+private fun Side114(t: LiveTeam, hide: Boolean) = Row(verticalAlignment = Alignment.CenterVertically) {
+    TeamDisc(t, 31.dp)
+    Line(t.short, live(15, FontWeight.Medium), NuvioTheme.colors.TextPrimary, Modifier.weight(1f).padding(horizontal = 10.dp))
+    Line(if (hide) "\u2013" else t.score, live(21, FontWeight.Bold, 25), NuvioTheme.colors.TextPrimary)
+}
+
+@Composable
+private fun LaterGame114(vm: NuvioCLiveViewModel, g: LiveGame, on: Boolean, hide: Boolean) = Row(
+    Modifier.width(434.dp).height(54.dp).liveCard(on, 10.dp, if (on) NuvioTheme.colors.FocusBackground else ROW).padding(horizontal = 14.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    val over = g.state == "post"
+    val away = g.second
+    Column(Modifier.width(100.dp).padding(end = 6.dp)) {
+        Line(if (over) "Finished" else nuvioCLiveClock(g.start), live(13, FontWeight.SemiBold, 17), if (over) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary)
+        Line(g.league, live(11, line = 14), DIM)
+    }
+    if (away != null) { TeamDisc(g.first, 31.dp); Spacer(Modifier.width(3.dp)); TeamDisc(away, 31.dp); Spacer(Modifier.width(12.dp)) }
+    Column(Modifier.weight(1f)) {
+        LiveScroll(if (over && away != null && !hide) "${g.first.short} ${g.first.score} \u2013 ${away.score} ${away.short}" else g.title, on, live(14, FontWeight.Medium, 18), NuvioTheme.colors.TextPrimary)
+        val ch = vm.gameChannels[g.id]
+        // guides cover a few days at most, so from the third day on a missing channel says nothing yet
+        val where = when { over -> ""; ch == null -> "Looking for the channel"; ch.isNotEmpty() -> ch.first().name; vm.day >= 2 -> "Channel shows once your guide lists it"; else -> "Not on your channels" }
+        if (where.isNotEmpty()) Line(where, live(11, line = 15), if (ch.isNullOrEmpty()) DIM else Color(0xFFB4BAC3))
+    }
+    if (!over && vm.hasBell(g.start, g.title)) Icon(NuvioCLiveIcons.bell, null, Modifier.padding(start = 8.dp).size(15.dp), tint = NuvioTheme.colors.Secondary)
+}

@@ -91,6 +91,8 @@ internal val NUVIO_C_PROFILE_TOP_69B: androidx.compose.ui.unit.Dp get() = if (Nu
  * the top): the 30 sp line keeps about 6 dp above its capitals, so the column starts 14 dp down.
  */
 internal val NUVIO_C_PROFILE_TOP_70 = 14.dp
+/** [fork] round 114 PROFILE_BIG_114: evens out the room the list keeps under its last row, so heading and pills stand in the middle. */
+internal val NUVIO_C_PROFILE_TOP_114 = 22.dp
 /** [fork] round 69b: space between profile circles in the left column. */
 internal val NUVIO_C_PROFILE_GAP_69B = 14.dp
 
@@ -211,6 +213,10 @@ internal fun nuvioCProfileBadgeOffset(ringSize: androidx.compose.ui.unit.Dp): an
 /** "Choose a profile" with "Select a profile to continue" under it, above the profiles on the left rail. */
 @Composable
 internal fun NuvioCProfileHeading(subtitle: String, manageTitle: String? = null) {
+    if (NuvioCFeatures.PROFILE_BIG_114) { // [fork] round 114: right above the pills, with the day and the weather
+        NuvioCProfileHeading114(manageTitle ?: androidx.compose.ui.res.stringResource(androidx.compose.runtime.remember { nuvioCGreetingRes() }), if (manageTitle != null) subtitle else null)
+        return
+    }
     androidx.compose.foundation.layout.Column(
         modifier = Modifier.padding(
             start = 12.dp,

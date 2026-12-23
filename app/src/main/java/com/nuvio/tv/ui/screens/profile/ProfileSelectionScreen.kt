@@ -414,7 +414,7 @@ fun ProfileSelectionScreen(
             if (nuvioCClockReady) {
                 Box(Modifier.fillMaxSize().zIndex(1f).graphicsLayer { alpha = nuvioCClockAlpha }, contentAlignment = Alignment.TopEnd) {
                     androidx.compose.foundation.layout.Row { // [fork] round 92 W1: weather pill just left of the clock
-                        if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90 && !isManagementMode) NuvioCProfileWeather90() // [fork] round 90
+                        if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90 && !com.nuvio.tv.NuvioCFeatures.PROFILE_BIG_114 && !isManagementMode) NuvioCProfileWeather90() // [fork] round 90
                         com.nuvio.tv.ui.components.NuvioCClockPill()
                     }
                 }
@@ -1004,8 +1004,8 @@ private fun ProfileSelectionMainContent(
                 horizontal = ProfileSelectionSpacing.ScreenPaddingHorizontal,
                 vertical = if (nuvioCLeft) 0.dp else ProfileSelectionSpacing.ScreenPaddingVertical // [fork]
             )
-            .then(if (nuvioCLeft && com.nuvio.tv.NuvioCFeatures.PROFILE_TOP_V69B) Modifier.padding(top = NUVIO_C_PROFILE_TOP_69B) else Modifier), // [fork] round 69b: anchored to the top
-        verticalArrangement = if (nuvioCClean && !(nuvioCLeft && com.nuvio.tv.NuvioCFeatures.PROFILE_TOP_V69B)) Arrangement.Center else Arrangement.Top, // [fork]
+            .then(if (nuvioCLeft && com.nuvio.tv.NuvioCFeatures.PROFILE_TOP_V69B) Modifier.padding(top = if (com.nuvio.tv.NuvioCFeatures.PROFILE_BIG_114) NUVIO_C_PROFILE_TOP_114 else NUVIO_C_PROFILE_TOP_69B) else Modifier), // [fork] round 69b: anchored to the top
+        verticalArrangement = if (nuvioCClean && (!(nuvioCLeft && com.nuvio.tv.NuvioCFeatures.PROFILE_TOP_V69B) || com.nuvio.tv.NuvioCFeatures.PROFILE_BIG_114)) Arrangement.Center else Arrangement.Top, // [fork]
         horizontalAlignment = if (nuvioCClean && nuvioCProfileLeft()) Alignment.Start else Alignment.CenterHorizontally // [fork] profile_left
     ) {
         if (!nuvioCClean) { // [fork] 2026-10-12: no Nuvio wordmark on the clean screen (splash keeps it)

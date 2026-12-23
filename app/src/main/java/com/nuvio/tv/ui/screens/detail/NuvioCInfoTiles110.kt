@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -41,6 +42,7 @@ import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.core.nuvioc.NuvioCRound110Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound112Rules
+import com.nuvio.tv.core.nuvioc.NuvioCRound114Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.WatchProvider
 import com.nuvio.tv.ui.theme.NuvioTheme
 
@@ -71,7 +73,11 @@ internal fun NuvioCInfoTiles110(info: NuvioCDetailInfo, margin: Dp) {
     val watch = NuvioCFeatures.WHERE_TO_WATCH
     Column(Modifier.fillMaxWidth().padding(horizontal = margin)) {
         Text(stringResource(R.string.nuvio_c_info_title), style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 1, modifier = Modifier.padding(bottom = 12.dp))
-        if (NuvioCFeatures.INFO_GRID_112) { // [fork] round 112: two columns whatever is known, unknown facts left out
+        if (NuvioCFeatures.INFO_STEADY_114) SideBySide( // [fork] round 114: three tiles on every page, each thing in its own place
+            facts = { Inside(R.string.nuvio_c_info_facts) { Facts114(info) } },
+            watch = if (watch) ({ Inside(R.string.nuvio_c_info_where_to_watch) { Services114(info) } }) else null,
+            awards = if (NuvioCFeatures.DETAIL_AWARDS_WINS) ({ Inside(R.string.nuvio_c_info_awards) { Awards114(wins, info.awardsChecked) } }) else null
+        ) else if (NuvioCFeatures.INFO_GRID_112) { // [fork] round 112: two columns whatever is known, unknown facts left out
             if (watch || awards) SideBySide(
                 facts = { Inside(R.string.nuvio_c_info_facts) { FactGrid112(info, 2) } },
                 watch = if (watch) ({ Inside(R.string.nuvio_c_info_where_to_watch) { Services112(info) } }) else null,
@@ -173,6 +179,64 @@ private fun FactGrid112(info: NuvioCDetailInfo, columns: Int) {
             Row(horizontalArrangement = Arrangement.spacedBy(15.dp)) {
                 row.forEach { (label, text) -> Fact(label, text, Modifier.weight(1f)) }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** [fork] round 114: every fact keeps its place, one line each, a dash when unknown. Based on has the whole width and two lines. */
+@Composable
+private fun Facts114(info: NuvioCDetailInfo) {
+    val byLabel = info.rows.associateBy { it.label }
+    @Composable fun text(label: Int): String? = byLabel[label]?.value?.let { v ->
+        if (v.startsWith("\u0000")) v.drop(1).toIntOrNull()?.let { stringResource(it) } else v
+    }?.takeIf { it.isNotBlank() }
+    @Composable fun one(label: Int, modifier: Modifier, lines: Int) = Column(modifier) {
+        val known = text(label)
+        Text(stringResource(label), style = small(), color = NuvioTheme.extendedColors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(known ?: NONE, style = value().copy(fontSize = 13.sp), color = if (known != null) NuvioTheme.colors.TextPrimary else none(), minLines = lines, maxLines = lines, overflow = TextOverflow.Ellipsis)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        // the left side holds the long ones (countries), so it is the wider one
+        val wide = if (info.show) 1.5f else 1.9f
+        (if (info.show) SHOW_FACTS else FILM_FACTS).chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(15.dp)) { row.forEachIndexed { i, label -> one(label, Modifier.weight(if (i == 0) wide else 1f), 1) } }
+        }
+        one(R.string.nuvio_c_info_based_on, Modifier.fillMaxWidth(), 2)
+    }
+}
+
+/** [fork] round 114: the three most popular services (TMDB's own order; streaming before rent and buy), each in its third. */
+@Composable
+private fun Services114(info: NuvioCDetailInfo) {
+    val services = remember(info.watch) { NuvioCRound112Rules.services(info.watch.orEmpty()).take(3) }
+    val iconPx = with(LocalDensity.current) { 26.dp.roundToPx() }
+    Row(Modifier.fillMaxWidth().height(31.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (info.watch == null) { Text(NONE, style = value(), color = none()); return@Row } // the lookup failed: nothing is claimed
+        if (services.isEmpty()) { Text(stringResource(R.string.nuvio_c_info_not_streaming), style = value().copy(fontSize = 12.5.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1); return@Row }
+        services.forEach { s ->
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                WatchLogo107(s.name, s.provider.logoPath, iconPx)
+                Spacer(Modifier.width(7.dp))
+                Text(s.name, style = value().copy(fontSize = 12.5.sp, lineHeight = 16.sp), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        repeat(3 - services.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/** [fork] round 114: one line a body; the tile stays when there is nothing to show. */
+@Composable
+private fun Awards114(wins: List<Pair<String, String>>, checked: Boolean) {
+    if (wins.isEmpty()) {
+        if (checked) Text(stringResource(R.string.nuvio_c_info_no_awards), style = value().copy(fontSize = 12.5.sp), color = NuvioTheme.colors.TextSecondary) else Text(NONE, style = value(), color = none())
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        wins.forEach { (name, what) ->
+            Column {
+                Text(name, style = value().copy(fontSize = 12.5.sp, lineHeight = 16.5.sp, fontWeight = FontWeight.Medium), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(NuvioCRound114Rules.awards(what), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

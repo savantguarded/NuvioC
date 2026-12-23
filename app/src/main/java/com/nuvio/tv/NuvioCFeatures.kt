@@ -1898,4 +1898,16 @@ object NuvioCFeatures {
     const val INSIGHTS_SCROLL_114 = true
     /** Stats for nerds: heat and paging warnings join the CPU and Memory lines, so no line is ever added and the panel keeps its height. */
     const val HUD_STILL_114 = true
+    /** Choosing a profile: larger pills, the greeting right above them with the day and the weather under it, the whole block in the middle of the left side. */
+    const val PROFILE_BIG_114 = true
+    /** Concierge: the page's name at the top, the greeting on the line under it. */
+    const val CONCIERGE_TITLE_114 = true
+    /** Concierge: today's pick, heavily blurred once and darkened, behind the whole page. */
+    const val CONCIERGE_BACKDROP_114 = true
+    /** Information: every fact always in the same place (a dash when unknown), Based on across the whole tile, the three most popular services only. */
+    const val INFO_STEADY_114 = true
+    /** Stream info: two tiles a row and a panel only as tall as what is in it. */
+    const val STREAM_INFO_TILES_114 = true
+    /** Live TV: one picture band over Channels and Guide, roomier rows, larger game cards, and Sports up to 14 days ahead. */
+    const val LIVE_LOOK_114 = true
 }

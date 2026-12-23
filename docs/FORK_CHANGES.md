@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 826 switches, 0 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
+Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 832 switches, 0 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -17,7 +17,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 - Modern panels (Subtitles, Audio, Sources, Episodes, Chapters, More, Details, Watch Party, Delay): one card look, 12 dp tiles, one 320 dp frame on the seek bar line, accent focus ring, slide-in like Sources, shared heading size (`PANEL_*`, `OSD_PANELS_*`, `player/NuvioCPanels70.kt`).
 - Details panel: Cast / Crew / About tabs, About tile fills the frame with a fade + arrow when more text is below (`OSD_ABOUT*`, `NuvioCOsdCast.kt`, `NuvioCOsdAbout.kt`).
 - Watch Party: panel in the card look (code in the heading, people / Invite / Leave tiles) and a top pill with up to two full names (+N), "All in sync" or the latest news; real switches and the accent colour (`PARTY_*`, `ui/screens/party/NuvioCParty89.kt`).
-- Stream info: a plain page in simple words first, Stats for nerds (HUD, one fixed column) one press away; Settings picks which opens; its height never changes (`HUD_STILL_114`) (`STREAM_INFO_112`, `player/NuvioCStreamInfo112.kt`, `NuvioCStatsPanel.kt`). One message spot top-centre for night mode and sync notes (`player/NuvioCMessageSpot.kt`).
+- Stream info: a plain page in simple words first, Stats for nerds (HUD, one fixed column) one press away; Settings picks which opens; its height never changes (`HUD_STILL_114`); tiles (`STREAM_INFO_TILES_114`) (`STREAM_INFO_112`, `player/NuvioCStreamInfo112.kt`, `NuvioCStatsPanel.kt`). One message spot top-centre for night mode and sync notes (`player/NuvioCMessageSpot.kt`).
 
 ## Subtitles
 - Lift above the controls, fork fonts, SDH preference, outline width, plain language names, HDR dim; built on official's mpv styling (`SUB_*`, `SUBTITLE_*`, `player/NuvioCSubtitle*.kt`, `NuvioCSdh.kt`, `SubtitleSelectionOverlay.kt`).
@@ -43,7 +43,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 - Quality line: age rating, then badges from one real release (Torrentio, QualiCache fallback), editions, NOT YET ON DIGITAL gate, cached on the TV (`QUALITY_*`, `EDITIONS_*`, `data/quality/`, `ui/screens/detail/NuvioCQualityLine.kt`).
 - Award laurels top right (up to 3 wins, from Wikidata Awards), Information as tiles: Facts, Where to watch, Awards (`INFO_TILES_110`, `NuvioCInfoTiles110.kt`) (`DETAIL_LAURELS`, `ui/screens/detail/NuvioCLaurels.kt`, `NuvioCDetailInfo.kt`, `NuvioCDetailExtras.kt`).
 - Rows: Cast, Collection, Ratings, More like this (Trakt topped up from TMDB), Reviews (Trakt + IMDb + TMDB, `REVIEWS_*`, `ui/screens/detail/NuvioCReviews70.kt`); ratings graph page with episode search (`GRAPH_OK_MENU`, `EPISODE_SEARCH_113`, `ui/screens/detail/NuvioCSeriesGraph.kt`, `NuvioCEpisodeSearch113.kt`).
-- Late rows start one by one and are drawn only while the page stands still, in room kept for them (`DETAIL_STILL_112`, `core/nuvioc/NuvioCStill112.kt`, `ui/screens/detail/NuvioCLateRow112.kt`). Information: even grid, each service once (`INFO_GRID_112`).
+- Late rows start one by one and are drawn only while the page stands still, in room kept for them (`DETAIL_STILL_112`, `core/nuvioc/NuvioCStill112.kt`, `ui/screens/detail/NuvioCLateRow112.kt`). Information: even grid, each service once (`INFO_GRID_112`); fixed (`INFO_STEADY_114`).
 - Opening and focus: placeholder + fade-in, deferred loads, focus returns to the right episode / button after Sources or playback (`DETAIL_OPEN_*`, `EPISODE_*`, `FOCUS_RETURN_*`, `NuvioCDetailOpen.kt`, `MetaDetailsScreen.kt`).
 - Idle page: after 10 / 20 / 30 s (20 by default, Off possible, per profile) with focus on Play, a background trailer opens full screen once per visit (`TRAILER_IDLE_FULL_105`, `ui/screens/detail/NuvioCTrailerIdle.kt`).
 - Details: the idle full-screen trailer has the trailer button's controls (`TRAILER_IDLE_KEYS_107`); the background trailer carries on after Sources (`TRAILER_BACK_107`). After the player the episode row stays put (`EPISODE_KEYS_107`, `EPISODE_STILL_108`). Where to watch logos retry (`WATCH_LOGO_107`).
@@ -79,15 +79,15 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 - Activity page after Library: play history by day in Calendar's List look, side card with clearlogo, filter and month jump, Hide / Remove, play log on this TV; Library's Watched list retired (`ACTIVITY_*`, `LIBRARY_NO_WATCHED`, `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`).
 
 ## Live TV
-- Own sidebar page (`LIVE_TV_111`): Channels, Guide, Sports, Multiview; Xtream, M3U, Stalker. Providers per TV, encrypted, never synced or logged. Tabs slide away, Multiview layouts and choice dialogs since round 112. `com/nuvio/stalker/` is copied unchanged from NuvioPlusIPTV.
+- Own sidebar page (`LIVE_TV_111`): Channels, Guide, Sports, Multiview; Xtream, M3U, Stalker. Providers per TV, encrypted, never synced or logged. Look, 14 sports days: `LIVE_LOOK_114`. Tabs slide away, Multiview layouts and choice dialogs since round 112. `com/nuvio/stalker/` is copied unchanged from NuvioPlusIPTV.
 
 ## Concierge
-- Page: one pick and four ways in, then landscape rows, films and shows mixed, names underneath (`CONCIERGE_FRONT_112`, `ui/screens/concierge/NuvioCConciergePage112.kt`); wording changes by day (`core/nuvioc/NuvioCConciergeWords112.kt`); Hold OK = why; Back goes to the row's start first (`CONCIERGE_BACK_114`); bar on Home (`CONCIERGE_BAR_110`, `CONCIERGE_HERO_112`).
+- Page: one pick and four ways in, then landscape rows, films and shows mixed, names underneath (`CONCIERGE_FRONT_112`, `ui/screens/concierge/NuvioCConciergePage112.kt`); wording changes by day (`core/nuvioc/NuvioCConciergeWords112.kt`); Hold OK = why; Back goes to the row's start first (`CONCIERGE_BACK_114`); blurred backdrop (`CONCIERGE_BACKDROP_114`); bar on Home (`CONCIERGE_BAR_110`, `CONCIERGE_HERO_112`).
 - Quality floor, no TV movies, little-known titles need a second rating (`CONCIERGE_PICKS_110`).
 - Learns from Insights data and ratings; also works from history alone, or five picks on a first visit. Settings > Layout > Concierge, synced per profile.
 
 ## Taste
-- Called Insights on screen (`INSIGHTS_106`; code and data keep the name Taste). Per profile: Overview / Stats / Wrapped, range pills, every card opens a page, faces open a list; list titles share one size on one line, cut lines slide on focus, years compare with years (`INSIGHTS_*_114`) (`TASTE_*`, `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`). Background blurred once (`INSIGHTS_BACKDROP_106`).
+- Called Insights on screen (`INSIGHTS_106`; code and data keep the name Taste). Per profile: Overview / Stats / Wrapped, range pills, every card opens a page, faces open a list; cut lines slide on focus, years compare with years (`INSIGHTS_*_114`) (`TASTE_*`, `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`). Background blurred once (`INSIGHTS_BACKDROP_106`).
 - Ratings come from Trakt, Simkl, MDBList and this TV, newest wins, one per title (`RATINGS_ALL_107`, `NuvioCRatingService.allRated`, `core/nuvioc/NuvioCRound107Rules.kt`).
 
 ## Library, Collections, Cast
@@ -109,7 +109,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 - One sidebar order in every style (`SIDEBAR_ORDER_109`, `ui/components/NuvioCSidebarOrder109.kt`).
 - Settings: full height (`SETTINGS_FULL_107`), our own order (`SETTINGS_ORDER_108`, `settings/NuvioCSettingsOrder108.kt`). One title look on every page (`PAGE_TITLE_LOOK_107`).
 - Settings descriptions get a closing full stop when drawn (`SETTINGS_STOPS_106`). "Add-on" and "show" wording for official's English texts: `app/src/full/res/values/nuvio_c_wording.xml`, written by `scripts/nuvio-c-wording.py`.
-- Profile screen: one background picture per profile per app start (`PROFILE_BG_LOCK_105`); small circles down the left with one gliding pill (`PROFILE_PILL_112`, `ui/screens/profile/NuvioCProfileColumn112.kt`), TMDB background per profile with Netflix-style dithered shade, weather pill left of the clock (Open-Meteo), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`).
+- Profile screen: one background picture per profile per app start (`PROFILE_BG_LOCK_105`); a gliding pill (`PROFILE_PILL_112`, `ui/screens/profile/NuvioCProfileColumn112.kt`), TMDB background per profile with Netflix-style dithered shade, greeting, day, weather (Open-Meteo) above large pills (`PROFILE_BIG_114`), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`).
 - Start-up: official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`). Home waits for sync and pictures before showing.
 - App fonts, logo sizing, matching focus rings, short messages as one dark pill (`MESSAGES_112`, `ui/components/NuvioCMessage112.kt`), 40 dp page margin (`NuvioCPageMargin.kt`, `PAGE_MARGIN_105`), held keys stop at edges (`ui/theme/Type.kt`, `ui/components/NuvioCLogoSize.kt`, `ui/components/NuvioCHoldStops.kt`).
 

@@ -220,7 +220,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     fun bell(start: Long, title: String, channel: String) {
         val on = NuvioCLivePrefs.toggleReminder(context, start, title, channel)
         bells = NuvioCLivePrefs.reminders(context).toSet()
-        say(if (on) "Reminder set for ${nuvioCLiveClock(start)}" else "Reminder removed")
+        say(if (on) "Reminder set for ${nuvioCLiveDay(start)}${nuvioCLiveClock(start)}" else "Reminder removed")
     }
     fun hasBell(start: Long, title: String) = bells.any { it.startsWith("$start|") && it.split('|').getOrNull(1) == title.replace('|', ' ') }
 
@@ -260,8 +260,8 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
 
     fun pill(i: Int) {
         when (i) {
-            0, 1, 2 -> if (day != i) { day = i; games = emptyList(); gameChannels = emptyMap(); gamesReady = false; readGames() }
-            3 -> if (config.value.teams.isEmpty() && !mine) say("Hold OK on a game to follow a team, or add teams in Settings, Live TV.") else mine = !mine
+            in 0 until NuvioCLiveNav.DAY_PILLS -> if (day != i) { day = i; games = emptyList(); gameChannels = emptyMap(); gamesReady = false; readGames() }
+            NuvioCLiveNav.MINE -> if (config.value.teams.isEmpty() && !mine) say("Hold OK on a game to follow a team, or add teams in Settings, Live TV.") else mine = !mine
             else -> NuvioCLivePrefs.flag(context, "scores", !config.value.hideScores)
         }
     }
@@ -305,7 +305,8 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     fun resumeGames() { if (pos.tab == NuvioCLiveNav.SPORTS && loadGames == null) readGames() }
 
     companion object {
-        const val SPAN = 170 * 60_000L // 2 h 50 min across the Guide
+        /** The time across the Guide: 2 h 50 min; round 114 LIVE_LOOK_114 2 h 6 min, so more names fit their block. */
+        val SPAN = (if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) 126 else 170) * 60_000L
         private const val BLOCK = 12
     }
 }

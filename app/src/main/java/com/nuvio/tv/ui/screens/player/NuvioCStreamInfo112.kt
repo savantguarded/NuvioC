@@ -147,7 +147,7 @@ internal fun NuvioCSimpleInfoPanel112(viewModel: PlayerViewModel, hdrDim: Boolea
             AnimatedVisibility(visibleState = shown, enter = NuvioCPanelMotion74.enter(false), modifier = Modifier.align(Alignment.BottomEnd)) {
                 NuvioCPanelContent {
                     Column(
-                        Modifier.padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)).nuvioCHdrDim(hdrDim, isolated = true).nuvioCPanel70(NuvioCPanels69.WIDE),
+                        Modifier.padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)).nuvioCHdrDim(hdrDim, isolated = true).then(if (NuvioCFeatures.STREAM_INFO_TILES_114) Modifier.nuvioCPanel70(370.dp, frame = false) else Modifier.nuvioCPanel70(NuvioCPanels69.WIDE)),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -165,12 +165,34 @@ internal fun NuvioCSimpleInfoPanel112(viewModel: PlayerViewModel, hdrDim: Boolea
                         val addon = stringResource(R.string.nuvio_c_info112_sub_addon); val inside = stringResource(R.string.nuvio_c_info112_sub_inside)
                         val embedded = stringResource(R.string.stream_info_subtitle_source_embedded)
                         val rows = data?.let { d -> nuvioCSimpleInfo112(d, visual, { String.format(with, it) }, d.subtitleSource?.let { if (it == embedded) inside else addon }, { languageCodeToName(it) }) }.orEmpty()
-                        rows.forEach { row -> SimpleRow(row) }
+                        if (NuvioCFeatures.STREAM_INFO_TILES_114) SimpleTiles114(rows) else rows.forEach { row -> SimpleRow(row) }
                     }
                 }
             }
         }
     }
+}
+
+/** [fork] round 114 STREAM_INFO_TILES_114: two a row, the file (its name is long) across the whole panel; an odd one out is wide too. */
+@Composable
+private fun SimpleTiles114(rows: List<NuvioCSimpleRow112>) {
+    val file = rows.filter { it.label == R.string.nuvio_c_info112_file }
+    (rows - file.toSet()).chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) { pair.forEach { SimpleTile114(it, Modifier.weight(1f)) } }
+    }
+    file.forEach { SimpleTile114(it, Modifier.fillMaxWidth(), long = true) }
+}
+
+@Composable
+private fun SimpleTile114(row: NuvioCSimpleRow112, modifier: Modifier, long: Boolean = false) = Column(
+    modifier.background(NuvioCPanels70.TILE, NuvioCPanels70.TILE_SHAPE).padding(horizontal = 14.dp, vertical = 10.dp)
+) {
+    val slide = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 2_000, repeatDelayMillis = 2_500, velocity = 24.dp)
+    Text(stringResource(row.label), fontSize = 13.5.sp, lineHeight = 17.5.sp, color = Color.White.copy(alpha = 0.66f), maxLines = 1)
+    Text(row.main.keepLtr(), if (long) Modifier else slide, fontSize = 19.sp, lineHeight = 24.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, softWrap = false, overflow = if (long) TextOverflow.Ellipsis else TextOverflow.Clip)
+    val small = Color.White.copy(alpha = 0.74f)
+    if (long) { if (row.detail.isNotEmpty()) Text(row.detail.keepLtr(), fontSize = 14.sp, lineHeight = 18.5.sp, color = small, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+    else Text(row.detail.keepLtr(), slide, fontSize = 14.sp, lineHeight = 18.5.sp, color = small, maxLines = 1, softWrap = false) // keeps its line when empty: the panel never changes height under you
 }
 
 @Composable

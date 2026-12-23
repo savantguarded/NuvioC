@@ -422,6 +422,14 @@
     <string name="nuvio_c_sky_rain">Rain</string>
     <string name="nuvio_c_sky_snow">Snow</string>
     <string name="nuvio_c_sky_storm">Thunderstorms</string>
+    <string name="nuvio_c_now_clear">%1$s and clear</string>
+    <string name="nuvio_c_now_partly">%1$s and partly cloudy</string>
+    <string name="nuvio_c_now_cloudy">%1$s and cloudy</string>
+    <string name="nuvio_c_now_fog">%1$s and foggy</string>
+    <string name="nuvio_c_now_drizzle">%1$s with a drizzle</string>
+    <string name="nuvio_c_now_rain">%1$s and raining</string>
+    <string name="nuvio_c_now_snow">%1$s and snowing</string>
+    <string name="nuvio_c_now_storm">%1$s and stormy</string>
     <!-- Round 95: add-to-lists panel and Library slim bar -->
     <string name="nuvio_c_lists_none">Not in any list</string>
     <plurals name="nuvio_c_lists_in">
@@ -533,6 +541,8 @@
 
     <!-- round 112 -->
     <string name="nuvio_c_profile_keep">Keep it</string>
+    <string name="nuvio_c_info_not_streaming">Not on a streaming service yet</string>
+    <string name="nuvio_c_info_no_awards">No major award wins</string>
     <string name="nuvio_c_info_no_service">No service lists it yet</string>
     <string name="nuvio_c_info_digital_on">Digital release: %1$s</string>
     <string name="nuvio_c_info_also_inside">%1$s is also inside %2$s</string>

@@ -12,7 +12,10 @@ object NuvioCLiveNav {
     const val MULTI = 3 // the fourth tab: opens on OK only, so passing over it never starts a stream
     const val HEADS = 5 // four tabs, Search
     private const val AWAY_FROM = 3 // rows down when the tabs step aside
-    const val DAYS = 5 // three days, My teams, Hide scores
+    /** Sports' day pills: round 114 LIVE_LOOK_114 today and the 14 days after it, else three. Then My teams and Hide scores. */
+    val DAY_PILLS = if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) 15 else 3
+    val MINE = DAY_PILLS
+    val DAYS = DAY_PILLS + 2
 
     data class Pos(
         val tab: Int = CHANNELS, val zone: Zone = Zone.LIST, val head: Int = 0, val group: Int = 0, val row: Int = 0,
