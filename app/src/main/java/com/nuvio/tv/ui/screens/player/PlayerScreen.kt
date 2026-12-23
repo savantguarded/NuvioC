@@ -2057,6 +2057,7 @@ fun PlayerScreen(
                 }
             }
         }
+        NuvioCSeekThumbShade(seekOverlayVisible, Modifier.align(Alignment.BottomCenter)) // [fork] round 115
         AnimatedVisibility(
             visible = seekOverlayVisible,
             enter = fadeIn(animationSpec = tween(150)),
@@ -2074,6 +2075,13 @@ fun PlayerScreen(
                 )
             }
         }
+        NuvioCSeekThumbHost( // [fork] round 115: the picture over the seek bar while Left / Right is held
+            viewModel = viewModel,
+            uiState = uiState,
+            barVisible = seekOverlayVisible || playerControlsVisible,
+            playing = !uiState.showLoadingOverlay && uiState.error == null,
+            hdrDim = nuvioCHdr
+        )
 
         // Chapters side panel (slides in from right, over a scrim)
         AnimatedVisibility(
@@ -3464,7 +3472,7 @@ private fun PlayerControlsOverlay(
                     if (nuvioCCleanTimeTop && !nuvioCChapterLineShown(uiState.chapters, uiState.showChapterTitle)) Modifier.padding(end = 180.dp)
                     else if (nuvioCCleanTimeTop && com.nuvio.tv.NuvioCFeatures.CLEAN_CHAPTER_RIGHT) Modifier.padding(end = 250.dp) // [fork] round 51: the chapter name stacks above the time on the right
                     else Modifier
-                ).nuvioCOsdTitleBlock(nuvioCOsd)) { // [fork]; round 48b: room for the time on the right
+                ).nuvioCAsideForSeekThumb().nuvioCOsdTitleBlock(nuvioCOsd)) { // [fork]; round 48b: room for the time on the right
                     val displayName = if (uiState.currentSeason != null && uiState.currentEpisode != null) {
                         uiState.contentName ?: uiState.title
                     } else {
@@ -4689,7 +4697,7 @@ private fun NuvioCChapterTimeLine(
                         color = nuvioCOsd(NuvioTheme.colors.Secondary), // [fork] accent, dimmed in HDR like the rest
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 240.dp)
+                        modifier = Modifier.nuvioCAsideForSeekThumb().widthIn(max = 240.dp)
                     )
                 }
                 time()
@@ -4703,7 +4711,7 @@ private fun NuvioCChapterTimeLine(
         modifier = Modifier.fillMaxWidth().padding(bottom = NuvioTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.weight(1f)) {
+        Box(Modifier.weight(1f).nuvioCAsideForSeekThumb()) { // [fork] round 115
             if (index >= 0) {
                 Text(
                     text = chapters[index].title ?: stringResource(R.string.player_chapter_number, index + 1),
@@ -4900,6 +4908,7 @@ private fun ProgressBar(
     val nuvioCTap = remember { NuvioCChapterTap() } // [fork] round 48
     val accentBrush = NuvioTheme.palette.accentBrush()
     val nuvioCShade = nuvioCOsdShade() // [fork] HDR dim for the opaque played part and thumb
+    val nuvioCSeekMark = nuvioCOsd(Color.White) // [fork] round 115
     val seekBarLabel = stringResource(R.string.cd_seek_bar)
     val progress = if (duration > 0) {
         (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
@@ -4924,6 +4933,7 @@ private fun ProgressBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .nuvioCSeekThumbBar() // [fork] round 115
             .then(if (com.nuvio.tv.NuvioCFeatures.SEEK_BAR_STYLE) Modifier.nuvioCSeekBarHeight(isFocused) else Modifier.height(NuvioTheme.spacing.md)) // [fork] 6 dp reserved, 4 / 6 dp bar
             .then(
                 if (focusRequester != null) Modifier.focusRequester(focusRequester)
@@ -5056,7 +5066,8 @@ private fun ProgressBar(
                 if (com.nuvio.tv.NuvioCFeatures.SEEK_BAR_STYLE) Modifier
                     .drawWithContent {
                     drawContent()
-                    if (isFocused && com.nuvio.tv.NuvioCFeatures.SEEK_BAR_STYLE) {
+                    nuvioCSeekThumbMark(duration, nuvioCSeekMark) // [fork] round 115
+                    if ((isFocused || NuvioCSeekThumbUi.shown) && com.nuvio.tv.NuvioCFeatures.SEEK_BAR_STYLE) {
                         // [fork] YouTube-style thumb: same colour as the played fill, no halo
                         val thumbCenter = Offset(size.width * animatedProgress, size.height / 2f)
                         val nuvioCKnob = (if (com.nuvio.tv.NuvioCFeatures.SEEK_KNOB_83) com.nuvio.tv.core.nuvioc.NuvioCRound83Rules.SEEK_KNOB_RADIUS_DP else 7f).dp.toPx() // [fork] round 83
@@ -5143,7 +5154,7 @@ private fun ChapterTitle(chapters: List<PlayerChapter>, positionMs: Long) {
         color = nuvioCOsd(Color.White.copy(alpha = 0.9f)), // [fork] HDR dim
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(bottom = NuvioTheme.spacing.xs)
+        modifier = Modifier.nuvioCAsideForSeekThumb().padding(bottom = NuvioTheme.spacing.xs) // [fork] round 115
     )
 }
 

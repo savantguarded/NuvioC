@@ -161,3 +161,6 @@
 # Audio Sync speech recognition uses JNI to read configuration fields by name.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
 -keep interface com.k2fsa.sherpa.onnx.** { *; }
+
+# [fork] round 115: called by name from libnuvio_c_seekthumbs.so
+-keep class com.nuvio.tv.core.nuvioc.NuvioCSeekThumbsNative { native <methods>; }

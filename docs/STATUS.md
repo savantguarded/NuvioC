@@ -5,6 +5,7 @@ Rewrite this file at the end of every build session (do not append, keep it shor
 Updated: 2026-12-23. Published: rounds 112 and 113 together (run 51437677793), after round 111 (run 51353891354). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- Round 115 (canvas "Nuvio C: Seek thumbnails", project doc `seek-thumbnails-plan`): `SEEK_THUMBS_115`, in code, NOT RELEASED because round 114 is on hold. Tests: `NuvioCRound115Test.kt`. Engine tried on a computer, never on a TV.
 - Round 114 (canvas "Nuvio C: Round 114"), all in code, NOT RELEASED: the owner has more asks coming. Ten switches ending in `_114`: Concierge Back, title and backdrop; Insights comparisons and sliding text; Stats for nerds height; larger profile pills with greeting, day and weather above them; Information with fixed places; Stream info tiles; Live TV band, rows, game cards and 14 days of Sports (`LIVE_LOOK_114`, `NuvioCLiveLook114.kt`). Tests: `NuvioCRound114*Test.kt`. Not proven: how far ahead ESPN lists games, and the look on a TV.
 - Code clean-up and new README (2026-12-23, after round 113): only code nothing used was removed, no feature. About 2,200 lines: the old Insights page behind the current one (its cards were still worked out on every build and never shown), the focus log, the round 58 Nuvio Sync Library lists, 14 dead switches, unused texts, icons and imports. Upstream's own files were left alone.
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 113.
@@ -30,6 +31,9 @@ Updated: 2026-12-23. Published: rounds 112 and 113 together (run 51437677793), a
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
+## Still to check on the TV (round 115)
+- Hold Left / Right on 1080p, 4K HDR and 4K Dolby Vision, controls open and hidden: picture and landing agree, film never stutters, no crash or black screen after 10 minutes of it on the 2 GB TCL (`adb logcat -s NuvioCSeekThumbs`). Subtitles stay put. Setting off on one profile, on for another. ExoPlayer and mpv.
+
 ## Still to check on the TV (clean-up)
 - Insights opens and fills on a profile with history and on a new one; Back from a card. Library on Nuvio Sync: lists, sorts. Details: Back from the player lands on the episode.
 
@@ -52,7 +56,7 @@ Updated: 2026-12-23. Published: rounds 112 and 113 together (run 51437677793), a
 ## Open ideas (not approved)
 - Home rows editor (rename, shape, ranked rows, moving fixed rows): parked 2026-12-23, project doc `round113-plan`.
 - Rebrand (new name and logo) on hold at owner's request. Soundbar wake-up during loading (Arc arc.8): owner said leave it out.
-- Details parental guide (parked, canvas "Nuvio C: Carousel C2 and parental guide"), Service Health 429 / timeout counter, Play in Incognito, on-device seek thumbnails, per-show episode order.
+- Details parental guide (parked, canvas "Nuvio C: Carousel C2 and parental guide"), Service Health 429 / timeout counter, Play in Incognito, per-show episode order.
 
 ## Session routine (no local SDK, Gradle or compile)
 - Start: read `docs/ARCHITECTURE.md`, `docs/FORK_CHANGES.md`, this file; check upstream tags (`git ls-remote --tags https://github.com/NuvioMedia/NuvioTV`), merge a newer one first, every conflict to the owner.

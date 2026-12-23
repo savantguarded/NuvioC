@@ -583,4 +583,7 @@
     <string name="nuvio_c_skip113_credit_skipdb">Skip times for shows and films come in part from SkipDB (skipdb.tv), whose data is available under the Open Database License (ODbL). Nuvio C asks for them while you watch and keeps no copy.</string>
     <string name="nuvio_c_skip113_credit_theintrodb">Skip times for shows and films come in part from TheIntroDB (theintrodb.org), gathered by its community.</string>
     <string name="nuvio_c_skip113_move">Move</string>
+    <string name="nuvio_c_seek115_title">Seek thumbnails</string>
+    <string name="nuvio_c_seek115_sub">Hold Left or Right to see a picture of where you will land. Uses a little extra data. Not for live TV, torrents or Usenet.</string>
+    <string name="nuvio_c_seek115_credit">The pictures shown while seeking are made by the AIOStreams media engine by Viren070, used under the GNU Affero General Public License v3.0. Nuvio C\'s wrapper around it is in native/seekthumbs in its source code.</string>
 </resources>

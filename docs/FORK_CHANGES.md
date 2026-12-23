@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 832 switches, 0 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
+Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 833 switches, 0 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -14,13 +14,14 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 ## Player controls (OSD)
 - Two styles (`OSD_CLEAN`): Default (official row plus tweaks) and Modern (code says "Clean"): text pills left, centred playback, icon pill right, More sheet with a Sound section (`MORE_SOUND`). Files `ui/screens/player/NuvioCOsd*.kt`, `NuvioCCleanLayout.kt`, hooks in `PlayerScreen.kt`.
 - Clearlogo top-left, quality badges (details order, Dolby / DTS logos), focused-button labels, Start over / Previous episode, Next label, 8 s timeout, flat seek bar, Skip Intro above the bar, Modern Play 46 dp with no focus zoom (`PLAY_COMPACT_99`). Button order editor for both styles (`ui/screens/settings/NuvioCButtonsEditor69.kt`).
-- Modern panels (Subtitles, Audio, Sources, Episodes, Chapters, More, Details, Watch Party, Delay): one card look, 12 dp tiles, one 320 dp frame on the seek bar line, accent focus ring, slide-in like Sources, shared heading size (`PANEL_*`, `OSD_PANELS_*`, `player/NuvioCPanels70.kt`).
+- Modern panels (Subtitles, Audio, Sources, Episodes, Chapters, More, Details, Watch Party, Delay): one card look, 12 dp tiles, one 320 dp frame on the seek bar line, accent focus ring, slide-in like Sources (`PANEL_*`, `OSD_PANELS_*`, `player/NuvioCPanels70.kt`).
 - Details panel: Cast / Crew / About tabs, About tile fills the frame with a fade + arrow when more text is below (`OSD_ABOUT*`, `NuvioCOsdCast.kt`, `NuvioCOsdAbout.kt`).
+- Holding Left / Right shows a picture of where you will land, made on the TV; no live, torrents, Usenet. Setting per profile, synced (`SEEK_THUMBS_115`, `player/NuvioCSeekThumbs115.kt`, `native/seekthumbs/`).
 - Watch Party: panel in the card look (code in the heading, people / Invite / Leave tiles) and a top pill with up to two full names (+N), "All in sync" or the latest news; real switches and the accent colour (`PARTY_*`, `ui/screens/party/NuvioCParty89.kt`).
 - Stream info: a plain page in simple words first, Stats for nerds (HUD, one fixed column) one press away; Settings picks which opens; its height never changes (`HUD_STILL_114`); tiles (`STREAM_INFO_TILES_114`) (`STREAM_INFO_112`, `player/NuvioCStreamInfo112.kt`, `NuvioCStatsPanel.kt`). One message spot top-centre for night mode and sync notes (`player/NuvioCMessageSpot.kt`).
 
 ## Subtitles
-- Lift above the controls, fork fonts, SDH preference, outline width, plain language names, HDR dim; built on official's mpv styling (`SUB_*`, `SUBTITLE_*`, `player/NuvioCSubtitle*.kt`, `NuvioCSdh.kt`, `SubtitleSelectionOverlay.kt`).
+- Lift above the controls, fork fonts, SDH preference, outline width, plain language names, HDR dim; built on official's mpv styling (`SUB_*`, `SUBTITLE_*`, `player/NuvioCSubtitle*.kt`).
 - Modern Subtitles panel: one list with headings, two-line rows, sync footer naming what it synced to (`player/NuvioCSubRows74.kt`). Official Sync panel drawn in our look, opened with OK on the ticked subtitle (`ui/screens/player/NuvioCSyncPanelB7.kt`); hold OK on CC toggles subtitles.
 - Sync results remembered per profile, title and file (add-on subtitles on ExoPlayer), restored lightly once the player is ready (`SYNC_*`, `player/NuvioCSyncMemory.kt`).
 
@@ -29,17 +30,17 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 
 ## Audio and HDR
 - Per-format passthrough switches per profile (off = decoded to PCM), night mode with schedule (`PASSTHROUGH_*`, `NIGHT_*`, `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`). 
-- 60% dim of subtitles and controls during HDR / HLG / DV, detected read-only from filename, official detection and the video header (`HDR_*`, `player/NuvioCHdrDim.kt`, `NuvioCSpsColor.kt`).
+- 60% dim of subtitles and controls during HDR / HLG / DV, detected read-only (`HDR_*`, `player/NuvioCHdrDim.kt`).
 
 ## Loading, pause, playback flow
-- Loading screen: one left column, facts, 3-line synopsis, file name (`LOADING_LEFT_106`, `player/NuvioCLoadingLeft106.kt`). Pause screen after 8 s with a fixed dark shade and an accent progress line; never copies the video frame (`PAUSE_*`, `player/NuvioCPauseScreen.kt`).
+- Loading screen: one left column, facts, 3-line synopsis, file name (`LOADING_LEFT_106`, `player/NuvioCLoadingLeft106.kt`). Pause screen after 8 s with a fixed dark shade and an accent progress line (`PAUSE_*`, `player/NuvioCPauseScreen.kt`).
 - Loading logo 320 x 142 dp, one breathing clock across source search and player, words slide up bottom left above the file name (`LOADING_BOLD_107`, `LOADING_SLIDE_108`, `player/NuvioCLoadingClock108.kt`). HDR10 files say HDR10 on Auto (`DV_REAL_107`). Last rebuffer in Diagnostics (`player/NuvioCPlaybackStats.kt`).
 - Next without countdown, episode titles from the meta add-on, last-played stream marked and jumped to (`ui/components/NuvioCStreamMarkTab80.kt`), next episode's sources searched and unlocked ~1 min into playback (`NEXT_*`, `player/NuvioCNextUp76.kt`).
 - Parental guide: 10 s in severity colours on a soft corner shade, hidden while the controls are open, waits 5 s on HDR for the TV's badge (`PARENTAL_*`, `player/NuvioCParentalGuide105.kt`).
 - Skip times from five sources in your order, two that agree win; SkipDB and TheIntroDB added (`SKIP_SOURCES_113`, `data/nuvioc/NuvioCSkipSources113.kt`). Auto skip intro in the player counts for that sitting (`AUTO_SKIP_SESSION_113`).
 
 ## Details page
-- Hero: logo box, facts / ratings / synopsis / quality line rhythm, round Shuffle / Rate / Ratings and search / Bell buttons with focus labels; watched, library, bell and shuffle share one "on" look, navy with an accent icon (`STATE_LOOK_105`); no bell on films released over 120 days ago (`HERO_*`, `DETAIL_*`, `HeroSection.kt`, `ui/screens/detail/NuvioCDetail*.kt`).
+- Hero: logo box, facts / ratings / synopsis / quality line rhythm, round Shuffle / Rate / Ratings and search / Bell buttons with focus labels; watched, library, bell and shuffle share one "on" look, navy with an accent icon (`STATE_LOOK_105`); no bell on films released over 120 days ago (`HERO_*`, `DETAIL_*`, `HeroSection.kt`).
 - Quality line: age rating, then badges from one real release (Torrentio, QualiCache fallback), editions, NOT YET ON DIGITAL gate, cached on the TV (`QUALITY_*`, `EDITIONS_*`, `data/quality/`, `ui/screens/detail/NuvioCQualityLine.kt`).
 - Award laurels top right (up to 3 wins, from Wikidata Awards), Information as tiles: Facts, Where to watch, Awards (`INFO_TILES_110`, `NuvioCInfoTiles110.kt`) (`DETAIL_LAURELS`, `ui/screens/detail/NuvioCLaurels.kt`, `NuvioCDetailInfo.kt`, `NuvioCDetailExtras.kt`).
 - Rows: Cast, Collection, Ratings, More like this (Trakt topped up from TMDB), Reviews (Trakt + IMDb + TMDB, `REVIEWS_*`, `ui/screens/detail/NuvioCReviews70.kt`); ratings graph page with episode search (`GRAPH_OK_MENU`, `EPISODE_SEARCH_113`, `ui/screens/detail/NuvioCSeriesGraph.kt`, `NuvioCEpisodeSearch113.kt`).

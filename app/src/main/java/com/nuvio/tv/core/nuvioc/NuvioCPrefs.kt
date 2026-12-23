@@ -24,6 +24,10 @@ object NuvioCPrefs {
     fun addonSubsFirst(context: Context): Boolean = prefs(context).getBoolean("addon_subs_first", false)
     fun setAddonSubsFirst(context: Context, value: Boolean) { prefs(context).edit { putBoolean("addon_subs_first", value) } }
 
+    /** [fork] round 115 SEEK_THUMBS_115: pictures while Left / Right is held in the player (on by default). */
+    fun seekThumbs(context: Context): Boolean = prefs(context).getBoolean("seek_thumbs", true)
+    fun setSeekThumbs(context: Context, value: Boolean) { prefs(context).edit { putBoolean("seek_thumbs", value) } }
+
     /** [fork] round 105 TRAILER_IDLE_FULL_105: seconds without a key, on Play, before a background trailer goes full screen; 0 = never. */
     fun trailerIdleFull(context: Context): Int = prefs(context).getInt("trailer_idle_full", TRAILER_IDLE_DEFAULT)
     fun setTrailerIdleFull(context: Context, seconds: Int) { prefs(context).edit { putInt("trailer_idle_full", seconds) } }

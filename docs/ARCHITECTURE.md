@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 113 plus a code clean-up, on official `1.2.0-beta.9`), 2026-12-23.
+Last verified against: branch `nuvio-c` (rounds 114 and 115, on official `1.2.0-beta.9`), 2026-12-23.
 
 ## 1. What this is
 
@@ -24,7 +24,7 @@ Last verified against: branch `nuvio-c` (round 113 plus a code clean-up, on offi
 | Images | Coil 3 |
 | Storage | DataStore (`data/local/`), SharedPreferences for fork settings (`core/nuvioc/NuvioCPrefs.kt` and others) |
 | Players | ExoPlayer from local Media3 AARs in `app/libs/`, plus mpv (`mpv-android-lib 0.2.1`), libass AAR for subtitles |
-| Native | `app/src/main/cpp/` (Dolby Vision bridge), `DV7/libdovi/` prebuilt libs, `ffmpeg-decoder-downmix/` module |
+| Native | `app/src/main/cpp/` (Dolby Vision bridge), `DV7/libdovi/` prebuilt libs, `ffmpeg-decoder-downmix/` module, `native/seekthumbs/` (Rust, seek thumbnails; built library in `app/src/main/jniLibs/`, rebuild with the script there) |
 | Build | AGP 8.13, Gradle Kotlin DSL, versions in `gradle/libs.versions.toml`, SDK compile/target 36, min 24 |
 
 Gradle modules (`settings.gradle.kts`): `:app`, `:baselineprofile`, `:ffmpeg-decoder-downmix`, `:sidebar-renderer` (fork: Prism sidebar GPU blur).
@@ -142,6 +142,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Audio, passthrough, night mode | `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`, `AudioSelectionOverlay.kt` |
 | HDR / Dolby Vision dim | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
 | Next episode ready early | `player/NuvioCNextUp76.kt`, hooks in `PlayerRuntimeControllerStreams.kt` |
+| Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, engine `native/seekthumbs/` |
 | Playback start, sources | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
 | Stream info HUD, message spot | `player/NuvioCStatsPanel.kt`, `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
 | Home rows, hero | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`), `ui/components/HeroCarousel.kt` |

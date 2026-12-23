@@ -1910,4 +1910,8 @@ object NuvioCFeatures {
     const val STREAM_INFO_TILES_114 = true
     /** Live TV: one picture band over Channels and Guide, roomier rows, larger game cards, and Sports up to 14 days ahead. */
     const val LIVE_LOOK_114 = true
+
+    // ---- Round 115 (2026-12-23) ----
+    /** Player: holding Left or Right shows a picture of where you will land, made on the TV from the film's own file (setting "Seek thumbnails", per profile). Off = no setting, no pictures. */
+    const val SEEK_THUMBS_115 = true
 }

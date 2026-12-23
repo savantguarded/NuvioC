@@ -207,6 +207,7 @@ internal fun PlaybackPlayerInterfaceSection(
         onToggle = { onUpdate { setChapterTitleEnabled(!settings.chapterTitleEnabled) } },
         enabled = internalPlayer && settings.exoChaptersEnabled
     )
+    NuvioCSeekThumbsRow115(enabled = internalPlayer) // [fork] round 115
 }
 
 @Composable

@@ -396,3 +396,18 @@ private fun NuvioCOsdButtonsDialog(onDismiss: () -> Unit) {
         )
     }
 }
+
+/** [fork] round 115 SEEK_THUMBS_115: "Seek thumbnails", per profile and synced with the other Nuvio C settings. */
+@Composable
+internal fun NuvioCSeekThumbsRow115(enabled: Boolean) {
+    if (!NuvioCFeatures.SEEK_THUMBS_115) return
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(com.nuvio.tv.core.nuvioc.NuvioCPrefs.seekThumbs(context)) }
+    SettingsToggleRow(
+        title = stringResource(R.string.nuvio_c_seek115_title),
+        subtitle = stringResource(R.string.nuvio_c_seek115_sub),
+        checked = on,
+        onToggle = { on = !on; com.nuvio.tv.core.nuvioc.NuvioCPrefs.setSeekThumbs(context, on) },
+        enabled = enabled
+    )
+}
