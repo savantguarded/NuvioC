@@ -91,8 +91,10 @@ class NuvioCConciergeViewModel @Inject constructor(
     val watchedFilms: StateFlow<Set<String>> = watchProgress.observeWatchedMovieIds().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
     val watchedShows: StateFlow<Set<String>> = watchedSeries.fullyWatchedSeriesIds
 
-    private val _enriching = MutableStateFlow<String?>(null)
-    val enriching: StateFlow<String?> = _enriching.asStateFlow()
+    /** Titles whose hero shows what Concierge itself knows (the add-on is late, or has nothing). */
+    private val _plain = MutableStateFlow<Set<String>>(emptySet())
+    val plain: StateFlow<Set<String>> = _plain.asStateFlow()
+    private val fetching = java.util.concurrent.ConcurrentHashMap<String, Job>()
     private val _enriched = MutableStateFlow<Map<String, MetaPreview>>(emptyMap())
     val enriched: StateFlow<Map<String, MetaPreview>> = _enriched.asStateFlow()
 
@@ -103,7 +105,8 @@ class NuvioCConciergeViewModel @Inject constructor(
     private var focusedRow: String? = null
     private var wantPick: String? = null
     private var messageJob: Job? = null
-    private var enrichJob: Job? = null
+    private var holdJob: Job? = null
+    private var aheadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -133,7 +136,8 @@ class NuvioCConciergeViewModel @Inject constructor(
             NuvioCConciergeVisit.pick = null
             wantPick = key
             val shows = key.startsWith("tv:")
-            if (state.stage == NuvioCConciergeStage.READY) { _ui.update { it.copy(shows = shows, steer = emptySet()) }; rings.values.forEach { it.at = 0 }; show() }
+            _ui.update { it.copy(shows = shows, steer = emptySet()) }
+            if (state.stage == NuvioCConciergeStage.READY) { rings.values.forEach { it.at = 0 }; show() }
         }
     }
 
@@ -209,6 +213,7 @@ class NuvioCConciergeViewModel @Inject constructor(
                 items = left.map { c -> item("nuvio_c_c_${p}_${row.id}_${c.fact.key}", c, c.fact.name, null, if (wide) c.fact.backdrop ?: c.fact.poster else c.fact.poster) }.asStable()
             )
         }
+        fetchAhead(five)
         val focus = wantPick?.let { key ->
             wantPick = null
             five.indexOfFirst { it.fact.key == key }.takeIf { it >= 0 }?.let { i ->
@@ -272,21 +277,34 @@ class NuvioCConciergeViewModel @Inject constructor(
     val rating: Boolean get() = focusedRow?.endsWith("_rate") == true
     fun card(id: String): NuvioCConciergeCard? = cards[id]
 
-    /** Your meta add-on's artwork, text and rating for the focused title, as on Home; the hero waits for it a moment at most. */
+    /**
+     * Your meta add-on's text and rating for the focused title, as on Home. The hero text waits for it 0.8 s at most, then
+     * shows what is known; a title the add-on doesn't answer for shows that at once.
+     */
     fun onFocus(item: MetaPreview) {
-        enrichJob?.cancel()
-        _enriching.value = null
-        if (item.id in _enriched.value || !item.id.startsWith("tt")) return
+        if (item.id in _enriched.value) return
+        if (!item.id.startsWith("tt")) { _plain.update { it + item.id }; return }
         metaRepository.getCachedMeta(item.apiType, item.id)?.let { publish(item, it); return }
-        enrichJob = viewModelScope.launch {
-            _enriching.value = item.id
-            val hold = launch { delay(900); if (_enriching.value == item.id) _enriching.value = null }
+        fetch(item)
+        holdJob?.cancel()
+        holdJob = viewModelScope.launch { delay(HOLD_MS); _plain.update { it + item.id } }
+    }
+
+    private fun fetch(item: MetaPreview): Job = fetching.getOrPut(item.id) {
+        viewModelScope.launch {
             val r = withContext(Dispatchers.IO) {
-                runCatching { withTimeoutOrNull(6_000) { metaRepository.getMetaFromPrimaryAddon(item.apiType, item.id).first { it !is NetworkResult.Loading } } }.getOrNull()
+                runCatching { withTimeoutOrNull(8_000) { metaRepository.getMetaFromPrimaryAddon(item.apiType, item.id).first { it !is NetworkResult.Loading } } }.getOrNull()
             }
-            (r as? NetworkResult.Success)?.data?.let { publish(item, it) }
-            hold.cancel()
-            if (_enriching.value == item.id) _enriching.value = null
+            val meta = (r as? NetworkResult.Success)?.data
+            if (meta != null) publish(item, meta) else _plain.update { it + item.id }
+        }.also { job -> job.invokeOnCompletion { fetching.remove(item.id, job) } }
+    }
+
+    /** The five are fetched one after another when they come on screen, so moving along them doesn't wait. */
+    private fun fetchAhead(five: List<NuvioCConciergeCard>) {
+        aheadJob?.cancel()
+        aheadJob = viewModelScope.launch {
+            five.map { preview(it.fact) }.filter { it.id.startsWith("tt") && it.id !in _enriched.value }.forEach { fetch(it).join() }
         }
     }
 
@@ -337,5 +355,8 @@ class NuvioCConciergeViewModel @Inject constructor(
         messageJob = viewModelScope.launch { delay(2_800); _ui.update { it.copy(message = null) } }
     }
 
-    private companion object { const val SETS = 4 }
+    private companion object {
+        const val SETS = 4
+        const val HOLD_MS = 800L
+    }
 }

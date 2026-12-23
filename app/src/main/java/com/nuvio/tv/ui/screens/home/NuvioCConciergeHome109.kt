@@ -226,6 +226,8 @@ internal fun NuvioCConciergeSlot109(
         }
         .then(if (bar) Modifier else Modifier.onPreviewKeyEvent { e ->
             val n = e.nativeKeyEvent
+            // the dialog takes the key-up of the press that opened it, so a fresh press always starts clean
+            if (n.action == AndroidKeyEvent.ACTION_DOWN && n.repeatCount == 0) held = false
             if (n.action == AndroidKeyEvent.ACTION_DOWN && n.keyCode == AndroidKeyEvent.KEYCODE_MENU) { held = true; hold(); return@onPreviewKeyEvent true }
             if (keys.handle(n, ::isOk) { held = true; hold() }) {
                 if (n.action == AndroidKeyEvent.ACTION_UP) held = false

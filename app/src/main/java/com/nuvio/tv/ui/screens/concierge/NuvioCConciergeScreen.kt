@@ -150,9 +150,9 @@ fun NuvioCConciergeScreen(
 private fun Picks(viewModel: NuvioCConciergeViewModel, ui: NuvioCConciergeUi, onOpen: (String, String) -> Unit, onHold: (String) -> Unit) {
     val watchedFilms by viewModel.watchedFilms.collectAsState()
     val watchedShows by viewModel.watchedShows.collectAsState()
-    val enriching = viewModel.enriching.collectAsState()
     val enriched = viewModel.enriched.collectAsState()
-    val none = remember { mutableStateOf(emptySet<String>()) }
+    val nothingPending = remember { mutableStateOf<String?>(null) }
+    val plain = viewModel.plain.collectAsState()
     val content = LocalContentFocusRequester.current
     // While a header button is in use the rows may be replaced; they must not pull focus down by themselves.
     val headerFocused = remember { booleanArrayOf(false) }
@@ -170,9 +170,9 @@ private fun Picks(viewModel: NuvioCConciergeViewModel, ui: NuvioCConciergeUi, on
                         uiState = remember { NuvioCHomeLook109.look },
                         modernPresentation = ui.presentation,
                         focusState = remember { ui.focus },
-                        enrichingItemId = enriching,
+                        enrichingItemId = nothingPending,
                         enrichedPreviews = enriched,
-                        failedEnrichmentIds = none,
+                        failedEnrichmentIds = plain,
                         onNavigateToDetail = { id, type, _ -> onOpen(id, type) },
                         onContinueWatchingClick = {},
                         onRequestTrailerPreview = { _, _, _, _ -> },
