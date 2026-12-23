@@ -535,4 +535,10 @@
     <string name="nuvio_c_live_tv">Live TV</string>
     <string name="nuvio_c_live_tv_menu_sub">Channels, guide and sports from your TV provider</string>
     <string name="nuvio_c_live_tv_settings_sub">Your TV provider, how channels play, and sports</string>
+
+    <!-- round 112 -->
+    <string name="nuvio_c_profile_keep">Keep it</string>
+    <string name="nuvio_c_info_no_service">No service lists it yet</string>
+    <string name="nuvio_c_info_digital_on">Digital release: %1$s</string>
+    <string name="nuvio_c_info_also_inside">%1$s is also inside %2$s</string>
 </resources>

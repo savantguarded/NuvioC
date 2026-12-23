@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.nuvio.tv.NuvioCFeatures
@@ -63,6 +64,24 @@ internal fun Modifier.nuvioCProfileIntroBackground(intro: State<Float>?): Modifi
         scaleX = s
         scaleY = s
     }
+
+/** [fork] round 112 PROFILE_TEXT_STILL_112: the zoom of the opening for the picture alone; the words on it don't take part. */
+internal val LocalNuvioCBgZoom112 = staticCompositionLocalOf<State<Float>?> { null }
+
+/** The fade from black without the zoom. */
+internal fun Modifier.nuvioCProfileIntroFade112(intro: State<Float>?): Modifier =
+    if (intro == null) this else graphicsLayer { alpha = progress(intro.value, 0f, BG_MS) }
+
+/** On the picture itself: 106% to 100%, never past its own frame. */
+@Composable
+internal fun Modifier.nuvioCProfilePictureZoom112(): Modifier {
+    val intro = LocalNuvioCBgZoom112.current ?: return this
+    return this.clipToBounds().graphicsLayer {
+        val s = 1.06f - 0.06f * progress(intro.value, 0f, BG_MS)
+        scaleX = s
+        scaleY = s
+    }
+}
 
 /** Profile [index] (Add profile = the index after the last profile): drop in from 22 dp above. */
 internal fun Modifier.nuvioCProfileIntroItem(intro: State<Float>?, index: Int): Modifier =

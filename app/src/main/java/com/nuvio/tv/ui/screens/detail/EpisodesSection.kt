@@ -433,6 +433,7 @@ private fun SeasonTab(
                 focusedContainerColor = NuvioTheme.colors.Secondary
             ),
             border = if (isPosterMode && isSelected && !rowHasFocus) selectedPosterTabBorder else tabBorder,
+            glow = if (isPosterMode && com.nuvio.tv.NuvioCFeatures.GLOW_MORE_112) com.nuvio.tv.ui.components.nuvioCPosterCardGlow() else CardDefaults.glow(), // [fork] round 112
             scale = tabScale
         ) {
             if (isPosterMode) {
@@ -1209,7 +1210,8 @@ private fun EpisodeCard(
         focusedBorder = Border(
             border = focusRingBorder,
             shape = shape
-        )
+        ),
+        focusedGlow = if (com.nuvio.tv.NuvioCFeatures.GLOW_MORE_112) com.nuvio.tv.ui.components.nuvioCPosterGlow() else androidx.tv.material3.Glow.None // [fork] round 112
     ) {
         Box(
             modifier = Modifier

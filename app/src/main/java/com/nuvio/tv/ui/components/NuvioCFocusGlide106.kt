@@ -145,6 +145,34 @@ internal fun Modifier.nuvioCGlideRing106(glide: NuvioCGlide106, focused: Boolean
         glidingRing(glide, border, shape)
     }
 
+/**
+ * [fork] round 112 LOGO_RING_112: a ring that stands [gap] clear of the card, so nothing of a white card shows past the
+ * ring's corners. Travels in a gliding row, stays on the card in a fixed one. [shape] is the ring's own shape.
+ */
+@Composable
+internal fun Modifier.nuvioCRingOutside112(border: androidx.compose.foundation.BorderStroke, shape: Shape, gap: androidx.compose.ui.unit.Dp): Modifier {
+    val glide = LocalNuvioCGlide106.current?.takeIf { NuvioCFeatures.GLIDE_REST_108 }
+    val focused = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    return this
+        .onGloballyPositioned { place[0] = it }
+        .onFocusChanged { state ->
+            val now = state.hasFocus
+            if (now && !focused.value) place[0]?.takeIf { it.isAttached }?.let { glide?.land(it) }
+            focused.value = now
+        }
+        .then(if (focused.value) Modifier.zIndex(1f) else Modifier)
+        .drawWithContent {
+            drawContent()
+            if (focused.value) {
+                val stroke = border.width.toPx()
+                val out = gap.toPx() + stroke / 2f
+                val outline = shape.createOutline(Size(size.width + out * 2f, size.height + out * 2f), layoutDirection, this)
+                translate((glide?.offsetX() ?: 0f) - out, -out) { drawOutline(outline, border.brush, style = Stroke(stroke)) }
+            }
+        }
+}
+
 private fun DrawScope.glidingRing(glide: NuvioCGlide106, border: androidx.compose.foundation.BorderStroke, shape: Shape) {
     val stroke = border.width.toPx()
     val outline = shape.createOutline(Size((size.width - stroke).coerceAtLeast(0f), (size.height - stroke).coerceAtLeast(0f)), layoutDirection, this)
@@ -202,6 +230,13 @@ internal fun rememberNuvioCRowSpec107(margin: androidx.compose.ui.unit.Dp): andr
 @Composable
 internal fun NuvioCGlideRow108(margin: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
     if (NuvioCFeatures.GLIDE_REST_108) NuvioCGlideRow107(margin, steady = NuvioCFeatures.GLIDE_STEADY_110, content = content) else content()
+}
+
+/** [fork] round 112 CAST_FIXED_112: Cast always moves the Fixed way; a held key could leave the travelling ring behind on circles. */
+@Composable
+internal fun NuvioCCastRow112(margin: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+    if (NuvioCFeatures.CAST_FIXED_112) androidx.compose.runtime.CompositionLocalProvider(LocalNuvioCGlide106 provides null, content = content)
+    else NuvioCGlideRow108(margin, content)
 }
 
 /** True when the card should leave its own ring and zoom out: [nuvioCGlideCard108] draws the travelling ring. */

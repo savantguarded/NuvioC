@@ -2541,7 +2541,11 @@ private fun NuvioCFeaturedTextC2(
         NuvioCLateLine108(item.id, lineOn, slideIn108) {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (ratings != null) MDBListRatingsRow(ratings = ratings, order = ratingOrder, maxItems = 3)
+                if (ratings != null) {
+                    // [fork] round 112: all of them, as many whole ones as the line holds
+                    if (com.nuvio.tv.NuvioCFeatures.FEATURED_RATINGS_112 && labels.isEmpty()) MDBListRatingsRow(ratings = ratings, order = ratingOrder, fitOneLine = true)
+                    else MDBListRatingsRow(ratings = ratings, order = ratingOrder, maxItems = 3)
+                }
                 else if (holdRatings) MDBListRatingsRow(ratings = com.nuvio.tv.ui.screens.detail.NUVIO_C_RATINGS_PLACEHOLDER, modifier = Modifier.alpha(0f))
                 if (labels.isNotEmpty()) {
                     if (showRatings) NuvioCFeaturedBarC2(lineColor, visible = ratings != null || !com.nuvio.tv.NuvioCFeatures.FEATURED_BAR_90) // [fork] round 90: no lone bar during the hold

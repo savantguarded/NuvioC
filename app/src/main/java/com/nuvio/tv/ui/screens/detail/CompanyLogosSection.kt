@@ -7,6 +7,7 @@ package com.nuvio.tv.ui.screens.detail
 
 import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.ui.components.nuvioCGlideCard108
+import com.nuvio.tv.ui.components.nuvioCRingOutside112
 import com.nuvio.tv.ui.components.nuvioCGlideCards108
 import com.nuvio.tv.ui.components.nuvioCGlideItem107
 import com.nuvio.tv.ui.util.nuvioCRowThrottle
@@ -275,6 +276,7 @@ private fun CompanyLogoCard(
     }
     var logoLoadFailed by remember(company.logo) { mutableStateOf(false) }
     var nuvioCFocused by remember { mutableStateOf(false) } // [fork] round 61 company_chip_two_lines
+    val nuvioCRingOut = com.nuvio.tv.NuvioCFeatures.LOGO_RING_112 // [fork] round 112
 
     Card(
         onClick = {
@@ -283,7 +285,10 @@ private fun CompanyLogoCard(
             }
         },
         modifier = Modifier
-            .nuvioCGlideCard108(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), RoundedCornerShape(NuvioTheme.radii.sm)) // [fork] round 108
+            .then( // [fork] round 112: the ring outside the white card, a 2 dp gap between them; round 108 without it
+                if (nuvioCRingOut) Modifier.nuvioCRingOutside112(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), RoundedCornerShape(NuvioTheme.radii.sm + 3.dp), 2.dp)
+                else Modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), RoundedCornerShape(NuvioTheme.radii.sm))
+            )
             .width(140.dp)
             .height(NuvioTheme.spacing.huge)
             .then(
@@ -310,12 +315,12 @@ private fun CompanyLogoCard(
             focusedContainerColor = Color.White
         ),
         border = CardDefaults.border(
-            focusedBorder = if (nuvioCGlideCards108) Border.None else Border( // [fork] round 108
+            focusedBorder = if (nuvioCRingOut || nuvioCGlideCards108) Border.None else Border( // [fork] round 108
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
                 shape = RoundedCornerShape(NuvioTheme.radii.sm)
             )
         ),
-        scale = CardDefaults.scale(focusedScale = if (nuvioCGlideCards108) 1f else 1.03f)
+        scale = CardDefaults.scale(focusedScale = if (nuvioCRingOut || nuvioCGlideCards108) 1f else 1.03f)
     ) {
         Box(
             modifier = Modifier

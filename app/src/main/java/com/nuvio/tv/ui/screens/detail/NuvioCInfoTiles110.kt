@@ -40,6 +40,7 @@ import androidx.tv.material3.Text
 import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.core.nuvioc.NuvioCRound110Rules
+import com.nuvio.tv.core.nuvioc.NuvioCRound112Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.WatchProvider
 import com.nuvio.tv.ui.theme.NuvioTheme
 
@@ -70,7 +71,13 @@ internal fun NuvioCInfoTiles110(info: NuvioCDetailInfo, margin: Dp) {
     val watch = NuvioCFeatures.WHERE_TO_WATCH
     Column(Modifier.fillMaxWidth().padding(horizontal = margin)) {
         Text(stringResource(R.string.nuvio_c_info_title), style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 1, modifier = Modifier.padding(bottom = 12.dp))
-        if (awards) SideBySide(
+        if (NuvioCFeatures.INFO_GRID_112) { // [fork] round 112: two columns whatever is known, unknown facts left out
+            if (watch || awards) SideBySide(
+                facts = { Inside(R.string.nuvio_c_info_facts) { FactGrid112(info, 2) } },
+                watch = if (watch) ({ Inside(R.string.nuvio_c_info_where_to_watch) { Services112(info) } }) else null,
+                awards = if (awards) ({ Inside(R.string.nuvio_c_info_awards) { Awards(wins) } }) else null
+            ) else Box(Modifier.fillMaxWidth().background(TILE, TILE_SHAPE)) { Inside(R.string.nuvio_c_info_facts) { FactGrid112(info, 4) } }
+        } else if (awards) SideBySide(
             facts = { Inside(R.string.nuvio_c_info_facts) { Facts(info, 2) } },
             watch = if (watch) ({ Inside(R.string.nuvio_c_info_where_to_watch) { Services(info.watch.orEmpty()) } }) else null,
             awards = { Inside(R.string.nuvio_c_info_awards) { Awards(wins) } }
@@ -86,28 +93,28 @@ internal fun NuvioCInfoTiles110(info: NuvioCDetailInfo, margin: Dp) {
 
 /** Two equal columns. The tiles' grounds are laid out after what stands on them, so both sides end at the same height. */
 @Composable
-private fun SideBySide(facts: @Composable () -> Unit, watch: (@Composable () -> Unit)?, awards: @Composable () -> Unit) {
+private fun SideBySide(facts: @Composable () -> Unit, watch: (@Composable () -> Unit)?, awards: (@Composable () -> Unit)?) {
     val none: @Composable () -> Unit = {}
     val grounds: @Composable () -> Unit = { repeat(3) { Box(Modifier.background(TILE, TILE_SHAPE)) } }
-    Layout(contents = listOf(facts, watch ?: none, awards, grounds), modifier = Modifier.fillMaxWidth()) { (f, w, a, g), constraints ->
+    Layout(contents = listOf(facts, watch ?: none, awards ?: none, grounds), modifier = Modifier.fillMaxWidth()) { (f, w, a, g), constraints ->
         val gap = TILE_GAP.roundToPx()
         val side = ((constraints.maxWidth - gap) / 2).coerceAtLeast(0)
         val c = Constraints.fixedWidth(side)
         val left = f.first().measure(c)
         val top = w.firstOrNull()?.measure(c)
-        val low = a.first().measure(c)
-        val lowAt = top?.let { it.height + gap } ?: 0
-        val height = maxOf(left.height, lowAt + low.height)
+        val low = a.firstOrNull()?.measure(c)
+        val lowAt = if (low == null) 0 else top?.let { it.height + gap } ?: 0
+        val height = maxOf(left.height, if (low == null) top?.height ?: 0 else lowAt + low.height)
         val g0 = g[0].measure(Constraints.fixed(side, height))
-        val g1 = g[1].measure(Constraints.fixed(side, top?.height ?: 0))
-        val g2 = g[2].measure(Constraints.fixed(side, height - lowAt))
+        // [fork] round 112: with no Awards, Where to watch has the whole right side
+        val g1 = g[1].measure(Constraints.fixed(side, if (low == null) height else top?.height ?: 0))
+        val g2 = g[2].measure(Constraints.fixed(side, if (low == null) 0 else height - lowAt))
         val x = constraints.maxWidth - side
         layout(constraints.maxWidth, height) {
             g0.placeRelative(0, 0)
             left.placeRelative(0, 0)
             if (top != null) { g1.placeRelative(x, 0); top.placeRelative(x, 0) }
-            g2.placeRelative(x, lowAt)
-            low.placeRelative(x, lowAt)
+            if (low != null) { g2.placeRelative(x, lowAt); low.placeRelative(x, lowAt) }
         }
     }
 }
@@ -149,6 +156,47 @@ private fun Facts(info: NuvioCDetailInfo, columns: Int) {
         if (rows.last().size == columns) Fact(stringResource(based), text(based), Modifier.fillMaxWidth())
     }
 }
+
+/** [fork] round 112: only what is known, on one grid: every cell of a column starts at the same place. */
+@Composable
+private fun FactGrid112(info: NuvioCDetailInfo, columns: Int) {
+    val byLabel = info.rows.associateBy { it.label }
+    val order = (if (info.show) SHOW_FACTS else FILM_FACTS) + R.string.nuvio_c_info_based_on
+    val known = order.mapNotNull { label ->
+        val v = byLabel[label]?.value.orEmpty()
+        val text = if (v.startsWith("\u0000")) v.drop(1).toIntOrNull()?.let { stringResource(it) }.orEmpty() else v
+        if (text.isBlank()) null else stringResource(label) to text
+    }
+    if (known.isEmpty()) { Text(NONE, style = value(), color = none()); return }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        known.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+                row.forEach { (label, text) -> Fact(label, text, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** [fork] round 112: each service once, smaller names, and one line for the ones also sold inside another app. */
+@Composable
+private fun Services112(info: NuvioCDetailInfo) {
+    val services = remember(info.watch) { NuvioCRound112Rules.services(info.watch.orEmpty()) }
+    if (info.watch == null) { Text(NONE, style = value(), color = none()); return } // the lookup failed: nothing is claimed
+    if (services.isEmpty()) {
+        Text(stringResource(R.string.nuvio_c_info_no_service), style = serviceStyle112(), color = NuvioTheme.colors.TextSecondary)
+        val digital = info.rows.firstOrNull { it.label == R.string.nuvio_c_info_digital }?.value?.takeIf { it.isNotBlank() && !it.startsWith("\u0000") }
+        if (digital != null) Text(stringResource(R.string.nuvio_c_info_digital_on, digital), style = small(), color = NuvioTheme.extendedColors.textTertiary)
+        return
+    }
+    Services(services.map { it.provider.copy(name = it.name) })
+    services.filter { it.inside.isNotEmpty() }.take(2).forEach {
+        Text(stringResource(R.string.nuvio_c_info_also_inside, it.name, it.inside.joinToString(", ")), style = small(), color = NuvioTheme.extendedColors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun serviceStyle112(): TextStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp, lineHeight = 16.sp)
 
 @Composable
 private fun Fact(label: String, text: String?, modifier: Modifier) {
@@ -200,6 +248,6 @@ private fun Service(p: WatchProvider, iconPx: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         WatchLogo107(p.name, p.logoPath, iconPx)
         Spacer(Modifier.width(7.dp))
-        Text(p.name, style = value(), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
+        Text(p.name, style = if (NuvioCFeatures.INFO_GRID_112) serviceStyle112() else value(), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
     }
 }

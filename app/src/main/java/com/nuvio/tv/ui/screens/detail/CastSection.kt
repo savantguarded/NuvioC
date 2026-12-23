@@ -287,7 +287,7 @@ fun CastSection(
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
         }
 
-        com.nuvio.tv.ui.components.NuvioCGlideRow108(com.nuvio.tv.ui.components.nuvioCDetailMargin) { // [fork] round 108 GLIDE_REST_108
+        com.nuvio.tv.ui.components.NuvioCCastRow112(com.nuvio.tv.ui.components.nuvioCDetailMargin) { // [fork] round 108 GLIDE_REST_108
         LazyRow(
             modifier = Modifier
                 .nuvioCRowThrottle().nuvioCGlideExit107() // [fork] detail_row_throttle

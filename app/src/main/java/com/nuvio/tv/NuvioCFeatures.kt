@@ -1876,4 +1876,20 @@ object NuvioCFeatures {
     // ---- Round 111 (2026-12-23) ----
     /** Live TV: a sidebar page for your own TV provider with Channels, Guide, Sports and Multiview, its player, reminders and settings. Off = none of it, and nothing is fetched or stored. */
     const val LIVE_TV_111 = true
+
+    // ---- Round 112 (2026-12-23) ----
+    /** Featured carousel: every rating that fits the line, in your order. Off = the first three. */
+    const val FEATURED_RATINGS_112 = true
+    /** The accent glow also around episode cards and season posters. Off = ring only. */
+    const val GLOW_MORE_112 = true
+    /** The Cast row always moves the Fixed way, whatever Focus movement says. Off = it follows the setting, as round 108. */
+    const val CAST_FIXED_112 = true
+    /** Production and network logos: the focus ring stands clear of the white card, with a thin dark gap. Off = on the card's edge. */
+    const val LOGO_RING_112 = true
+    /** Information: always two columns with one grid for the facts, unknown facts left out, each service named once. Off = round 110. */
+    const val INFO_GRID_112 = true
+    /** Profile screen: the film's logo and genres stand still while the picture settles, and the genre line keeps its place before it is known. Off = they move with the picture. */
+    const val PROFILE_TEXT_STILL_112 = true
+    /** Delete profile asks with two buttons and opens on "Keep it". Off = one button, on Delete. */
+    const val PROFILE_DELETE_112 = true
 }

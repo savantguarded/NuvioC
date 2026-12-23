@@ -398,11 +398,14 @@ fun ProfileSelectionScreen(
 
         val nuvioCIntro = rememberNuvioCProfileIntro(enabled = !isManagementMode, backgroundReady = profileBackground != null) // [fork] profile_intro
         Box(modifier = Modifier.fillMaxSize().then(if (nuvioCIntro != null) Modifier.background(Color.Black) else Modifier)) { // [fork] profile_intro: fades up from black
-        Box(modifier = Modifier.fillMaxSize().nuvioCProfileIntroBackground(nuvioCIntro)) { // [fork]
+        val nuvioCStill = com.nuvio.tv.NuvioCFeatures.PROFILE_TEXT_STILL_112 // [fork] round 112
+        Box(modifier = Modifier.fillMaxSize().then(if (nuvioCStill) Modifier.nuvioCProfileIntroFade112(nuvioCIntro) else Modifier.nuvioCProfileIntroBackground(nuvioCIntro))) { // [fork]
+        CompositionLocalProvider(LocalNuvioCBgZoom112 provides nuvioCIntro.takeIf { nuvioCStill }) {
         ProfileSelectionBackground(
             focusedAvatarColor = overlayProfileColor ?: focusedAvatarColor,
             profileBackground = profileBackground
         )
+        }
         } // [fork]
         } // [fork]
         if (com.nuvio.tv.NuvioCFeatures.PROFILE_GREETING && com.nuvio.tv.NuvioCFeatures.BROWSE_CLOCK && (!isManagementMode || com.nuvio.tv.NuvioCFeatures.MANAGE_PROFILES_V70)) { // [fork] round 36: clock top-right, as on Home; round 70 Manage profiles too
@@ -855,6 +858,17 @@ fun ProfileSelectionScreen(
                 width = 420.dp,
                 suppressFirstKeyUp = false
             ) {
+                val nuvioCKeep = com.nuvio.tv.NuvioCFeatures.PROFILE_DELETE_112 // [fork] round 112: a safe button first, with the focus
+                if (nuvioCKeep) Button(
+                    onClick = { profileToDelete = null },
+                    modifier = Modifier.fillMaxWidth().focusRequester(primaryDialogFocusRequester),
+                    colors = ButtonDefaults.colors(
+                        containerColor = NuvioTheme.colors.BackgroundCard,
+                        contentColor = NuvioTheme.colors.TextPrimary
+                    )
+                ) {
+                    Text(stringResource(R.string.nuvio_c_profile_keep))
+                }
                 Button(
                     onClick = {
                         viewModel.deleteProfile(profile.id)
@@ -862,7 +876,7 @@ fun ProfileSelectionScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .focusRequester(primaryDialogFocusRequester),
+                        .then(if (nuvioCKeep) Modifier else Modifier.focusRequester(primaryDialogFocusRequester)),
                     colors = ButtonDefaults.colors(
                         containerColor = Color(0xFF4A2323),
                         contentColor = NuvioTheme.colors.TextPrimary
@@ -918,7 +932,7 @@ private fun ProfileSelectionBackground(
                 ProfileBackgroundImage(
                     background = background.background,
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.nuvioCProfilePictureZoom112().fillMaxSize()
                 )
                 if (com.nuvio.tv.NuvioCFeatures.PROFILE_SHADE_ALL && nuvioCWhole) NuvioCProfileShade() // [fork] round 69: catalog pictures get the shade too
             }
@@ -926,7 +940,7 @@ private fun ProfileSelectionBackground(
                 CustomProfileBackgroundImage(
                     imageUrl = background.url,
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.nuvioCProfilePictureZoom112().fillMaxSize()
                 )
                 if (com.nuvio.tv.NuvioCFeatures.PROFILE_SHADE_ALL && nuvioCWhole) NuvioCProfileShade() // [fork] round 69: custom pictures get the shade too
             }
@@ -2941,7 +2955,7 @@ private fun NuvioCTrendingBackground(entry: com.nuvio.tv.ui.components.NuvioCTre
                 .build(),
             contentDescription = null,
             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.nuvioCProfilePictureZoom112().fillMaxSize()
         )
         if (com.nuvio.tv.NuvioCFeatures.PROFILE_BG_TEXT_V2) {
             // [fork] round 53: darker on the left where the profiles sit, and a bottom fade for the title block
@@ -2963,7 +2977,7 @@ private fun NuvioCTrendingBackground(entry: com.nuvio.tv.ui.components.NuvioCTre
                     Text(entry.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2, textAlign = TextAlign.End)
                 }
                 val line = entry.line.ifBlank { entry.meta }
-                if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.82f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (line.isNotBlank() || com.nuvio.tv.NuvioCFeatures.PROFILE_TEXT_STILL_112) Text(line.ifBlank { " " }, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.82f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             return@Box
         }
