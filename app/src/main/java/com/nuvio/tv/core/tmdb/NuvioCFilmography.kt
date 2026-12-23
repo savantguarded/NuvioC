@@ -146,6 +146,60 @@ internal object NuvioCFilmography {
             ?: releaseInfo?.trim()?.take(4)?.takeIf { y -> y.length == 4 && y.all { it.isDigit() } }
             ?: ""
 
+    // ---- [fork] round 107 FILMOGRAPHY_ROLES_107 ----
+    const val ROLE_ACTING = "ACTING"
+    const val ROLE_DIRECTING = "DIRECTING"
+    const val ROLE_WRITING = "WRITING"
+    const val ROLE_CREATING = "CREATING"
+    const val ROLE_ALL = "ALL"
+
+    private fun itemKey(item: MetaPreview, tv: Boolean): String? =
+        item.id.removePrefix("tmdb:").toIntOrNull()?.let { key(if (tv) "tv" else "movie", it) }
+
+    /**
+     * The person by role: acting, directing, writing and shows they created, each only when there is something in it, then
+     * everything together. Empty when there is only one kind of work, so no Role pill shows.
+     */
+    fun roleViews(
+        cast: List<TmdbPersonCreditCast>, crew: List<TmdbPersonCreditCrew>,
+        castMovies: List<MetaPreview>, castTv: List<MetaPreview>, crewMovies: List<MetaPreview>, crewTv: List<MetaPreview>
+    ): List<com.nuvio.tv.domain.model.NuvioCRoleView> {
+        fun row(c: TmdbPersonCreditCrew) = Row106(key(c.mediaType, c.id), c.voteCount, c.creditId, c.episodeCount)
+        val castRows = cast.map { Row106(key(it.mediaType, it.id), it.voteCount, it.creditId, it.episodeCount) }
+        val characters = characterLines(cast)
+        val jobs = jobLines(crew)
+        val castDates = releaseDates(cast.map { Triple(it.mediaType, it.id, it.releaseDate ?: it.firstAirDate) })
+        val crewDates = releaseDates(crew.map { Triple(it.mediaType, it.id, it.releaseDate ?: it.firstAirDate) })
+        fun view(role: String, movies: List<MetaPreview>, tv: List<MetaPreview>, lines: Map<String, String>, dates: Map<String, String>, e: Extra106, also: Map<String, String> = emptyMap()) =
+            com.nuvio.tv.domain.model.NuvioCRoleView(role, movies, tv, lines, dates, e.votes, e.creditIds, e.episodeCounts, e.jobLabels, also)
+        fun job(role: String, label: String): com.nuvio.tv.domain.model.NuvioCRoleView {
+            val own = crew.filter { jobLabel(it.department, it.job) == label }
+            val keys = own.map { key(it.mediaType, it.id) }.toSet()
+            return view(role, crewMovies.filter { itemKey(it, false) in keys }, crewTv.filter { itemKey(it, true) in keys },
+                jobs.filterKeys { it in keys }, crewDates, extra106(own.map(::row), jobs.values.toSet()))
+        }
+        val roles = listOf(
+            view(ROLE_ACTING, castMovies, castTv, characters, castDates, extra106(castRows)),
+            job(ROLE_DIRECTING, JOB_DIRECTOR), job(ROLE_WRITING, JOB_WRITER), job(ROLE_CREATING, JOB_CREATOR)
+        ).filter { it.count > 0 }
+        if (roles.size < 2) return emptyList()
+        val counted = crew.filter { jobLabel(it.department, it.job) != null }
+        return roles + view(
+            ROLE_ALL, (castMovies + crewMovies).distinctBy { it.id }, (castTv + crewTv).distinctBy { it.id },
+            jobs + characters, crewDates + castDates, extra106(castRows + counted.map(::row), jobs.values.toSet()),
+            also = jobs.filterKeys { it in characters }
+        )
+    }
+
+    /** The role to open on: acting from the cast row; else the one the person is known for, else their largest behind the camera. */
+    fun openingRole(roles: List<com.nuvio.tv.domain.model.NuvioCRoleView>, crewList: Boolean, knownFor: String?): String? {
+        val acting = roles.firstOrNull { it.role == ROLE_ACTING }
+        if (!crewList && acting != null) return acting.role
+        val known = when (knownFor?.trim()?.lowercase(Locale.US)) { "directing" -> ROLE_DIRECTING; "writing" -> ROLE_WRITING; "creator" -> ROLE_CREATING; else -> null }
+        return (roles.firstOrNull { it.role == known }
+            ?: roles.filter { it.role != ROLE_ACTING && it.role != ROLE_ALL }.maxByOrNull { it.count } ?: acting)?.role
+    }
+
     /** The credit lists official code maps (filtered when [active]), and which list the page shows. */
     class Source private constructor(
         val cast: List<TmdbPersonCreditCast>,
@@ -184,6 +238,10 @@ internal object NuvioCFilmography {
                     extra106(cast.map { Row106(key(it.mediaType, it.id), it.voteCount, it.creditId, it.episodeCount) }))
             }
         }
+
+        /** [fork] round 107 FILMOGRAPHY_ROLES_107, see [roleViews]. */
+        fun roles(castMovies: List<MetaPreview>, castTv: List<MetaPreview>, crewMovies: List<MetaPreview>, crewTv: List<MetaPreview>) =
+            if (active) roleViews(cast, crew, castMovies, castTv, crewMovies, crewTv) else emptyList()
 
         companion object {
             fun of(credits: TmdbPersonCreditsResponse?, active: Boolean): Source {

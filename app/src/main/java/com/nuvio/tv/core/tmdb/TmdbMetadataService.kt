@@ -1415,6 +1415,7 @@ class TmdbMetadataService(
                     preferCrewCredits, preferCrewFilmography,
                     castMovieCredits, castTvCredits, crewMovieCredits, crewTvCredits
                 )
+                val nuvioCRoles = if (NuvioCFeatures.FILMOGRAPHY_ROLES_107) nuvioC.roles(castMovieCredits, castTvCredits, crewMovieCredits, crewTvCredits) else emptyList() // [fork] round 107
                 val detail = PersonDetail(
                     tmdbId = person.id,
                     name = resolvedPersonName,
@@ -1431,7 +1432,9 @@ class TmdbMetadataService(
                     nuvioCVotes = nuvioCPick?.extra?.votes.orEmpty(), // [fork] round 106
                     nuvioCCreditIds = nuvioCPick?.extra?.creditIds.orEmpty(),
                     nuvioCEpisodeCounts = nuvioCPick?.extra?.episodeCounts.orEmpty(),
-                    nuvioCJobLabels = nuvioCPick?.extra?.jobLabels.orEmpty()
+                    nuvioCJobLabels = nuvioCPick?.extra?.jobLabels.orEmpty(),
+                    nuvioCRoles = nuvioCRoles, // [fork] round 107
+                    nuvioCRole = NuvioCFilmography.openingRole(nuvioCRoles, nuvioCPick?.extra?.jobLabels?.isNotEmpty() == true, person.knownForDepartment)
                 )
                 personCache[cacheKey] = detail
                 detail

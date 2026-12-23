@@ -131,7 +131,7 @@ private fun CastAccent106() {
 @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 internal fun NuvioCCastContent106(
-    person: PersonDetail,
+    whole: PersonDetail,
     viewModel: CastDetailViewModel,
     bornLine: String?,
     isBiographyExpanded: Boolean,
@@ -140,12 +140,16 @@ internal fun NuvioCCastContent106(
     posterCardCornerRadiusDp: Int,
     isItemWatched: (MetaPreview) -> Boolean
 ) {
+    // [fork] round 107 FILMOGRAPHY_ROLES_107: the page as one role; people with one kind of work have no roles and see it as before
+    var roleName by rememberSaveable(whole.tmdbId) { mutableStateOf(whole.nuvioCRole) }
+    val person = remember(whole, roleName) { whole.nuvioCAs(roleName) }
+    LaunchedEffect(roleName) { viewModel.nuvioCShowRole(roleName) }
     val credits = remember(person) { (person.movieCredits + person.tvCredits).distinctBy { it.type to it.id } }
     val hasMovies = remember(credits) { credits.any { it.apiType == "movie" } }
     val hasShows = remember(credits) { credits.any { it.apiType != "movie" } }
     var filterName by rememberSaveable(person.tmdbId) { mutableStateOf(NuvioCFilmographyFilter.ALL.name) }
     var sortName by rememberSaveable(person.tmdbId) { mutableStateOf(FilmSort.NEWEST.name) }
-    val filter = NuvioCFilmographyFilter.valueOf(filterName)
+    val filter = if (hasMovies && hasShows) NuvioCFilmographyFilter.valueOf(filterName) else NuvioCFilmographyFilter.ALL // a role may have only films
     val sort = FilmSort.valueOf(sortName)
     val shown = remember(credits, filter, sort) {
         NuvioCRound106Rules.sortFilms(nuvioCFilterCredits(credits, filter), sort) { item ->
@@ -207,6 +211,21 @@ internal fun NuvioCCastContent106(
                     )
                 }
                 Spacer(Modifier.weight(1f))
+                if (whole.nuvioCRoles.isNotEmpty()) {
+                    var rolesOpen by remember { mutableStateOf(false) }
+                    val names = whole.nuvioCRoles.associate { it.role to castRoleLabel107(it.role) }
+                    LibraryDropdownPicker(
+                        modifier = Modifier.width(IntrinsicSize.Max),
+                        compact = true,
+                        title = stringResource(R.string.nuvio_c_filmo_role),
+                        value = names[roleName].orEmpty(),
+                        selectedValue = roleName.orEmpty(),
+                        expanded = rolesOpen,
+                        options = whole.nuvioCRoles.map { LibraryOption("${names[it.role]} · ${it.count}", it.role) },
+                        onExpandedChange = { rolesOpen = it },
+                        onSelect = { rolesOpen = false; roleName = it.value }
+                    )
+                }
                 if (credits.size > 1) {
                     var sortOpen by remember { mutableStateOf(false) }
                     val labels = FilmSort.entries.associateWith { filmSortLabel106(it) }
@@ -230,7 +249,7 @@ internal fun NuvioCCastContent106(
                 FocusedFilm106(focusedItem.value, info)
             }
 
-            key(filter, sort) {
+            key(filter, sort, roleName) {
                 val listState = rememberLazyListState()
                 val back = remember { NuvioCBackToFirstState() }
                 NuvioCBackToFirst(back, listState, firstPoster)
@@ -300,10 +319,22 @@ private fun FocusedFilm106(item: MetaPreview?, info: @Composable (MetaPreview) -
 private fun filmInfo106(person: PersonDetail, item: MetaPreview, episodes: Map<String, String>): String? {
     val k = nuvioCKey(item)
     val role = nuvioCRoleLine(person.nuvioCRoleLines, item)?.let { if (it in person.nuvioCJobLabels) it else stringResource(R.string.nuvio_c_filmo_as, it) }
+        ?.let { r -> person.nuvioCAlsoJobs[k]?.let { "$r · $it" } ?: r } // [fork] round 107
     val count = person.nuvioCEpisodeCounts[k]?.takeIf { it > 0 }
     val part = episodes[k] ?: count?.let { pluralStringResource(R.plurals.nuvio_c_filmo_episodes, it, it) }
     return listOfNotNull(item.releaseInfo?.take(4)?.takeIf { it.isNotBlank() }, role, part).joinToString(" · ").ifBlank { null }
 }
+
+@Composable
+private fun castRoleLabel107(role: String): String = stringResource(
+    when (role) {
+        com.nuvio.tv.core.tmdb.NuvioCFilmography.ROLE_ACTING -> R.string.nuvio_c_filmo_acting
+        com.nuvio.tv.core.tmdb.NuvioCFilmography.ROLE_DIRECTING -> R.string.nuvio_c_filmo_directing
+        com.nuvio.tv.core.tmdb.NuvioCFilmography.ROLE_WRITING -> R.string.nuvio_c_filmo_writing
+        com.nuvio.tv.core.tmdb.NuvioCFilmography.ROLE_CREATING -> R.string.nuvio_c_filmo_created
+        else -> R.string.nuvio_c_filmo_everything
+    }
+)
 
 @Composable
 private fun filmSortLabel106(sort: FilmSort): String = stringResource(

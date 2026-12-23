@@ -153,7 +153,7 @@ fun CastDetailScreen(
                 }
                 is CastDetailUiState.Success -> if (nuvioC106) {
                     NuvioCCastContent106( // [fork] round 106 FILMOGRAPHY_106
-                        person = state.personDetail,
+                        whole = state.personDetail,
                         viewModel = viewModel,
                         bornLine = nuvioCBornLine106(state.personDetail),
                         isBiographyExpanded = isBiographyExpanded,

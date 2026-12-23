@@ -455,6 +455,12 @@
     <string name="nuvio_c_sub_sdh_hide_desc">Takes [music] and speaker names out of the text</string>
     <string name="nuvio_c_sub_look_styled">Use my look on styled subtitles</string>
     <string name="nuvio_c_sub_look_styled_desc">Your appearance also applies to subtitles that bring their own (ASS/SSA)</string>
+    <string name="nuvio_c_filmo_role">Role</string>
+    <string name="nuvio_c_filmo_acting">Acting</string>
+    <string name="nuvio_c_filmo_directing">Directing</string>
+    <string name="nuvio_c_filmo_writing">Writing</string>
+    <string name="nuvio_c_filmo_created">Created</string>
+    <string name="nuvio_c_filmo_everything">Everything</string>
     <string name="nuvio_c_trailer_idle">Open full screen when idle</string>
     <string name="nuvio_c_trailer_idle_sub">With focus on Play and no button pressed. OK pauses, Left and Right seek, Back returns to the page.</string>
     <string name="nuvio_c_trailer_idle_off">Off</string>

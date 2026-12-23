@@ -423,6 +423,7 @@ fun SettingsScreen(
         pendingContentFocusCategory = null
     }
 
+    val nuvioCFull107 = com.nuvio.tv.NuvioCFeatures.SETTINGS_FULL_107 // [fork] round 107: the same page in every view, whatever the sidebar shows
     val nuvioCTitle106 = com.nuvio.tv.ui.components.LocalNuvioCPageTitle106.current // [fork] round 106
     NuvioCSettingsSmooth { // [fork] round 46 settings_smooth
     Box(
@@ -432,9 +433,9 @@ fun SettingsScreen(
             .nuvioCListGate(if (com.nuvio.tv.NuvioCFeatures.SETTINGS_SMOOTH) 80L else 112L) // [fork] list_repeat_gate: held Up / Down no longer sticks (46b: 80 ms here)
             .background(NuvioTheme.colors.Background)
             .padding(
-                start = if (nuvioCTitle106) com.nuvio.tv.ui.components.nuvioCPageSide105 else NuvioTheme.spacing.xxl, // [fork] round 106: the page line, clear of the margin icon
-                end = if (nuvioCTitle106) com.nuvio.tv.ui.components.nuvioCPageSide105 else NuvioTheme.spacing.xxl,
-                top = if (showBuiltInHeader && !nuvioCTitle106) NuvioTheme.spacing.xl else 68.dp, // [fork] round 106: the title sits in the same 68 dp the pill used
+                start = if (nuvioCTitle106 || nuvioCFull107) com.nuvio.tv.ui.components.nuvioCPageSide105 else NuvioTheme.spacing.xxl, // [fork] round 106: the page line, clear of the margin icon
+                end = if (nuvioCTitle106 || nuvioCFull107) com.nuvio.tv.ui.components.nuvioCPageSide105 else NuvioTheme.spacing.xxl,
+                top = if (nuvioCFull107 || showBuiltInHeader && !nuvioCTitle106) NuvioTheme.spacing.xl else 68.dp, // [fork] round 106: the title sits in the same 68 dp the pill used
                 bottom = NuvioTheme.spacing.xl
             )
     ) {

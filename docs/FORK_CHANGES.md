@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 795 switches, 5 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
+Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 797 switches, 5 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -67,7 +67,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 - From upstream PR #4981, now our code: Modern and Default layouts, Modern rows use Home's card rules and peek, focused row names the query, top results and focus don't wait for every add-on (`SEARCH_*`, `ui/screens/search/SearchScreen.kt`, `SearchModernSupport.kt`). Official Discover is off everywhere (Explore replaces it).
 
 ## Explore (replaces Roulette)
-- Sidebar page: shuffle card left (Movies / Shows, fanned real matches, live count, Shuffle / See all), filter rows right; full-screen All filters; Genres panel, range popups; Saved filters per profile; See all grid with pills and Sort; No matches with Loosen; own icon (`EXPLORE_*`, `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`).
+- Sidebar page: shuffle card left (Movies / Shows, fanned real matches, live count, Shuffle / See all), filter rows right; full-screen All filters; Genres panel, range popups; Saved filters per profile; See all grid with pills and Sort; No matches with Loosen (`EXPLORE_*`, `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`).
 - Start filter column spans the card top to bottom; All filters is solid, in two bands so every heading sits on one line (What / When and how good / Availability, then Where from / Who / Now set) (`EXPLORE_ALL_BANDS_97`); See all uses the official markers (watched tick on films first, else library bookmark) (`EXPLORE_*_94`).
 - Rating trust: a minimum Rating (or See all sorted by rating) also needs enough TMDB votes for the score to hold up (`EXPLORE_RATING_TRUST_100`, `data/nuvioc/NuvioCExploreQuery.kt`).
 - A sidebar visit starts fresh but keeps the last Pool pick (one-shot `NuvioCExploreVisit` mark); region and Reset hidden picks (this profile's 30-day list, `EXPLORE_RESET_105`) in Settings > Layout > Explore; kept from Roulette: `NuvioCRouletteRefine.kt`, `NuvioCSpinHistory77.kt`, the poster reel (`REEL_*`, `ui/components/NuvioCPosterReelV65.kt`).
@@ -87,7 +87,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 - Library and Explore See all share one header: title, pills, then the focused name with year and genre left and buttons right (`GRID_HEADER_106`, `NuvioCFocusedTitle106`). Library: Back from a poster goes to the List pill, Back again leaves (`LIBRARY_BACK_106`); Cloud Refresh is a pill (`CLOUD_REFRESH_PILL_106`).
 - Add-to-lists panel: source pill tabs on top (Library source first, accent dot, tick count), one list column that scrolls in its own box past five, "In N lists", focus opens on the first list (`LIST_PICKER_95`, `ui/components/posteroptions/NuvioCListPicker95.kt`). Collections: add-on meta first, watched ticks on TMDB-sourced posters (`ui/screens/collection/FolderDetailViewModel.kt`).
 - Cast page: acting credits with characters, undated first; small photo and biography, type pills, Sort pill, one info line (year, role, "S1 E3" for guest parts), bigger posters (`FILMOGRAPHY_106`, `ui/screens/cast/NuvioCCast106.kt`, `core/tmdb/NuvioCFilmography.kt`). Landscape-poster mode keeps the older page.
-- Round 107: posters 136 x 204 dp, the biography opens with the filmography sliding away, one text size (`FILMOGRAPHY_107`).
+- Round 107: posters 136 x 204 dp, the biography opens with the filmography sliding away, one text size (`FILMOGRAPHY_107`); Role pill for more than one kind of work (`FILMOGRAPHY_ROLES_107`).
 
 ## Service health (Add-ons page)
 - Card opening a summary page: your add-ons, debrid, trackers, websites as Working / Down; sources in order (status pages you add, This TV last), held 5 min per profile; own locked-down HTTP client (`HEALTH_*`, `ADDON_HEALTH`, `core/nuvioc/health/`, `ui/screens/addon/NuvioCHealth*.kt`).
@@ -96,8 +96,8 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 - Sidebar styles Classic / Modern / Fade (compact, darker) (`SIDEBAR_*`, `src/NuvioCFadeSidebar.kt`). Modern is Prism in the code; official's own Modern is no longer offered (`SIDEBAR_MODERN_IS_PRISM_105`). Prism: official issue #5304 ported: glass pill morphs into the menu, in-sidebar profile picker, grey or optional GPU blur (`:sidebar-renderer` module), no header clock (`SIDEBAR_PRISM`, `src/NuvioCPrism*.kt`).
 - Prism round 102: no Supporter+ badge, picker ring outside the avatar, blur only while open, lighter frames (`PRISM_*_102`).
 - Prism round 105: glass drawn from values read while drawing (`PRISM_GLASS_DRAW_105`, `src/NuvioCPrismGlass105.kt`), profile switch behind a fading cover with no spinner (`PRISM_SWITCH_SMOOTH_105`), brighter picker (`PRISM_PICKER_BRIGHT_105`).
-- Prism at rest is a 22 dp icon in the side margin, level with the page titles, no label; Left grows it into the menu (`PILL_MARGIN_106`). Page titles show again and Settings has one (`PAGE_TITLES_106`).
-- With the pill hidden, Settings takes the full height (`SETTINGS_FULL_107`). One title look on every page (`PAGE_TITLE_LOOK_107`, `ui/components/NuvioCPageMargin.kt`).
+- Prism at rest is a 27 dp see-through icon in the side margin, no label; Left grows it into the menu (`PILL_MARGIN_106`, `PILL_HIGHER_107`). Page titles show again (`PAGE_TITLES_106`).
+- Settings: full height, no page title (`SETTINGS_FULL_107`). One title look on every page (`PAGE_TITLE_LOOK_107`, `ui/components/NuvioCPageMargin.kt`).
 - Settings descriptions get a closing full stop when drawn (`SETTINGS_STOPS_106`). "Add-on" and "show" wording for official's English texts: `app/src/full/res/values/nuvio_c_wording.xml`, written by `scripts/nuvio-c-wording.py` (rerun after a merge).
 - Profile screen: one background picture per profile per app start (`PROFILE_BG_LOCK_105`); profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather pill left of the clock in its look (Open-Meteo; city from the Calendar zone or Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`).
 - Start-up: official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`). Home waits for sync and pictures before showing (round 33 settle; the round 96 fast start is switched off).

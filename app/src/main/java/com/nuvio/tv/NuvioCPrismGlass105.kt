@@ -39,9 +39,9 @@ import com.nuvio.tv.sidebar.render.sidebarGpuBackdrop
 import com.nuvio.tv.ui.util.rememberRawSvgPainter
 
 /** Round 106: the resting icon, in the same units (2 = 1 dp on a 960 x 540 dp screen): 22 dp, 9 dp from the edge, centred on the page titles (41 dp down). */
-internal const val PRISM_MARGIN_SIZE_106 = 44f
-internal const val PRISM_MARGIN_X_106 = 18f
-internal const val PRISM_MARGIN_TOP_106 = 60f
+internal val PRISM_MARGIN_SIZE_106 get() = if (com.nuvio.tv.NuvioCFeatures.PILL_HIGHER_107) 54f else 44f // round 107: 27 dp, higher (board B)
+internal val PRISM_MARGIN_X_106 get() = if (com.nuvio.tv.NuvioCFeatures.PILL_HIGHER_107) 13f else 18f
+internal val PRISM_MARGIN_TOP_106 get() = if (com.nuvio.tv.NuvioCFeatures.PILL_HIGHER_107) 31f else 60f
 
 /** Where the glass is right now, in the sidebar's reference units. Every function reads the running animation. */
 @Stable
@@ -101,6 +101,8 @@ internal fun PrismGlassSurface105(
 ) {
     val tint = Color(0xFF363638).copy(alpha = if (translucentFallback) 0.95f else 1f)
     val rim = Color.White.copy(alpha = 0.08f)
+    // [fork] round 107 PILL_HIGHER_107: the small icon is see-through with a slightly lighter edge; both turn into the menu's as it opens
+    fun resting() = if (com.nuvio.tv.NuvioCFeatures.PILL_HIGHER_107) glass.marginAmount() * (1f - glass.progress()) else 0f
     val shade = Color.Black.copy(alpha = 0.4f)
     Box(
         modifier = modifier
@@ -119,14 +121,14 @@ internal fun PrismGlassSurface105(
                 )
             )
             .prismGlassClip105(glass)
-            .drawBehind { drawRect(tint) }
+            .drawBehind { drawRect(tint.copy(alpha = lerpFloat(tint.alpha, 0.55f, resting()))) }
             .sidebarGpuBackdrop(material)
             .drawWithContent {
                 drawContent()
                 val stroke = glass.unit.dp.toPx()
                 val corner = ((glass.corner() * glass.unit).dp.toPx() - stroke / 2f).coerceAtLeast(0f)
                 drawRoundRect(
-                    color = rim,
+                    color = rim.copy(alpha = lerpFloat(rim.alpha, 0.16f, resting())),
                     topLeft = Offset(stroke / 2f, stroke / 2f),
                     size = Size((size.width - stroke).coerceAtLeast(0f), (size.height - stroke).coerceAtLeast(0f)),
                     cornerRadius = CornerRadius(corner, corner),
@@ -198,7 +200,7 @@ internal fun BoxScope.PrismMarginIcon106(
         contentAlignment = Alignment.Center
     ) {
         Crossfade(targetState = item, animationSpec = tween(180), label = "marginIcon") { shown ->
-            val iconModifier = Modifier.size((25f * glass.unit).dp)
+            val iconModifier = Modifier.size(((if (com.nuvio.tv.NuvioCFeatures.PILL_HIGHER_107) 30f else 25f) * glass.unit).dp)
             if (shown.icon != null) {
                 Icon(imageVector = shown.icon, contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = iconModifier)
             } else if (shown.iconRes != null) {

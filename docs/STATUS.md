@@ -2,12 +2,12 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Round 107 fixes are on the branch, NOT published yet (last published: round 106, run 51206626113). A test-only run was started; the owner's picks on canvas "Nuvio C: Round 107" (sidebar icon size, filmography roles) come first, then one release build. `LayoutPreferenceDataStoreSearchLayoutTest` ("disabling follow home") failed once in round 106 and passed on rerun; cause not found.
+Updated: 2026-12-23. Round 107 fixes are on the branch, NOT published yet (last published: round 106, run 51206626113). Owner's picks from canvas "Nuvio C: Round 107" (sidebar icon B, Role pill) are in. `LayoutPreferenceDataStoreSearchLayoutTest` ("disabling follow home") failed once in round 106 and passed on rerun; cause not found.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 107.
 - Round 106 (canvas "Nuvio C: Round 106"): 16 switches ending in `_106` in `NuvioCFeatures.kt`, each with what it does and what Off gives. Rules and tests: `core/nuvioc/NuvioCRound106Rules.kt`.
-- Round 107: 14 switches ending in `_107`, same rule. Rules and tests: `core/nuvioc/NuvioCRound107Rules.kt`.
+- Round 107: 16 switches ending in `_107`, same rule. Rules and tests: `core/nuvioc/NuvioCRound107Rules.kt`.
 - Not done from the round 106 list: splitting the Library and player screen state. The fast-moving part (position) is already separate, so the gain is small and the merge risk is not.
 - Taste is called Insights on screen; the code keeps the name Taste.
 - Prism is called Modern on screen; the code keeps the name Prism. Official's Modern sidebar code stays, unreachable.
@@ -33,7 +33,7 @@ Updated: 2026-12-23. Round 107 fixes are on the branch, NOT published yet (last 
 
 ## Still to check on the TV (round 106)
 - Add-on subtitles by default: the built-in one stays, then the add-on one takes over with no blank gap; a pick of your own, or Off, works at once during the wait. Off: `SUB_HOLD_106`.
-- Sidebar icon: not cropped by the TV edge (TCL, Samsung, onn); Left grows it into the menu smoothly; the profile picker still opens and closes well; icon and page titles level. Off: `PILL_MARGIN_106`.
+- Sidebar icon: not cropped by the TV edge (TCL, Samsung, onn); Left grows it into the menu smoothly; the profile picker still opens and closes well; clear of titles and Settings (round 107: bigger, higher). Off: `PILL_HIGHER_107`.
 - Settings > Layout > Focus movement > Gliding: ring and glow travel with no flicker, held Left / Right keeps up, posters that expand, Continue Watching in every card style, labels on; second profile keeps its own choice.
 - Insights: nothing clipped in Overview (three rows per list), hours and days bars level.
 - Filmography: guest parts show S1 E3; Sort, Movies / Shows; Back from a title lands on it; opening and closing the biography.

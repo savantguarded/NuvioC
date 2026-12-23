@@ -73,4 +73,36 @@ class NuvioCRound107Test {
         assertEquals(NuvioCRound107Rules.Faces(40, 2), r.faces(4))
         assertTrue(r.faces(1).size > r.faces(2).size && r.faces(2).size > r.faces(3).size)
     }
+
+    private fun preview(id: Int, tv: Boolean = false) = com.nuvio.tv.domain.model.MetaPreview(
+        id = "tmdb:$id", type = if (tv) com.nuvio.tv.domain.model.ContentType.SERIES else com.nuvio.tv.domain.model.ContentType.MOVIE, name = "T$id",
+        poster = null, posterShape = com.nuvio.tv.domain.model.PosterShape.POSTER, background = null, logo = null, description = null,
+        releaseInfo = null, imdbRating = null, genres = emptyList()
+    )
+    private fun part(id: Int, character: String) = com.nuvio.tv.data.remote.api.TmdbPersonCreditCast(id = id, mediaType = "movie", character = character)
+    private fun work(id: Int, department: String, job: String) = com.nuvio.tv.data.remote.api.TmdbPersonCreditCrew(id = id, mediaType = "movie", department = department, job = job)
+
+    @Test
+    fun aPersonWithTwoKindsOfWorkGetsRoles() {
+        val f = com.nuvio.tv.core.tmdb.NuvioCFilmography
+        val cast = listOf(part(1, "Mori"), part(2, "Sam"))
+        val crew = listOf(work(2, "Directing", "Director"), work(3, "Directing", "Director"), work(3, "Writing", "Screenplay"))
+        val roles = f.roleViews(cast, crew, listOf(preview(1), preview(2)), emptyList(), listOf(preview(2), preview(3)), emptyList())
+        assertEquals(listOf(f.ROLE_ACTING, f.ROLE_DIRECTING, f.ROLE_WRITING, f.ROLE_ALL), roles.map { it.role })
+        assertEquals(listOf(2, 2, 1, 3), roles.map { it.count })
+        assertEquals("Sam", roles.last().roleLines["movie:2"])
+        assertEquals("Director", roles.last().alsoJobs["movie:2"])
+        assertEquals("Director · Writer", roles.last().roleLines["movie:3"])
+        assertEquals(f.ROLE_ACTING, f.openingRole(roles, false, "Directing"))
+        assertEquals(f.ROLE_DIRECTING, f.openingRole(roles, true, "Directing"))
+        assertEquals(f.ROLE_DIRECTING, f.openingRole(roles, true, "Acting"))
+    }
+
+    @Test
+    fun oneKindOfWorkHasNoRolePill() {
+        val f = com.nuvio.tv.core.tmdb.NuvioCFilmography
+        val roles = f.roleViews(listOf(part(1, "Mori")), emptyList(), listOf(preview(1)), emptyList(), emptyList(), emptyList())
+        assertTrue(roles.isEmpty())
+        assertNull(f.openingRole(roles, false, "Acting"))
+    }
 }

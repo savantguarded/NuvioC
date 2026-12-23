@@ -68,9 +68,19 @@ class CastDetailViewModel @Inject constructor(
     private val nuvioCEpisodesAsked = mutableSetOf<String>()
     private var nuvioCEpisodeJob: kotlinx.coroutines.Job? = null
 
+    /** [fork] round 107: the role on screen; its episode labels belong to it alone. */
+    private var nuvioCRoleShown: String? = null
+    fun nuvioCShowRole(role: String?) {
+        if (role == nuvioCRoleShown) return
+        nuvioCRoleShown = role
+        nuvioCEpisodeJob?.cancel()
+        nuvioCEpisodesAsked.clear()
+        _nuvioCEpisodes.value = emptyMap()
+    }
+
     fun nuvioCOnFilmFocused(key: String?) {
         nuvioCEpisodeJob?.cancel()
-        val person = (_uiState.value as? CastDetailUiState.Success)?.personDetail ?: return
+        val person = (_uiState.value as? CastDetailUiState.Success)?.personDetail?.nuvioCAs(nuvioCRoleShown) ?: return
         val count = person.nuvioCEpisodeCounts[key] ?: return
         val ids = person.nuvioCCreditIds[key].orEmpty()
         if (key == null || count > 3 || ids.isEmpty() || ids.size > 2 || key in nuvioCEpisodesAsked) return
