@@ -464,7 +464,8 @@ object NuvioCConciergeEngine {
      */
     fun report(rated: List<Pair<Signal, Fact>>, others: List<Signal>, related: Map<String, Map<String, Double>>): Report? {
         if (rated.size < 20) return null
-        val order = rated.sortedBy { (it.first.key.hashCode() * 31L + 7) and 0x7fffffff }
+        // the same mix every time, and truly mixed (sorting by a hash of the key split odd and even ids apart)
+        val order = rated.sortedBy { it.first.key }.shuffled(kotlin.random.Random(109))
         val scores = rated.mapNotNull { it.first.score }
         var loved = 0.0; var bad = 0.0; var plain = 0.0; var luck = 0.0; var auc = 0.0; var aucN = 0
         for (fold in 0 until 4) {
