@@ -20,6 +20,10 @@ Updated: 2026-12-23. Published: round 111 (Live TV, run 51353891354, third attem
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Fixing the first is waiting on the owner; until then rerun.
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
 
+## Approved, not built
+- Round 113: full plan in `docs/ROUND_113.md` (new episode count, episode search in the ratings graph, square source badges, more skip sources, auto skip per session). Mockups are done and approved.
+- Round 112 (Concierge front page, Live TV fixes, Stats, profiles) is being planned separately: project doc `round112-plan`.
+
 ## Known gaps (owner accepted)
 - Explore: See all keeps loaded poster data in memory; seen memory 30 days per profile; age ratings are US; Play on a show starts S1E1 on the sources screen.
 - Home Upcoming cards use the Continue Watching placeholder for missing art; collection covers reload on a slow cold start.
@@ -53,6 +57,7 @@ Updated: 2026-12-23. Published: round 111 (Live TV, run 51353891354, third attem
 - Older checks (88 to 95): see this file at commit `fb76fcb`.
 
 ## Open ideas (not approved)
+- Home rows editor (rename, shape, ranked rows, moving fixed rows): parked 2026-12-23, project doc `round113-plan`.
 - Rebrand (new name and logo) on hold at owner's request. Soundbar wake-up during loading (Arc arc.8): owner said leave it out.
 - Details parental guide (parked, canvas "Nuvio C: Carousel C2 and parental guide"), Service Health 429 / timeout counter, Play in Incognito, on-device seek thumbnails, per-show episode order.
 
