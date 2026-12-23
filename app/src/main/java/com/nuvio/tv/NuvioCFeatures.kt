@@ -1878,6 +1878,10 @@ object NuvioCFeatures {
     const val LIVE_TV_111 = true
 
     // ---- Round 112 (2026-12-23) ----
+    /** Details: rows that load late hold their place from the start with plain cards, their loads start one after another, and what arrives is drawn only when the page stands still, the row on screen first. Off = drawn the moment it arrives. */
+    const val DETAIL_STILL_112 = true
+    /** Reviews with spoilers: soft bars instead of the text blurred live. Off = blur. */
+    const val SPOILER_BARS_112 = true
     /** Featured carousel: every rating that fits the line, in your order. Off = the first three. */
     const val FEATURED_RATINGS_112 = true
     /** The accent glow also around episode cards and season posters. Off = ring only. */

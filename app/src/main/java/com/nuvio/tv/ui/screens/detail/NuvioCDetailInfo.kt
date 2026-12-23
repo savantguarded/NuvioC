@@ -176,6 +176,7 @@ class NuvioCDetailInfoViewModel @Inject constructor(
                 // [fork] round 43: the slots show at once (fixed places, dashes until filled); awards fill in their own
                 // slot when they answer, so nothing moves.
                 var info = fetched.copy(show = isShow(meta), loaded = true)
+                com.nuvio.tv.core.nuvioc.NuvioCStill112.turn("info") // [fork] round 112
                 if (NuvioCFeatures.INFO_RETURN_74) {
                     nuvioCLast[meta.id] = info
                     // only over this title's own placeholder: another details page may be on screen now
@@ -187,6 +188,7 @@ class NuvioCDetailInfoViewModel @Inject constructor(
                     else withTimeoutOrNull(15_000) { NuvioCWikidataAwards.awards(appContext, imdb) }
                 }
                 val awards = awardsJob.await()
+                com.nuvio.tv.core.nuvioc.NuvioCStill112.turn("info") // [fork] round 112
                 info = info.copy(awards = awards, awardsChecked = true)
                 // [fork] round 73 INFO_NO_FAILED_CACHE: a TMDB or Wikidata lookup that failed (timeout, 429, no answer)
                 // is shown but not kept for 6 h, so the next visit asks again instead of showing the thin version

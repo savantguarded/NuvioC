@@ -1038,6 +1038,7 @@ fun MetaDetailsScreen(
                     nuvioCMyEpisodeScores = viewModel::nuvioCMyEpisodeScores, // [fork] round 65
                     nuvioCEarlyEpisodeRatings = if (com.nuvio.tv.NuvioCFeatures.EPISODE_RATINGS_EARLY) viewModel.nuvioCEarlyEpisodeRatings else null, // [fork] round 67
                     nuvioCOnScrolled = { viewModel.nuvioCOpenDeferGate() }, // [fork] round 61 detail_defer_loads
+                    nuvioCExpectedRows = viewModel.nuvioCExpectedRows, // [fork] round 112
                     drawBackground = playOnLoad && !playOnLoadReturnContentRevealed,
                     heroBackdropUrl = heroBackdropUrl,
                     meta = meta,
@@ -1412,6 +1413,7 @@ private fun MetaDetailsContent(
     nuvioCMyEpisodeScores: suspend () -> Map<Pair<Int, Int>, Int> = { emptyMap() }, // [fork] round 65 series_graph: Mine
     nuvioCEarlyEpisodeRatings: kotlinx.coroutines.flow.StateFlow<Pair<String, Map<Pair<Int, Int>, Double>>?>? = null, // [fork] round 67 episode_ratings_early: leaf state, read only by the episodes row
     nuvioCOnScrolled: () -> Unit = {}, // [fork] round 61 detail_defer_loads
+    nuvioCExpectedRows: kotlinx.coroutines.flow.StateFlow<Map<String, String>>? = null, // [fork] round 112 DETAIL_STILL_112
     drawBackground: Boolean = false,
     heroBackdropUrl: String? = null,
     meta: Meta,
@@ -1620,6 +1622,26 @@ private fun MetaDetailsContent(
     val ratingsGridFocusRequester = remember { FocusRequester() }
     val castSectionFocusRequester = remember { FocusRequester() }
     val moreLikeSectionFocusRequester = remember { FocusRequester() }
+    // [fork] round 112 DETAIL_STILL_112: the rows that load late, while they only hold their place
+    val nuvioCMorePlace = remember { FocusRequester() }
+    val nuvioCCollectionPlace = remember { FocusRequester() }
+    val nuvioCExpected = nuvioCExpectedRows?.collectAsState()?.value.orEmpty()
+    val nuvioCMoreLate = rememberNuvioCLateRow112("nuvio_c_more_like_row", moreLikeThis.isNotEmpty(), com.nuvio.tv.core.nuvioc.NuvioCStill112.MORE in nuvioCExpected && com.nuvio.tv.NuvioCFeatures.DETAIL_ROWS_V64, listState)
+    val nuvioCCollectionLate = rememberNuvioCLateRow112("collection_section", collection.isNotEmpty(), com.nuvio.tv.core.nuvioc.NuvioCStill112.COLLECTION in nuvioCExpected && com.nuvio.tv.NuvioCFeatures.COLLECTION_OWN_ROW, listState)
+    if (com.nuvio.tv.NuvioCFeatures.DETAIL_STILL_112) androidx.compose.runtime.DisposableEffect(listState) {
+        val look: () -> Set<String> = {
+            listState.layoutInfo.visibleItemsInfo.mapNotNullTo(HashSet()) { row ->
+                when (row.key) {
+                    "nuvio_c_more_like_row" -> com.nuvio.tv.core.nuvioc.NuvioCStill112.MORE
+                    "collection_section" -> com.nuvio.tv.core.nuvioc.NuvioCStill112.COLLECTION
+                    "trakt_comments" -> com.nuvio.tv.core.nuvioc.NuvioCStill112.COMMENTS
+                    else -> null
+                }
+            }
+        }
+        com.nuvio.tv.core.nuvioc.NuvioCStill112.onScreen = look
+        onDispose { if (com.nuvio.tv.core.nuvioc.NuvioCStill112.onScreen === look) com.nuvio.tv.core.nuvioc.NuvioCStill112.onScreen = { emptySet() } }
+    }
     val trailerSectionFocusRequester = remember { FocusRequester() }
     val collectionSectionFocusRequester = remember { FocusRequester() }
     val commentsTitleModeFocusRequester = remember { FocusRequester() }
@@ -3017,7 +3039,8 @@ private fun MetaDetailsContent(
                                     PeopleSectionTab.COLLECTION -> collectionSectionFocusRequester
                                     PeopleSectionTab.RATINGS -> ratingsContentFocusRequester
                                 }
-                                name == "collection_section" -> collectionSectionFocusRequester
+                                name == "collection_section" -> if (nuvioCCollectionLate) nuvioCCollectionPlace else collectionSectionFocusRequester
+                                name == "nuvio_c_more_like_row" && nuvioCMoreLate -> nuvioCMorePlace // [fork] round 112
                                 name == "nuvio_c_more_like_row" && com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH -> moreLikeSectionFocusRequester // [fork] round 65
                                 name == "trakt_comments" -> when {
                                     com.nuvio.tv.NuvioCFeatures.COMMENTS_V69 -> if (sign < 0 && com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) commentsCardsFocusRequester else commentsRowEntryFocusRequester // [fork] round 69: the selected tab; 69b: Up from below lands on the cards
@@ -3562,8 +3585,9 @@ private fun MetaDetailsContent(
             }
             
             // Collection as separate section when there are too many tabs
-            if (shouldSplitCollection && collection.isNotEmpty()) {
+            if ((shouldSplitCollection && collection.isNotEmpty()) || nuvioCCollectionLate) {
                 item(key = "collection_section", contentType = "horizontal_row") {
+                    NuvioCLateRow112("collection_section", !nuvioCCollectionLate, nuvioCExpected[com.nuvio.tv.core.nuvioc.NuvioCStill112.COLLECTION]?.ifBlank { null } ?: strTabCollection, posterCardCornerRadiusDp.dp, nuvioCCollectionPlace, collectionSectionFocusRequester) { // [fork] round 112
                     CollectionSection(
                         items = collection,
                         listState = collectionListState,
@@ -3602,6 +3626,7 @@ private fun MetaDetailsContent(
                             onPosterLongPress(item)
                         }
                     )
+                    }
                 }
             }
 
@@ -3627,8 +3652,9 @@ private fun MetaDetailsContent(
                 }
             }
 
-            if (com.nuvio.tv.NuvioCFeatures.DETAIL_ROWS_V64 && hasMoreLikeThisSection) {
+            if (com.nuvio.tv.NuvioCFeatures.DETAIL_ROWS_V64 && (hasMoreLikeThisSection || nuvioCMoreLate)) {
                 item(key = "nuvio_c_more_like_row", contentType = "horizontal_row") {
+                    NuvioCLateRow112("nuvio_c_more_like_row", !nuvioCMoreLate, strTabMoreLikeThis, posterCardCornerRadiusDp.dp, nuvioCMorePlace, moreLikeSectionFocusRequester) { // [fork] round 112
                     MoreLikeThisSection(
                         items = moreLikeThis,
                         listState = moreLikeThisListState,
@@ -3658,6 +3684,7 @@ private fun MetaDetailsContent(
                         windowResetKey = meta.id,
                         onItemLongPress = { item -> onPosterLongPress(item) }
                     )
+                    }
                 }
             }
             if (shouldShowCommentsSection) {

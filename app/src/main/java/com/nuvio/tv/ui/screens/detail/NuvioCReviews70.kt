@@ -493,7 +493,8 @@ private fun ReviewCard70(review: TraktCommentReview, modifier: Modifier, onClick
                 review.title?.let { Text(it, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     val hide = review.hasSpoilerContent
-                    Text(
+                    if (hide && com.nuvio.tv.NuvioCFeatures.SPOILER_BARS_112) SpoilerBars112(if (review.title != null) 4 else 5) // [fork] round 112: nothing to blur on every frame
+                    else Text(
                         text = if (hide && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) "Spoiler hidden" else review.comment,
                         fontSize = 14.sp, lineHeight = 21.sp,
                         color = NuvioTheme.colors.TextSecondary,
@@ -515,6 +516,15 @@ private fun ReviewCard70(review: TraktCommentReview, modifier: Modifier, onClick
             }
             Box(Modifier.align(Alignment.TopEnd).padding(top = 18.dp, end = 18.dp)) { ReviewSourceLogo(review.source, 19.dp) }
         }
+    }
+}
+
+/** [fork] round 112 SPOILER_BARS_112: lines the size of the text they stand for. */
+@Composable
+private fun SpoilerBars112(lines: Int) {
+    val bar = NuvioTheme.colors.TextSecondary.copy(alpha = 0.16f)
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        repeat(lines) { i -> Box(Modifier.fillMaxWidth(floatArrayOf(1f, 0.94f, 0.98f, 0.88f, 0.6f)[i % 5]).height(12.dp).background(bar, RoundedCornerShape(6.dp))) }
     }
 }
 

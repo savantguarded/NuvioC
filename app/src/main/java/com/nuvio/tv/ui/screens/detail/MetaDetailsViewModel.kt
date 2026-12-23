@@ -230,6 +230,17 @@ class MetaDetailsViewModel @Inject constructor(
 
     // [fork] round 61 detail_defer_loads: declared before init, which calls loadMeta()
     private val nuvioCDeferOpen = MutableStateFlow(false)
+    private var nuvioCScrolledAt: Long? = null // [fork] round 112
+    private val _nuvioCExpectedRows = MutableStateFlow<Map<String, String>>(emptyMap())
+    /** [fork] round 112 DETAIL_STILL_112: rows that are still being loaded, with their title when it is known. */
+    val nuvioCExpectedRows: StateFlow<Map<String, String>> = _nuvioCExpectedRows.asStateFlow()
+    private fun nuvioCExpect(row: String, title: String) { _nuvioCExpectedRows.value = _nuvioCExpectedRows.value + (row to title) }
+    /** A moment later, so the page has the row's cards before it hears that nothing more is coming. */
+    private suspend fun nuvioCExpectDone(row: String) {
+        if (row !in _nuvioCExpectedRows.value) return
+        kotlinx.coroutines.delay(150)
+        _nuvioCExpectedRows.value = _nuvioCExpectedRows.value - row
+    }
     private var nuvioCDeferUntil = 0L
 
     init {
@@ -912,8 +923,20 @@ class MetaDetailsViewModel @Inject constructor(
     // [fork] round 61 detail_defer_loads: rows below the hero and the trailer link wait 1.2 s from the first of them
     // (counted once per load), or until the page moves (the screen calls nuvioCOpenDeferGate), so the opening
     // frames carry only the hero.
-    fun nuvioCOpenDeferGate() { nuvioCDeferOpen.value = true }
+    fun nuvioCOpenDeferGate() {
+        if (nuvioCScrolledAt == null) nuvioCScrolledAt = android.os.SystemClock.uptimeMillis()
+        nuvioCDeferOpen.value = true
+    }
     private suspend fun nuvioCDeferGate(stagger: Int = 0) {
+        if (com.nuvio.tv.NuvioCFeatures.DETAIL_DEFER_LOADS && com.nuvio.tv.NuvioCFeatures.DETAIL_STILL_112) {
+            // [fork] round 112: each keeps its own place in the queue; the first one through used to let all the others go
+            val from = android.os.SystemClock.uptimeMillis()
+            if (nuvioCDeferUntil == 0L) nuvioCDeferUntil = from + NUVIO_C_DEFER_MS
+            val early = nuvioCDeferUntil - from
+            if (early > 0) withTimeoutOrNull(early) { nuvioCDeferOpen.first { it } }
+            kotlinx.coroutines.delay(com.nuvio.tv.core.nuvioc.NuvioCRound112Rules.startsIn(android.os.SystemClock.uptimeMillis(), nuvioCDeferUntil, nuvioCScrolledAt, stagger, NUVIO_C_DEFER_STEP_MS))
+            return
+        }
         if (!com.nuvio.tv.NuvioCFeatures.DETAIL_DEFER_LOADS || nuvioCDeferOpen.value) return
         val now = android.os.SystemClock.uptimeMillis()
         if (nuvioCDeferUntil == 0L) nuvioCDeferUntil = now + NUVIO_C_DEFER_MS
@@ -928,6 +951,8 @@ class MetaDetailsViewModel @Inject constructor(
         nuvioCDeferUntil = 0L // [fork] round 61
         nuvioCGraphLoadedFor = null // [fork] round 65
         nuvioCDeferOpen.value = false
+        nuvioCScrolledAt = null // [fork] round 112
+        _nuvioCExpectedRows.value = emptyMap()
         viewModelScope.launch {
             cancelCommentsRequests()
             val mdbListSettings = mdbListSettingsDataStore.settings.first()
@@ -1338,6 +1363,7 @@ class MetaDetailsViewModel @Inject constructor(
                     forceRefresh = forceRefresh
                 )
 
+                if (!forceRefresh) com.nuvio.tv.core.nuvioc.NuvioCStill112.turn(com.nuvio.tv.core.nuvioc.NuvioCStill112.COMMENTS) // [fork] round 112
                 _uiState.update { state ->
                     if (state.meta == null || state.meta.id != meta.id) {
                         state
@@ -1493,6 +1519,8 @@ class MetaDetailsViewModel @Inject constructor(
     private fun loadMoreLikeThisAsync(meta: Meta) {
         moreLikeThisJob?.cancel()
         moreLikeThisJob = viewModelScope.launch {
+            // [fork] round 112: the row holds its place from now on when one of the sources will be asked
+            if (com.nuvio.tv.NuvioCFeatures.DETAIL_STILL_112 && (shouldLoadSimklMoreLikeThis() || shouldLoadTraktMoreLikeThis(meta) || shouldLoadMoreLikeThis(tmdbSettingsDataStore.settings.first()))) nuvioCExpect(com.nuvio.tv.core.nuvioc.NuvioCStill112.MORE, "")
             nuvioCDeferGate(1) // [fork] round 61; round 63: second
             val source = when {
                 shouldLoadSimklMoreLikeThis() -> MoreLikeThisSource.SIMKL
@@ -1501,6 +1529,7 @@ class MetaDetailsViewModel @Inject constructor(
                     val settings = tmdbSettingsDataStore.settings.first()
                     if (!shouldLoadMoreLikeThis(settings)) {
                         _uiState.update { it.copy(moreLikeThis = emptyList(), moreLikeThisSource = null) }
+                        nuvioCExpectDone(com.nuvio.tv.core.nuvioc.NuvioCStill112.MORE)
                         return@launch
                     }
                     MoreLikeThisSource.TMDB
@@ -1542,6 +1571,7 @@ class MetaDetailsViewModel @Inject constructor(
                         ?: tmdbService.ensureTmdbId(itemId, itemType, fallbackImdbId = meta.imdbId)
                     if (tmdbId.isNullOrBlank()) {
                         _uiState.update { it.copy(moreLikeThis = emptyList(), moreLikeThisSource = null) }
+                        nuvioCExpectDone(com.nuvio.tv.core.nuvioc.NuvioCStill112.MORE)
                         return@launch
                     }
 
@@ -1589,6 +1619,7 @@ class MetaDetailsViewModel @Inject constructor(
                 com.nuvio.tv.core.poster.patternForScreen(pattern, com.nuvio.tv.core.poster.CustomPosterScreen.DETAILS, enabledScreens)
             )
 
+            com.nuvio.tv.core.nuvioc.NuvioCStill112.turn(com.nuvio.tv.core.nuvioc.NuvioCStill112.MORE) // [fork] round 112
             _uiState.update { state ->
                 if (state.meta == null || state.meta.id == meta.id) {
                     state.copy(
@@ -1600,6 +1631,7 @@ class MetaDetailsViewModel @Inject constructor(
                     state
                 }
             }
+            nuvioCExpectDone(com.nuvio.tv.core.nuvioc.NuvioCStill112.MORE)
         }
     }
 
@@ -1625,6 +1657,7 @@ class MetaDetailsViewModel @Inject constructor(
     private fun loadCollectionAsync(collectionId: Int, collectionName: String?, settings: TmdbSettings) {
         collectionJob?.cancel()
         collectionJob = viewModelScope.launch {
+            if (com.nuvio.tv.NuvioCFeatures.DETAIL_STILL_112 && settings.enabled && settings.useCollections && _uiState.value.collection.isEmpty()) nuvioCExpect(com.nuvio.tv.core.nuvioc.NuvioCStill112.COLLECTION, collectionName.orEmpty()) // [fork] round 112
             nuvioCDeferGate(3) // [fork] round 61; round 63: fourth
             if (!settings.enabled || !settings.useCollections) {
                 _uiState.update { it.copy(collection = emptyList(), collectionName = null) }
@@ -1652,12 +1685,14 @@ class MetaDetailsViewModel @Inject constructor(
                 com.nuvio.tv.core.poster.patternForScreen(collectionPattern, com.nuvio.tv.core.poster.CustomPosterScreen.DETAILS, collectionEnabledScreens)
             )
 
+            com.nuvio.tv.core.nuvioc.NuvioCStill112.turn(com.nuvio.tv.core.nuvioc.NuvioCStill112.COLLECTION) // [fork] round 112
             _uiState.update { state ->
                 state.copy(
                     collection = filteredItems,
                     collectionName = collection.name ?: collectionName
                 )
             }
+            nuvioCExpectDone(com.nuvio.tv.core.nuvioc.NuvioCStill112.COLLECTION)
         }
     }
 
@@ -1749,6 +1784,7 @@ class MetaDetailsViewModel @Inject constructor(
                 }.getOrElse { e -> if (e is CancellationException) throw e; emptyMap<Pair<Int, Int>, Double>() }
                 addon + fetched
             }
+            com.nuvio.tv.core.nuvioc.NuvioCStill112.turn("ratings") // [fork] round 112
             if (ratings.isNotEmpty()) _nuvioCEarlyRatings.value = meta.id to ratings
         }
     }
@@ -3535,6 +3571,7 @@ class MetaDetailsViewModel @Inject constructor(
             val url = source?.videoUrl
             val audioUrl = source?.audioUrl
 
+            com.nuvio.tv.core.nuvioc.NuvioCStill112.turn("trailer") // [fork] round 112
             _uiState.update { state ->
                 if (state.trailerUrl == url &&
                     state.trailerAudioUrl == audioUrl &&

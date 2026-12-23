@@ -4,6 +4,25 @@ import com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.WatchProvider
 
 /** [fork] Nuvio C round 112: the decisions of the round that need no screen. Pure, tested in NuvioCRound112Test. */
 object NuvioCRound112Rules {
+    // ---- Details: when a late row may be drawn ----
+    private const val REST_MS = 150L
+    private const val LONG_REST_MS = 1_000L
+    private const val APART_MS = 120L
+
+    /**
+     * The page rests (a key held at the very end of it counts as rest after a second), nothing else was drawn just now, and
+     * no other waiting row is the one being looked at.
+     */
+    fun mayDraw(moving: Boolean, stillMs: Long, sinceKeyMs: Long, sinceLastMs: Long, name: String, waiting: List<String>, onScreen: Set<String>): Boolean {
+        if (moving || stillMs < REST_MS || sinceLastMs < APART_MS) return false
+        if (sinceKeyMs < REST_MS && stillMs < LONG_REST_MS) return false
+        return name in onScreen || waiting.none { it in onScreen }
+    }
+
+    /** Ms until held-back load number [place] may start: [stepMs] apart from the end of the wait, or from the first scroll when that came sooner. */
+    fun startsIn(now: Long, waitUntil: Long, scrolledAt: Long?, place: Int, stepMs: Long): Long =
+        (minOf(waitUntil, scrolledAt ?: Long.MAX_VALUE) + place * stepMs - now).coerceAtLeast(0L)
+
     // ---- Information: each service once ----
 
     /** A service as shown: its own name, and the other apps that sell it. */
