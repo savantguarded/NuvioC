@@ -541,4 +541,18 @@
     <string name="nuvio_c_info_no_service">No service lists it yet</string>
     <string name="nuvio_c_info_digital_on">Digital release: %1$s</string>
     <string name="nuvio_c_info_also_inside">%1$s is also inside %2$s</string>
+    <string name="nuvio_c_info112_picture">Picture</string>
+    <string name="nuvio_c_info112_sound">Sound</string>
+    <string name="nuvio_c_info112_subtitles">Subtitles</string>
+    <string name="nuvio_c_info112_file">File</string>
+    <string name="nuvio_c_info112_source">Source</string>
+    <string name="nuvio_c_info112_nerds">Stats for nerds</string>
+    <string name="nuvio_c_info112_simple">Simple</string>
+    <string name="nuvio_c_info112_played_with">Played with %1$s</string>
+    <string name="nuvio_c_info112_sub_addon">From an add-on</string>
+    <string name="nuvio_c_info112_sub_inside">Inside the file</string>
+    <string name="nuvio_c_info112_opens">Info button opens</string>
+    <string name="nuvio_c_info112_opens_sub">What you see first when you press Info in the player.</string>
+    <string name="nuvio_c_info112_simple_desc">Picture, sound, subtitles, file and source in plain words. Stats for nerds is one press away.</string>
+    <string name="nuvio_c_info112_nerds_desc">Every number, on screen while you watch.</string>
 </resources>

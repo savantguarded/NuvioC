@@ -1894,6 +1894,10 @@ object NuvioCFeatures {
     const val INFO_GRID_112 = true
     /** Profile screen: the film's logo and genres stand still while the picture settles, and the genre line keeps its place before it is known. Off = they move with the picture. */
     const val PROFILE_TEXT_STILL_112 = true
+    /** Modern player: Info opens a plain page of what official's stream info knows, with Stats for nerds one press away (or first, in Settings). Off = Info opens the stats at once. */
+    const val STREAM_INFO_112 = true
+    /** Stats for nerds: the same lines, bigger, with the section names down the side and the card of the other panels. Off = round 81 look. */
+    const val HUD_LOOK_112 = true
     /** Delete profile asks with two buttons and opens on "Keep it". Off = one button, on Delete. */
     const val PROFILE_DELETE_112 = true
 }

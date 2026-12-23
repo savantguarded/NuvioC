@@ -399,6 +399,11 @@ private fun containerName(mime: String): String = when (mime) {
 @Composable
 private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) {
     val lines = remember(sections) { nuvioCHudLines69(sections) }
+    if (com.nuvio.tv.NuvioCFeatures.HUD_LOOK_112) { // [fork] round 112; shrunk only if warnings ever make it taller than its place
+        val once = remember(lines.sumOf { it.rows.size }) { floatArrayOf(-1f) }
+        NuvioCHudLook112(lines, modifier.nuvioCScaleToFitHeight(once))
+        return
+    }
     val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusRing
     val v70 = com.nuvio.tv.NuvioCFeatures.HUD_V70 // [fork] round 70: 300 dp, 11 sp, long names scroll sideways on their own
     val textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = if (v70) (if (com.nuvio.tv.NuvioCFeatures.HUD_TEXT_74) 10.sp else 11.sp) else 13.sp, lineHeight = if (v70) (if (com.nuvio.tv.NuvioCFeatures.HUD_TEXT_74) 13.sp else 14.sp) else 16.sp, fontFeatureSettings = "tnum") // [fork] round 74 HUD_TEXT_74

@@ -202,6 +202,7 @@ class NuvioCCloudSettings @Inject constructor(
         mapOf("addon_subs_first" to JsonPrimitive(prefs.getBoolean("addon_subs_first", false)), "trailer_idle_full" to JsonPrimitive(prefs.getInt("trailer_idle_full", NuvioCPrefs.TRAILER_IDLE_DEFAULT))) +
         (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, false))) else emptyMap()) + // [fork] round 69
         (if (NuvioCFeatures.SIDEBAR_PRISM) mapOf("sidebar_prism" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY_PRISM, false))) else emptyMap()) + // [fork] round 101
+        mapOf("info_nerds" to JsonPrimitive(prefs.getBoolean("info_nerds", false))) + // [fork] round 112: which stream info opens first
         mapOf(com.nuvio.tv.ui.components.NuvioCFocusMove106.KEY to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCFocusMove106.KEY, false))) + // [fork] round 106
         (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive(prefs.getString(com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.KEY, null) ?: "trakt,imdb,tmdb")) else emptyMap()) // [fork] round 69b
 
@@ -317,6 +318,7 @@ class NuvioCCloudSettings @Inject constructor(
             // [fork] round 105: a copy saved before these existed means their defaults, never the previous profile's choice
             v["addon_subs_first"]?.booleanOrNull.let { if (it == null) remove("addon_subs_first") else putBoolean("addon_subs_first", it) }
             v["trailer_idle_full"]?.intOrNull.let { if (it == null) remove("trailer_idle_full") else putInt("trailer_idle_full", it.coerceIn(0, 120)) }
+            v["info_nerds"]?.booleanOrNull.let { if (it == null) remove("info_nerds") else putBoolean("info_nerds", it) } // [fork] round 112
             com.nuvio.tv.ui.components.NuvioCFocusMove106.KEY.let { k -> v[k]?.booleanOrNull.let { if (it == null) remove(k) else putBoolean(k, it) } } // [fork] round 106
             if (NuvioCFeatures.SYNC_PILL_CLOUD_74) v["sub_sync_pill"]?.booleanOrNull?.let { putBoolean("sub_sync_pill", it) } // [fork] round 74
             if (NuvioCFeatures.SIDEBAR_FADE) v["sidebar_fade"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, it) } // [fork] round 69
@@ -412,6 +414,7 @@ class NuvioCCloudSettings @Inject constructor(
                 "prefer_sdh_subtitles" to JsonPrimitive(false),
                 "addon_subs_first" to JsonPrimitive(false), // [fork] round 105
                 "focus_glide" to JsonPrimitive(false), // [fork] round 106
+                "info_nerds" to JsonPrimitive(false), // [fork] round 112
                 "trailer_idle_full" to JsonPrimitive(NuvioCPrefs.TRAILER_IDLE_DEFAULT),
                 "subtitle_font" to JsonPrimitive(""),
                 "calendar_start" to JsonPrimitive(NuvioCCalendarStart.LAST_USED.name),
