@@ -29,9 +29,6 @@ object NuvioCHeroSpec {
 
     const val HOME_SYNOPSIS_LINES = 5
 
-    /** Home: share of the space between the 52 dp row padding and the 48 dp end padding (ends ~50% of a 960 dp screen). */
-    const val HOME_TEXT_FRACTION = 0.50f
-
     /** Details: share of the hero column (48 dp each side). Narrower than home, Apple TV style (~38% of the screen). */
     const val DETAIL_TEXT_FRACTION = 0.42f
     /** [fork] round 43 hero_synopsis_wide: the synopsis as wide as the details button row with all six buttons (0.42 x 810 / 665 px at 1080p). Fixed, the same on every title. */

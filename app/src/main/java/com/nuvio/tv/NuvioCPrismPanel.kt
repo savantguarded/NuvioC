@@ -40,7 +40,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.tv.material3.LocalTextStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -106,10 +105,6 @@ import com.nuvio.tv.ui.components.badgeStyle
 import com.nuvio.tv.ui.components.rememberMemberBadgeGradientBrush
 import com.nuvio.tv.ui.membership.Membership
 import com.nuvio.tv.ui.util.rememberRawSvgPainter
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlinx.coroutines.delay
 
 // Independent implementation using measured reference geometry at 1920x1080.
 // Scale by the viewport in dp, not by device pixels or a fixed TV density.

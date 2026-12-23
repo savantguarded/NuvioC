@@ -141,7 +141,6 @@
     <string name="nuvio_c_info_status_cancelled">Cancelled</string>
     <string name="nuvio_c_info_status_upcoming">Coming soon</string>
     <!-- [fork] round 37 Roulette: chips, Refine, pool size, Episodes, Any copy -->
-    <string name="nuvio_c_refine_done">Done</string>
     <string name="nuvio_c_refine_anywhere">Anywhere</string>
     <string name="nuvio_c_region_africa">Africa</string>
     <string name="nuvio_c_region_europe">Europe and UK</string>
@@ -297,8 +296,6 @@
     <!-- Round 77 Roulette -->
     <string name="nuvio_c_refine_regions">Regions</string>
     <string name="nuvio_c_refine_countries">Countries</string>
-    <string name="nuvio_c_refine_matches">%1$s titles match</string>
-    <string name="nuvio_c_refine_matches_none">No titles match</string>
     <string name="nuvio_c_refine_matches_counting">Counting titles…</string>
     <string name="nuvio_c_region_cn">Chinese</string>
     <string name="nuvio_c_region_de">German</string>
@@ -383,7 +380,6 @@
     <string name="nuvio_c_activity_stopped_when">Stopped %1$s · %2$s</string>
     <string name="nuvio_c_activity_played_range">Played %1$s–%2$s on this TV</string>
     <string name="nuvio_c_activity_played_from">From %1$s on this TV</string>
-    <string name="nuvio_c_activity_on_this_tv">On this TV</string>
     <string name="nuvio_c_activity_from_trakt">From Trakt</string>
     <string name="nuvio_c_activity_from_tracker">From your tracker</string>
     <string name="nuvio_c_activity_from_nuvio">From Nuvio Sync</string>
@@ -392,7 +388,6 @@
     <string name="nuvio_c_activity_play_again">Play again</string>
     <string name="nuvio_c_activity_open_show">Open show</string>
     <string name="nuvio_c_activity_open_film">Open film</string>
-    <string name="nuvio_c_activity_open">Open</string>
     <string name="nuvio_c_activity_hide">Hide from Activity</string>
     <string name="nuvio_c_activity_remove">Remove from watch history</string>
     <string name="nuvio_c_activity_options_sub">Hide only takes it off this page for this profile</string>

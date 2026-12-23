@@ -40,10 +40,6 @@ class NuvioCPlayerExtrasTest {
     @Test
     fun loadingLaneText() {
         val t = NuvioCLoadingLaneText
-        assertEquals("Torrentio · TorBox", t.sourceLine("Torrentio", "[TB+] Torrentio\n4k"))
-        assertEquals("Comet · Real-Debrid", t.sourceLine("Comet", "[RD⚡] Comet 4K"))
-        assertEquals("Torrentio", t.sourceLine("Torrentio", "Torrentio 1080p"))
-        assertNull(t.sourceLine(null, null))
         assertEquals("Movie.2019.mkv", t.filename("Movie.2019.mkv", "whatever"))
         assertEquals("Movie.2019.2160p.WEB-DL.DV.mkv", t.filename(null, "Movie.2019.2160p.WEB-DL.DV.mkv\n💾 12 GB"))
         assertEquals("Movie.2019.2160p.WEB-DL", t.filename(null, "Movie.2019.2160p.WEB-DL\n👤 4"))

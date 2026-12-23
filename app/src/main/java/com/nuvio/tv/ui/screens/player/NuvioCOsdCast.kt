@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -682,7 +681,6 @@ private fun PersonView(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: B
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val text = bio?.biography ?: bio?.summary
-    val hasBio = text != null
     // "See more" takes focus when the bio is cut off; otherwise the view holds focus itself so keys stay in the panel.
     LaunchedEffect(truncated) { if (truncated) seeMore.requestFocusAfterFrames() else holder.requestFocusAfterFrames() }
     // [fork] round 69b: one Back closes See more (focus back on it), the next one Back returns to the list

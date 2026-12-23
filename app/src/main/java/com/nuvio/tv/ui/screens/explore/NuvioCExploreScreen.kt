@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
@@ -304,9 +303,7 @@ private fun ExploreStart(
                             .focusProperties { if (NuvioCFeatures.EXPLORE_DOWN_FROM_TYPE) down = if (btnIndex == 1 || noMatch) secondFocus else shuffleFocus }
                     ) {
                         NuvioCExploreType.entries.forEachIndexed { i, t ->
-                            val n = ui.counts[t]
-                            val label = exploreTypeLabel(t) + if (NuvioCFeatures.EXPLORE_TYPE_COUNTS && n != null) " " + exploreNumber(n) else ""
-                            ExploreToggleChip(label, on = ui.type == t, onClick = { vm.setType(t) },
+                            ExploreToggleChip(exploreTypeLabel(t), on = ui.type == t, onClick = { vm.setType(t) },
                                 modifier = Modifier.then(if (t == ui.type) Modifier.focusRequester(typeFocus) else Modifier).onFocusChanged { if (it.isFocused) typeIndex = i })
                         }
                     }

@@ -103,16 +103,4 @@ object NuvioCLaurelRules {
         if (!Regex("\\d{4}-\\d{2}-\\d{2}").matches(s)) return null
         return runCatching { LocalDate.parse(s) }.getOrNull()
     }
-
-    enum class Fill { CARD, ACCENT }
-    enum class Ink { WHITE, ACCENT, ON_ACCENT }
-
-    /** Watched (eye) and rated (star) buttons: accent fill means focus only; an accent icon means "you've done this". */
-    data class Look(val fill: Fill, val ink: Ink)
-
-    fun stateLook(done: Boolean, focused: Boolean): Look = when {
-        focused -> Look(Fill.ACCENT, Ink.ON_ACCENT)
-        done -> Look(Fill.CARD, Ink.ACCENT)
-        else -> Look(Fill.CARD, Ink.WHITE)
-    }
 }

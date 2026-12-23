@@ -2,7 +2,6 @@ package com.nuvio.tv.data.nuvioc
 
 import com.nuvio.tv.domain.model.LibraryEntry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NuvioCWatchedLibraryTest {
@@ -46,36 +45,5 @@ class NuvioCWatchedLibraryTest {
         assertEquals(0L, NuvioCWatchedLibrary.millis("not a date"))
         assertEquals(0L, NuvioCWatchedLibrary.millis(null))
         assertEquals(1_000L, NuvioCWatchedLibrary.millis("1970-01-01T00:00:01Z"))
-    }
-
-    @Test
-    fun localWatchedOnePerTitleNewestFirst() {
-        fun w(id: String, type: String, at: Long, s: Int? = null, ep: Int? = null, poster: String? = null) =
-            com.nuvio.tv.domain.model.WatchedItem(contentId = id, contentType = type, title = id, season = s, episode = ep, watchedAt = at, poster = poster)
-        val history = listOf(
-            w("tt1", "movie", 10L),
-            w("tt2", "series", 20L, 1, 1, poster = "p2"),
-            w("tt2:1:2", "series", 50L, 1, 2),
-            w("tmdb:9", "movie", 30L)
-        )
-        val saved = listOf(e("tt1"), e("tt5"))
-        val lib = NUVIO_C_LOCAL_LIBRARY_KEY
-        val wk = NUVIO_C_LOCAL_WATCHED_KEY
-        // the projection itself (kept for the switch-off path): one per title, newest first
-        val watched = NuvioCWatchedLibrary.projectLocal(history).sortedBy { it.listRanks[wk] }
-        assertEquals(listOf("tt2", "tmdb:9", "tt1"), watched.map { it.id })
-        assertEquals("series", watched.first().type)
-        assertEquals("p2", watched.first().poster)
-        val out = NuvioCWatchedLibrary.localItems(saved, history)
-        assertEquals(setOf("tt1", "tt5"), out.filter { lib in it.listKeys }.map { it.id }.toSet())
-        if (com.nuvio.tv.NuvioCFeatures.LIBRARY_NO_WATCHED) {
-            // round 84: Library has no Watched list; Nuvio Sync keeps "Library" only
-            assertEquals(2, out.size)
-            assertTrue(out.none { wk in it.listKeys })
-            assertEquals(listOf(lib), NuvioCWatchedLibrary.localTabs("Library", "Watched").map { it.key })
-        } else {
-            assertEquals(4, out.size) // tt1 stays one card in both lists
-            assertEquals(2, NuvioCWatchedLibrary.localTabs("Library", "Watched").size)
-        }
     }
 }

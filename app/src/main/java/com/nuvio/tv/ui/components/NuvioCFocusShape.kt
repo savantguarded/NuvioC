@@ -5,13 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
-import androidx.tv.material3.ButtonBorder
-import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.CardBorder
 import androidx.tv.material3.CardDefaults
 import com.nuvio.tv.NuvioCFeatures

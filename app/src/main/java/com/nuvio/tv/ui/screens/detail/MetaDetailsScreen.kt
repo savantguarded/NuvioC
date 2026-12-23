@@ -1930,7 +1930,6 @@ private fun MetaDetailsContent(
     }
 
     fun clearPendingRestore() {
-        NuvioCFocusLog.i("clearPendingRestore type=$pendingRestoreType ep=$pendingRestoreEpisodeId")
         savedRestoreScrollIndex = -1
         savedRestoreScrollOffset = 0
         val shouldConsumeReturnFocus = consumeReturnEpisodeFocusOnClear
@@ -1970,7 +1969,6 @@ private fun MetaDetailsContent(
     }
 
     fun markEpisodeRestore(episodeId: String, restoreOnResume: Boolean = true) {
-        NuvioCFocusLog.i("markEpisodeRestore ep=$episodeId onResume=$restoreOnResume state=${lifecycleOwner.lifecycle.currentState}")
         restoreOnNextResume = restoreOnResume &&
             lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         restoreFocusToken = 0
@@ -2038,7 +2036,6 @@ private fun MetaDetailsContent(
 
     val childOverlayVisible = LocalDetailChildOverlayVisible.current
     fun launchPendingFocusRestore() {
-        NuvioCFocusLog.i("launchPendingFocusRestore child=$childOverlayVisible onResume=$restoreOnNextResume type=$pendingRestoreType ep=$pendingRestoreEpisodeId idx=$savedRestoreScrollIndex")
         if (childOverlayVisible) return
         if (!restoreOnNextResume || pendingRestoreType == null) return
         restoreOnNextResume = false
@@ -2195,7 +2192,6 @@ private fun MetaDetailsContent(
         // come back to that pill. The episode return step used to take over: it jumped to the played episode's season
         // (Season 1 for "Play S1 E1"), then lost focus to the season tabs (seen over adb on MobLand).
         if (com.nuvio.tv.NuvioCFeatures.DETAIL_HERO_RETURN && pendingRestoreType == RestoreTarget.HERO && nuvioCHeroManual) {
-            NuvioCFocusLog.i("return step skipped: hero restore pending")
             returnEpisodeRowPending = false // beta.9 hides the rows while a return is pending
             if (listState.firstVisibleItemIndex > 0) listState.scrollToItem(0)
             initialHeroFocusRequested = true
@@ -2545,7 +2541,6 @@ private fun MetaDetailsContent(
         }
         val preferredEpisodeId = lastFocusedEpisodeIdBySeason[selectedSeason]
             ?: nextEpisodeId?.takeIf { episodesForSeason.any { ep -> ep.id == it } }
-        NuvioCFocusLog.i("entry resolve season=$selectedSeason preferred=$preferredEpisodeId has=${preferredEpisodeId?.let { seasonEpisodeFocusRequesters.containsKey(it) }} type=$pendingRestoreType")
         (preferredEpisodeId?.let { seasonEpisodeFocusRequesters[it] })
             ?: episodesForSeason.firstOrNull()?.id?.let { seasonEpisodeFocusRequesters[it] }
     })
@@ -3310,7 +3305,6 @@ private fun MetaDetailsContent(
                                     },
                                 restoreFocusToken = if (isCurrentRow && pendingRestoreType == RestoreTarget.EPISODE) restoreFocusToken else 0,
                                 onRestoreFocusHandled = {
-                                    NuvioCFocusLog.i("episode onRestoreFocusHandled pending=$pendingRestoreEpisodeId visible=$visibleEpisodeRestoreId")
                                     val isStaleEpisodeRestore =
                                         pendingRestoreType == RestoreTarget.EPISODE &&
                                             pendingRestoreEpisodeId != null &&

@@ -3,7 +3,6 @@ package com.nuvio.tv
 import com.nuvio.tv.core.nuvioc.NuvioCRound72Rules as R
 import com.nuvio.tv.domain.model.HomeLayout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 

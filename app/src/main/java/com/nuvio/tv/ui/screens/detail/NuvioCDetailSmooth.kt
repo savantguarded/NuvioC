@@ -61,7 +61,6 @@ internal fun NuvioCEpisodeEntry(requester: FocusRequester, candidates: () -> Lis
                 val list = if (com.nuvio.tv.NuvioCFeatures.EPISODE_ENTRY_FALLBACK) candidates() else emptyList()
                 val moved = if (list.isNotEmpty()) list.any { target -> runCatching { target.requestFocus() }.getOrDefault(false) }
                     else resolve()?.let { target -> runCatching { target.requestFocus() }.getOrDefault(false) } == true
-                com.nuvio.tv.ui.screens.detail.NuvioCFocusLog.i("entry moved=$moved candidates=${list.size}")
                 if (!moved) focusManager.moveFocus(FocusDirection.Right)
             }
             .focusable()

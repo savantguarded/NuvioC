@@ -2,7 +2,6 @@ package com.nuvio.tv.data.nuvioc
 
 import com.nuvio.tv.domain.model.WatchedItem
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -49,16 +48,9 @@ class NuvioCRound52TasteTest {
     }
 
     @Test
-    fun wrappedForAYearAndNothingForAnEmptyOne() {
+    fun wrappedYearsNeedEnoughPlays() {
         val d = LocalDate.of(2025, 6, 1)
         val history = (0 until 12).map { WatchedItem("tt2", "series", "Show", 1, it + 1, watchedAt = at(d.plusDays(it.toLong()), 23)) }
-        val w = computeTasteWrapped(history, titles, 2025, zone)!!
-        assertEquals(12, w.episodes)
-        assertEquals(12, w.longestStreak)
-        assertEquals(3, w.peakPart) // late at night
-        assertEquals("Show", w.topShows.first().first)
-        assertEquals(360, w.byMonth[5])
-        assertNull(computeTasteWrapped(history, titles, 2024, zone))
         assertEquals(listOf(2025), tasteWrappedYears(history, zone))
     }
 }

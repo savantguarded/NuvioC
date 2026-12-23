@@ -401,11 +401,6 @@ class NuvioCExploreViewModel @Inject constructor(
             lastStrip = c.fan.mapNotNull { it.item.poster }
             _ui.update { it.copy(counts = it.counts + (u.type to c.total), counting = false, error = false) }
             refreshFan(c)
-            // the other type's chip (plan: one extra call per change)
-            if (NuvioCFeatures.EXPLORE_TYPE_COUNTS) {
-                val other = repo.total(u.filters, u.type.other, u.region)
-                _ui.update { if (it.filters == u.filters) it.copy(counts = it.counts + (u.type.other to other)) else it }
-            }
             // L8: one count per set filter with that filter removed, only at 0
             if (c.total == 0 && NuvioCFeatures.EXPLORE_NO_MATCH_HINT) {
                 val without = HashMap<NuvioCExploreFilterId, Int>()

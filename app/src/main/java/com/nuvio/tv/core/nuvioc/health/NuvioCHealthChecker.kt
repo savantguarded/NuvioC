@@ -67,9 +67,6 @@ class NuvioCHealthChecker @Inject constructor(
         return NuvioCHealthRules.holdLeft(now, heldAt)
     }
 
-    /** When a new check may run (now or later), for the greyed Check Again. */
-    fun canRunAt(now: Long = System.currentTimeMillis()): Long = now + holdLeft(now)
-
     /**
      * Start a run unless one is going. Fire and forget; the state flow carries the result. Round 68: a page open or
      * Check Again inside the 5-minute hold does nothing; [force] (a status source switched, moved, added or removed)

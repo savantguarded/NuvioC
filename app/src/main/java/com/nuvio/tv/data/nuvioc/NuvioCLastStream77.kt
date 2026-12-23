@@ -102,7 +102,4 @@ object NuvioCLastStream77 {
         val j = streams.indexOfFirst { (b, _, _) -> b != null && b == bg }
         return if (j >= 0) j to NuvioCStreamMark77.SAME_RELEASE else null
     }
-
-    fun pickIn(contentId: String?, videoId: String?, streams: List<Stream>): Pair<Int, NuvioCStreamMark77>? =
-        pick(get(contentId), videoId, streams.map { Triple(it.behaviorHints?.bingeGroup, it.behaviorHints?.filename, it.infoHash) })
 }

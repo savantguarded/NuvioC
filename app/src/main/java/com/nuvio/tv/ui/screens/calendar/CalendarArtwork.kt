@@ -131,16 +131,8 @@ internal object CalendarText {
     private fun TextStyle.sized(size: Int, weight: FontWeight, line: Float = 1.3f) =
         copy(fontSize = size.sp, fontWeight = weight, lineHeight = (size * line).sp, letterSpacing = 0.1.sp)
 
-    val heroEpisode: TextStyle @Composable get() = MaterialTheme.typography.titleLarge.sized(17, FontWeight.SemiBold)
-    val heroMeta: TextStyle @Composable get() = MaterialTheme.typography.bodyLarge.sized(13, FontWeight.Normal)
-    val heroSummary: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.sized(13, FontWeight.Normal, 1.45f)
-    val dayHeading: TextStyle @Composable get() = MaterialTheme.typography.titleMedium.sized(16, FontWeight.Medium)
-    val dayHint: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.sized(13, FontWeight.Normal)
     val cardTitle: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.sized(13, FontWeight.Normal)
-    val cardSub: TextStyle @Composable get() = MaterialTheme.typography.bodySmall.sized(11, FontWeight.Normal)
     val badge: TextStyle @Composable get() = MaterialTheme.typography.labelLarge.sized(12, FontWeight.SemiBold)
-    val stripDay: TextStyle @Composable get() = MaterialTheme.typography.labelMedium.sized(10, FontWeight.Normal)
-    val stripNumber: TextStyle @Composable get() = MaterialTheme.typography.titleLarge.sized(15, FontWeight.SemiBold)
     val pill: TextStyle @Composable get() = MaterialTheme.typography.titleSmall.sized(14, FontWeight.Medium)
 }
 

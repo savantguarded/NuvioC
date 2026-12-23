@@ -7,8 +7,6 @@
     <string name="nuvio_c_explore_age_family">Family friendly (G, PG)</string>
     <string name="nuvio_c_explore_age_teens">Teens (PG-13)</string>
     <string name="nuvio_c_explore_all_filters">All filters</string>
-    <string name="nuvio_c_explore_all_filters_sub_films">Every filter for films. Changes apply as you make them.</string>
-    <string name="nuvio_c_explore_all_filters_sub_shows">Every filter for shows. Changes apply as you make them.</string>
     <string name="nuvio_c_explore_all_of">All of: %1$s</string>
     <string name="nuvio_c_explore_all_of_them">All of them</string>
     <string name="nuvio_c_explore_all_seen">No unseen matches left</string>
@@ -105,7 +103,6 @@
     <string name="nuvio_c_explore_q_feel_good">Feel-good</string>
     <string name="nuvio_c_explore_q_mind_bending">Mind-bending</string>
     <string name="nuvio_c_explore_quick_picks">Quick picks</string>
-    <string name="nuvio_c_explore_range_hint">Left / Right moves the end, OK switches ends, hold for bigger steps.</string>
     <string name="nuvio_c_explore_rating_from">%1$s and up</string>
     <string name="nuvio_c_explore_rating_range">%1$s to %2$s</string>
     <string name="nuvio_c_explore_rating_to">Up to %1$s</string>
@@ -164,7 +161,6 @@
     <string name="nuvio_c_explore_year_from">%1$d to now</string>
     <string name="nuvio_c_explore_year_range">%1$d to %2$d</string>
     <string name="nuvio_c_explore_year_to">Up to %1$d</string>
-    <string name="nuvio_c_explore_your_sets">Your filter sets</string>
     <plurals name="nuvio_c_explore_dropped">
         <item quantity="one">%1$d filter couldn\'t be loaded</item>
         <item quantity="other">%1$d filters couldn\'t be loaded</item>
@@ -194,7 +190,6 @@
     <string name="nuvio_c_explore_rt_under90">Under 90 min</string>
     <string name="nuvio_c_explore_rt_90_120">90 min to 2 h</string>
     <string name="nuvio_c_explore_rt_over2">Over 2 h</string>
-    <string name="nuvio_c_explore_count_line">%1$s %2$s match</string>
     <string name="nuvio_c_explore_sec_what">What</string>
     <string name="nuvio_c_explore_sec_where_from">Where from</string>
     <string name="nuvio_c_explore_sec_when">When and how good</string>

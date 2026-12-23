@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 113 on official `1.2.0-beta.9`), 2026-12-23.
+Last verified against: branch `nuvio-c` (round 113 plus a code clean-up, on official `1.2.0-beta.9`), 2026-12-23.
 
 ## 1. What this is
 
@@ -37,8 +37,8 @@ Root (skip anything marked "ignore"):
 | Path | What |
 |---|---|
 | `app/` | The whole app. Almost every task lives here. |
-| `app/src/main/java/com/nuvio/tv/` | Source root (1,242 Kotlin files). Called `src/` below. |
-| `app/src/test/java/` | JVM unit tests (528 files, 56 are `NuvioC*Test`). |
+| `app/src/main/java/com/nuvio/tv/` | Source root (about 1,500 Kotlin files). Called `src/` below. |
+| `app/src/test/java/` | JVM unit tests (about 720 files, 105 are `NuvioC*Test`). |
 | `app/src/full/java/com/nuvio/tv/updater/` | In-app updater (fork: `NuvioCUpdateBuild.kt`, `NuvioCUpdatedReceiver.kt`). |
 | `app/src/main/res/`, `app/src/main/assets/` | Resources. Fork files are prefixed `nuvio_c_` (icons, fonts, `assets/nuvio_c_subfonts/`). |
 | `app/libs/` | Prebuilt AARs (Media3, libass, QuickJS, Nuvio engine). Ignore unless changing a decoder. |

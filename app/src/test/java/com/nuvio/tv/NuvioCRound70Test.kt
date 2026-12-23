@@ -77,10 +77,7 @@ class NuvioCRound70Test {
         assertEquals(250f, R.panelWidth(250f, 220f, 280f), 0f)
     }
 
-    @Test fun listShowsThreeAndAHalfRows() {
-        assertEquals(1f, R.visibleRows(1), 0f)
-        assertEquals(3f, R.visibleRows(3), 0f)
-        assertEquals(3.5f, R.visibleRows(8), 0f)
+    @Test fun listCapShowsThreeRowsAndPartOfAFourth() {
         val cap = R.listCap(row = 48f, gap = 4f, pad = 8f)
         assertTrue(cap > 48f * 3 + 4f * 3 && cap < 48f * 4 + 4f * 4 + 16f)
     }
@@ -158,14 +155,10 @@ class NuvioCRound70Test {
     }
 
     // ---- Roulette ----
-    @Test fun shortsAreFilmsUnderFortyMinutes() {
+    @Test fun runtimesAreReadAsMinutes() {
         assertEquals(95, R.runtimeMinutes("1h 35m"))
         assertEquals(22, R.runtimeMinutes("22 min"))
         assertNull(R.runtimeMinutes(null))
-        assertTrue(R.isShort(false, 22, emptyList()))
-        assertFalse(R.isShort(false, 95, emptyList()))
-        assertTrue(R.isShort(false, null, listOf("Short")))
-        assertFalse(R.isShort(true, 22, emptyList()))
     }
 
     // ---- Calendar ----

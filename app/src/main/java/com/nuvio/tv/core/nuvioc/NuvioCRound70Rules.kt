@@ -98,9 +98,6 @@ object NuvioCRound70Rules {
     fun listCap(row: Float, gap: Float, pad: Float, rows: Float = 3.5f): Float =
         row * rows + gap * kotlin.math.floor(rows) + pad * 2f
 
-    /** Rows shown at once for a list of [count] rows: all of them when short, else three and a half. */
-    fun visibleRows(count: Int): Float = if (count <= 3) count.toFloat() else 3.5f
-
     /**
      * Scroll needed to bring a row ([offset] from the list's top edge, [size] tall) into view with [margin] (one row)
      * above and below it, inside a list [container] tall. 0 when it already is; a big row aligns to the top.
@@ -236,7 +233,6 @@ object NuvioCRound70Rules {
     }
 
     // ---- Item 39 ROULETTE_NO_SHORTS ----
-    const val SHORT_MAX_MINUTES = 40
 
     /** Minutes in a runtime text ("95 min", "1h 35m", "95"); null when there's none. */
     fun runtimeMinutes(text: String?): Int? {
@@ -246,10 +242,6 @@ object NuvioCRound70Rules {
         }
         return Regex("(\\d+)").find(t)?.groupValues?.get(1)?.toIntOrNull()
     }
-
-    /** A short: a film under 40 minutes, or one tagged Short. Shows are never shorts. */
-    fun isShort(isShow: Boolean, minutes: Int?, genres: List<String>): Boolean =
-        !isShow && ((minutes != null && minutes in 1 until SHORT_MAX_MINUTES) || genres.any { it.equals("short", true) || it.equals("short film", true) })
 
     // ---- Item 41 CALENDAR_MONTH_POSTERS ----
     /** One poster of a day's stack: its box in the cell (dp, from the cell's top-left). */

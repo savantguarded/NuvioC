@@ -5,6 +5,7 @@ Rewrite this file at the end of every build session (do not append, keep it shor
 Updated: 2026-12-23. Published: rounds 112 and 113 together (run 51437677793), after round 111 (run 51353891354). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- Code clean-up and new README (2026-12-23, after round 113): only code nothing used was removed, no feature. About 2,200 lines: the old Insights page behind the current one (its cards were still worked out on every build and never shown), the focus log, the round 58 Nuvio Sync Library lists, 14 dead switches, unused texts, icons and imports. Upstream's own files were left alone.
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 113.
 - Round 112 (canvas "Nuvio C: Round 112"): switches ending in `_112`. Live TV changes, corners (6 / 10 / 16 dp in fork files) and " · " in place of the round dot have no switch. Tests: `NuvioCRound112Test.kt`, `NuvioCLiveTvTest.kt`.
 - Round 113 (canvas "Nuvio C: Round 113"): five switches ending in `_113`. Tests: `NuvioCRound113Test.kt`. SkipDB's answer was read from its documentation in the plan, not tried again while building.
@@ -27,6 +28,9 @@ Updated: 2026-12-23. Published: rounds 112 and 113 together (run 51437677793), a
 - Home Upcoming cards use the Continue Watching placeholder for missing art; collection covers reload on a slow cold start.
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
+
+## Still to check on the TV (clean-up)
+- Insights opens and fills on a profile with history and on a new one; Back from a card. Library on Nuvio Sync: lists, sorts. Details: Back from the player lands on the episode.
 
 ## Still to check on the TV (rounds 112 and 113), riskiest first
 - Open a title never opened before and hold Down at once: no jumps, focus stays on its row, late rows fill in after you stop.

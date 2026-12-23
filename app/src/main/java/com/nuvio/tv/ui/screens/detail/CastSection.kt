@@ -196,7 +196,6 @@ fun CastSection(
                     ok = requester.requestFocusAfterFrames(frames = 1)
                     if (!ok) withFrameNanos { }
                 }
-                NuvioCFocusLog.i("cast restore v69 index=${target.lazyIndex} ok=$ok")
                 if (ok && com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_GUARD) {
                     holdRestoreScrollSuppress = false
                     NuvioCDetailReturnGuard.arm()

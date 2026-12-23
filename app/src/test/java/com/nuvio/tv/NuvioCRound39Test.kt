@@ -3,11 +3,8 @@ package com.nuvio.tv
 import com.nuvio.tv.core.calendar.CalendarIds
 import com.nuvio.tv.core.calendar.CalendarTitleType
 import com.nuvio.tv.core.calendar.withBellForTitle
-import com.nuvio.tv.data.nuvioc.NuvioCTasteRange
 import com.nuvio.tv.data.nuvioc.NuvioCTasteTitle
 import com.nuvio.tv.data.nuvioc.NuvioCWatchFilter
-import com.nuvio.tv.data.nuvioc.computeTasteStats
-import com.nuvio.tv.domain.model.WatchedItem
 import com.nuvio.tv.ui.screens.player.NuvioCSubtitleRows
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

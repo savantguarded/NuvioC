@@ -32,7 +32,6 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.ui.theme.NuvioTheme
-import java.util.Locale
 
 @Composable
 internal fun NuvioCLoadingLane(
@@ -101,26 +100,7 @@ internal fun NuvioCLoadingLane(
 /** Pure text rules (unit tested). */
 @VisibleForTesting
 internal object NuvioCLoadingLaneText {
-    private val PROVIDERS = mapOf(
-        "TB" to "TorBox", "RD" to "Real-Debrid", "AD" to "AllDebrid", "PM" to "Premiumize",
-        "DL" to "Debrid-Link", "ED" to "EasyDebrid", "OC" to "Offcloud", "PKP" to "PikPak"
-    )
     private val VIDEO_EXT = Regex("""\.(mkv|mp4|m4v|avi|ts|m2ts|mov|wmv|webm)$""", RegexOption.IGNORE_CASE)
-
-    /** "Torrentio · TorBox": add-on name, then the debrid service named in the stream title. */
-    fun sourceLine(addonName: String?, streamName: String?): String? {
-        val addon = addonName?.trim()?.takeIf { it.isNotEmpty() }
-        val provider = providerFromName(streamName)
-        return listOfNotNull(addon, provider).distinct().joinToString(" · ").takeIf { it.isNotEmpty() }
-    }
-
-    /** Debrid tag at the start of a stream title: "[TB+] …", "[RD download] …", "TB⚡ …". */
-    fun providerFromName(streamName: String?): String? {
-        val name = streamName?.trim().orEmpty()
-        val tag = Regex("""^\[?\s*([A-Za-z]{2,3})(?=[^A-Za-z]|$)""").find(name)?.groupValues?.get(1)
-            ?.uppercase(Locale.US) ?: return null
-        return PROVIDERS[tag]
-    }
 
     /** "Name.2160p.mkv" -> ("Name.2160p", ".mkv"); no known video extension -> (name, null). */
     fun splitExtension(name: String): Pair<String, String?> {

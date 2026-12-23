@@ -23,9 +23,6 @@ private fun line(name: String, pathData: String): ImageVector =
         .build()
 
 internal object NuvioCIcons {
-    val Dice: ImageVector by lazy {
-        line("NuvioCDice", "M3,5a2,2 0,0 1,2 -2h14a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2h-14a2,2 0,0 1,-2 -2zM8.5,8.5v0.01M15.5,8.5v0.01M8.5,15.5v0.01M15.5,15.5v0.01M12,12v0.01")
-    }
     val Shuffle: ImageVector by lazy {
         line("NuvioCShuffle", "M18,4l3,3l-3,3M18,20l3,-3l-3,-3M3,7h3a5,5 0,0 1,5 5a5,5 0,0 0,5 5h5M21,7h-5a4.978,4.978 0,0 0,-3 1m-4,8a4.984,4.984 0,0 1,-3 1h-3")
     }

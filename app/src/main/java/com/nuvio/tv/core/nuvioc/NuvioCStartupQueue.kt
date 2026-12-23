@@ -23,8 +23,6 @@ object NuvioCStartupQueue {
     /** Home has settled: queued jobs may start. Called once by MainActivity; later calls do nothing. */
     fun release() { released.complete(Unit) }
 
-    val isReleased: Boolean get() = released.isCompleted
-
     /**
      * Runs [block] in its turn. [afterMs] is the wait after the release. If the release never comes (an unusual
      * start path) the job runs after [maxWaitMs] anyway, so nothing is lost, only delayed.

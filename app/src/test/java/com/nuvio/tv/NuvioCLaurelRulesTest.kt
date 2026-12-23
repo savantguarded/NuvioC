@@ -102,11 +102,4 @@ class NuvioCLaurelRulesTest {
         assertTrue(R.bellShown(false, "2019-05-30", null, true, today)) // still on: can be switched off
         assertTrue(R.bellShown(true, "2008-01-20", "2008–2013", false, today)) // shows keep it
     }
-
-    @Test fun buttonLooks() {
-        assertEquals(R.Look(R.Fill.CARD, R.Ink.WHITE), R.stateLook(done = false, focused = false))
-        assertEquals(R.Look(R.Fill.CARD, R.Ink.ACCENT), R.stateLook(done = true, focused = false))
-        assertEquals(R.Look(R.Fill.ACCENT, R.Ink.ON_ACCENT), R.stateLook(done = true, focused = true))
-        assertEquals(R.Look(R.Fill.ACCENT, R.Ink.ON_ACCENT), R.stateLook(done = false, focused = true))
-    }
 }

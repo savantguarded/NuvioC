@@ -42,30 +42,6 @@ data class NuvioCTasteFacts(
     val empty: Boolean get() = plays == 0
 }
 
-data class NuvioCTasteWrapped(
-    val year: Int,
-    val hours: Int,
-    val episodes: Int,
-    val films: Int,
-    val shows: Int,
-    val biggestDay: LocalDate?,
-    val biggestDayTitles: Int,
-    val biggestDayMinutes: Int,
-    val longestStreak: Int,
-    val streakFrom: LocalDate?,
-    val streakTo: LocalDate?,
-    /** 0 morning, 1 afternoon, 2 evening, 3 late at night. */
-    val peakPart: Int?,
-    val firstTitle: String?,
-    val firstDate: LocalDate?,
-    /** name, episodes, minutes */
-    val topShows: List<Triple<String, Int, Int>>,
-    /** genre, minutes */
-    val topGenres: List<Pair<String, Int>>,
-    /** minutes per month, January first */
-    val byMonth: List<Int>
-)
-
 private fun usableLine(w: WatchedItem) = w.contentId.startsWith("tt") || w.contentId.startsWith("tmdb:")
 private fun isShowLine(w: WatchedItem) = w.season != null || w.contentType.equals("series", true) || w.contentType.equals("tv", true)
 private fun minutesOf(w: WatchedItem, titles: Map<String, NuvioCTasteTitle>): Int =
@@ -164,68 +140,6 @@ internal fun tasteWrappedYears(history: List<WatchedItem>, zone: ZoneId, minTitl
         .groupBy { Instant.ofEpochMilli(it.watchedAt).atZone(zone).year }
         .filter { it.value.size >= minTitles }
         .keys.sortedDescending()
-
-internal fun computeTasteWrapped(
-    history: List<WatchedItem>,
-    titles: Map<String, NuvioCTasteTitle>,
-    year: Int,
-    zone: ZoneId
-): NuvioCTasteWrapped? {
-    val start = LocalDate.of(year, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli()
-    val end = LocalDate.of(year + 1, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
-    val lines = history.filter { usableLine(it) && it.watchedAt in start..end }
-    if (lines.isEmpty()) return null
-    fun at(w: WatchedItem) = Instant.ofEpochMilli(w.watchedAt).atZone(zone)
-    val films = lines.filter { !isShowLine(it) }
-    val eps = lines.filter(::isShowLine)
-    val minutes = lines.sumOf { minutesOf(it, titles) }
-    val perDay = lines.groupBy { at(it).toLocalDate() }
-    val biggest = perDay.maxByOrNull { (_, l) -> l.sumOf { minutesOf(it, titles) } }
-    // the longest run of days in a row inside the year
-    var bestLen = 0
-    var bestFrom: LocalDate? = null
-    var bestTo: LocalDate? = null
-    var runFrom: LocalDate? = null
-    var prev: LocalDate? = null
-    perDay.keys.sorted().forEach { d ->
-        if (prev == null || ChronoUnit.DAYS.between(prev, d) != 1L) runFrom = d
-        val len = ChronoUnit.DAYS.between(runFrom, d).toInt() + 1
-        if (len > bestLen) { bestLen = len; bestFrom = runFrom; bestTo = d }
-        prev = d
-    }
-    val parts = IntArray(4)
-    lines.forEach { w ->
-        val h = at(w).hour
-        parts[when (h) { in 5..11 -> 0; in 12..16 -> 1; in 17..21 -> 2; else -> 3 }]++
-    }
-    val first = lines.minByOrNull { it.watchedAt }
-    val topShows = eps.groupBy(::tasteKeyOf).map { (_, l) ->
-        Triple(nameOf(l.first(), titles), l.count { it.season != null }, l.sumOf { minutesOf(it, titles) })
-    }.sortedWith(compareByDescending<Triple<String, Int, Int>> { it.second }.thenByDescending { it.third }).take(5)
-    val genreMinutes = HashMap<String, Int>()
-    lines.forEach { w -> titles[tasteKeyOf(w)]?.genres?.distinct()?.forEach { g -> genreMinutes[g] = (genreMinutes[g] ?: 0) + minutesOf(w, titles) } }
-    val byMonth = IntArray(12)
-    lines.forEach { byMonth[at(it).monthValue - 1] += minutesOf(it, titles) }
-    return NuvioCTasteWrapped(
-        year = year,
-        hours = minutes / 60,
-        episodes = eps.count { it.season != null },
-        films = films.map(::tasteKeyOf).toSet().size,
-        shows = eps.map(::tasteKeyOf).toSet().size,
-        biggestDay = biggest?.key,
-        biggestDayTitles = biggest?.value?.map(::tasteKeyOf)?.toSet()?.size ?: 0,
-        biggestDayMinutes = biggest?.value?.sumOf { minutesOf(it, titles) } ?: 0,
-        longestStreak = bestLen,
-        streakFrom = bestFrom,
-        streakTo = bestTo,
-        peakPart = parts.indices.maxByOrNull { parts[it] }?.takeIf { parts[it] > 0 },
-        firstTitle = first?.let { nameOf(it, titles) },
-        firstDate = first?.let { at(it).toLocalDate() },
-        topShows = topShows,
-        topGenres = genreMinutes.entries.sortedByDescending { it.value }.take(5).map { it.key to it.value },
-        byMonth = byMonth.toList()
-    )
-}
 
 /** Monday-first weekday of the highest count, for "Mondays most of all". */
 internal fun tastePeakWeekday(byWeekday: List<Int>): DayOfWeek? =

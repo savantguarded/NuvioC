@@ -272,29 +272,6 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    private fun LibraryUiState.nuvioCLocalWatchedOrder(): Comparator<LibraryEntry>? {
-        val key = com.nuvio.tv.data.nuvioc.NUVIO_C_LOCAL_WATCHED_KEY
-        if (selectedListKey != key || !com.nuvio.tv.data.nuvioc.NuvioCWatchedLibrary.localActive(sourceMode)) return null
-        return when (selectedSortOption) {
-            LibrarySortOption.ADDED_DESC -> compareBy { it.listRanks[key] ?: Int.MAX_VALUE }
-            LibrarySortOption.ADDED_ASC -> compareByDescending { it.listRanks[key] ?: Int.MIN_VALUE }
-            else -> null
-        }
-    }
-
-    // [fork] round 58 library_watched_local: the Nuvio Sync source gets "Library" and "Watched" lists.
-    private fun nuvioCLocalItems() = libraryRepository.sourceMode.flatMapLatest { mode ->
-        if (com.nuvio.tv.data.nuvioc.NuvioCWatchedLibrary.localActive(mode)) combine(libraryRepository.libraryItems, watchProgressRepository.watchedItems, com.nuvio.tv.data.nuvioc.NuvioCTitleNames.names) { saved, history, names ->
-            com.nuvio.tv.data.nuvioc.NuvioCTitleNames.fill(com.nuvio.tv.data.nuvioc.NuvioCWatchedLibrary.localItems(saved, history), names) // [fork] round 73: names
-        } else libraryRepository.libraryItems
-    }.distinctUntilChanged()
-
-    private fun nuvioCLocalTabs() = combine(libraryRepository.sourceMode, libraryRepository.listTabs) { mode, tabs ->
-        if (com.nuvio.tv.data.nuvioc.NuvioCWatchedLibrary.localActive(mode) && tabs.isEmpty()) com.nuvio.tv.data.nuvioc.NuvioCWatchedLibrary.localTabs(
-            context.getString(R.string.library_title), context.getString(R.string.nuvio_c_library_watched)
-        ) else tabs
-    }.distinctUntilChanged()
-
     fun onSelectListTab(listKey: String) {
         _uiState.update { current ->
             val updated = current.copy(selectedListKey = listKey).nuvioCJumpToFirst(current.selectedListKey != listKey) // [fork] library_list_first
@@ -677,8 +654,8 @@ class LibraryViewModel @Inject constructor(
             combine(
                 libraryRepository.sourceMode,
                 libraryRepository.isSyncing,
-                nuvioCLocalItems(), // [fork] round 58 library_watched_local
-                nuvioCLocalTabs(),
+                libraryRepository.libraryItems,
+                libraryRepository.listTabs,
                 libraryPreferences.sortOption,
                 authManager.authState,
                 selectedSourceAvailable,
@@ -968,7 +945,7 @@ class LibraryViewModel @Inject constructor(
         val filterByType = selectedTypeKey != null && selectedTypeKey != LibraryTypeTab.ALL_KEY
         val providerOrder = providerSortOrder?.takeIf {
             it.source == sourceMode && it.listKey == selectedListKey && it.sortOption == selectedSortOption
-        }?.comparator() ?: nuvioCLocalWatchedOrder() // [fork] round 58: Watched (Nuvio Sync) dates = when watched
+        }?.comparator()
         val needsReleaseYearSort = providerOrder == null &&
             (selectedSortOption == LibrarySortOption.RELEASED_DESC ||
                 selectedSortOption == LibrarySortOption.RELEASED_ASC)

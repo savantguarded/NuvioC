@@ -4,10 +4,7 @@ import com.nuvio.tv.core.tmdb.nuvioCEnglishTagline
 import com.nuvio.tv.ui.screens.player.NuvioCCleanOrder
 import com.nuvio.tv.ui.screens.player.NuvioCCleanZone
 import com.nuvio.tv.ui.screens.player.NuvioCOsdButton
-import com.nuvio.tv.ui.screens.taste.TASTE_ROTATING_KINDS
-import com.nuvio.tv.ui.screens.taste.tasteRotateOrder
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,18 +16,6 @@ class NuvioCRound47Test {
         assertNull(nuvioCEnglishTagline("Une phrase", "fr-FR"))
         assertEquals("Amélie's world", nuvioCEnglishTagline("Amélie's world", "en"))
         assertNull(nuvioCEnglishTagline("  ", "en"))
-    }
-
-    @Test fun rotationNeverLeadsTwiceWithTheSameKind() {
-        var lastFirst: String? = null
-        var lastOrder: String? = null
-        repeat(40) { i ->
-            val o = tasteRotateOrder(TASTE_ROTATING_KINDS, i * 7919L, lastFirst, lastOrder)
-            assertEquals(TASTE_ROTATING_KINDS.toSet(), o.toSet())
-            assertNotEquals(lastFirst, o.first())
-            assertNotEquals(lastOrder, o.joinToString(","))
-            lastFirst = o.first(); lastOrder = o.joinToString(",")
-        }
     }
 
     @Test fun cleanOrderZones() {

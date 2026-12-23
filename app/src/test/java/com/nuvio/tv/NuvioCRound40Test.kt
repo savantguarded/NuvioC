@@ -2,15 +2,7 @@ package com.nuvio.tv
 
 import com.nuvio.tv.data.nuvioc.NuvioCRoulettePool
 import com.nuvio.tv.data.nuvioc.NuvioCRouletteRefine
-import com.nuvio.tv.data.nuvioc.NuvioCTasteCollection
-import com.nuvio.tv.data.nuvioc.NuvioCTasteRange
 import com.nuvio.tv.data.nuvioc.NuvioCTasteTitle
-import com.nuvio.tv.data.nuvioc.NuvioCTasteVisual
-import com.nuvio.tv.data.nuvioc.computeTasteInsights
-import com.nuvio.tv.data.nuvioc.computeTasteRecaps
-import com.nuvio.tv.data.nuvioc.computeTasteStats
-import com.nuvio.tv.data.nuvioc.pickTasteSpotlight
-import com.nuvio.tv.data.nuvioc.tasteMonthWindow
 import com.nuvio.tv.data.nuvioc.NuvioCRatingService
 import com.nuvio.tv.domain.model.WatchedItem
 import org.junit.Assert.assertEquals
@@ -19,7 +11,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.ZoneId
 
 /** [fork] Nuvio C round 40: Taste insights, recaps, month windows, Roulette popularity, Trakt rating dates. */
@@ -37,45 +28,6 @@ class NuvioCRound40Test {
 
     private fun history(n: Int, startDaysAgo: Long) = (1..n).map { i ->
         WatchedItem(contentId = "tt$i", contentType = "movie", title = "Film $i", watchedAt = now - (startDaysAgo - i) * day)
-    }
-
-    @Test fun lightHistoryGivesNoSpotlight() {
-        val titles = (1..3).associate { "movie:tt$it" to film(it, "Crime", 1995) }
-        val cards = computeTasteInsights(history(3, 10), titles, emptyMap(), Long.MIN_VALUE..now, now, zone, true)
-        assertTrue(cards.none { it.id == "eras" || it.id == "countries" || it.id == "crowd" })
-    }
-
-    @Test fun fullHistoryHasCoreCardsAndRatingsNeedRatings() {
-        val titles = (1..40).associate { "movie:tt$it" to film(it, if (it % 2 == 0) "Crime" else "Drama", 1960 + (it % 6) * 10) }
-        val noRatings = computeTasteInsights(history(40, 60), titles, emptyMap(), Long.MIN_VALUE..now, now, zone, true)
-        val ids = noRatings.map { it.id }.toSet()
-        assertTrue("eras" in ids && "countries" in ids && "runtime" in ids && "mainstream" in ids && "language" in ids && "studio" in ids)
-        assertTrue("crowd" !in ids && "ratings" !in ids) // Nuvio Sync only: no rating cards
-        val scores = (1..40).associate { "movie:tt$it" to 6 }
-        val rated = computeTasteInsights(history(40, 60), titles, scores, Long.MIN_VALUE..now, now, zone, true)
-        val crowd = rated.first { it.id == "crowd" }
-        assertEquals("1.5 below TMDB on average", crowd.value)
-        assertTrue(crowd.visual is NuvioCTasteVisual.Versus)
-    }
-
-    @Test fun franchiseNeedsTheCollectionParts() {
-        val titles = (1..12).associate { "movie:tt$it" to film(it, "Action", 2000, collection = if (it <= 3) 99 else null) }
-        val parts = listOf(1 to "One", 2 to "Two", 3 to "Three", 500 to "Four", 501 to "Five")
-        val cards = computeTasteInsights(history(12, 30), titles, emptyMap(), Long.MIN_VALUE..now, now, zone, true,
-            mapOf(99 to NuvioCTasteCollection(99, "Saga Collection", parts)))
-        val f = cards.first { it.id == "franchise" }
-        assertEquals("3 of 5 Saga films", f.value)
-        assertEquals("Next: Four", f.line)
-    }
-
-    @Test fun spotlightIsStableForASeedAndPrefersTheHour() {
-        val titles = (1..40).associate { "movie:tt$it" to film(it, "Crime", 1990 + it % 3 * 10) }
-        val all = computeTasteInsights(history(40, 60), titles, emptyMap(), Long.MIN_VALUE..now, now, zone, true)
-        val a = pickTasteSpotlight(all, 42L, 22, false)
-        val b = pickTasteSpotlight(all, 42L, 22, false)
-        assertEquals(a.map { it.id }, b.map { it.id })
-        assertEquals(minOf(6, all.size), a.size)
-        assertEquals(a.size, a.map { it.id }.toSet().size)
     }
 
 

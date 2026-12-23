@@ -13,7 +13,6 @@ enum class NuvioCExploreType(val key: String, val tmdb: String) {
     MOVIES("movies", "movie"), SHOWS("shows", "tv");
 
     val movie: Boolean get() = this == MOVIES
-    val other: NuvioCExploreType get() = if (this == MOVIES) SHOWS else MOVIES
 
     companion object {
         fun of(key: String?): NuvioCExploreType = entries.firstOrNull { it.key == key } ?: MOVIES

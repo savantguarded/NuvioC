@@ -102,67 +102,6 @@ data class NuvioCTasteShare(val name: String, val count: Int, val percent: Int)
 data class NuvioCTastePersonStat(val person: NuvioCTastePerson, val count: Int, val director: Boolean)
 data class NuvioCTasteShelfItem(val id: String, val type: String, val name: String, val poster: String?, val note: String? = null)
 
-/** [fork] round 40 taste_live: the counts on the live tiles (null = not known on this TV). */
-data class NuvioCTasteLive(
-    val watching: Int?, val upNext: Int?, val upcoming: Int?, val saved: Int?, val ratedThisMonth: Int?,
-    // [fork] round 46 taste_v3: This week tiles
-    val week: NuvioCTasteWeek? = null,
-    val showsOnTheGo: Int? = null,
-    val newEpisodesThisWeek: Int? = null,
-    val nextAir: NuvioCTasteNextAir? = null
-)
-
-/** [fork] round 41 taste_review: the Month in review banner. */
-data class NuvioCTasteReview(
-    val month: java.time.YearMonth,
-    /** true = the month is still running ("November so far"). */
-    val current: Boolean,
-    val headline: String,
-    val hours: Int,
-    val titles: Int,
-    val topGenre: String?,
-    val mostWatched: String?,
-    val biggestDay: java.time.LocalDate?,
-    val posters: List<String>
-)
-
-/** [fork] round 41 taste_card_titles: one row in a spotlight card's titles panel. */
-data class NuvioCTastePanelItem(
-    val id: String,
-    val type: String,
-    val name: String,
-    val year: Int?,
-    val poster: String?,
-    /** Your rating 1..10 (half stars), null if unrated. */
-    val score: Int?,
-    val lastWatched: Long,
-    /** [fork] round 42 taste_recap_panel: episodes watched in the recap's month (shows only). */
-    val episodes: Int? = null
-)
-
-/** [fork] round 42 taste_recap_panel: one month's breakdown for the recap panel. */
-data class NuvioCTasteRecapDetail(
-    val month: java.time.YearMonth,
-    val titles: Int,
-    val hours: Int,
-    val films: Int,
-    val episodes: Int,
-    val shows: Int,
-    /** Top three genres with their share of the month's titles (0..100). */
-    val genres: List<Pair<String, Int>>,
-    val biggestDay: java.time.LocalDate?,
-    val biggestDayMinutes: Int,
-    val mostWatched: String?,
-    val keys: List<String>
-)
-
-/** [fork] round 42 taste_review_fallback: not ready yet (retry) vs nothing to show. */
-sealed interface NuvioCTasteReviewResult {
-    object NotReady : NuvioCTasteReviewResult
-    object None : NuvioCTasteReviewResult
-    data class Ready(val review: NuvioCTasteReview) : NuvioCTasteReviewResult
-}
-
 /** [fork] round 40 taste_rows: one poster row for this visit. */
 data class NuvioCTasteRow(val id: String, val title: String, val items: List<NuvioCTasteShelfItem>)
 
@@ -210,10 +149,6 @@ data class NuvioCTasteStats(
     val spinPosters: List<String> = emptyList()
 ) {
     val empty: Boolean get() = titles == 0
-    val showNumbers: Boolean get() = titles >= 10
-    val showGenres: Boolean get() = titles >= 10 && genres.isNotEmpty()
-    val showPeople: Boolean get() = people.isNotEmpty()
-    val showHabits: Boolean get() = historyDays >= 30 && heat.any { it > 0 }
     val showRatings: Boolean get() = rated >= 25
 }
 
@@ -224,9 +159,7 @@ data class NuvioCTasteState(
     val pending: Int = 0,
     val all: Map<NuvioCTasteRange, NuvioCTasteStats> = emptyMap(),
     val builtAt: Long = 0L,
-    // [fork] round 40: spotlight candidates per range, past-month recaps, months with history, first-build progress
-    val insights: Map<NuvioCTasteRange, List<NuvioCTasteInsight>> = emptyMap(),
-    val recaps: List<NuvioCTasteRecap> = emptyList(),
+    // [fork] round 40: months with history, first-build progress
     val months: List<java.time.YearMonth> = emptyList(),
     val progressTotal: Int = 0,
     val progressPosters: List<String> = emptyList(),
@@ -268,9 +201,7 @@ class NuvioCTasteRepository @Inject constructor(
     private val tmdbService: TmdbService,
     private val watchProgress: WatchProgressRepository,
     private val ratings: NuvioCRatingService,
-    private val profiles: ProfileManager,
-    private val library: com.nuvio.tv.domain.repository.LibraryRepository, // [fork] round 40 taste_live
-    private val calendar: dagger.Lazy<com.nuvio.tv.core.calendar.CalendarRefresher> // [fork] round 40 taste_live
+    private val profiles: ProfileManager
 ) {
     private val api = tmdbRetrofit.create(NuvioCTasteTmdbApi::class.java)
     private val json = Json { ignoreUnknownKeys = true; isLenient = true; encodeDefaults = false }
@@ -281,19 +212,14 @@ class NuvioCTasteRepository @Inject constructor(
     private val _state = MutableStateFlow(NuvioCTasteState())
     val state: StateFlow<NuvioCTasteState> = _state.asStateFlow()
 
-    private val refetchAllNext = java.util.concurrent.atomic.AtomicBoolean(false)
-
-    /** [fork] round 42: the next forced build reads every title's details again. */
-    fun requestRefetchAll() { refetchAllNext.set(true) }
-
-    /** The page opened: show the last result at once, rebuild when it's older than a day (or [force]). */
-    suspend fun open(force: Boolean = false) {
+    /** The page opened: show the last result at once, rebuild when it's older than a day. */
+    suspend fun open() {
         val profile = profiles.activeProfileId.value
         if (_state.value.profileId != profile) _state.value = NuvioCTasteState(profileId = profile)
         val saved = _state.value.takeIf { it.all.isNotEmpty() } ?: loadSaved(profile)
         if (saved != null) _state.value = saved
         val stale = saved == null || System.currentTimeMillis() - saved.builtAt > DAY_MS
-        if (force || stale) build(profile) else {
+        if (stale) build(profile) else {
             _state.value = _state.value.copy(loading = false)
             // [fork] round 107 INSIGHTS_107: the kept numbers show at once, and are counted again behind them. Before, whatever
             // was watched or rated stayed out of Insights for up to a day while the app kept running.
@@ -336,8 +262,7 @@ class NuvioCTasteRepository @Inject constructor(
         }
         val wanted = history.mapNotNull { titleRef(it) }.distinctBy { it.first }
         val cache = titles()
-        val refetch = refetchAllNext.getAndSet(false) // [fork] round 42 taste_refresh_feedback: long press re-reads every title
-        val fresh = wanted.filter { (key, _) -> refetch || cache[key]?.let { System.currentTimeMillis() - it.fetchedAt < REFETCH_MS } != true }
+        val fresh = wanted.filter { (key, _) -> cache[key]?.let { System.currentTimeMillis() - it.fetchedAt < REFETCH_MS } != true }
         // [fork] round 40 taste_insights: titles cached before studios / language / collections were kept are read
         // again in quiet batches (300 a build), so the new cards fill in without one long first wait.
         val upgrade = if (com.nuvio.tv.NuvioCFeatures.TASTE_INSIGHTS) wanted.filter { (key, _) -> cache[key]?.let { it.schema < TASTE_SCHEMA } == true }.take(300) else emptyList()
@@ -352,17 +277,11 @@ class NuvioCTasteRepository @Inject constructor(
             if (quiet && com.nuvio.tv.NuvioCFeatures.TASTE_COMPUTE_LEAN) kotlinx.coroutines.yield()
             computeTasteStats(history, cache, scores, it, now, zone, localOnly)
         }
-        // [fork] round 40: inputs kept in memory for month views, rows and live tiles (nothing re-read per press)
-        val collections = if (com.nuvio.tv.NuvioCFeatures.TASTE_INSIGHTS) collectionsFor(history, cache) else emptyMap()
-        TasteInputs(profile, history, scores, localOnly, collections).let { lastInputs = it; inputsByProfile[profile] = it }
-        val insights = if (com.nuvio.tv.NuvioCFeatures.TASTE_INSIGHTS) NuvioCTasteRange.entries.associateWith { r ->
-            computeTasteInsights(history, cache, scores, rangeWindow(r, now, zone), now, zone, r == NuvioCTasteRange.ALL, collections)
-        } else emptyMap()
-        val recaps = if (com.nuvio.tv.NuvioCFeatures.TASTE_MONTH) computeTasteRecaps(history, cache, now, zone) else emptyList()
+        // [fork] round 40: inputs kept in memory for every scope and card page (nothing re-read per press)
+        TasteInputs(profile, history, scores, localOnly).let { lastInputs = it; inputsByProfile[profile] = it }
         val months = if (com.nuvio.tv.NuvioCFeatures.TASTE_MONTH) tasteHistoryMonths(history, zone) else emptyList()
         return NuvioCTasteState(
-            profileId = profile, loading = false, pending = 0, all = all, builtAt = now,
-            insights = insights, recaps = recaps, months = months
+            profileId = profile, loading = false, pending = 0, all = all, builtAt = now, months = months
         )
     }
 
@@ -464,44 +383,13 @@ class NuvioCTasteRepository @Inject constructor(
         return NuvioCTastePerson(id, name, o.str("profile_path")?.let { "https://image.tmdb.org/t/p/w185$it" })
     }
 
-    /** Unwatched, well-loved titles in your top genre and decade (the "Your gaps" shelf). One discover call. */
-    suspend fun gaps(stats: NuvioCTasteStats, watchedKeys: Set<String>): List<NuvioCTasteShelfItem> = withContext(Dispatchers.IO) {
-        val genre = stats.genres.firstOrNull()?.name ?: return@withContext emptyList()
-        val genreId = TMDB_MOVIE_GENRES.entries.firstOrNull { it.value.equals(genre, true) }?.key ?: return@withContext emptyList()
-        val q = linkedMapOf(
-            "api_key" to tmdbService.apiKey(),
-            "include_adult" to "false",
-            "sort_by" to "vote_average.desc",
-            "vote_count.gte" to "1500",
-            "vote_average.gte" to "7.4",
-            "with_genres" to genreId.toString()
-        )
-        stats.topDecade?.let { q["primary_release_date.gte"] = "$it-01-01"; q["primary_release_date.lte"] = "${it + 9}-12-31" }
-        val body = withTimeoutOrNull(8_000) { api.discover("movie", q).takeIf { it.isSuccessful }?.body()?.use { it.string() } }
-            ?: return@withContext emptyList()
-        val results = (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-        val cached = titles()
-        val seenTmdb = cached.values.filter { "movie:" + (it.imdbId ?: "tmdb:${it.tmdbId}") in watchedKeys || it.key in watchedKeys }.map { it.tmdbId }.toSet()
-        results.filter { (it.int("id") ?: 0) !in seenTmdb }.take(12).mapNotNull { r ->
-            val id = r.int("id") ?: return@mapNotNull null
-            NuvioCTasteShelfItem(
-                id = "tmdb:$id",
-                type = "movie",
-                name = r.str("title").orEmpty(),
-                poster = r.str("poster_path")?.let { "https://image.tmdb.org/t/p/w342$it" },
-                note = r.str("release_date")?.take(4)
-            )
-        }
-    }
-
     // ---- [fork] round 40 ------------------------------------------------------------------------------------
 
     private class TasteInputs(
         val profile: Int,
         val history: List<WatchedItem>,
         val scores: Map<String, Int>,
-        val localOnly: Boolean,
-        val collections: Map<Int, NuvioCTasteCollection>
+        val localOnly: Boolean
     )
     // [fork] round 42 taste_profile_strict: kept per profile; every reader gets the active profile's only.
     private val inputsByProfile = java.util.concurrent.ConcurrentHashMap<Int, TasteInputs>()
@@ -509,33 +397,7 @@ class NuvioCTasteRepository @Inject constructor(
     private val inputs: TasteInputs?
         get() = if (com.nuvio.tv.NuvioCFeatures.TASTE_PROFILE_STRICT) inputsByProfile[profiles.activeProfileId.value] else lastInputs
 
-    private fun rangeWindow(r: NuvioCTasteRange, now: Long, zone: ZoneId): LongRange = when (r) {
-        NuvioCTasteRange.ALL -> Long.MIN_VALUE..now
-        NuvioCTasteRange.YEAR -> LocalDate.now(zone).withDayOfYear(1).atStartOfDay(zone).toInstant().toEpochMilli()..now
-        NuvioCTasteRange.DAYS_90 -> (now - 90L * DAY_MS)..now
-    }
-
-    /** One month's numbers and cards, from the kept inputs (pure, runs off the main thread). Null before a build. */
-    suspend fun month(month: java.time.YearMonth): Pair<NuvioCTasteStats, List<NuvioCTasteInsight>>? = withContext(Dispatchers.Default) {
-        val i = inputs?.takeIf { it.profile == profiles.activeProfileId.value } ?: return@withContext null
-        val zone = ZoneId.systemDefault()
-        val window = tasteMonthWindow(month, zone)
-        val now = System.currentTimeMillis()
-        val cache = titles()
-        val stats = computeTasteStats(i.history, cache, i.scores, NuvioCTasteRange.ALL, now, zone, i.localOnly, window)
-        stats to computeTasteInsights(i.history, cache, i.scores, window, now, zone, false, i.collections)
-    }
-
     // ---- [fork] round 52 taste_tabs: the tabs' extra numbers, from the kept inputs (active profile only) --------
-
-    /** Facts for [range], or for [month] when set. Null before a build. */
-    suspend fun facts(range: NuvioCTasteRange, month: java.time.YearMonth?): NuvioCTasteFacts? = withContext(Dispatchers.Default) {
-        val i = inputs?.takeIf { it.profile == profiles.activeProfileId.value } ?: return@withContext null
-        val zone = ZoneId.systemDefault()
-        val now = System.currentTimeMillis()
-        val window = month?.let { tasteMonthWindow(it, zone) } ?: rangeWindow(range, now, zone)
-        computeTasteFacts(i.history, titles(), window, now, zone)
-    }
 
     /** Years with enough history for Wrapped, newest first. */
     suspend fun wrappedYears(): List<Int> = withContext(Dispatchers.Default) {
@@ -543,28 +405,7 @@ class NuvioCTasteRepository @Inject constructor(
         tasteWrappedYears(i.history, ZoneId.systemDefault())
     }
 
-    suspend fun wrapped(year: Int): NuvioCTasteWrapped? = withContext(Dispatchers.Default) {
-        val i = inputs?.takeIf { it.profile == profiles.activeProfileId.value } ?: return@withContext null
-        computeTasteWrapped(i.history, titles(), year, ZoneId.systemDefault())
-    }
-
     // ---- [fork] round 53 taste_tabs_v2: Overview, Stats strip and the year view (active profile only) ----------
-
-    private fun windowFor(range: NuvioCTasteRange, month: java.time.YearMonth?, now: Long, zone: ZoneId): LongRange =
-        month?.let { tasteMonthWindow(it, zone) } ?: rangeWindow(range, now, zone)
-
-    suspend fun overview(range: NuvioCTasteRange, month: java.time.YearMonth?): NuvioCTasteOverview? = withContext(Dispatchers.Default) {
-        val i = inputs?.takeIf { it.profile == profiles.activeProfileId.value } ?: return@withContext null
-        val zone = ZoneId.systemDefault()
-        val now = System.currentTimeMillis()
-        computeTasteOverview(i.history, titles(), windowFor(range, month, now, zone), now, zone)
-    }
-
-    suspend fun statsStrip(range: NuvioCTasteRange, month: java.time.YearMonth?): NuvioCTasteStatsStrip? = withContext(Dispatchers.Default) {
-        val i = inputs?.takeIf { it.profile == profiles.activeProfileId.value } ?: return@withContext null
-        val zone = ZoneId.systemDefault()
-        computeTasteStatsStrip(i.history, titles(), windowFor(range, month, System.currentTimeMillis(), zone))
-    }
 
     /**
      * [fork] round 53b taste_scope: every number the Overview / Discover / Stats tabs show for one window (all time,
@@ -598,73 +439,6 @@ class NuvioCTasteRepository @Inject constructor(
     }
 
     // ---- [fork] round 41 ------------------------------------------------------------------------------------
-
-    /**
-     * The Month in review banner: last month during the first 7 days of a month, then the current month so far.
-     * Null before a build or when that month has fewer than 10 titles. Pure, from the kept inputs.
-     */
-    /**
-     * [fork] round 42 taste_review_fallback: the month (current from day 8, else last) when it has 5 or more titles,
-     * otherwise the most recent earlier month that does. NotReady when the profile's data isn't built yet.
-     */
-    suspend fun reviewResult(): NuvioCTasteReviewResult = withContext(Dispatchers.Default) {
-        val i = inputs?.takeIf { it.profile == profiles.activeProfileId.value } ?: return@withContext NuvioCTasteReviewResult.NotReady
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
-        val current = today.dayOfMonth > 7
-        val first = java.time.YearMonth.from(today).let { if (current) it else it.minusMonths(1) }
-        val cache = titles()
-        for (back in 0L..18L) {
-            val month = first.minusMonths(back)
-            val r = computeTasteReview(i.history, cache, tasteMonthWindow(month, zone), month, current && back == 0L, zone, minTitles = 5)
-            if (r != null) return@withContext NuvioCTasteReviewResult.Ready(r)
-        }
-        NuvioCTasteReviewResult.None
-    }
-
-    /** [fork] round 42 taste_recap_panel: a month's breakdown, from the kept inputs (active profile only). */
-    suspend fun recapDetail(month: java.time.YearMonth): NuvioCTasteRecapDetail? = withContext(Dispatchers.Default) {
-        val i = inputs?.takeIf { it.profile == profiles.activeProfileId.value } ?: return@withContext null
-        computeTasteRecapDetail(i.history, titles(), tasteMonthWindow(month, ZoneId.systemDefault()), month, ZoneId.systemDefault())
-    }
-
-    suspend fun review(): NuvioCTasteReview? = withContext(Dispatchers.Default) {
-        val i = inputs?.takeIf { it.profile == profiles.activeProfileId.value } ?: return@withContext null
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
-        val current = today.dayOfMonth > 7
-        val month = java.time.YearMonth.from(today).let { if (current) it else it.minusMonths(1) }
-        computeTasteReview(i.history, titles(), tasteMonthWindow(month, zone), month, current, zone)
-    }
-
-    /** A card's titles with what the panel shows (nothing fetched: cached facts, your ratings, your history). */
-    suspend fun panel(keys: List<String>, window: LongRange? = null): List<NuvioCTastePanelItem> = withContext(Dispatchers.Default) {
-        val i = inputs ?: return@withContext emptyList()
-        val cache = titles()
-        val wanted = keys.toSet()
-        val last = HashMap<String, Long>()
-        val episodes = HashMap<String, MutableSet<Pair<Int, Int>>>() // [fork] round 42: per show, in the window
-        i.history.forEach { w ->
-            val k = tasteKeyOf(w)
-            if (k !in wanted || (window != null && w.watchedAt !in window)) return@forEach
-            if (w.watchedAt > (last[k] ?: Long.MIN_VALUE)) last[k] = w.watchedAt
-            w.season?.let { episodes.getOrPut(k) { HashSet() }.add(it to (w.episode ?: 0)) }
-        }
-        keys.distinct().mapNotNull { k ->
-            val t = cache[k] ?: return@mapNotNull null
-            if (t.name.isBlank()) return@mapNotNull null
-            NuvioCTastePanelItem(
-                id = t.imdbId ?: "tmdb:${t.tmdbId}",
-                type = if (t.isShow) "series" else "movie",
-                name = t.name,
-                year = t.year,
-                poster = t.poster?.replace("/w342/", "/w154/"),
-                score = tasteScoreFor(k, cache, i.scores)?.takeIf { it in 1..10 },
-                lastWatched = last[k] ?: 0L,
-                episodes = if (t.isShow && window != null) episodes[k]?.size else null
-            )
-        }.sortedByDescending { it.lastWatched }
-    }
 
     /** Collections you've seen two or more films of: parts from a small file, up to 5 new collections read per build. */
     private suspend fun collectionsFor(history: List<WatchedItem>, cache: Map<String, NuvioCTasteTitle>): Map<Int, NuvioCTasteCollection> {
@@ -719,71 +493,12 @@ class NuvioCTasteRepository @Inject constructor(
         ConciergeSource(profile, history, rated, copy, sets)
     }
 
-    /** The live tiles: what's on the go now, for this profile. Each count fails quietly to null. */
-    suspend fun live(): NuvioCTasteLive = withContext(Dispatchers.IO) {
-        val cw = withTimeoutOrNull(4_000) { watchProgress.continueWatching.first() }
-        val seeds = withTimeoutOrNull(4_000) { watchProgress.observeNextUpSeeds().first() }
-        val watching = cw?.map { it.contentId }?.toSet()?.size
-        val upNext = seeds?.map { it.contentId }?.toSet()?.size
-        val saved = withTimeoutOrNull(4_000) { library.libraryItems.first() }?.size
-        val upcoming = runCatching {
-            val cal = calendar.get().state.value
-            if (!cal.loaded) null else {
-                val today = LocalDate.now()
-                val until = today.plusDays(30)
-                cal.titles.count { t ->
-                    t.entries.any { e ->
-                        val d = e.airInstantMs?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
-                            ?: e.airDate?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
-                        d != null && !d.isBefore(today) && !d.isAfter(until)
-                    }
-                }
-            }
-        }.getOrNull()
-        val dates = runCatching { ratings.ratedDates() }.getOrDefault(emptyMap())
-        val monthStart = LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val ratedThisMonth = if (dates.isEmpty() && inputs?.scores.isNullOrEmpty()) null else dates.values.count { it >= monthStart }
-        if (!com.nuvio.tv.NuvioCFeatures.TASTE_V3) return@withContext NuvioCTasteLive(watching, upNext, upcoming, saved, ratedThisMonth)
-        // [fork] round 46 taste_v3: This week. Kept inputs of the active profile only; nothing fetched.
-        val zone = ZoneId.systemDefault()
-        val now = System.currentTimeMillis()
-        val i = inputs?.takeIf { it.profile == profiles.activeProfileId.value }
-        val week = i?.let { runCatching { computeTasteWeek(it.history, titles(), it.scores, dates, now, zone) }.getOrNull() }
-        val onTheGo = if (cw == null && seeds == null) null else
-            (cw.orEmpty().filter { it.contentType != "movie" }.map { it.contentId } + seeds.orEmpty().map { it.contentId }).toSet().size
-        var newThisWeek: Int? = null
-        var next: NuvioCTasteNextAir? = null
-        runCatching {
-            val cal = calendar.get().state.value
-            if (cal.loaded && (cal.profileId == null || cal.profileId == profiles.activeProfileId.value)) {
-                val today = LocalDate.now(zone)
-                val weekEnd = today.plusDays(7)
-                var count = 0
-                cal.titles.forEach { t ->
-                    t.entries.forEach { e ->
-                        if (e.kind != com.nuvio.tv.core.calendar.CalendarEntryKind.EPISODE) return@forEach
-                        val at = e.airInstantMs ?: e.airDate?.let { d -> runCatching { LocalDate.parse(d.take(10)).atStartOfDay(zone).toInstant().toEpochMilli() }.getOrNull() } ?: return@forEach
-                        val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
-                        if (!day.isBefore(today) && day.isBefore(weekEnd)) count++
-                        val upcomingAt = if (e.airInstantMs != null) at >= now else !day.isBefore(today)
-                        if (upcomingAt && (next == null || at < next!!.atMs)) {
-                            next = NuvioCTasteNextAir(at, e.airInstantMs != null, t.name.orEmpty(), e.season?.let { s -> e.episode?.let { "S$s E$it" } })
-                        }
-                    }
-                }
-                newThisWeek = count
-            }
-        }
-        NuvioCTasteLive(watching, upNext, upcoming, saved, ratedThisMonth, week, onTheGo, newThisWeek, next?.takeIf { it.show.isNotBlank() })
-    }
-
     /**
      * This visit's poster rows: up to two that need TMDB (one call each), chosen at random with [seed], then
      * Unfinished and Rewatch when they have titles. Items are shuffled; watched titles are left out.
      */
     /** [fork] round 42 taste_seen_rated: TMDB ids you've seen, films and shows apart. */
     internal class TasteSeen(val movies: Set<Int>, val shows: Set<Int>) {
-        val any: Set<Int> get() = movies + shows
         fun has(type: String, id: Int): Boolean =
             if (!com.nuvio.tv.NuvioCFeatures.TASTE_SEEN_RATED) id in movies || id in shows
             else if (type == "tv") id in shows else id in movies
@@ -813,7 +528,6 @@ class NuvioCTasteRepository @Inject constructor(
         val i = inputs ?: return@withContext emptyList()
         val cache = titles()
         val seen = tasteSeen(i, cache)
-        val watchedTmdb = seen.any
         val makers = mutableListOf<suspend () -> NuvioCTasteRow?>(
             { becauseYouLoved(i, cache, seen, random) },
             { moreFrom(stats, seen, random) },
@@ -965,10 +679,6 @@ class NuvioCTasteRepository @Inject constructor(
     private fun save(profile: Int, s: NuvioCTasteState) { lastResult[profile] = s }
 
     private fun loadSaved(profile: Int): NuvioCTasteState? = lastResult[profile]
-
-    /** Watched keys ("movie:tt…", "tv:tt…") for the shelves. */
-    suspend fun watchedKeys(): Set<String> =
-        withTimeoutOrNull(5_000) { watchProgress.watchedItems.first() }.orEmpty().mapNotNull { titleRef(it)?.first }.toSet()
 
     companion object {
         private const val TAG = "NuvioCTaste"
@@ -1161,75 +871,3 @@ internal fun computeTasteStats(
 private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() && it != "null" }
 private fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
 
-/** [fork] round 41 taste_review: one month's banner (pure, tested). */
-internal fun computeTasteReview(
-    history: List<WatchedItem>,
-    titles: Map<String, NuvioCTasteTitle>,
-    window: LongRange,
-    month: java.time.YearMonth,
-    current: Boolean,
-    zone: ZoneId,
-    minTitles: Int = 10
-): NuvioCTasteReview? {
-    val lines = history.filter { it.watchedAt in window && (it.contentId.startsWith("tt") || it.contentId.startsWith("tmdb:")) }
-    val byTitle = lines.groupBy(::tasteKeyOf)
-    if (byTitle.size < minTitles) return null
-    fun minutesOf(k: String, v: List<WatchedItem>) =
-        if (k.startsWith("movie:")) titles[k]?.runtime ?: 110 else v.count { it.season != null } * (titles[k]?.runtime ?: 40)
-    val minutes = byTitle.entries.sumOf { (k, v) -> minutesOf(k, v) }
-    val genre = byTitle.keys.flatMap { titles[it]?.genres?.distinct().orEmpty() }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-    val most = byTitle.entries.maxByOrNull { (k, v) -> minutesOf(k, v) }?.let { titles[it.key]?.name }?.takeIf { it.isNotBlank() }
-    // biggest day by watch time
-    val perDay = HashMap<LocalDate, Int>()
-    lines.forEach { w ->
-        val k = tasteKeyOf(w)
-        val m = if (k.startsWith("movie:")) titles[k]?.runtime ?: 110 else titles[k]?.runtime ?: 40
-        val d = Instant.ofEpochMilli(w.watchedAt).atZone(zone).toLocalDate()
-        perDay[d] = (perDay[d] ?: 0) + m
-    }
-    val big = perDay.maxByOrNull { it.value }
-    val headline = buildString {
-        append(genre?.let { "Mostly " + pluralGenre(it) } ?: "${byTitle.size} titles")
-        if (big != null && big.value >= 240) append(", and a long " + big.key.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.US))
-    }
-    val posters = byTitle.entries.sortedByDescending { e -> e.value.maxOf { it.watchedAt } }
-        .mapNotNull { titles[it.key]?.poster?.replace("/w342/", "/w154/") }.distinct().take(12)
-    return NuvioCTasteReview(month, current, headline, (minutes / 60.0).roundToInt(), byTitle.size, genre, most, big?.key, posters)
-}
-
-/** [fork] round 42 taste_recap_panel: one month's breakdown (pure, tested). Null when the month has no titles. */
-internal fun computeTasteRecapDetail(
-    history: List<WatchedItem>,
-    titles: Map<String, NuvioCTasteTitle>,
-    window: LongRange,
-    month: java.time.YearMonth,
-    zone: ZoneId
-): NuvioCTasteRecapDetail? {
-    val lines = history.filter { it.watchedAt in window && (it.contentId.startsWith("tt") || it.contentId.startsWith("tmdb:")) }
-    val byTitle = lines.groupBy(::tasteKeyOf)
-    if (byTitle.isEmpty()) return null
-    fun episodesOf(v: List<WatchedItem>) = v.mapNotNull { w -> w.season?.let { it to (w.episode ?: 0) } }.toSet().size
-    fun minutesOf(k: String, v: List<WatchedItem>) =
-        if (k.startsWith("movie:")) titles[k]?.runtime ?: 110 else episodesOf(v) * (titles[k]?.runtime ?: 40)
-    val films = byTitle.keys.count { it.startsWith("movie:") }
-    val showEntries = byTitle.filterKeys { !it.startsWith("movie:") }
-    val episodes = showEntries.values.sumOf { episodesOf(it) }
-    val minutes = byTitle.entries.sumOf { (k, v) -> minutesOf(k, v) }
-    val genreCounts = byTitle.keys.flatMap { titles[it]?.genres?.distinct().orEmpty() }.groupingBy { it }.eachCount()
-    val genres = genreCounts.entries.sortedByDescending { it.value }.take(3)
-        .map { it.key to ((it.value * 100.0) / byTitle.size).roundToInt().coerceIn(0, 100) }
-    val most = byTitle.entries.maxByOrNull { (k, v) -> minutesOf(k, v) }?.let { titles[it.key]?.name }?.takeIf { it.isNotBlank() }
-    val perDay = HashMap<LocalDate, Int>()
-    lines.forEach { w ->
-        val k = tasteKeyOf(w)
-        val m = if (k.startsWith("movie:")) titles[k]?.runtime ?: 110 else titles[k]?.runtime ?: 40
-        val d = Instant.ofEpochMilli(w.watchedAt).atZone(zone).toLocalDate()
-        perDay[d] = (perDay[d] ?: 0) + m
-    }
-    val big = perDay.maxByOrNull { it.value }
-    return NuvioCTasteRecapDetail(
-        month = month, titles = byTitle.size, hours = (minutes / 60.0).roundToInt(), films = films,
-        episodes = episodes, shows = showEntries.size, genres = genres, biggestDay = big?.key,
-        biggestDayMinutes = big?.value ?: 0, mostWatched = most, keys = byTitle.keys.toList()
-    )
-}

@@ -1,6 +1,5 @@
 package com.nuvio.tv.core.nuvioc
 
-import com.nuvio.tv.core.nuvioc.live.LiveChannel
 import com.nuvio.tv.core.nuvioc.live.LiveFail
 import com.nuvio.tv.core.nuvioc.live.LiveKind
 import com.nuvio.tv.core.nuvioc.live.LiveProgram

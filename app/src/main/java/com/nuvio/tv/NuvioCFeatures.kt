@@ -80,8 +80,6 @@ object NuvioCFeatures {
     const val DETAIL_RATING = true
     /** Library: read-only "Watched" tab for Trakt and MDBList (newest first, Movies / Series filter); Simkl's Completed tab is named Watched. */
     const val LIBRARY_WATCHED = true
-    /** [fork] round 58 library_watched_local: Nuvio Sync source gets the Library / Watched list picker too (Watched from Nuvio watch history). */
-    const val LIBRARY_WATCHED_LOCAL = false // beta.7: official status tabs cover Nuvio Sync (was true since round 58)
     /** [fork] round 58 clean_icons_larger: right group glyphs 60% -> 72% of the 32 dp button; button, focus circle and pill unchanged. */
     const val CLEAN_ICONS_LARGER = true
     /** [fork] round 58 taste_v58: New releases without ring, wider Discover posters, Languages card in Stats, Wrapped re-laid, This month first and default, early-month hint. */
@@ -124,8 +122,6 @@ object NuvioCFeatures {
     const val LOGO_TRIM = true
     /** Player: Next / auto-play shows the episode name the details page had (your meta add-on), never a blank or the previous episode's. Round 7: when no details page left names (Continue Watching, app restarted) the player looks them up itself: your meta add-on by IMDb id, then TMDB, names only. */
     const val NEXT_EP_TITLE = true
-    /** Add to library dialog (details, Home, poster menu): your Library source's lists first, no focus zoom so nothing clips at the top or bottom, a check at the end for selected lists. */
-    const val LIBRARY_PICKER = true
     /** Player OSD: badges in a row under the title block (movies: "Title (2008)" with the year in the title), file size on a solid light tile. Off = badges bottom-right as before. */
     const val OSD_BADGES_LEFT = true
     /** Player: Start over button uses a simpler restart icon (one unbroken arc with its arrow head, Shuffle's line style). */
@@ -150,8 +146,6 @@ object NuvioCFeatures {
     const val LOGO_TALL_BOOST = true
     /** Collections (Follow home layout = Modern): MDBList ratings for a row land in one screen update instead of one per title (official redrew the whole folder 20-40 times per row move). */
     const val FOLDER_RATINGS_BATCH = true
-    /** Home (Modern / Featured): MDBList ratings for the focused row and the next one land in one update instead of one per title, so moving between rows doesn't redraw Home dozens of times. */
-    const val HOME_RATINGS_BATCH = false // beta.7: official batches MDBList ratings itself (decision 5)
     /** Details page rows (cast, more like this, collection, trailers, companies) and cast page filmography: holding Left / Right steps one card per 80 ms, like official Home and collections, so a fast scroll no longer stalls. */
     const val DETAIL_ROW_THROTTLE = true
     /** Home hero carousel (Featured, Classic, Grid): 18 titles from your hero catalogs instead of official's 7, a new random pick and order on every app launch, mixed across catalogs (official took the same 7 by a fixed hash, so it showed the same few all day). Order stays put within a run. */
@@ -228,8 +222,6 @@ object NuvioCFeatures {
     const val UPDATE_REOPEN = true
 
     // ---- Round 18 (2026-10-21) ----
-    /** Library list picker (details plus button, Home and poster long-press): the ticks sit in one column at the right edge, whatever the list name's length (a fixed slot, kept even on unticked rows). Off = round-12 layout. */
-    const val LIBRARY_PICKER_TICKS = true
     /** Calendar reminder popup (one title): Watch now / Open show / Later take the width their text needs, in a full-width row under the poster and text, so no label is cut off. The several-titles popup's Show / Film button gets a minimum width too. Off = ysosrs123's layout. */
     const val CALENDAR_REMINDER_BUTTONS = true
 
@@ -575,35 +567,23 @@ object NuvioCFeatures {
     const val OSD_MORE_TIME = true
     /** Taste: the first build shows posters drifting into genre bars from real lookup progress. Off = a plain line. */
     const val TASTE_BUILD_ANIM = true
-    /** Taste: live tiles (Watching, Up next, Upcoming, Saved, Rated this month; rating dates kept from Trakt and this TV). Off = no tiles. */
+    /** Taste: the date you rated each title is kept from Trakt and this TV. Off = no dates. */
     const val TASTE_LIVE = true
-    /** Taste: spotlight cards (about 20 kinds, six per visit), with studios, languages and collections kept per title. Off = no cards. */
+    /** Taste: titles cached before studios, languages and collections were kept are read again in quiet batches. Off = left as they are. */
     const val TASTE_INSIGHTS = true
-    /** Taste: Month pill (Left / Right steps months) and the Recaps row. Off = ranges only. */
+    /** Taste: the months that have history, for the year and month pickers. Off = none offered. */
     const val TASTE_MONTH = true
     /** Taste: rotating poster rows (Because you loved, More from, decade and genre gaps, Unfinished, Rewatch), at most two TMDB calls a visit. Off = no rows. */
     const val TASTE_ROWS = true
     // [fork] round 41
-    /** Taste: Month in review banner above Spotlight (last month in the first week, then the current month so far). Off = no banner. */
-    const val TASTE_REVIEW = true
     // [fork] round 42
     /** Calendar Coming soon: every TMDB candidate is checked (not the 70 most popular), checks kept on disk for a day, air-date search in the TV's time zone. Off = round 32 behaviour. */
     const val TMDB_SOON_ALL = true
-    /** Taste: scroll position and spotlight cards stay fixed for a visit, so closing a panel or month view lands back on what opened it. Off = round 41. */
-    const val TASTE_FOCUS_KEEP = true
-    /** Taste: Month in review from 5 titles; under that, the most recent month with 5 or more. Retries when the data wasn't ready. Off = 10 titles, current or last month only. */
-    const val TASTE_REVIEW_FALLBACK = true
     /** Taste rows leave out anything you have rated (Trakt ratings and ratings made on this TV), not only your watch history; films and shows kept apart. Off = history only. */
     const val TASTE_SEEN_RATED = true
     /** Taste: rows, the titles panel, month views and live tiles read only the active profile's data; a build is dropped if the profile changes while it runs. Off = round 41. */
     const val TASTE_PROFILE_STRICT = true
-    /** Taste: the refresh button spins while rebuilding and says Updated; a long press re-reads every title's details. Off = silent refresh. */
-    const val TASTE_REFRESH_FEEDBACK = true
     // [fork] round 42b
-    /** Taste: Your people picks a different lens each visit (all time, lately, this year, directors, actors) from a wider pool. Off = the same all-time top eight. */
-    const val TASTE_PEOPLE_LENSES = true
-    /** Taste month view: a row of the titles watched that month, most recent first. Off = no row. */
-    const val TASTE_MONTH_TITLES = true
     // [fork] round 43
     /** Playback log (read-only): adds whether the filename says Dolby Vision, Custom Network on/off, time to ready, and MISS when a DV-named file came out without Dolby Vision. Off = round 42 line. */
     const val DV_LOG_MORE = true
@@ -906,8 +886,6 @@ object NuvioCFeatures {
     // ---- round 57c (2026-11-21) ----
     /** Details: each episode card always uses the page's current focus requester, and requesters are never dropped. A card kept a stale one after the page rebuilt on a return from Sources, so focus was lost and the cards couldn't be reached. Off = official. */
     const val EPISODE_REQUESTER_LIVE = true
-    /** Details: info-level "NuvioCFocus" log lines tracing the focus restore (read with adb logcat). Diagnostics only. */
-    const val DETAIL_FOCUS_LOG = false
     /** Details: the episode restore lock never makes a card unfocusable once the restore id is cleared (the restored card lost focus to the season tabs in that frame). Off = official lock. */
     const val EPISODE_LOCK_RACE = true
     /** Details: back from Sources opened from the Play / Resume pill returns to that pill (and keeps the season you were on) instead of jumping to the played episode. Off = official episode return. */
@@ -1028,8 +1006,6 @@ object NuvioCFeatures {
     const val STATS_STEADY = true
     /** Expanded synopsis: the title's logo (same request as the details page, details logo height) in place of the title text; the name when there is no logo. Off = title text. */
     const val SYNOPSIS_LOGO = true
-    /** Lists menu: Left or Right from any list row jumps to Save, Up from Save returns to that row; the list box is a whole number of 40 dp rows with 6 dp focus room, so no row or focus ring is cut. Off = round 60 menu. */
-    const val LISTS_SAVE_JUMP = true
 
     // ---- Round 66 ----
     /** Modern subtitle panel: official beta.4's format tag (SRT / ASS / VTT...) at the end of each row's second line, after the language and the SDH / Forced / CC tag. Off = no format tag. */
@@ -1554,8 +1530,6 @@ object NuvioCFeatures {
     const val EXPLORE_SAVED = true
     /** Explore: the start card's three posters are real current matches and change with the filters. Off = no posters. */
     const val EXPLORE_LIVE_FAN = true
-    /** Explore: Movies / Shows chips show their own match counts (one extra count per change). Off = no counts on the chips (round 86, owner: counts not needed on the tabs). */
-    const val EXPLORE_TYPE_COUNTS = false
     /** Explore: at 0 matches, the filter cutting the most is named and offered as Loosen (also after every match was shown). Off = no hint. */
     const val EXPLORE_NO_MATCH_HINT = true
     /** Explore result: MATCHED line of the set filters the title meets. Off = no line. */
@@ -1572,8 +1546,6 @@ object NuvioCFeatures {
     const val EXPLORE_REPLACES_DISCOVER = true
     /** Explore's own icon (filter with a sparkle) in the sidebar and Settings, not Discover's compass. Off = compass. */
     const val EXPLORE_ICON = true
-    /** Explore rows: the label takes the free width, so every value and chevron end on one right-hand line (start screen, All filters, search, Saved). Off = not checked (always on in code). */
-    const val EXPLORE_ALIGN = true
     /** Explore Pool list: plain words (Popular, Balanced, Hidden gems, Everything), one font, no hint lines. Off = old hints. */
     const val EXPLORE_POOL_PLAIN = true
     /** Explore Genres opens its own panel (any of these / all of these, quick picks, genre chips, live count). Off = the long dropdown. */

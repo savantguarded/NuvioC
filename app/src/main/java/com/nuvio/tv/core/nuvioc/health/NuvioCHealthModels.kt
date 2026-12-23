@@ -82,9 +82,6 @@ data class TorBoxHealth(
     val daysLeft: Int? = null,
     val latencyMs: Int? = null,
     val unwell: Boolean = false,
-    val incident: String? = null,
-    val incidentSince: String? = null,
-    val maintenanceUntil: String? = null
 )
 
 /** Everything the Add-ons page and the summary page draw. */

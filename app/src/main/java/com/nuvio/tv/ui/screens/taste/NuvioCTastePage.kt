@@ -1,17 +1,6 @@
 package com.nuvio.tv.ui.screens.taste
 
-// [fork] Nuvio C round 40 `taste_v2`: the reworked Taste page.
-//
-// Top to bottom: "Taste" with the profile name and the range pills (All time, This year, 90 days, Month);
-// the Taste DNA ring with its one-line summary beside the Spin my taste card (first focus); live tiles; six spotlight
-// cards (redrawn each visit, each one opens what it describes); Your people; this visit's poster rows; Recaps.
-// A month view swaps the live tiles for that month's numbers. The first build shows the genres forming from real
-// lookup progress instead of a bare line. Charts are static native drawings; the only motion is the tile count-up
-// (once, 200 ms), the first-build screen and marquees on focused, truncated text.
-//
-// Focus: Spin first; Down = live tiles are skipped (not focusable) so the spotlight's first card; Up from the hero =
-// the pills. Every row restores the item you left and keeps its focused item at the row's start (no bounce), and a
-// held Left on a row's first item stops there (a fresh press opens the sidebar).
+// [fork] Nuvio C round 40 `taste_v2`: the first-build screen of Insights: genre bars grow from real lookup progress.
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -37,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,8 +52,6 @@ private val NF: NumberFormat = NumberFormat.getIntegerInstance(Locale.US)
 internal val TASTE_RING = listOf(
     Color(0xFFF0607E), Color(0xFFF39A4A), Color(0xFFF2C95C), Color(0xFF4FC4BA), Color(0xFF5AA3F0), Color(0xFF9B8CF5)
 )
-/** Per-row memory of the last focused item, kept for the page's life (Back from a title lands where you were). */
-class NuvioCTasteRowMemory { var index by mutableIntStateOf(0) }
 
 /** First build: posters from the profile's history drift down into genre bars that grow as titles are read. */
 @Composable
@@ -116,5 +102,3 @@ internal fun TasteBuilding(state: NuvioCTasteState, accent: Color) {
         }
     }
 }
-
-// ---- focus helpers ---------------------------------------------------------------------------------------

@@ -2,7 +2,6 @@ package com.nuvio.tv.ui.screens.livetv
 
 // [fork] Nuvio C round 111 LIVE_TV_111: the Live TV page: Channels, Guide and Sports.
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState

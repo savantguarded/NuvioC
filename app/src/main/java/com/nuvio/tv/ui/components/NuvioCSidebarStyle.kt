@@ -37,8 +37,6 @@ object NuvioCSidebarStyle {
         _fade.value = fadeSaved && !_prism.value
     }
 
-    fun setFade(context: Context, on: Boolean) = setStyle(context, fade = on, prism = false)
-
     fun setStyle(context: Context, fade: Boolean, prism: Boolean) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
             putBoolean(KEY, fade)

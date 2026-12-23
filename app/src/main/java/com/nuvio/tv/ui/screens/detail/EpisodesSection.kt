@@ -605,9 +605,8 @@ fun EpisodesRow(
     // card unfocusable, which is how the episode row got stuck.
     var restoreLock by remember { mutableStateOf(false) }
     val nuvioCRowSpec108 = androidx.compose.runtime.rememberUpdatedState(com.nuvio.tv.ui.components.rememberNuvioCRowSpec107(cardMetrics.rowHorizontalPadding)) // [fork] round 108
-    LaunchedEffect(restoreLock) { NuvioCFocusLog.i("restoreLock=$restoreLock"); if (restoreLock) { delay(2_000); restoreLock = false } }
+    LaunchedEffect(restoreLock) { if (restoreLock) { delay(2_000); restoreLock = false } }
     LaunchedEffect(restoreFocusToken, restoreEpisodeId, dedupedEpisodes) {
-        NuvioCFocusLog.i("episode restore effect token=$restoreFocusToken ep=$restoreEpisodeId list=${dedupedEpisodes.size} inList=${dedupedEpisodes.any { it.id == restoreEpisodeId }}")
         if (restoreFocusToken <= 0 || restoreEpisodeId.isNullOrBlank()) { restoreLock = false; return@LaunchedEffect }
         restoreLock = true
         try {
@@ -655,12 +654,10 @@ fun EpisodesRow(
             // [fork] round 69 focus_return_v69: a time budget, not a frame count. Coming back from the player the row
             // is still rebuilding (watched marks, progress) and frames stall, so 24 single frames (~0.4 s) ran out.
             val started = System.currentTimeMillis()
-            var attempt = 0
             while (com.nuvio.tv.core.nuvioc.NuvioCRound69Rules.keepTrying(started, System.currentTimeMillis())) {
                 val requester = episodeFocusRequesters[restoreEpisodeId]
                 // [fork] round 70 EPISODE_FOCUS_V70: asked at once in the first frames (no frame wait), while Play is held off
                 val ok = requester != null && (if (NuvioCEpisodeReturn70.holding) runCatching { requester.requestFocus() }.getOrDefault(false) else requester.requestFocusAfterFrames(frames = 1))
-                NuvioCFocusLog.i("episode restore v69 attempt=${attempt++} requester=${requester != null} ok=$ok")
                 if (ok && com.nuvio.tv.NuvioCFeatures.EPISODE_FOCUS_V71) {
                     // [fork] round 71: a request isn't proof. Wait for the card to report focus and keep it for ~0.5 s
                     // (re-asking if something takes it), with Play held off the whole time.
@@ -671,7 +668,6 @@ fun EpisodesRow(
                         if (NuvioCEpisodeReturn70.focusedEpisodeId == restoreEpisodeId) steady++
                         else { steady = 0; episodeFocusRequesters[restoreEpisodeId]?.let { r -> runCatching { r.requestFocus() } } }
                     }
-                    NuvioCFocusLog.i("episode restore v71 steady=$steady")
                 }
                 if (ok) {
                     val id = restoreEpisodeId
@@ -699,7 +695,6 @@ fun EpisodesRow(
         repeat(EPISODE_RESTORE_FOCUS_ATTEMPTS) { attempt ->
             val requester = episodeFocusRequesters[restoreEpisodeId]
             val ok = requester != null && requester.requestFocusAfterFrames(frames = 1)
-            NuvioCFocusLog.i("episode restore attempt=$attempt requester=${requester != null} ok=$ok")
             if (ok) {
                 // [fork] round 57b detail_return_guard: keep the card focused while the row settles after a return
                 if (com.nuvio.tv.NuvioCFeatures.DETAIL_RETURN_GUARD && NuvioCDetailReturnGuard.active) {

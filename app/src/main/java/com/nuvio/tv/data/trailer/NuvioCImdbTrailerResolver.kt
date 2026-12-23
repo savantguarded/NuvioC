@@ -164,23 +164,6 @@ class NuvioCImdbTrailerResolver @Inject constructor() {
         return (cur as? String) ?: cur?.toString()?.takeIf { it != "null" }
     }
 
-    private fun deepInt(o: JSONObject?, vararg keys: String): Int? {
-        var cur: Any? = o
-        for (k in keys) { cur = (cur as? JSONObject)?.opt(k) ?: return null }
-        return when (cur) {
-            is Int -> cur
-            is Number -> cur.toInt()
-            is String -> cur.toIntOrNull()
-            else -> null
-        }
-    }
-
-    private fun deepObj(o: JSONObject?, vararg keys: String): JSONObject? {
-        var cur: Any? = o
-        for (k in keys) { cur = (cur as? JSONObject)?.opt(k) ?: return null }
-        return cur as? JSONObject
-    }
-
     /** Height from an IMDb definition label, hardened against non-`NNNNp` variants (4K/UHD/HD/SD...). */
     private fun defHeight(def: String): Int {
         val d = def.trim().uppercase().removePrefix("DEF_").uppercase()

@@ -1,6 +1,5 @@
 package com.nuvio.tv
 
-import com.nuvio.tv.core.nuvioc.NuvioCCloudSettings
 import com.nuvio.tv.data.nuvioc.NuvioCTasteCard
 import com.nuvio.tv.data.nuvioc.NuvioCTasteTitle
 import com.nuvio.tv.data.nuvioc.computeTasteCardPage
@@ -14,7 +13,6 @@ import com.nuvio.tv.ui.screens.player.NuvioCStatsSection
 import com.nuvio.tv.ui.screens.player.nuvioCStatsTemplate
 import com.nuvio.tv.ui.screens.player.nuvioCSteadySections
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
