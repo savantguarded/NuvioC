@@ -122,7 +122,10 @@ internal val NUVIO_C_HUD_MERGES: Map<String, List<NuvioCHudMerge>> = mapOf(
         NuvioCHudMerge("Cache", listOf("Cache" to null)),
         NuvioCHudMerge("Loaded", listOf("Loaded" to null, "Last request" to "last request", "Load errors" to "errors"))
     ),
-    "SYSTEM" to if (com.nuvio.tv.NuvioCFeatures.HUD_FIT_81) listOf( // [fork] round 81: Memory takes Throttle's row; throttling joins CPU
+    "SYSTEM" to if (com.nuvio.tv.NuvioCFeatures.HUD_STILL_114) listOf( // [fork] round 114: heat and paging join a line that is always there
+        NuvioCHudMerge("CPU", listOf("CPU" to null, "CPU clock" to null, "Throttle" to null, "Thermal" to "heat")),
+        NuvioCHudMerge("Memory", listOf("Memory" to null, "Paging" to "paging"))
+    ) else if (com.nuvio.tv.NuvioCFeatures.HUD_FIT_81) listOf( // [fork] round 81: Memory takes Throttle's row; throttling joins CPU
         NuvioCHudMerge("CPU", listOf("CPU" to null, "CPU clock" to null, "Throttle" to null)),
         NuvioCHudMerge("Memory", listOf("Memory" to null)),
         NuvioCHudMerge("Paging", listOf("Paging" to null)),
@@ -142,7 +145,8 @@ internal fun nuvioCHudLines69(sections: List<NuvioCStatsSection>): List<NuvioCSt
         val got = m.parts.mapNotNull { (label, suffix) -> byLabel[label]?.let { it to suffix } }
         if (got.isEmpty()) return@mapNotNull null
         if ((m.label == "Paging" || m.label == "Thermal") && got.all { it.first.severity == DebugStatSeverity.NORMAL }) return@mapNotNull null
-        val known = got.filter { it.first.value != "—" && it.first.value.isNotBlank() }
+        val quiet = com.nuvio.tv.NuvioCFeatures.HUD_STILL_114 // a part that is fine is not said
+        val known = got.filter { it.first.value != "—" && it.first.value.isNotBlank() && !(quiet && it.first.value == "OK" && (it.first.label == "Paging" || it.first.label == "Thermal")) }
         val value = if (known.isEmpty()) "—" else known.joinToString(" · ") { (row, suffix) ->
             val v = if (com.nuvio.tv.NuvioCFeatures.HUD_FIT_81 && !row.marquee && row.label != "File") com.nuvio.tv.core.nuvioc.NuvioCRound81Rules.tidyHudValue(row.value) else row.value // [fork] round 81
             if (suffix == null) v else "$v $suffix"

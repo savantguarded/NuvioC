@@ -1643,10 +1643,6 @@ object NuvioCFeatures {
     /** Library page: one title line ("Library  MDBList · Watchlist", Saved / Cloud pills on the right) and one slim bar (List pill, Type / Sort / Genre / Year / Watched pills, round Random / Sync / Manage lists buttons that show their name on focus) in place of the six dropdowns and the buttons row, so posters start higher. Focus on the bar scrolls back to the top; Down from the bar lands on the first poster; held keys stop at the bar's ends and the grid's edges (no jump to the sidebar or a wrap to the next row). Off = official header, dropdowns and buttons. */
     const val LIBRARY_SLIM_95 = true
 
-    // ---- Round 96: owner's ask (2026-12-18): Home opens faster after picking a profile ----
-    /** Start-up screen after a profile pick (A-E): no wait for the account sync (A) or for pictures, and no 50-poster warm-up behind it (B); settled = 0.4 s of smooth frames, 4 s cap (C); the picked profile's first Home rows are fetched the moment you press it when it is the profile the app opened on (D); profiles dissolve in 150 ms and the screen fades out in 250 ms (E, were 300 + 500). Official's own Home loading is unchanged. Off = round 33 settle (sync and picture waits, 1.4 s steady, 20 s cap). */
-    const val STARTUP_FAST_96 = false // round 103: owner asked for the full revert (Home felt unsettled on start)
-
     // ---- Round 97: owner's asks (2026-12-18, canvases "Nuvio C: Explore" F1 and "Nuvio C: Library panel" Q2) ----
     /** Explore All filters (F1): two bands so every heading sits on one line. Top band, four rows each: What (Pool, Genres, Theme, Leave out) | When and how good (Year, Rating, Runtime, Age rating) | Availability (Where to watch, At home, Hide library, Show status). Bottom band, two rows each: Where from (Language, Origin) | Who (People, Studio / Network) | the Now set box. Off = round 94 columns. */
     const val EXPLORE_ALL_BANDS_97 = true
@@ -1892,4 +1888,14 @@ object NuvioCFeatures {
     const val SKIP_SOURCES_113 = true
     /** The player's Auto skip intro button counts for this sitting only and never writes the setting. */
     const val AUTO_SKIP_SESSION_113 = true
+
+    // ---- Round 114 (2026-12-23) ----
+    /** Concierge: Back in a row goes to its first card before it leaves the row or the page. */
+    const val CONCIERGE_BACK_114 = true
+    /** Insights: a past year is compared with the year before (not December), January with December, and a running month with the same days of the last one. */
+    const val INSIGHTS_COMPARE_114 = true
+    /** Insights: every cut line on a focusable card or row slides while focused (tiles, Top show, Firsts, Highlights, Stats strip). */
+    const val INSIGHTS_SCROLL_114 = true
+    /** Stats for nerds: heat and paging warnings join the CPU and Memory lines, so no line is ever added and the panel keeps its height. */
+    const val HUD_STILL_114 = true
 }

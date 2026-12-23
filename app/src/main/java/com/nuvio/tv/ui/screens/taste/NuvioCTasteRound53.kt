@@ -707,7 +707,8 @@ private fun Overview106(
 private fun TopShow106(o: NuvioCTasteOverview, modifier: Modifier, onOpen: (String, String) -> Unit) {
     val ms = o.mostShow
     val shape = RoundedCornerShape(16.dp)
-    Box(modifier.tasteOpen65(null, enabled = ms?.id != null, returnKey = "TOP_SHOW") { ms?.id?.let { onOpen(it, "series") } }.then(if (V107) Modifier.neatClip107(14.dp) else Modifier.clip(shape)).background(C_CARD).border(1.dp, C_EDGE, shape)) {
+    var on by remember { mutableStateOf(false) }
+    Box(modifier.onFocusChanged { on = it.isFocused }.tasteOpen65(null, enabled = ms?.id != null, returnKey = "TOP_SHOW") { ms?.id?.let { onOpen(it, "series") } }.then(if (V107) Modifier.neatClip107(14.dp) else Modifier.clip(shape)).background(C_CARD).border(1.dp, C_EDGE, shape)) {
         val picture = ms?.backdrop
         if (picture != null) {
             val context = LocalContext.current
@@ -719,7 +720,7 @@ private fun TopShow106(o: NuvioCTasteOverview, modifier: Modifier, onOpen: (Stri
             Text("Top show", style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 14.sp), color = Color.White.copy(alpha = 0.8f), maxLines = 1)
             val name = ms?.name ?: "No shows yet"
             val size = fitSp106(listOf(name), 400.dp, 22f, 14f, FontWeight.Bold)
-            Text(name, style = MaterialTheme.typography.titleLarge.copy(fontSize = size.sp, lineHeight = 27.sp), fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Slide114(name, on, MaterialTheme.typography.titleLarge.copy(fontSize = size.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold), Color.White)
             if (ms != null) Text("${ms.episodes} episodes · ${hm53(ms.minutes)}", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 15.sp), fontWeight = FontWeight.Normal, color = Color.White.copy(alpha = 0.76f), maxLines = 1)
         }
     }
@@ -744,16 +745,22 @@ private fun Modifier.neatClip107(radius: androidx.compose.ui.unit.Dp): Modifier 
         }
     }
 
+/** [fork] round 114 INSIGHTS_SCROLL_114: one line, cut with an ellipsis, that slides while its card or row is focused. */
+@Composable
+private fun Slide114(text: String, focused: Boolean, style: androidx.compose.ui.text.TextStyle, color: Color, modifier: Modifier = Modifier, textAlign: TextAlign? = null) =
+    FocusMarqueeText(text, focused && com.nuvio.tv.NuvioCFeatures.INSIGHTS_SCROLL_114, style, modifier, color, textAlign)
+
 /** Label, number, note: three single lines that always fit the card's height. */
 @Composable
 private fun RowScope.Tile106(label: String, value: String, note: String, open: Modifier) {
+    var on by remember { mutableStateOf(false) }
     Column(
-        Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 7.dp),
+        Modifier.weight(1f).fillMaxHeight().onFocusChanged { on = it.isFocused }.then(open).background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Label53(label, C_MUTE)
-        Text(value, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 21.sp, fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(note, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp), fontWeight = FontWeight.Normal, color = C_MUTE, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Slide114(value, on, MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 21.sp, fontFeatureSettings = "tnum", fontWeight = FontWeight.Bold), Color.White)
+        Slide114(note, on, MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.Normal), C_MUTE)
     }
 }
 
@@ -1000,12 +1007,13 @@ private fun Stats53(s: NuvioCTasteStats, f: com.nuvio.tv.data.nuvioc.NuvioCTaste
 
 @Composable
 private fun RowScope.StripCard59(label: String, value: String?, sub: String?, color: Color, open: Modifier = Modifier) {
-    Column(Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp),
+    var on by remember { mutableStateOf(false) }
+    Column(Modifier.weight(1f).fillMaxHeight().onFocusChanged { on = it.isFocused }.then(open).background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
         Label53(label, color)
         Row {
             Text(value ?: "–", style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
-            if (sub != null) Text("  $sub", style = MaterialTheme.typography.labelSmall, color = C_MUTE, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
+            if (sub != null) Slide114(sub, on, MaterialTheme.typography.labelSmall, C_MUTE, Modifier.alignByBaseline().padding(start = 7.dp))
         }
     }
 }
@@ -1524,11 +1532,11 @@ private fun Ledger57(modifier: Modifier, title: String, color: Color, lines: Lis
             val shown = lines.take((maxHeight / 26.dp).toInt().coerceAtLeast(1))
             Column(Modifier.fillMaxSize()) {
                 shown.forEachIndexed { i, (label, value) ->
-                    Row(Modifier.fillMaxWidth().weight(1f).then(lineOpens.getOrNull(i) ?: Modifier).padding(horizontal = if (lineOpens.isNotEmpty()) 6.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) { // [fork] round 65: lines open their target
+                    var on by remember(i) { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().weight(1f).onFocusChanged { on = it.isFocused }.then(lineOpens.getOrNull(i) ?: Modifier).padding(horizontal = if (lineOpens.isNotEmpty()) 6.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) { // [fork] round 65: lines open their target
                         Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Normal, color = C_MUTE, maxLines = 1, softWrap = false)
                         Spacer(Modifier.width(12.dp))
-                        Text(value ?: "–", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontFeatureSettings = "tnum"), fontWeight = FontWeight.Normal, color = Color.White,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                        Slide114(value ?: "–", on, MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontFeatureSettings = "tnum", fontWeight = FontWeight.Normal), Color.White, Modifier.weight(1f), TextAlign.End)
                     }
                     if (i < shown.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(C_EDGE))
                 }

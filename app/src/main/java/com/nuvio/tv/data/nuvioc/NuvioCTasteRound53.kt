@@ -122,6 +122,19 @@ internal fun tastePreviousWindow(window: LongRange, zone: ZoneId, nowMs: Long): 
     if (window.first == Long.MIN_VALUE) return null
     val start = Instant.ofEpochMilli(window.first).atZone(zone).toLocalDate()
     val endMs = minOf(window.last, nowMs)
+    if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_COMPARE_114) {
+        // [fork] round 114: told apart by length, so a past year is held against the year before (it was held against
+        // December) and January against December. A year or month still running is held against the same days.
+        val days = ChronoUnit.DAYS.between(start, Instant.ofEpochMilli(window.last).atZone(zone).toLocalDate()) + 1
+        val year = start.dayOfYear == 1 && days >= 365
+        if (year || (start.dayOfMonth == 1 && days in 28..31)) {
+            fun back(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).let { if (year) it.minusYears(1) else it.minusMonths(1) }
+            val from = (if (year) start.minusYears(1) else start.minusMonths(1)).atStartOfDay(zone).toInstant().toEpochMilli()
+            val to = if (window.last > nowMs) back(nowMs).toInstant().toEpochMilli() else window.first - 1
+            val name = if (year) (start.year - 1).toString() else start.minusMonths(1).month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.US)
+            return (from..to) to name
+        }
+    }
     return if (start.dayOfYear == 1 && Instant.ofEpochMilli(endMs).atZone(zone).year == start.year &&
         window.last >= nowMs - 1000) {
         // This year so far vs the same days last year

@@ -5,6 +5,7 @@ Rewrite this file at the end of every build session (do not append, keep it shor
 Updated: 2026-12-23. Published: rounds 112 and 113 together (run 51437677793), after round 111 (run 51353891354). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- Round 114 (canvas "Nuvio C: Round 114"), NOT BUILT. In code: Back in Concierge rows, Insights comparisons and sliding text, Stats for nerds height (switches ending in `_114`). Waiting for the owner's pick, not in code: bigger profile pills with the greeting on the clock line, Concierge title, Information with fixed places and three services, compact Stream info, Live TV pages.
 - Code clean-up and new README (2026-12-23, after round 113): only code nothing used was removed, no feature. About 2,200 lines: the old Insights page behind the current one (its cards were still worked out on every build and never shown), the focus log, the round 58 Nuvio Sync Library lists, 14 dead switches, unused texts, icons and imports. Upstream's own files were left alone.
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 113.
 - Round 112 (canvas "Nuvio C: Round 112"): switches ending in `_112`. Live TV changes, corners (6 / 10 / 16 dp in fork files) and " · " in place of the round dot have no switch. Tests: `NuvioCRound112Test.kt`, `NuvioCLiveTvTest.kt`.
@@ -18,7 +19,7 @@ Updated: 2026-12-23. Published: rounds 112 and 113 together (run 51437677793), a
 - Not done from the round 106 list: splitting the Library and player screen state. The fast-moving part (position) is already separate, so the gain is small and the merge risk is not.
 - Taste is called Insights on screen; the code keeps the name Taste.
 - Prism is called Modern on screen; the code keeps the name Prism. Official's Modern sidebar code stays, unreachable.
-- Round 96 fast start stays off at owner's request (`STARTUP_FAST_96`).
+- Round 96 fast start is gone (owner, 2026-12-23): Home keeps the settled start.
 - Branch `round85-explore` may still be on GitHub (the proxy can't delete branches).
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Fixing the first is waiting on the owner; until then rerun.
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.

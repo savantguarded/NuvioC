@@ -132,6 +132,9 @@ internal fun NuvioCConciergePage112(
     val head = if (front != null) 1 else 0
     /** The door you came through, while you are in its row: Back returns to it. */
     var through by remember { mutableStateOf<Int?>(null) }
+    /** [fork] round 114 CONCIERGE_BACK_114: past the first card of a row, and the page (not the sidebar) holds focus. */
+    var deep by remember { mutableStateOf(false) }
+    var inside by remember { mutableStateOf(false) }
 
     /** Where to land in [line]: where you were in it, else its first. */
     fun place(line: String): FocusRequester? {
@@ -172,6 +175,15 @@ internal fun NuvioCConciergePage112(
             place(FRONT)?.requestFocusAfterFrames()
         }
     }
+    // [fork] round 114: Back first goes to the row's beginning, as on Home; the next Back does what it did before
+    BackHandler(enabled = com.nuvio.tv.NuvioCFeatures.CONCIERGE_BACK_114 && deep && inside) {
+        val line = spot.line ?: return@BackHandler
+        deep = false
+        scope.launch {
+            runCatching { spot.rows[line]?.scrollToItem(0) }
+            latestRequesters[line]?.firstOrNull()?.requestFocusAfterFrames()
+        }
+    }
 
     val official = LocalBringIntoViewSpec.current
     val density = LocalDensity.current
@@ -196,15 +208,15 @@ internal fun NuvioCConciergePage112(
     CompositionLocalProvider(LocalBringIntoViewSpec provides vertical) {
     LazyColumn(
         state = spot.column,
-        modifier = Modifier.fillMaxSize().nuvioCListGate().focusRequester(content)
+        modifier = Modifier.fillMaxSize().nuvioCListGate().onFocusChanged { inside = it.hasFocus }.focusRequester(content)
             .focusProperties { onEnter = { place(here())?.let { r -> runCatching { r.requestFocus() } } } },
         contentPadding = PaddingValues(bottom = 150.dp)
     ) {
         if (front != null) item(key = FRONT, contentType = FRONT) {
             Front(
                 front, ui.hello, ui.under, corner, lead, doors, margin,
-                onLead = { spot.line = FRONT; spot.title = LEAD; through = null },
-                onDoor = { i -> spot.line = FRONT; spot.title = "$DOOR$i"; through = null },
+                onLead = { spot.line = FRONT; spot.title = LEAD; through = null; deep = false },
+                onDoor = { i -> spot.line = FRONT; spot.title = "$DOOR$i"; through = null; deep = false },
                 lastDoor = { spot.along[FRONT] ?: 0 }, keepDoor = { spot.along[FRONT] = it },
                 onOpen = { onOpen(null, front.lead) }, onHold = onHold, onGo = { i -> go(front.doors[i].line, i) }
             )
@@ -233,7 +245,7 @@ internal fun NuvioCConciergePage112(
                                 Box(Modifier.nuvioCGlideItem107().nuvioCRowEdge(i == 0)) {
                                     Card(
                                         c, line.id, wide, corner, { if (c.fact.show) c.fact.id in watchedShows.value else c.fact.id in watchedFilms.value }, row[i],
-                                        onFocused = { spot.line = line.key; spot.title = c.fact.key; spot.along[line.key] = i; through?.let { d -> if (latestFront?.doors?.getOrNull(d)?.line != line.key) through = null } },
+                                        onFocused = { deep = i > 0; spot.line = line.key; spot.title = c.fact.key; spot.along[line.key] = i; through?.let { d -> if (latestFront?.doors?.getOrNull(d)?.line != line.key) through = null } },
                                         onOpen = { onOpen(line, c) }, onHold = { onHold(c) }
                                     )
                                 }

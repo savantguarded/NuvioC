@@ -99,9 +99,6 @@ private const val SETTLE_MIN_MS = 600L
 private const val SETTLE_IMAGES_CAP_MS = 14_000L
 private const val SETTLE_IMAGES_SYNC_CAP_MS = 20_000L
 private const val SETTLE_IMAGES_MIN_MS = 1_200L
-// [fork] round 96 STARTUP_FAST_96: official's Home loading no longer freezes the screen, so a short check is enough
-private const val SETTLE_FAST_CAP_MS = 4_000L
-private const val SETTLE_FAST_QUIET_MS = 400L
 
 /**
  * startup_settle: false from the moment Home reports ready ([ready]) until it has settled, then true for good.
@@ -125,11 +122,9 @@ fun rememberNuvioCStartupSettled(key: Any, ready: Boolean): Boolean {
             last = now
             val elapsed = (now - start) / 1_000_000L
             // startup_settle_sync: on a cold start the full watched-history sync is what freezes Home, so wait it out.
-            val fast = NuvioCFeatures.STARTUP_FAST_96 // [fork] round 96: no sync or picture wait, short steady check
-            val syncing = !fast && NuvioCFeatures.STARTUP_SETTLE_SYNC && com.nuvio.tv.core.nuvioc.NuvioCStartup.syncRunning.value
-            val images = !fast && NuvioCFeatures.STARTUP_SETTLE_IMAGES // [fork] round 33: also wait for the first rows' pictures
+            val syncing = NuvioCFeatures.STARTUP_SETTLE_SYNC && com.nuvio.tv.core.nuvioc.NuvioCStartup.syncRunning.value
+            val images = NuvioCFeatures.STARTUP_SETTLE_IMAGES // [fork] round 33: also wait for the first rows' pictures
             val cap = when {
-                fast -> SETTLE_FAST_CAP_MS
                 images && NuvioCFeatures.STARTUP_SETTLE_SYNC -> SETTLE_IMAGES_SYNC_CAP_MS
                 images -> SETTLE_IMAGES_CAP_MS
                 NuvioCFeatures.STARTUP_SETTLE_SYNC -> SETTLE_SYNC_CAP_MS
@@ -137,7 +132,6 @@ fun rememberNuvioCStartupSettled(key: Any, ready: Boolean): Boolean {
             }
             val pictures = !images || com.nuvio.tv.core.nuvioc.NuvioCStartup.imagesQuiet()
             val steady = when {
-                fast -> nuvioCStartupSettled(gaps, quietMs = SETTLE_FAST_QUIET_MS)
                 images -> nuvioCStartupSettled(gaps, quietMs = 1_400L)
                 else -> nuvioCStartupSettled(gaps)
             }

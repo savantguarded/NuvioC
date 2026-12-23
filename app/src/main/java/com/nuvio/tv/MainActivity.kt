@@ -313,9 +313,6 @@ open class MainActivity : ComponentActivity() {
     lateinit var nuvioCLive: dagger.Lazy<com.nuvio.tv.data.nuvioc.live.NuvioCLiveRepo> // [fork] round 111 LIVE_TV_111
 
     @Inject
-    lateinit var nuvioCHomePrefetcher: dagger.Lazy<com.nuvio.tv.ui.screens.home.HomeCatalogPrefetcher> // [fork] round 96 STARTUP_FAST_96
-
-    @Inject
     lateinit var nuvioCExplorePrefs: com.nuvio.tv.data.nuvioc.NuvioCExplorePrefs // [fork] round 85 EXPLORE (was Roulette's prefs and pool)
 
     @Inject
@@ -964,9 +961,6 @@ open class MainActivity : ComponentActivity() {
                         androidx.compose.runtime.SideEffect { nuvioCPickerShown = true } // [fork] startup_to_profiles
                         startupDestination = if (splashTriggered) StartupDestination.Loading else StartupDestination.ProfileSelection
                         ProfileSelectionScreen(
-                            onNuvioCProfilePicked = { pickedId -> // [fork] round 96: fetch the first rows at the press
-                                if (com.nuvio.tv.NuvioCFeatures.STARTUP_FAST_96) nuvioCHomePrefetcher.get().refreshOnPick(pickedId)
-                            },
                             onProfileClicked = {
                                 splashTriggered = true
                                 if (com.nuvio.tv.NuvioCFeatures.STARTUP_SETTLE_TRANSITION && startupSplashEnabled) nuvioCDissolving = true // [fork]
@@ -1512,7 +1506,6 @@ open class MainActivity : ComponentActivity() {
                                 nuvioCSwitchScope.launch { nuvioCSplashAlpha.animateTo(1f, tween(280, easing = LinearOutSlowInEasing)) }.join()
                             }
                             try {
-                            if (com.nuvio.tv.NuvioCFeatures.STARTUP_FAST_96) nuvioCHomePrefetcher.get().refreshOnPick(id)
                             profileManager.setActiveProfile(id)
                             checkNotNull(kotlinx.coroutines.withTimeoutOrNull(PRISM_PROFILE_REQUEST_TIMEOUT_MS) {
                                 profileManager.activeProfileId.first { it == id }
@@ -1807,13 +1800,13 @@ open class MainActivity : ComponentActivity() {
                         if (!nuvioCSmooth) return@LaunchedEffect
                         if (showSplash) {
                             if (nuvioCDissolving && nuvioCSplashAlpha.value < 1f) {
-                                nuvioCSplashAlpha.animateTo(1f, tween(if (com.nuvio.tv.NuvioCFeatures.STARTUP_FAST_96) 150 else 300, easing = LinearOutSlowInEasing)) // [fork] round 96
+                                nuvioCSplashAlpha.animateTo(1f, tween(300, easing = LinearOutSlowInEasing))
                             } else {
                                 nuvioCSplashAlpha.snapTo(1f)
                             }
                             nuvioCDissolving = false
                         } else if (nuvioCSplashAlpha.value > 0f) {
-                            nuvioCSplashAlpha.animateTo(0f, tween(if (com.nuvio.tv.NuvioCFeatures.STARTUP_FAST_96) 250 else 500, easing = FastOutSlowInEasing)) // [fork] round 96
+                            nuvioCSplashAlpha.animateTo(0f, tween(500, easing = FastOutSlowInEasing))
                         }
                     }
                     LaunchedEffect(nuvioCDissolving) { // safety: never leave the profile screen held
