@@ -72,7 +72,8 @@ data class HeroPreview(
     val nuvioCStarring: String? = null, // [fork] round 77 STARRING_77: "A, B, C" from TMDB cast
     val nuvioCRole: String? = null, // [fork] round 109 CONCIERGE_109: the pick's job ("Sure thing")
     val nuvioCLine: String? = null, // the bar on Home: this sentence instead of facts and synopsis
-    val nuvioCFacts: String? = null // [fork] round 112: year, length, genres under it
+    val nuvioCFacts: String? = null, // [fork] round 112: year, length, genres under it
+    val nuvioCNewOf: NextUpInfo? = null // [fork] round 113: the Continue Watching show whose new episodes are counted
 )
 
 @Immutable
@@ -463,6 +464,7 @@ internal fun buildContinueWatchingItem(
                 else -> episodeCode
             }
             HeroPreview(
+                nuvioCNewOf = item.info.takeIf { it.isReleaseAlert }, // [fork] round 113
                 title = item.info.name,
                 logo = item.info.logo,
                 description = item.info.episodeDescription ?: if (item.info.badgeLabel != null) null else {

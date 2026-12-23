@@ -88,6 +88,7 @@ internal fun PlaybackSkipSegmentsSection(
         onToggle = { onUpdate { setSkipIntroEnabled(!settings.skipIntroEnabled) } },
         enabled = internalPlayer
     )
+    NuvioCSkipSourcesRow113() // [fork] round 113
 
     SettingsSectionLabel(
         text = stringResource(R.string.playback_auto_skip_segments),

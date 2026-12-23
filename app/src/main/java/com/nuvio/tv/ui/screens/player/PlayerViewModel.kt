@@ -43,6 +43,7 @@ import com.nuvio.tv.data.trailer.TrailerService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -324,10 +325,12 @@ class PlayerViewModel @Inject constructor(
     /** [fork] round 39 osd_auto_skip: auto skip intro on / off from the player (the Settings switch, same profile). */
     val nuvioCAutoSkipIntro: kotlinx.coroutines.flow.StateFlow<Boolean> = playerSettingsDataStore.playerSettings
         .map { com.nuvio.tv.data.local.AutoSkipSegmentType.INTRO in it.autoSkipSegmentTypes && it.skipIntroEnabled }
+        .combine(controller.nuvioCAutoIntro113) { set, session -> session ?: set } // [fork] round 113
         .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, false)
 
     fun nuvioCToggleAutoSkipIntro() {
         val turnOn = !nuvioCAutoSkipIntro.value
+        if (com.nuvio.tv.NuvioCFeatures.AUTO_SKIP_SESSION_113) { controller.nuvioCSetAutoIntro113(turnOn); return } // [fork] round 113
         viewModelScope.launch {
             if (turnOn) playerSettingsDataStore.setSkipIntroEnabled(true)
             playerSettingsDataStore.setAutoSkipSegmentTypeEnabled(com.nuvio.tv.data.local.AutoSkipSegmentType.INTRO, turnOn)

@@ -408,6 +408,9 @@ private fun dataAttributionItems() = listOf(
         url = IntroDbUrl,
         logo = LicenseLogo.Drawable(R.drawable.introdb_favicon)
     ),
+    // [fork] round 113 SKIP_SOURCES_113
+    LicenseAttributionItem(title = "SkipDB", body = stringResource(R.string.nuvio_c_skip113_credit_skipdb), url = "https://skipdb.tv/"),
+    LicenseAttributionItem(title = "TheIntroDB", body = stringResource(R.string.nuvio_c_skip113_credit_theintrodb), url = "https://theintrodb.org/"),
     LicenseAttributionItem(
         title = stringResource(R.string.licenses_attributions_imdb_title),
         body = stringResource(R.string.licenses_attributions_imdb_body),

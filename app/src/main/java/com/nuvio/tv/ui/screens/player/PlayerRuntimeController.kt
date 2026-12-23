@@ -612,6 +612,7 @@ class PlayerRuntimeController(
     internal var skipIntroEnabled: Boolean = true
     internal var parentalGuideEnabled: Boolean = false
     internal var autoSkipSegmentTypes: Set<AutoSkipSegmentType> = emptySet()
+    internal val nuvioCAutoIntro113 = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null) // [fork] round 113: Auto skip intro as chosen in this sitting; null = the setting
     internal var playerSettingsInitialized: Boolean = false
     internal var skipIntroFetchedKey: String? = null
     internal val autoSkippedIntervalKeys: MutableSet<String> = mutableSetOf()

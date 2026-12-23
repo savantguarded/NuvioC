@@ -492,6 +492,7 @@ class HomeViewModel @Inject constructor(
                     cwMetaCache.clear()
                     cwMetaNegativeCacheTimestamps.clear()
                     cwBadgeEpisodeCache.clear()
+                    NuvioCNewCount113.clear() // [fork] round 113
                     cwBadgeNextSeasonMs.clear()
                     cwTmdbIdCache.clear()
                     cwNextUpResolutionCache.clear()
@@ -592,6 +593,7 @@ class HomeViewModel @Inject constructor(
         cwMetaCache.clear()
         cwMetaNegativeCacheTimestamps.clear()
         cwBadgeEpisodeCache.clear()
+        NuvioCNewCount113.clear() // [fork] round 113
         cwBadgeNextSeasonMs.clear()
         cwTmdbIdCache.clear()
         cwNextUpResolutionCache.clear()

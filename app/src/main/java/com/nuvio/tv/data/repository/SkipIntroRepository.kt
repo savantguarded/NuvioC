@@ -59,14 +59,15 @@ class SkipIntroRepository @Inject constructor(
     private val animeSkipApi: AnimeSkipApi,
     private val simklResolver: SimklIdResolver,
     private val animeSkipSettingsDataStore: AnimeSkipSettingsDataStore,
-    private val tmdbService: TmdbService
+    private val tmdbService: TmdbService,
+    private val nuvioCSources: com.nuvio.tv.data.nuvioc.NuvioCSkipSources113 // [fork] round 113
 ) {
     private val cache = ConcurrentHashMap<String, List<SkipInterval>>()
     private val animeSkipShowIdCache = ConcurrentHashMap<String, String>()
     private val introDbConfigured = BuildConfig.INTRODB_API_URL.isNotEmpty()
 
     suspend fun getMovieSkipIntervals(contentId: String?, videoId: String? = null): List<SkipInterval> {
-        if (!introDbConfigured) return emptyList()
+        if (!introDbConfigured && !nuvioCSources.on) return emptyList() // [fork] round 113
         val ids = listOfNotNull(contentId, videoId).distinct()
         val imdbId = ids.firstNotNullOfOrNull { id ->
             id.substringBefore(':').takeIf { it.matches(Regex("tt[0-9]+")) }
@@ -79,6 +80,7 @@ class SkipIntroRepository @Inject constructor(
                 else -> null
             }
         } ?: return emptyList()
+        if (nuvioCSources.on) return nuvioCFilm113(imdbId) // [fork] round 113
         val key = "movie:$imdbId"
         cache[key]?.let { return it }
         return fetchFromIntroDb(imdbId, isMovie = true).also { cache[key] = it }
@@ -89,6 +91,7 @@ class SkipIntroRepository @Inject constructor(
      */
     suspend fun getSkipIntervals(imdbId: String?, season: Int, episode: Int): List<SkipInterval> = coroutineScope {
         if (imdbId == null) return@coroutineScope emptyList()
+        if (nuvioCSources.on) return@coroutineScope nuvioCEpisode113("$imdbId:$season:$episode", imdbId, season, episode) { nuvioCAnime113(imdbId, season, episode) } // [fork] round 113
         val cacheKey = "$imdbId:$season:$episode"
         cache[cacheKey]?.let { return@coroutineScope it }
 
@@ -132,6 +135,7 @@ class SkipIntroRepository @Inject constructor(
         imdbSeason: Int? = null,
         imdbEpisode: Int? = null
     ): List<SkipInterval> = coroutineScope {
+        if (nuvioCSources.on) return@coroutineScope nuvioCEpisode113("mal:$malId:$episode", imdbId, imdbSeason, imdbEpisode ?: episode) { nuvioCAnime113("mal", malId, episode, imdbId, imdbSeason, imdbEpisode) } // [fork] round 113
         val cacheKey = "mal:$malId:$episode"
         cache[cacheKey]?.let { return@coroutineScope it }
 
@@ -174,6 +178,7 @@ class SkipIntroRepository @Inject constructor(
         imdbSeason: Int? = null,
         imdbEpisode: Int? = null
     ): List<SkipInterval> = coroutineScope {
+        if (nuvioCSources.on) return@coroutineScope nuvioCEpisode113("kitsu:$kitsuId:$episode", imdbId, imdbSeason, imdbEpisode ?: episode) { nuvioCAnime113("kitsu", kitsuId, episode, imdbId, imdbSeason, imdbEpisode) } // [fork] round 113
         val cacheKey = "kitsu:$kitsuId:$episode"
         cache[cacheKey]?.let { return@coroutineScope it }
 
@@ -211,6 +216,58 @@ class SkipIntroRepository @Inject constructor(
 
         return@coroutineScope mergeByPriority(introDb, aniSkipDeferred.await(), animeSkipDeferred.await())
             .also { cache[cacheKey] = it }
+    }
+
+    // ---- [fork] round 113 SKIP_SOURCES_113 ----
+
+    /** An anime episode's other names: its MyAnimeList and AniList ids with its number there, and its place on IMDb. */
+    private class NuvioCAnime113(val mal: String?, val anilist: String?, val episode: Int, val imdb: String?, val season: Int?, val imdbEpisode: Int?)
+
+    /** From an IMDb episode; null for anything that isn't anime. */
+    private suspend fun nuvioCAnime113(imdbId: String, season: Int, episode: Int): NuvioCAnime113? {
+        val ids = simklResolver.resolveIdsForImdbEpisode(imdbId, season, episode) ?: return null
+        val local = simklResolver.getEpisodeMapping(ids.simklId, ids.type).firstOrNull { it.tvdbSeason == season && it.tvdbEpisode == episode }?.animeEpisode ?: episode
+        return NuvioCAnime113(ids.mal, ids.anilist, local, imdbId, season, episode)
+    }
+
+    private suspend fun nuvioCAnime113(service: String, id: String, episode: Int, imdbId: String?, imdbSeason: Int?, imdbEpisode: Int?): NuvioCAnime113? {
+        val ids = simklResolver.resolveIds(service, id)
+        val imdb = imdbId ?: ids?.imdb
+        val tvdb = if (imdb != null && imdbSeason == null && ids != null) simklResolver.resolveEpisodeTvdb(service, id, episode) else null
+        return NuvioCAnime113(if (service == "mal") id else ids?.mal, ids?.anilist, episode, imdb, imdbSeason ?: tvdb?.first, imdbEpisode ?: tvdb?.second ?: episode)
+    }
+
+    /**
+     * Every source at once, four seconds each. The ones that go by IMDb start right away when [imdbId] and [season] are known;
+     * otherwise, like the anime ones, as soon as [names] has found them.
+     */
+    private suspend fun nuvioCEpisode113(key: String, imdbId: String?, season: Int?, episode: Int?, names: suspend () -> NuvioCAnime113?): List<SkipInterval> = coroutineScope {
+        val config = nuvioCSources.config()
+        val cacheKey = "$key|${config.encode()}"
+        cache[cacheKey]?.let { return@coroutineScope it }
+        val anime = async { nuvioCSources.within { try { names() } catch (e: CancellationException) { throw e } catch (e: Exception) { null } } }
+        suspend fun place(): Triple<String, Int, Int>? = if (imdbId != null && season != null && episode != null) Triple(imdbId, season, episode)
+            else anime.await()?.let { a -> if (a.imdb != null && a.season != null && a.imdbEpisode != null) Triple(a.imdb, a.season, a.imdbEpisode) else null }
+        val asked = listOf(
+            async { place()?.let { (i, s, e) -> nuvioCSources.ask("skipdb", config) { nuvioCSources.skipDb(i, s, e) } }.orEmpty() },
+            async { place()?.let { (i, s, e) -> nuvioCSources.ask("theintrodb", config) { nuvioCSources.theIntroDb(i, s, e) } }.orEmpty() },
+            async { if (!introDbConfigured) emptyList() else place()?.let { (i, s, e) -> nuvioCSources.ask("introdb", config) { fetchFromIntroDb(i, s, e) } }.orEmpty() },
+            async { anime.await()?.let { a -> a.mal?.let { m -> nuvioCSources.ask("aniskip", config) { fetchFromAniSkip(m, a.episode) } } }.orEmpty() },
+            async { anime.await()?.let { a -> a.anilist?.let { l -> nuvioCSources.ask("animeskip", config) { fetchFromAnimeSkip(l, a.episode, season = null) } } }.orEmpty() }
+        )
+        nuvioCSources.choose(asked.flatMap { it.await() }, config).also { cache[cacheKey] = it }
+    }
+
+    private suspend fun nuvioCFilm113(imdbId: String): List<SkipInterval> = coroutineScope {
+        val config = nuvioCSources.config()
+        val cacheKey = "movie:$imdbId|${config.encode()}"
+        cache[cacheKey]?.let { return@coroutineScope it }
+        val asked = listOf(
+            async { nuvioCSources.ask("skipdb", config) { nuvioCSources.skipDb(imdbId, null, null) } },
+            async { nuvioCSources.ask("theintrodb", config) { nuvioCSources.theIntroDb(imdbId, null, null) } },
+            async { if (!introDbConfigured) emptyList() else nuvioCSources.ask("introdb", config) { fetchFromIntroDb(imdbId, isMovie = true) } }
+        )
+        nuvioCSources.chooseFilm(asked.flatMap { it.await() }, config).also { cache[cacheKey] = it }
     }
 
     /**

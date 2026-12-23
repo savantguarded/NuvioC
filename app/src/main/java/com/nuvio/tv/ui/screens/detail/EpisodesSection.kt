@@ -1486,7 +1486,8 @@ fun SeasonOptionsDialog(
     onDismiss: () -> Unit,
     onMarkSeasonWatched: () -> Unit,
     onMarkSeasonUnwatched: () -> Unit,
-    onMarkPreviousSeasonsWatched: () -> Unit = {}
+    onMarkPreviousSeasonsWatched: () -> Unit = {},
+    nuvioCOnFind: (() -> Unit)? = null // [fork] round 113
 ) {
     val primaryFocusRequester = remember { FocusRequester() }
 
@@ -1523,6 +1524,13 @@ fun SeasonOptionsDialog(
             ) {
                 Text(stringResource(R.string.episodes_mark_previous_seasons_watched))
             }
+        }
+        if (nuvioCOnFind != null) { // [fork] round 113
+            Button(
+                onClick = nuvioCOnFind,
+                colors = ButtonDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, contentColor = NuvioTheme.colors.TextPrimary),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(stringResource(R.string.nuvio_c_find113_menu)) }
         }
     }
 }

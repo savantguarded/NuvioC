@@ -517,9 +517,9 @@ internal fun PlayerRuntimeController.observeSubtitleSettings() {
             }
 
             val wasEnabled = skipIntroEnabled
-            skipIntroEnabled = settings.skipIntroEnabled
+            skipIntroEnabled = settings.skipIntroEnabled || nuvioCAutoIntro113.value == true // [fork] round 113
             parentalGuideEnabled = settings.parentalGuideEnabled
-            autoSkipSegmentTypes = settings.autoSkipSegmentTypes
+            autoSkipSegmentTypes = nuvioCAutoTypes113(settings.autoSkipSegmentTypes, nuvioCAutoIntro113.value) // [fork] round 113: this sitting's choice stays when another setting changes
             playerSettingsInitialized = true
 
             // Fetch parental guide on first settings emission (after we know
@@ -1131,5 +1131,22 @@ internal fun PlayerRuntimeController.observeDeviceLocalReleaseDecoderOnBackgroun
         deviceLocalPlayerPreferences.releaseDecoderOnBackground
             .distinctUntilChanged()
             .collect { enabled -> releaseDecoderOnBackground = enabled }
+    }
+}
+
+/** [fork] round 113 AUTO_SKIP_SESSION_113: the setting's parts, with the intro as chosen in this sitting ([session] null = as set). Pure, for tests. */
+internal fun nuvioCAutoTypes113(set: Set<com.nuvio.tv.data.local.AutoSkipSegmentType>, session: Boolean?): Set<com.nuvio.tv.data.local.AutoSkipSegmentType> = when (session) {
+    null -> set
+    true -> set + com.nuvio.tv.data.local.AutoSkipSegmentType.INTRO
+    false -> set - com.nuvio.tv.data.local.AutoSkipSegmentType.INTRO
+}
+
+/** [fork] round 113: Auto skip intro on or off until the player closes; the next episodes keep it. Nothing is saved. */
+internal fun PlayerRuntimeController.nuvioCSetAutoIntro113(on: Boolean) {
+    nuvioCAutoIntro113.value = on
+    autoSkipSegmentTypes = nuvioCAutoTypes113(autoSkipSegmentTypes, on)
+    if (on && !skipIntroEnabled) {
+        skipIntroEnabled = true
+        fetchSkipIntervals(contentId, currentSeason, currentEpisode)
     }
 }

@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -162,8 +164,15 @@ internal fun NuvioCSeriesGraphOverlay(
     onDismiss: () -> Unit,
     onEpisodeOk: ((season: Int, episode: Int) -> Unit)? = null, // [fork] GRAPH_OK_MENU: OK on a cell opens the episode menu
     focusEpisode: Pair<Int, Int>? = null, // [fork] GRAPH_OK_MENU: after the menu closes, focus moves here
-    focusToken: Int = 0
+    focusToken: Int = 0,
+    // [fork] round 113 EPISODE_SEARCH_113: finding an episode on this page
+    startInSearch: Boolean = false,
+    still: (Video) -> String? = { it.thumbnail },
+    onPlay: (Video) -> Unit = {},
+    onHold: (Video) -> Unit = {}
 ) {
+    val search = com.nuvio.tv.NuvioCFeatures.EPISODE_SEARCH_113
+    val find = remember { NuvioCEpisodeSearch113() }
     var showMine by remember { mutableStateOf(false) }
     val mineOn = showMine && mine.isNotEmpty()
     val ratings = remember(imdb, mine, mineOn) { if (mineOn) mine.mapValues { it.value.toDouble() } else imdb }
@@ -174,6 +183,8 @@ internal fun NuvioCSeriesGraphOverlay(
     var firstSeason by remember { mutableIntStateOf(0) }
     var firstEpisode by remember { mutableIntStateOf(0) }
     var onToggle by remember { mutableStateOf(false) }
+    val hasGraph = seasons.isNotEmpty() && (model.average != null || (loading && imdb.isEmpty()))
+    find.graph = hasGraph; find.mine = mine.isNotEmpty(); find.toggle = { onToggle = it }
     // Open on the next episode due (or the first one), once the seasons are known.
     LaunchedEffect(seasons.size) {
         if (si >= 0 || seasons.isEmpty()) return@LaunchedEffect
@@ -184,7 +195,17 @@ internal fun NuvioCSeriesGraphOverlay(
         firstEpisode = nuvioCGraphWindow(0, ei, NUVIO_C_GRAPH_EPISODES, model.maxEpisodes)
     }
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { repeat(2) { androidx.compose.runtime.withFrameNanos { } }; runCatching { focusRequester.requestFocus() } }
+    find.graphFocus = focusRequester
+    LaunchedEffect(Unit) {
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+        if (search) find.go(com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.opens(hasGraph, startInSearch)) else runCatching { focusRequester.requestFocus() }
+    }
+    // no ratings after all: the field is what is left to use
+    if (search) LaunchedEffect(hasGraph) {
+        repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+        if (!hasGraph && find.zone == com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone.GRAPH) find.go(com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone.FIELD)
+        else if (hasGraph && find.zone == com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone.FIELD && !startInSearch && !find.used) find.go(com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone.GRAPH) // the ratings came a moment later
+    }
     val focused = seasons.getOrNull(si)?.cells?.getOrNull(ei)
     // [fork] GRAPH_OK_MENU: when the episode menu closes, the graph follows to the episode it ended on and takes focus back
     LaunchedEffect(focusToken) {
@@ -196,11 +217,13 @@ internal fun NuvioCSeriesGraphOverlay(
             firstEpisode = nuvioCGraphWindow(firstEpisode, ei, NUVIO_C_GRAPH_EPISODES, model.maxEpisodes)
         }
         repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+        if (search && find.typed) find.go(com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone.RESULTS) else // [fork] round 113: back to the match the menu was opened on
         runCatching { focusRequester.requestFocus() }
     }
 
     fun move(ds: Int, de: Int) {
         if (seasons.isEmpty()) return
+        if (search && de < 0 && (onToggle || ei == 0)) { onToggle = false; find.go(com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone.FIELD); return } // [fork] round 113
         if (onToggle) {
             when {
                 de > 0 -> onToggle = false
@@ -217,14 +240,20 @@ internal fun NuvioCSeriesGraphOverlay(
         firstEpisode = nuvioCGraphWindow(firstEpisode, ei, NUVIO_C_GRAPH_EPISODES, model.maxEpisodes)
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = { if (!search || !find.back()) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             Modifier
                 .fillMaxSize()
                 .background(GraphBg)
                 .background(Brush.linearGradient(listOf(Color(0xFF1E2B2A), GraphBg), end = Offset(900f, 900f)))
                 .background(Brush.horizontalGradient(0.35f to GraphBg, 1f to GraphBg.copy(alpha = 0.75f)))
+        ) {
+        // [fork] round 113: the graph's focus is a layer of its own, beside the search field and the matches
+        Box(
+            Modifier
+                .fillMaxSize()
                 .focusRequester(focusRequester)
+                .then(if (search) Modifier.focusProperties { canFocus = !find.typed }.onFocusChanged { if (it.isFocused) find.zone = com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone.GRAPH else onToggle = false } else Modifier)
                 .focusable()
                 .onKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -243,7 +272,7 @@ internal fun NuvioCSeriesGraphOverlay(
                         else -> false
                     }
                 }
-        ) {
+        )
             // ---- title block ----
             Column(Modifier.padding(start = 40.dp, top = 26.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.height(40.dp).widthIn(max = 380.dp), contentAlignment = Alignment.CenterStart) {
@@ -257,7 +286,8 @@ internal fun NuvioCSeriesGraphOverlay(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(R.string.nuvio_c_graph_summary, seasons.size, model.episodeCount, model.average?.let(::fmt) ?: "—"),
+                        if (search && !hasGraph) stringResource(R.string.nuvio_c_find113_summary, seasons.size, model.episodeCount) // [fork] round 113
+                        else stringResource(R.string.nuvio_c_graph_summary, seasons.size, model.episodeCount, model.average?.let(::fmt) ?: "—"),
                         fontSize = 12.sp, color = Mid, maxLines = 1
                     )
                     if (mine.isNotEmpty()) {
@@ -275,12 +305,14 @@ internal fun NuvioCSeriesGraphOverlay(
                 }
             }
 
+            if (search) NuvioCEpisodeSearchUi113(find, videos, isWatched, still, onPlay, onHold) // [fork] round 113
+            if (!(search && find.typed)) {
             // ---- grid ----
             val v66 = com.nuvio.tv.NuvioCFeatures.GRAPH_V66
             val noGrid = seasons.isEmpty() || (loading && imdb.isEmpty() && !mineOn) || (v66 && !loading && model.average == null)
             if (noGrid && v66) { // [fork] round 66: one centred line, nothing else
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(if (loading && seasons.isNotEmpty()) R.string.nuvio_c_graph_loading else R.string.ratings_unavailable), fontSize = 14.sp, color = Mid)
+                    Text(stringResource(if (loading && seasons.isNotEmpty()) R.string.nuvio_c_graph_loading else if (search && seasons.isNotEmpty()) R.string.nuvio_c_find113_help else R.string.ratings_unavailable), fontSize = 14.sp, color = Mid)
                 }
             } else if (noGrid) {
                 Text(
@@ -311,7 +343,7 @@ internal fun NuvioCSeriesGraphOverlay(
                                 GraphCell(
                                     cell = cell,
                                     mine = mineOn,
-                                    focused = !onToggle && sIndex == si && e == ei,
+                                    focused = !onToggle && (!search || (find.zone != com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone.FIELD && find.zone != com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone.RESULTS)) && sIndex == si && e == ei,
                                     next = cell != null && next == (cell.season to cell.episode),
                                     watched = cell != null && isWatched(cell.season to cell.episode)
                                 )
@@ -341,7 +373,7 @@ internal fun NuvioCSeriesGraphOverlay(
             val (panelX, panelW) = if (com.nuvio.tv.NuvioCFeatures.GRAPH_V66) nuvioCGraphPanel() else 480 to 440 // [fork] round 66: after the grid's real edge
             val panelHidden = com.nuvio.tv.NuvioCFeatures.GRAPH_V66 && (seasons.isEmpty() || (loading && imdb.isEmpty() && !mineOn) || (!loading && model.average == null))
             if (!panelHidden) Column(Modifier.offset(x = panelX.dp, y = 104.dp).width(panelW.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                val panel = RoundedCornerShape(10.dp)
+                val panel = RoundedCornerShape(12.dp)
                 Column(
                     Modifier.fillMaxWidth().clip(panel).background(Color.White.copy(alpha = 0.06f)).border(1.dp, Color.White.copy(alpha = 0.10f), panel)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -355,7 +387,7 @@ internal fun NuvioCSeriesGraphOverlay(
                     Text(c?.title ?: " ", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFEDEDED), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         val r = c?.rating
-                        Box(Modifier.clip(RoundedCornerShape(6.dp)).background(r?.let(::nuvioCGraphColor) ?: Color(0xFF1D1D24)).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                        Box(Modifier.clip(RoundedCornerShape(5.dp)).background(r?.let(::nuvioCGraphColor) ?: Color(0xFF1D1D24)).padding(horizontal = 8.dp, vertical = 3.dp)) {
                             Text(r?.let(::fmt) ?: "—", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = r?.let(::nuvioCGraphTextColor) ?: Mid)
                         }
                         Text(c?.let { compareLine(it, seasons) } ?: "", fontSize = 12.sp, color = Mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -394,6 +426,7 @@ internal fun NuvioCSeriesGraphOverlay(
                     }
                 }
             }
+            } // [fork] round 113
         }
     }
 }

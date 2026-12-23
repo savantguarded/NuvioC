@@ -2362,7 +2362,8 @@ private fun MetaDetailsContent(
         .showStandardDetailRatings(isMdbListRatingsActive)
     val visibleMdbListRatings = mdbListRatings.takeIf { isMdbListRatingsActive }
     // [fork] round 65 series_graph: the Ratings row leaves the page; a hero button opens the graph instead
-    val nuvioCGraphAvailable = com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH && isTvShow && showEpisodeImdbRatings
+    val nuvioCGraphAvailable = com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH && isTvShow && (showEpisodeImdbRatings || (com.nuvio.tv.NuvioCFeatures.EPISODE_SEARCH_113 && meta.videos.any { it.season != null && it.episode != null })) // [fork] round 113: also for finding episodes
+    var nuvioCFind113 by remember(meta.id) { mutableStateOf(false) } // [fork] round 113: opened from a season's menu, straight into the field
     val hasRatingsSection = isTvShow && showEpisodeImdbRatings && !com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH
     val strTabCast = stringResource(R.string.detail_tab_cast)
     val strTabRatings = stringResource(R.string.detail_tab_ratings)
@@ -3878,6 +3879,7 @@ private fun MetaDetailsContent(
                 isFullyWatched = isSeasonFullyWatched(season),
                 hasPreviousSeasons = hasPreviousSeasons,
                 onDismiss = { seasonOptionsDialogSeason = null },
+                nuvioCOnFind = if (com.nuvio.tv.NuvioCFeatures.EPISODE_SEARCH_113 && nuvioCGraphAvailable) ({ seasonOptionsDialogSeason = null; nuvioCFind113 = true; nuvioCLoadGraph(); nuvioCShowGraph = true }) else null, // [fork] round 113
                 onMarkSeasonWatched = {
                     onMarkSeasonWatched(season)
                     seasonOptionsDialogSeason = null
@@ -4027,11 +4029,15 @@ private fun MetaDetailsContent(
                 mine = nuvioCMine,
                 isWatched = { key -> episodeProgressMap[key]?.isCompleted() == true || watchedEpisodes.contains(key) },
                 next = nextToWatch?.let { n -> n.nextSeason?.let { s -> n.nextEpisode?.let { e -> s to e } } },
-                onDismiss = { nuvioCShowGraph = false; nuvioCGraphReturn++ },
+                onDismiss = { nuvioCShowGraph = false; if (nuvioCFind113) nuvioCFind113 = false else nuvioCGraphReturn++ }, // [fork] round 113: from a season's menu focus is still on that season
                 // [fork] GRAPH_OK_MENU: OK on a cell opens the details episode menu (official EpisodeOptionsOverlay)
                 onEpisodeOk = { season, episode -> nuvioCGraphVideoFor(meta.videos, season, episode)?.let { nuvioCGraphMenu = it } },
                 focusEpisode = nuvioCGraphFocusEp,
-                focusToken = nuvioCGraphFocusToken
+                focusToken = nuvioCGraphFocusToken,
+                startInSearch = nuvioCFind113, // [fork] round 113
+                still = { v -> v.thumbnail?.takeIf { !blurUnwatchedEpisodes || v.season?.let { s -> v.episode?.let { e -> episodeProgressMap[s to e]?.isCompleted() == true || watchedEpisodes.contains(s to e) } } == true } },
+                onPlay = { v -> nuvioCShowGraph = false; nuvioCFind113 = false; episodeClick(v) },
+                onHold = { v -> nuvioCGraphMenu = v }
             )
             nuvioCGraphMenu?.takeIf { com.nuvio.tv.NuvioCFeatures.GRAPH_OK_MENU }?.let { ep ->
                 val key = ep.season?.let { s -> ep.episode?.let { e -> s to e } }
@@ -4042,7 +4048,7 @@ private fun MetaDetailsContent(
                     nuvioCGraphFocusToken += 1
                 }
                 // Play leaves the graph too: Back from the player lands on the details page at that episode
-                val leaveGraph: () -> Unit = { nuvioCGraphMenu = null; nuvioCShowGraph = false }
+                val leaveGraph: () -> Unit = { nuvioCGraphMenu = null; nuvioCShowGraph = false; nuvioCFind113 = false }
                 EpisodeOptionsOverlay(
                     episode = ep,
                     imdbRating = key?.let { visibleEpisodeImdbRatings[it] }, // IMDb even when the graph shows Mine

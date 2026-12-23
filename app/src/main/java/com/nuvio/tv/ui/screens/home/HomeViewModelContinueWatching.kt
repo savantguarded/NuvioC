@@ -3137,6 +3137,7 @@ private fun HomeViewModel.publishBadgeUpdate(
     allWatchedEpisodes: Map<String, Set<Pair<Int, Int>>>,
     pipelineProfileId: Int
 ) {
+    if (profileManager.activeProfileId.value == pipelineProfileId) NuvioCNewCount113.update(cwBadgeEpisodeCache, allWatchedEpisodes) // [fork] round 113
     val validatedNotFullyWatched = mutableSetOf<String>()
     val updatedFullyWatched = allWatchedEpisodes.keys
         .filter { contentId ->

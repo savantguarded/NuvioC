@@ -876,7 +876,9 @@ private fun HeroTitleContent(
                     }
                 }.joinToString(separator = " · ")
             }
-            val hasLeadingMeta = leadingMetaText.isNotBlank()
+            val nuvioCNew = rememberNuvioCNew113(preview.nuvioCNewOf) // [fork] round 113: "S3 E4 · Title · 3 new episodes"
+            val nuvioCNewLine = if (nuvioCNew < 2) "" else (if (leadingMetaText.isBlank()) "" else " \u00B7 ") + androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_cw113_line, nuvioCNew)
+            val hasLeadingMeta = leadingMetaText.isNotBlank() || nuvioCNewLine.isNotEmpty()
 
             val runtimeText = preview.runtimeText
             val yearText = preview.yearText
@@ -886,7 +888,7 @@ private fun HeroTitleContent(
 
             if (hasLeadingMeta) {
                 NuvioFastText(
-                    text = leadingMetaText,
+                    text = leadingMetaText + nuvioCNewLine, // [fork] round 113
                     style = labelMedium,
                     color = NuvioTheme.colors.TextSecondary,
                     maxLines = 1,

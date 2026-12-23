@@ -510,7 +510,10 @@ fun ContinueWatchingCard(
     val effectiveNextUpLabel = if (useShortLabels) strNextUpShort else strNextUp
     val effectiveNewEpisodeLabel = if (useShortLabels) strNewEpisodeShort else strNewEpisode
     val today = java.time.LocalDate.now()
+    val nuvioCNew = com.nuvio.tv.ui.screens.home.rememberNuvioCNew113(nextUp) // [fork] round 113: "3 new"
+    val nuvioCNewText = if (nuvioCNew < 2) null else stringResource(if (nextUp?.isNewSeasonRelease == true) R.string.nuvio_c_cw113_season else R.string.nuvio_c_cw113_new, nuvioCNew)
     val nextUpBadgeText = remember(
+        nuvioCNewText, // [fork]
         nextUp,
         useShortLabels,
         cardContext,
@@ -533,7 +536,7 @@ fun ContinueWatchingCard(
                     computePremiereBadgeText(cardContext, info.released, info.airDateLabel) ?: strPremiere
                 }
             } else if (info.isReleaseAlert) {
-                if (info.isNewSeasonRelease) strNewSeason else effectiveNewEpisodeLabel
+                nuvioCNewText ?: if (info.isNewSeasonRelease) strNewSeason else effectiveNewEpisodeLabel // [fork] round 113
             } else if (!info.hasAired) {
                 val airDateText = if (useShortLabels) {
                     computeAirDateBadgeTextShort(cardContext, info.released, info.airDateLabel)
