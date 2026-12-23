@@ -135,6 +135,7 @@ private fun rememberNuvioCGlide107(): NuvioCGlide106? {
  * A row of cards with [margin] on both sides: with Gliding on, the ring travels and the row moves only when the next card is
  * past its edge. Put [nuvioCGlideExit107] on the row itself. With Fixed, nothing changes.
  */
+@kotlin.OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun NuvioCGlideRow107(margin: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
     val glide = rememberNuvioCGlide107()
