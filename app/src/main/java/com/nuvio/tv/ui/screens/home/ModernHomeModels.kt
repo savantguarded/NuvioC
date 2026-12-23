@@ -69,7 +69,10 @@ data class HeroPreview(
     val frozenBackdropUrl: String? = null,
     /** Same idea for the logo URL. */
     val frozenLogoUrl: String? = null,
-    val nuvioCStarring: String? = null // [fork] round 77 STARRING_77: "A, B, C" from TMDB cast
+    val nuvioCStarring: String? = null, // [fork] round 77 STARRING_77: "A, B, C" from TMDB cast
+    val nuvioCRole: String? = null, // [fork] round 109 CONCIERGE_109: the pick's job ("Sure thing")
+    val nuvioCReason: String? = null, // why it was picked, above the synopsis
+    val nuvioCLine: String? = null // the bar on Home: this sentence instead of facts and synopsis
 )
 
 @Immutable

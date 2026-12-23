@@ -616,7 +616,7 @@ internal fun ModernRowSection(
             } else Modifier
         )
     ) {
-        if (showRowTitle) { // [fork]
+        if (showRowTitle && row.title.isNotEmpty()) { // [fork]; round 109: Concierge's first row has no title
             val titleMediumStyle = MaterialTheme.typography.titleMedium
             val rowTitleStyle = remember(titleMediumStyle) {
                 titleMediumStyle.copy(fontWeight = FontWeight.SemiBold)
@@ -1049,7 +1049,15 @@ internal fun ModernRowSection(
                         }
                     }
 
-                    when (val payload = item.payload) {
+                    if (nuvioCIsConciergeItem(item)) { // [fork] round 109 CONCIERGE_109: the bar on Home, the page's five
+                        NuvioCConciergeSlot109(
+                            item = item, rowKey = row.key, index = index, requester = requester, targetFocusStore = targetFocusStore,
+                            barHeight = landscapeCatalogCardHeight, corner = posterCardCornerRadius, isWatched = isCatalogItemWatched,
+                            onFocused = onFocused, onSettled = onCatalogSelectionFocused, onItemFocus = onItemFocus,
+                            onOpenBar = onNavigateToFolderDetail, onOpen = onNavigateToDetail, onLongPress = onCatalogItemLongPress,
+                            modifier = Modifier.fillParentMaxWidth(if (row.key == NUVIO_C_CONCIERGE_ROW_KEY) 1f else 0.188f)
+                        )
+                    } else when (val payload = item.payload) {
                         is ModernPayload.ContinueWatching -> {
                             // [fork] library_calendar: a From Your Library card opens the title's page.
                             val comingUp = row.key == MODERN_COMING_UP_ROW_KEY

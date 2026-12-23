@@ -306,6 +306,9 @@ open class MainActivity : ComponentActivity() {
     lateinit var nuvioCTaste: dagger.Lazy<com.nuvio.tv.data.nuvioc.NuvioCTasteRepository> // [fork] round 39 taste_page
 
     @Inject
+    lateinit var nuvioCConcierge: dagger.Lazy<com.nuvio.tv.data.nuvioc.NuvioCConcierge> // [fork] round 109 CONCIERGE_109
+
+    @Inject
     lateinit var nuvioCHomePrefetcher: dagger.Lazy<com.nuvio.tv.ui.screens.home.HomeCatalogPrefetcher> // [fork] round 96 STARTUP_FAST_96
 
     @Inject
@@ -1281,12 +1284,17 @@ open class MainActivity : ComponentActivity() {
                     }
                     val activityMenuOn by com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.menu.collectAsState()
                     val activityInMenu = com.nuvio.tv.NuvioCFeatures.ACTIVITY && activityMenuOn
-                    val rootRoutes = remember(discoverLocation, calendarInMenu, shuffleInMenu, activityInMenu) {
+                    // [fork] round 109 CONCIERGE_109: its settings and Home bar follow the profile from the start; the page has a sidebar switch
+                    LaunchedEffect(Unit) { if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_109) nuvioCConcierge.get().start() }
+                    val conciergeConfig by com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.config.collectAsState()
+                    val conciergeInMenu = com.nuvio.tv.NuvioCFeatures.CONCIERGE_109 && conciergeConfig.menu
+                    val rootRoutes = remember(discoverLocation, calendarInMenu, shuffleInMenu, activityInMenu, conciergeInMenu) {
                         buildSet {
                             add(Screen.Home.route)
                             add(Screen.Search.route)
                             add(Screen.Library.route)
                             if (activityInMenu) add(Screen.Activity.route) // [fork] round 84
+                            if (conciergeInMenu) add(Screen.Concierge.route) // [fork] round 109
                             if (calendarInMenu) add(Screen.Calendar.route)
                             if (tasteInMenu) add(Screen.Taste.route) // [fork] round 39 taste_page
                             if (shuffleInMenu) add(Screen.Explore.route) // [fork] round 85 EXPLORE
@@ -1306,7 +1314,10 @@ open class MainActivity : ComponentActivity() {
                     val strNavShuffle = stringResource(R.string.nuvio_c_explore_title) // [fork] round 85: the sidebar says Explore
                     val strNavTaste = stringResource(if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_106) R.string.nuvio_c_insights else R.string.nuvio_c_taste) // [fork] round 39 taste_page
                     val strNavActivity = stringResource(R.string.nuvio_c_activity) // [fork] round 84
+                    val strNavConcierge = stringResource(R.string.nuvio_c_concierge) // [fork] round 109
                     val drawerItems = remember(
+                        strNavConcierge,
+                        conciergeInMenu,
                         strNavActivity,
                         activityInMenu,
                         strNavHome,
@@ -1394,6 +1405,12 @@ open class MainActivity : ComponentActivity() {
                                     iconRes = R.raw.sidebar_settings
                                 )
                             )
+                            if (conciergeInMenu) { // [fork] round 109
+                                add(size - 1, DrawerItem(route = Screen.Concierge.route, label = strNavConcierge, icon = com.nuvio.tv.ui.components.NuvioCConciergeIcon.vector))
+                            }
+                        }.let { items ->
+                            if (!com.nuvio.tv.NuvioCFeatures.SIDEBAR_ORDER_109) items
+                            else com.nuvio.tv.ui.components.NuvioCSidebarOrder109.sort(items) { it.route }
                         }
                     }
                     val selectedDrawerRoute = drawerItems.firstOrNull { item ->
@@ -1720,6 +1737,11 @@ open class MainActivity : ComponentActivity() {
                             // [fork] round 50 startup_job_queue: after Home settled, 3 min later, alone, never during a film
                             com.nuvio.tv.core.nuvioc.NuvioCStartupQueue.inTurn(afterMs = 180_000L) {
                                 runCatching { nuvioCTaste.get().refreshIfStale() }
+                            }
+                            // [fork] round 109 CONCIERGE_109: then today's Concierge picks, one or two requests at a time
+                            if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_109) com.nuvio.tv.core.nuvioc.NuvioCStartupQueue.inTurn(afterMs = 190_000L) {
+                                val wanted = com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.config.value
+                                if (wanted.home || wanted.menu) runCatching { nuvioCConcierge.get().refresh() }
                             }
                             return@LaunchedEffect
                         }
@@ -2230,10 +2252,13 @@ private fun LegacySidebarScaffold(
                     // gaps, Settings pinned at the bottom); its icon rail and open / close animations stay official.
                     val nuvioCLegacySlim = com.nuvio.tv.NuvioCFeatures.SIDEBAR_SLIM
                     val nuvioCLegacyPinned = if (nuvioCLegacySlim && drawerItems.size > 1 && drawerItems.last().route == Screen.Settings.route) drawerItems.last() else null
+                    // [fork] round 109 SIDEBAR_ORDER_109: with eight or nine pages the rows are a little lower and sit midway
+                    // between the profile and Settings
+                    val nuvioCTight = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_ORDER_109 && nuvioCLegacySlim) com.nuvio.tv.ui.components.NuvioCSidebarOrder109.rowHeight(drawerItems.size - 1) else null
                     Column(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .offset(y = 28.dp)
+                            .offset(y = if (nuvioCTight != null) 5.dp else 28.dp)
                             .fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(if (nuvioCLegacySlim) 4.dp else 10.dp),
                         horizontalAlignment = Alignment.Start
@@ -2243,6 +2268,7 @@ private fun LegacySidebarScaffold(
                             key(item.route) {
                                 LegacySidebarButton(
                                     slim = nuvioCLegacySlim,
+                                    slimHeight = nuvioCTight?.dp ?: 42.dp, // [fork] round 109
                                     label = item.label,
                                     iconRes = item.iconRes,
                                     icon = item.icon,
@@ -2404,6 +2430,7 @@ private fun LegacySidebarButton(
     expanded: Boolean,
     modifier: Modifier = Modifier,
     slim: Boolean = false, // [fork] round 37 sidebar_slim
+    slimHeight: androidx.compose.ui.unit.Dp = 42.dp, // [fork] round 109
     onClick: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -2448,7 +2475,7 @@ private fun LegacySidebarButton(
     Card(
         onClick = onClick,
         modifier = modifier
-            .height(if (slim) 42.dp else NuvioComponents.tokens.sidebar.itemHeight) // [fork] round 37 sidebar_slim
+            .height(if (slim) slimHeight else NuvioComponents.tokens.sidebar.itemHeight) // [fork] round 37 sidebar_slim
             .graphicsLayer {
                 scaleX = itemScale
                 scaleY = itemScale
@@ -3185,6 +3212,7 @@ internal fun navigateToDrawerRoute( // [fork] round 101: shared with NuvioCPrism
     }
     // [fork] round 86c EXPLORE_FRESH_VISIT: a one-shot mark that Explore reads when it shows (works whether its view
     // model is kept or new; reaching it from here failed for a new one, so the filters stayed)
+    if (targetRoute == Screen.Concierge.route) com.nuvio.tv.ui.screens.concierge.NuvioCConciergeVisit.sidebar() // [fork] round 109: Back opens the sidebar, as on the other pages
     if (targetRoute == Screen.Explore.route && com.nuvio.tv.NuvioCFeatures.EXPLORE_FRESH_VISIT) com.nuvio.tv.ui.screens.explore.NuvioCExploreVisit.markFresh()
     try {
         navController.navigate(targetRoute) {

@@ -768,6 +768,7 @@ private fun ModernHomeRoute(
             continueWatchingItems = uiState.continueWatchingItems
         )
     }
+    if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_109) androidx.compose.runtime.SideEffect { NuvioCHomeLook109.keep(projectedModernUiState) } // [fork] round 109: the Concierge page looks like Home
     ModernHomeContent(
         uiState = projectedModernUiState,
         modernPresentation = modernPresentation,

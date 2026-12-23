@@ -1846,4 +1846,12 @@ object NuvioCFeatures {
     const val EPISODE_STILL_108 = true
     /** Settings order: Audio starts with the languages; Sidebar starts with its look and holds every page switch; Focus movement under Poster Card; Continue Watching after Home Content; every trailer setting in one Trailers section. Off = round 107 places. */
     const val SETTINGS_ORDER_108 = true
+
+    // ---- Round 109 (2026-12-23) ----
+    /** Concierge: a page that picks five films and five shows a day for the profile, with the reason for each, plus rows of its own finds. Off = no page, no picks worked out. */
+    const val CONCIERGE_109 = true
+    /** Concierge's bar on Home, under Upcoming ("<Profile>'s Shortlist"): today's five in one wide card. Off = the page only. */
+    const val CONCIERGE_HOME_109 = true
+    /** Sidebar order in every style: Home, Search, Concierge, Explore, Discover, Library, Calendar, Activity, Insights, Settings; Classic fits up to nine pages above Settings. Off = round 108 order. */
+    const val SIDEBAR_ORDER_109 = true
 }

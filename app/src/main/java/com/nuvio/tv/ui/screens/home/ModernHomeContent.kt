@@ -808,7 +808,7 @@ fun ModernHomeContent(
                     val clampedIdx = row?.let {
                         index.coerceIn(0, (it.items.size - 1).coerceAtLeast(0))
                     } ?: 0
-                    row?.items?.getOrNull(clampedIdx)
+                    row?.items?.getOrNull(clampedIdx)?.let(::nuvioCConciergeLit) // [fork] round 109: the Concierge bar's hero is the lit pick
                 }
             }
 
@@ -845,7 +845,9 @@ fun ModernHomeContent(
                             mdbListRatingOrder = enrichedItem.mdbListRatingOrder,
                             frozenBackdropUrl = activeCarouselItem?.heroPreview?.frozenBackdropUrl,
                             frozenLogoUrl = activeCarouselItem?.heroPreview?.frozenLogoUrl,
-                            nuvioCStarring = com.nuvio.tv.ui.components.NuvioCStarring77.line(enrichedItem.nuvioCCast) // [fork] round 77
+                            nuvioCStarring = com.nuvio.tv.ui.components.NuvioCStarring77.line(enrichedItem.nuvioCCast), // [fork] round 77
+                            nuvioCRole = activeCarouselItem?.heroPreview?.nuvioCRole, // [fork] round 109
+                            nuvioCReason = activeCarouselItem?.heroPreview?.nuvioCReason
                         )
                     } else null
 
@@ -1143,13 +1145,14 @@ fun ModernHomeContent(
             val nuvioCBlockMax = if (nuvioCTextWidths != null) remember(nuvioCScreenWidth, rowHorizontalPadding, nuvioCHeroTextWidth) {
                 com.nuvio.tv.ui.components.NuvioCSynopsisFit.widths(nuvioCScreenWidth - rowHorizontalPadding - NuvioTheme.spacing.xxxl, nuvioCHeroTextWidth).last()
             } else null
-            val heroMetadataModifier = remember(rowHorizontalPadding, rowsViewportHeight, nuvioCHeroTextWidth, nuvioCTextWidths, nuvioCBlockMax) {
+            val nuvioCHeroTop = LocalNuvioCHeroTop109.current ?: com.nuvio.tv.ui.components.NUVIO_C_HOME_HERO_TOP // [fork] round 109: Concierge's header
+            val heroMetadataModifier = remember(rowHorizontalPadding, rowsViewportHeight, nuvioCHeroTextWidth, nuvioCTextWidths, nuvioCBlockMax, nuvioCHeroTop) {
                 Modifier
                     .align(Alignment.BottomStart)
                     .padding(start = rowHorizontalPadding, end = NuvioTheme.spacing.xxxl, bottom = NuvioTheme.spacing.none + rowsViewportHeight + (if (com.nuvio.tv.NuvioCFeatures.HERO_GAP_TIGHT_80) NuvioTheme.spacing.sm else NuvioTheme.spacing.lg)) // [fork] round 80: 8 dp more for the logo
                     .then(
                         if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) Modifier // [fork] hero spec: room above for the logo, never past the top clearance
-                            .padding(top = com.nuvio.tv.ui.components.NUVIO_C_HOME_HERO_TOP)
+                            .padding(top = nuvioCHeroTop)
                             .widthIn(max = nuvioCBlockMax ?: nuvioCHeroTextWidth)
                             .fillMaxWidth()
                         else Modifier.fillMaxWidth(MODERN_HERO_TEXT_WIDTH_FRACTION)

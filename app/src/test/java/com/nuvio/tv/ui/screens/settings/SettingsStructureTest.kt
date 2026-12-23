@@ -52,6 +52,7 @@ class SettingsStructureTest {
                 LayoutSection.CONTINUE_WATCHING, // [fork] round 108: next to Home content
                 LayoutSection.SIDEBAR,
                 LayoutSection.CALENDAR,
+                LayoutSection.CONCIERGE, // [fork] round 109
                 LayoutSection.EXPLORE, // [fork] round 85 (was SHUFFLE)
                 LayoutSection.FOCUSED_POSTER,
                 LayoutSection.POSTER_CARD,

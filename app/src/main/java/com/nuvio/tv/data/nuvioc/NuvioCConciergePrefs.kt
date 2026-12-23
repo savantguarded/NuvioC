@@ -33,7 +33,7 @@ object NuvioCConciergePrefs {
 
     fun read(context: Context, profile: Int): NuvioCConciergeConfig = prefs(context).let { p ->
         NuvioCConciergeConfig(
-            home = NuvioCFeatures.CONCIERGE_HOME_109 && p.getBoolean(k(profile, "home"), true),
+            home = NuvioCFeatures.CONCIERGE_109 && NuvioCFeatures.CONCIERGE_HOME_109 && p.getBoolean(k(profile, "home"), true),
             menu = NuvioCFeatures.CONCIERGE_109 && p.getBoolean(k(profile, "menu"), true),
             adventure = adventureOf(p.getString(k(profile, "adventure"), null)),
             leaveOut = decodeGenres(p.getString(k(profile, "leave_out"), null))

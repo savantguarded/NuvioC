@@ -362,6 +362,10 @@ private fun PlaybackNavHost(
                     navController.navigate(Screen.CatalogSeeAll.createRoute(catalogId, addonId, type))
                 },
                 onNavigateToFolderDetail = { collectionId, folderId ->
+                    if (collectionId == com.nuvio.tv.ui.screens.home.NUVIO_C_CONCIERGE_ID) { // [fork] round 109: Concierge's bar, on the lit pick
+                        com.nuvio.tv.ui.screens.concierge.NuvioCConciergeVisit.home(folderId)
+                        navController.navigate(Screen.Concierge.route) { launchSingleTop = true }
+                    } else
                     navController.navigate(Screen.FolderDetail.createRoute(collectionId, folderId))
                 },
                 nuvioCOnPlayFromDetails = { itemId, itemType, backdrop, manual -> // [fork] home_featured: Play = details with play on load
@@ -1458,6 +1462,26 @@ private fun PlaybackNavHost(
                 onOpenTitle = { id, type -> navController.navigate(Screen.Detail.createRoute(id, type)) },
                 onOpenPerson = { id, name, crew -> navController.navigate(Screen.CastDetail.createRoute(id, name, preferCrew = crew)) },
                 onOpenRoulette = { navController.navigate(Screen.Explore.route) { launchSingleTop = true } } // [fork] round 85: Explore
+            )
+            }
+        }
+
+        composable(Screen.Concierge.route) { // [fork] round 109 CONCIERGE_109
+            com.nuvio.tv.ui.components.NuvioCSidebarSettleGate {
+            com.nuvio.tv.ui.screens.concierge.NuvioCConciergeScreen(
+                onBackHome = { if (!navController.popBackStack(Screen.Home.route, inclusive = false)) navController.popBackStack() },
+                onOpenTitle = { id, type -> navController.navigate(Screen.Detail.createRoute(id, type)) },
+                onPlay = { f -> // the usual sources screen; a show starts at its first episode
+                    navController.navigate(
+                        if (f.show) Screen.Stream.createRoute(
+                            videoId = "${f.id}:1:1", contentType = "series", title = f.name, poster = f.poster, backdrop = f.backdrop, logo = f.logo,
+                            season = 1, episode = 1, contentId = f.id, contentName = f.name
+                        ) else Screen.Stream.createRoute(
+                            videoId = f.id, contentType = "movie", title = f.name, poster = f.poster, backdrop = f.backdrop, logo = f.logo,
+                            year = f.year?.toString(), contentId = f.id, contentName = f.name
+                        )
+                    )
+                }
             )
             }
         }

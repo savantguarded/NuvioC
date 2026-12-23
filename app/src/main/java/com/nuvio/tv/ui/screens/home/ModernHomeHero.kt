@@ -1022,6 +1022,7 @@ private fun HeroTitleContent(
             }
         }
 
+        preview.nuvioCReason?.let { NuvioCConciergeReason109(preview.nuvioCRole, it) } // [fork] round 109 CONCIERGE_109
         // [fork] round 77 STARRING_77: synopsis plus a Starring line (not in the Featured layout)
         val nuvioCStarring = if (LocalNuvioCHomeDetailText.current && !com.nuvio.tv.NuvioCFeatures.STARRING_FEATURED_ROWS_80) null else preview.nuvioCStarring // [fork] round 80: rows hero in Featured too
         val nuvioCSynopsisBlock: @Composable () -> Unit = {
@@ -1073,6 +1074,7 @@ private fun HeroTitleContent(
         } else nuvioCSynopsisBlock()
     }
 
+    val nuvioCRest: @Composable () -> Unit = { preview.nuvioCLine?.let { NuvioCConciergeLine109(preview.nuvioCRole, it) } ?: restPart() } // [fork] round 109: the bar's hero is a sentence
     val columnModifier = if (highlighterEnabled) Modifier.recompositionHighlighter() else Modifier
     if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) {
         // [fork] hero spec: text keeps its full height, the logo gets what is left above it
@@ -1081,7 +1083,7 @@ private fun HeroTitleContent(
             minLogoHeight = if (showLogo && com.nuvio.tv.NuvioCFeatures.HOME_SYNOPSIS_FIT) com.nuvio.tv.ui.components.NuvioCSynopsisFit.MIN_LOGO_HEIGHT else 0.dp,
             modifier = columnModifier,
             logo = logoPart,
-            rest = { Column(verticalArrangement = Arrangement.spacedBy(titleSpacing)) { restPart() } }
+            rest = { Column(verticalArrangement = Arrangement.spacedBy(titleSpacing)) { nuvioCRest() } }
         )
     } else {
         Column(
@@ -1089,7 +1091,7 @@ private fun HeroTitleContent(
             verticalArrangement = Arrangement.spacedBy(titleSpacing)
         ) {
             logoPart()
-            restPart()
+            nuvioCRest() // [fork] round 109
         }
     }
 }

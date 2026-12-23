@@ -2,10 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Published: round 107 (run 51222651174). Round 108 is approved (title in accent, all five settings moves) and on the branch, tested but NOT published: the owner wants one update together with the next session's work, so the next release build carries both. The full test suite has 12 failures in official's tests that no fork round 107 file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-23. Round 109 (Concierge) is built on top of round 108; one release build carries both (owner asked for a single update). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 108.
+- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 109.
+- Round 109: Concierge, switches `CONCIERGE_109`, `CONCIERGE_HOME_109`, `SIDEBAR_ORDER_109`. Design, tests and numbers: project doc `concierge-v3-proposal`. Tests: `NuvioCRound109Test.kt`. Age limits do not exist in the app, so Concierge has none.
 - Round 106 (canvas "Nuvio C: Round 106"): 16 switches ending in `_106` in `NuvioCFeatures.kt`, each with what it does and what Off gives. Rules and tests: `core/nuvioc/NuvioCRound106Rules.kt`.
 - Round 107: 16 switches ending in `_107`, same rule. Rules and tests: `core/nuvioc/NuvioCRound107Rules.kt`.
 - Not done from the round 106 list: splitting the Library and player screen state. The fast-moving part (position) is already separate, so the gain is small and the merge risk is not.
@@ -20,6 +21,14 @@ Updated: 2026-12-23. Published: round 107 (run 51222651174). Round 108 is approv
 - Home Upcoming cards use the Continue Watching placeholder for missing art; collection covers reload on a slow cold start.
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
+
+## Still to check on the TV (round 109)
+- First open of Concierge: how long the first five take, then whether the next open is instant. The bar shows on Home after that.
+- Home bar: light moves over the five, hero shows logo and sentence with no ratings line, OK opens the lit pick, Back returns to the bar.
+- Page: header clear of long logos, Up / Down between header and rows, Movies / Shows keeps focus in the header, four sets then back to the first.
+- Hold OK: why, Play, Add to Library, Already seen it, Not today, Not for me. Rows with "rate" open the rating box on OK.
+- Sidebars: eight pages above Settings fit in Classic, Modern and Fade. Home stays smooth 3 to 4 minutes after start (the daily set is made then).
+- A profile with no history: Pick five you love.
 
 ## Still to check on the TV (round 108)
 - Cold start after clearing the cache: ratings and badges slide in on the first slide. Off: `FEATURED_FIRST_108`.
@@ -39,28 +48,8 @@ Updated: 2026-12-23. Published: round 107 (run 51222651174). Round 108 is approv
 - Onn 4K Pro: carousel to Continue Watching. If still uneven, take a perfetto trace over adb.
 - Buffering just after the start: read Diagnostics > Last playback > Last rebuffer right after it happens.
 
-## Still to check on the TV (round 106)
-- Add-on subtitles by default: the built-in one stays, then the add-on one takes over with no blank gap; a pick of your own, or Off, works at once during the wait. Off: `SUB_HOLD_106`.
-- Sidebar icon: not cropped by the TV edge (TCL, Samsung, onn); Left grows it into the menu smoothly; the profile picker still opens and closes well; clear of titles and Settings (round 107: bigger, higher). Off: `PILL_HIGHER_107`.
-- Focus movement > Gliding (Layout > Poster Card): ring and glow travel with no flicker, held Left / Right keeps up, posters that expand, Continue Watching in every card style, labels on; second profile keeps its own choice.
-- Insights: nothing clipped in Overview (three rows per list), hours and days bars level.
-- Filmography: guest parts show S1 E3; Sort, Movies / Shows; Back from a title lands on it; opening and closing the biography.
-- Loading: logo breathes, text small and still, hand-over from the source search. HDR: the sync message never flashes bright.
-
-## Still to check on the TV (round 105 + beta.9)
-- Back from the player to a show's details: lands on the episode just watched, page scrolls normally (beta.9 and our code both touch this). Then film: focus on Play.
-- Cast page and back: Information and Reviews are there, scrolling down works. Off: `DETAIL_SCROLL_RELEASE_105`.
-- Player on the TCL, 4K HDR: opening the controls is as smooth as before; content warnings stay 10 s, fade at once when the controls open, logo follows.
-- Subtitles: Default source Add-on: built-in shows first, then the add-on one takes over and syncs; your own pick is never replaced; second profile keeps its own setting.
-- Modern (Prism) sidebar: old Modern users land on it; open / close smooth; profile switch fades with no spinner; wrong PIN or a failed switch returns.
-- Search: typing a title shows top results quickly and focus lands on them. Featured carousel on a cold start: badges and taglines arrive, no empty line.
-- Profile screen: background doesn't swap by itself. Explore > Reset hidden picks shows Done. Watch Party switches.
-
-## Still to check on the TV (round 104)
-- SDR file (e.g. a 1080p web release): OSD badge shows no DOLBY VISION / HDR, controls and subtitles at full brightness. A real DV file still shows DOLBY VISION and dims; a DV7 remux on Auto still plays.
-
 ## Still to check on the TV (earlier builds)
-- DV converter: Playback > Dolby Vision Handling back on Auto; a DV Profile 7 remux (e.g. `DoVi 7.6 (MEL)`) should play instead of the NO_EXCEEDS_CAPABILITIES error; Diagnostics > Last playback should show DV Bridge Ready. If Auto still fails, try Convert to DV8.1; owner asked for official behaviour only, no rescue or diagnostics tweaks yet.
+- Rounds 104 to 106 and beta.9: see this file at commit `d5b60db`. DV Profile 7 remuxes on Auto are the riskiest.
 - Rounds 97 to 103: see this file at commit `5a4dc46`.
 - Older checks (88 to 95): see this file at commit `fb76fcb`.
 

@@ -31,6 +31,7 @@ internal enum class LayoutSection(
     HOME_CONTENT(R.string.layout_section_content, R.string.layout_section_content_desc, Icons.Default.ViewAgenda),
     SIDEBAR(R.string.layout_section_sidebar, if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) R.string.nuvio_c_sidebar_section_desc else R.string.layout_section_sidebar_desc, Icons.AutoMirrored.Filled.ViewSidebar),
     CALENDAR(R.string.calendar_settings_title, if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) R.string.nuvio_c_calendar_section_desc else R.string.calendar_settings_desc, Icons.Default.CalendarMonth), // [fork] library_calendar
+    CONCIERGE(R.string.nuvio_c_concierge, R.string.nuvio_c_concierge_section_desc, com.nuvio.tv.ui.components.NuvioCConciergeIcon.vector), // [fork] round 109
     EXPLORE(R.string.nuvio_c_explore_title, if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) R.string.nuvio_c_explore_section_desc else R.string.nuvio_c_explore_settings_desc, if (com.nuvio.tv.NuvioCFeatures.EXPLORE_ICON) com.nuvio.tv.ui.components.NuvioCExploreIcon.vector else Icons.Default.Explore), // [fork] round 85 EXPLORE (Roulette's slot); round 86 own icon
     CONTINUE_WATCHING(R.string.layout_section_continue_watching, R.string.layout_section_continue_watching_desc, Icons.Default.History),
     FOCUSED_POSTER(R.string.layout_section_focused, R.string.layout_section_focused_desc, Icons.Default.CenterFocusStrong),
@@ -53,6 +54,7 @@ internal fun visibleLayoutSections(
             (section != LayoutSection.FOCUSED_POSTER || focusedPosterHasOptions) &&
                 (section != LayoutSection.CALENDAR || com.nuvio.tv.NuvioCFeatures.LIBRARY_CALENDAR) && // [fork]
                 (section != LayoutSection.EXPLORE || com.nuvio.tv.NuvioCFeatures.EXPLORE) && // [fork] round 85
+                (section != LayoutSection.CONCIERGE || com.nuvio.tv.NuvioCFeatures.CONCIERGE_109) && // [fork] round 109
                 (section != LayoutSection.SEARCH_LAYOUT || com.nuvio.tv.NuvioCFeatures.SEARCH_PR4981) && // [fork] round 71: PR #4981 Search layouts
                 (section != LayoutSection.TRAILERS || com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) && // [fork] round 108
                 section != LayoutSection.DISCOVER_LAYOUT // [fork] round 71: PR #4981 ported for Search only

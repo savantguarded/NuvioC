@@ -352,13 +352,14 @@ internal fun HomeViewModel.observeModernHomePresentationPipeline() {
                         }
                         .distinctUntilChanged()
 
-                    combine(uiState, _currentLocaleTag, posterOverlay) { state, localeTag, overlay ->
+                    combine(uiState, _currentLocaleTag, posterOverlay, com.nuvio.tv.data.nuvioc.NuvioCConciergeBar.strip) { state, localeTag, overlay, nuvioCStrip -> // [fork] round 109: + the Concierge bar
                         ModernHomePresentationInput(
                             homeRows = state.homeRows,
                             catalogRows = state.catalogRows,
                             continueWatchingItems = overlay.continueWatchingItems,
                             upcomingItems = overlay.upcomingItems,
                             comingUpItems = state.comingUpItems, // [fork] library_calendar
+                            nuvioCConcierge = nuvioCStrip, // [fork] round 109
                             useLandscapePosters = state.modernLandscapePostersEnabled,
                             showCatalogTypeSuffix = state.catalogTypeSuffixEnabled,
                             showFullReleaseDate = state.showFullReleaseDate,
@@ -376,6 +377,7 @@ internal fun HomeViewModel.observeModernHomePresentationPipeline() {
                                 && old.continueWatchingItems == new.continueWatchingItems
                                 && old.upcomingItems == new.upcomingItems
                                 && old.comingUpItems == new.comingUpItems // [fork] library_calendar
+                                && old.nuvioCConcierge == new.nuvioCConcierge // [fork] round 109
                                 && old.useLandscapePosters == new.useLandscapePosters
                                 && old.showCatalogTypeSuffix == new.showCatalogTypeSuffix
                                 && old.showFullReleaseDate == new.showFullReleaseDate

@@ -93,7 +93,7 @@ class NuvioCCloudSettings @Inject constructor(
                         calendar.settings,
                         prefsTicks(prefs),
                         prefsTicks(viewPrefs),
-                        combine(prefsTicks(osdPrefs), prefsTicks(audioPrefs), prefsTicks(keyPrefs), prefsTicks(explorePrefs), combine(prefsTicks(trendingPrefs), prefsTicks(healthPrefs), prefsTicks(activityPrefs)) { _, _, _ -> }) { _, _, _, _, _ -> } // [fork] round 52: + Roulette; round 65: + profile background
+                        combine(prefsTicks(osdPrefs), prefsTicks(audioPrefs), prefsTicks(keyPrefs), prefsTicks(explorePrefs), combine(prefsTicks(trendingPrefs), prefsTicks(healthPrefs), prefsTicks(activityPrefs), prefsTicks(conciergePrefs)) { _, _, _, _ -> }) { _, _, _, _, _ -> } // [fork] round 52: + Roulette; round 65: + profile background
                     ) { remote, _, _, _, _ -> profile to remote }
                 }.debounce(400).collect { (profile, remote) -> reconcile(profile, remote) }
             }.onFailure { Log.w(TAG, "stopped", it) }
@@ -252,8 +252,16 @@ class NuvioCCloudSettings @Inject constructor(
         ) else emptyMap()) + (if (NuvioCFeatures.ACTIVITY) mapOf( // [fork] round 84: Activity in the sidebar, rows hidden from it
             "activity_menu" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.menuFor(context, p)),
             "activity_hidden" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.hiddenEncoded(context, p))
+        ) else emptyMap()) + (if (NuvioCFeatures.CONCIERGE_109) mapOf( // [fork] round 109: Concierge's settings
+            "concierge_home" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.homeFor(context, p)),
+            "concierge_menu" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.menuFor(context, p)),
+            "concierge_adventure" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.adventureFor(context, p)),
+            "concierge_leave_out" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.leaveOutFor(context, p))
         ) else emptyMap())
     }
+
+    // [fork] round 109 CONCIERGE_109: Concierge's per-profile settings
+    private val conciergePrefs: SharedPreferences by lazy { context.getSharedPreferences(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.PREFS, Context.MODE_PRIVATE) }
 
     // [fork] round 84 ACTIVITY: the Activity page's per-profile values
     private val activityPrefs: SharedPreferences by lazy { context.getSharedPreferences(com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.PREFS, Context.MODE_PRIVATE) }
@@ -283,6 +291,9 @@ class NuvioCCloudSettings @Inject constructor(
         if (NuvioCFeatures.ADDON_HEALTH) v["health_sources"]?.contentOrNull?.let { com.nuvio.tv.core.nuvioc.health.NuvioCHealthSources.applyEncoded(context, p, it) } // [fork] round 67
         if (NuvioCFeatures.ACTIVITY) com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.applySynced( // [fork] round 84
             context, p, v["activity_menu"]?.booleanOrNull, v["activity_hidden"]?.contentOrNull
+        )
+        if (NuvioCFeatures.CONCIERGE_109) com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.applySynced( // [fork] round 109
+            context, p, v["concierge_home"]?.booleanOrNull, v["concierge_menu"]?.booleanOrNull, v["concierge_adventure"]?.contentOrNull, v["concierge_leave_out"]?.contentOrNull
         )
         com.nuvio.tv.ui.components.NuvioCTrendingBg.applySynced(
             context, p,

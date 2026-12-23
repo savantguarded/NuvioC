@@ -20,6 +20,7 @@ internal data class ModernHomePresentationInput(
     val continueWatchingItems: List<ContinueWatchingItem>,
     val upcomingItems: List<ContinueWatchingItem>,
     val comingUpItems: List<ContinueWatchingItem> = emptyList(), // [fork] library_calendar
+    val nuvioCConcierge: com.nuvio.tv.data.nuvioc.NuvioCConciergeStrip? = null, // [fork] round 109 CONCIERGE_109
     val useLandscapePosters: Boolean,
     val showCatalogTypeSuffix: Boolean,
     val showFullReleaseDate: Boolean,
@@ -172,6 +173,7 @@ internal fun buildModernHomePresentation(
             cache.comingUpItems = emptyList()
             cache.comingUpRow = null
         }
+        if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_HOME_109) nuvioCConciergeHomeRow(input.nuvioCConcierge)?.let(::add) // [fork] round 109: under Upcoming
 
         visibleHomeRows.forEachIndexed { index, homeRow ->
             when (homeRow) {

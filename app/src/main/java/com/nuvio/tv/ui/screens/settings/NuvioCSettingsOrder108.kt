@@ -18,6 +18,7 @@ internal fun SidebarPagesRows108() {
     if (!NuvioCFeatures.ACTIVITY && !NuvioCFeatures.EXPLORE && !NuvioCFeatures.LIBRARY_CALENDAR) return
     SettingsSectionLabel(text = stringResource(R.string.nuvio_c_sidebar_pages))
     if (NuvioCFeatures.LIBRARY_CALENDAR) CalendarMenuRow108()
+    if (NuvioCFeatures.CONCIERGE_109) ConciergeMenuRow109() // [fork] round 109
     if (NuvioCFeatures.EXPLORE) ExploreMenuRow108()
     ActivityMenuRow()
 }

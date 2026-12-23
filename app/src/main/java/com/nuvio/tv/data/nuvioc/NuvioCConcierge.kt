@@ -39,6 +39,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -159,7 +160,9 @@ class NuvioCConcierge @Inject constructor(
         /** Title key -> rests until (ms); [FOREVER] = "Not for me". */
         val hidden: Map<String, Long> = emptyMap(),
         val scores: List<MyScore> = emptyList(),
-        val themes: Map<String, String> = emptyMap()
+        val themes: Map<String, String> = emptyMap(),
+        /** First visit skipped: choose from what nearly everyone rates highly. */
+        val skipped: Boolean = false
     )
     @Serializable private data class Light(val id: Int, val vote: Double = 0.0, val votes: Int = 0, val genres: List<Int> = emptyList(), val date: String? = null)
     @Serializable private data class LightList(val at: Long, val items: List<Light>)
@@ -198,6 +201,12 @@ class NuvioCConcierge @Inject constructor(
                 if (_state.value.profile != id) _state.value = NuvioCConciergeState(profile = id)
             }
         }
+        scope.launch { // the set turns over at 05:00 also when the app is left on
+            while (true) {
+                delay(30 * 60_000L)
+                if (!NuvioCPlayback.active && NuvioCConciergePrefs.config.value.let { it.home || it.menu } && day(profiles.activeProfileId.value).day != today().toString()) runCatching { refresh() }
+            }
+        }
         scope.launch {
             combine(saved, NuvioCConciergePrefs.config, profiles.activeProfileId) { s, c, id -> s.second?.takeIf { c.home && s.first == id && it.items.size >= 3 } }
                 .collect { _strip.value = it; NuvioCConciergeBar.strip.value = it }
@@ -213,11 +222,12 @@ class NuvioCConcierge @Inject constructor(
     /** The page opened: the kept set at once; a new one is put together when the day turned over. */
     suspend fun open() {
         start()
+        pageOpen = true
         val profile = profiles.activeProfileId.value
-        val file = day(profile)
-        if (file.films.five.isNotEmpty() || file.shows.five.isNotEmpty()) publish(profile, file)
+        val file = withContext(Dispatchers.IO) { day(profile) }
+        if (file.films.five.isNotEmpty() || file.shows.five.isNotEmpty()) withContext(Dispatchers.IO) { publish(profile, file) }
         else _state.value = NuvioCConciergeState(profile = profile)
-        ensure(quiet = file.films.five.isNotEmpty())
+        ensure(quiet = file.films.five.isNotEmpty() || file.shows.five.isNotEmpty())
     }
 
     /** Puts together today's set when there is none yet. [quiet]: behind Home, one or two requests at a time. */
@@ -243,8 +253,27 @@ class NuvioCConcierge @Inject constructor(
         Unit
     }
 
+    @Volatile private var pageOpen = false
+
+    /** The daily set, put together quietly behind Home; nothing of it stays in memory but the bar. */
+    suspend fun refresh() {
+        ensure(quiet = true)
+        if (!pageOpen) release()
+    }
+
+    /** The page left the screen: a minute later the title facts go, unless it is back. What it shows stays. */
+    fun leave() {
+        pageOpen = false
+        scope.launch {
+            delay(60_000)
+            if (!pageOpen && !work.isLocked) { facts = null; lists = null }
+        }
+    }
+
     /** The page closed for good: title facts leave memory (they stay on disk). */
-    fun release() {
+    fun close() { pageOpen = false; release() }
+
+    private fun release() {
         if (work.isLocked) return
         facts = null
         lists = null
@@ -261,7 +290,7 @@ class NuvioCConcierge @Inject constructor(
         val now = System.currentTimeMillis()
         val config = NuvioCConciergePrefs.read(context, profile)
         val me = mine(old, net, now)
-        if (me.films.isEmpty() && me.shows.isEmpty()) return@coroutineScope old.copy(day = "", films = SavedSide(), shows = SavedSide())
+        if (me.films.isEmpty() && me.shows.isEmpty() && !old.skipped) return@coroutineScope old.copy(day = "", films = SavedSide(), shows = SavedSide())
         progress(0.12f)
         val lib = withTimeoutOrNull(5_000) { library.libraryItems.first() }.orEmpty()
         val savedKeys = lib.sortedByDescending { it.listedAt }.take(80).mapNotNull { e ->
@@ -802,7 +831,7 @@ class NuvioCConcierge @Inject constructor(
     /** First visit: five favourites give it somewhere to start. */
     suspend fun startFrom(loved: List<Fact>) {
         val now = System.currentTimeMillis()
-        change { f -> f.copy(day = "", scores = f.scores + loved.map { MyScore((if (it.show) "show:" else "movie:") + "tmdb" + it.tmdb, 9, now) }) }
+        change { f -> f.copy(day = "", skipped = loved.isEmpty(), scores = f.scores + loved.map { MyScore((if (it.show) "show:" else "movie:") + "tmdb" + it.tmdb, 9, now) }) }
         _state.value = NuvioCConciergeState(profile = profiles.activeProfileId.value)
         ensure(quiet = false, force = true)
     }
@@ -822,10 +851,11 @@ class NuvioCConcierge @Inject constructor(
     suspend fun reset() {
         change { it.copy(day = "", shown = emptyMap(), hidden = emptyMap(), themes = emptyMap()) }
         ensure(quiet = true, force = true)
+        if (!pageOpen) release()
     }
 
     /** A setting that changes the choice: the next look chooses again (kept lists, so quick). */
-    suspend fun chooseAgain() { change { it.copy(day = "") }; ensure(quiet = true, force = true) }
+    suspend fun chooseAgain() { change { it.copy(day = "") }; ensure(quiet = true, force = true); if (!pageOpen) release() }
 
     private suspend fun change(f: (DayFile) -> DayFile) = withContext(Dispatchers.IO) {
         val p = profiles.activeProfileId.value
@@ -872,6 +902,7 @@ class NuvioCConcierge @Inject constructor(
         }
         val r = withContext(Dispatchers.Default) { one(false) to one(true) }
         saveFacts()
+        if (!pageOpen) release()
         r
     }
 
