@@ -739,7 +739,7 @@ internal fun NuvioCPrismScaffold(
             val materialOpacity = if (live105) 1f else backgroundOpacity.coerceIn(0f, 1f)
             val visualScale = if (live105) 1f else 0.8f + 0.2f * pillScaleProgress.coerceIn(0f, 1f)
             val legacyCircle = if (live105) 0f else circleProgress
-            val navigationHeight = (136f + 66f * drawerItems.size +
+            val navigationHeight = (82f + PRISM_LIST_GAP_110 + PRISM_ROW_110 * drawerItems.size +
                 10f * (drawerItems.size - 1).coerceAtLeast(0) + 19f).coerceAtMost(1010f)
             val expandedHeight = navigationHeight
             val insetUnits = PRISM_PILL_INSET - 24f * progress

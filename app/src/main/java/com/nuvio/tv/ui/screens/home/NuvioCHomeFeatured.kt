@@ -1118,7 +1118,7 @@ private fun NuvioCFeaturedHome(
                         runCatching { playRequester.requestFocus() }
                     },
                     timer = featuredTimer.takeIf { com.nuvio.tv.NuvioCFeatures.FEATURED_POLISH && com.nuvio.tv.NuvioCFeatures.IDLE_TIMER_LIGHT },
-                    quality = nuvioCQuality,
+                    quality = if (com.nuvio.tv.NuvioCFeatures.FEATURED_NO_BADGES_110) emptyMap() else nuvioCQuality, // [fork] round 110; the lookup stays for the context line's edition
                     ratings = if (wantRatings) ratings else emptyMap(),
                     ratingOrder = uiState.mdbListRatingOrder,
                     ratingsPending = { id -> coldStart && wantRatings && id !in ratingsDone },

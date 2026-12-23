@@ -1850,8 +1850,26 @@ object NuvioCFeatures {
     // ---- Round 109 (2026-12-23) ----
     /** Concierge: a page that picks five films and five shows a day for the profile, with the reason for each, plus rows of its own finds. Off = no page, no picks worked out. */
     const val CONCIERGE_109 = true
-    /** Concierge's bar on Home, under Upcoming ("<Profile>'s Shortlist"): today's five in one wide card. Off = the page only. */
+    /** Concierge's bar on Home, under Upcoming ("Handpicked for <Profile>"): today's five in one wide card. Off = the page only. */
     const val CONCIERGE_HOME_109 = true
     /** Sidebar order in every style: Home, Search, Concierge, Explore, Discover, Library, Calendar, Activity, Insights, Settings; Classic fits up to nine pages above Settings. Off = round 108 order. */
     const val SIDEBAR_ORDER_109 = true
+
+    // ---- Round 110 (2026-12-23) ----
+    /** Concierge's choices: no films made for television, a quality floor for every pick, and little-known titles only when a second rating agrees. Off = round 109 rules. */
+    const val CONCIERGE_PICKS_110 = true
+    /** Concierge's bar on Home is 190 dp tall (155 before) and grows downwards. Off = as tall as a wide card. */
+    const val CONCIERGE_BAR_110 = true
+    /** Featured carousel without the quality badges beside the ratings. The details page keeps its own. Off = badges back. */
+    const val FEATURED_NO_BADGES_110 = true
+    /** Details: Information as tiles, Facts on the left, Where to watch and Awards on the right. Off = the lines of round 70. */
+    const val INFO_TILES_110 = true
+    /** Modern sidebar: rows closer together, less room between the profile and Home. Off = round 109 spacing. */
+    const val SIDEBAR_COMPACT_110 = true
+    /** Modern sidebar's round icon: its edge is drawn smooth. Off = cut by the glass's own clip. */
+    const val PILL_SMOOTH_110 = true
+    /** Filmography: how many films and shows, in their tabs. Off = names only. */
+    const val FILMOGRAPHY_COUNTS_110 = true
+    /** Gliding focus on Cast, Reviews, Companies and Trailers moves by drawn frames, so a slow moment can't swallow it. Off = round 108: by the clock. */
+    const val GLIDE_STEADY_110 = true
 }

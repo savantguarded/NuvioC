@@ -57,7 +57,7 @@ class NuvioCRound109Test {
     }
 
     @Test
-    fun `another five never repeats and resting titles stay away`() {
+    fun `a later set never repeats and resting titles stay away`() {
         val first = NuvioCConciergeEngine.five(pool(), emptySet(), emptySet()).map { it.key }.toSet()
         val second = NuvioCConciergeEngine.five(pool(), emptySet(), first).map { it.key }
         assertTrue(second.none { it in first })
@@ -98,12 +98,11 @@ class NuvioCRound109Test {
     }
 
     @Test
-    fun `mood pills`() {
+    fun `moods`() {
         assertTrue(NuvioCConciergeEngine.passes(film(1, runtime = 90), setOf(Steer.SHORTER), 2026))
         assertFalse(NuvioCConciergeEngine.passes(film(1, runtime = 130), setOf(Steer.SHORTER), 2026))
         assertTrue(NuvioCConciergeEngine.passes(film(1, genres = listOf("Comedy")), setOf(Steer.LIGHTER), 2026))
         assertTrue(NuvioCConciergeEngine.passes(film(1, genres = listOf("Crime"), year = 1995), setOf(Steer.DARKER, Steer.OLDER), 2026))
-        Steer.entries.forEach { s -> NuvioCConciergeEngine.opposite(s)?.let { assertEquals(s, NuvioCConciergeEngine.opposite(it)) } }
     }
 
     @Test
@@ -127,9 +126,9 @@ class NuvioCRound109Test {
 
     @Test
     fun `row name and sentences`() {
-        assertEquals("Charles\u2019s Shortlist", NuvioCConciergeEngine.shortlist("Charles"))
-        assertEquals("The Shortlist", NuvioCConciergeEngine.shortlist("Profile 2"))
-        assertEquals("The Shortlist", NuvioCConciergeEngine.shortlist(null))
+        assertEquals("Handpicked for Charles", NuvioCConciergeEngine.barName("Charles"))
+        assertEquals("Handpicked for you", NuvioCConciergeEngine.barName("Profile 2"))
+        assertEquals("Handpicked for you", NuvioCConciergeEngine.barName(null))
         val e = Evidence(Kind.MAKER, "Prisoners", 8)
         Role.entries.forEach { r ->
             (-3..3).forEach { seed ->

@@ -22,8 +22,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -90,6 +96,33 @@ internal fun Modifier.prismGlassClip105(glass: PrismGlass105): Modifier = graphi
     clip = true
 }
 
+/**
+ * [fork] round 110 PILL_SMOOTH_110: the small icon at rest. A layer's own clip leaves its edge in steps on some TVs, and on a
+ * 27 dp circle that shows. There the glass is drawn into its own small layer and everything outside the circle is rubbed out
+ * with a smooth edge; while it opens, and as the menu, the layer's clip does it as before (a full-size layer would cost too much).
+ */
+internal fun Modifier.prismGlassEdge110(glass: PrismGlass105): Modifier {
+    if (!com.nuvio.tv.NuvioCFeatures.PILL_SMOOTH_110) return prismGlassClip105(glass)
+    fun small() = glass.marginAmount() >= 1f && glass.progress() <= 0f
+    return graphicsLayer {
+        val rest = small()
+        shape = RoundedCornerShape((glass.corner() * glass.unit).dp.toPx())
+        clip = !rest
+        compositingStrategy = if (rest) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    }.drawWithContent {
+        drawContent()
+        if (small()) {
+            val r = (glass.corner() * glass.unit).dp.toPx()
+            val outside = Path().apply {
+                fillType = PathFillType.EvenOdd
+                addRect(Rect(-1f, -1f, size.width + 1f, size.height + 1f))
+                addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r, r)))
+            }
+            drawPath(outside, Color.Black, blendMode = BlendMode.DstOut)
+        }
+    }
+}
+
 @Composable
 internal fun PrismGlassSurface105(
     glass: PrismGlass105,
@@ -120,7 +153,7 @@ internal fun PrismGlassSurface105(
                     clip = false, ambientColor = shade, spotColor = shade
                 )
             )
-            .prismGlassClip105(glass)
+            .prismGlassEdge110(glass)
             .drawBehind { drawRect(tint.copy(alpha = lerpFloat(tint.alpha, 0.55f, resting()))) }
             .sidebarGpuBackdrop(material)
             .drawWithContent {

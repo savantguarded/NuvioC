@@ -339,7 +339,7 @@ private fun WhereToWatchLine(providers: List<com.nuvio.tv.core.nuvioc.NuvioCRoun
  * service's first letter stands in its place.
  */
 @Composable
-private fun WatchLogo107(name: String, logoPath: String?, px: Int) {
+internal fun WatchLogo107(name: String, logoPath: String?, px: Int) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(5.dp)
     val tries = androidx.compose.runtime.remember(logoPath) { androidx.compose.runtime.mutableIntStateOf(0) }

@@ -1,5 +1,6 @@
 package com.nuvio.tv.core.nuvioc
 
+import com.nuvio.tv.NuvioCFeatures
 import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalDate
@@ -46,6 +47,8 @@ object NuvioCConciergeEngine {
         val setName: String? = null,
         /** The day it could first be watched at home (digital release or first episode), ISO; null = not known. */
         val homeAt: String? = null,
+        /** Round 110: the rating your meta add-on gives (IMDb); 0 = asked and it has none, null = not asked. */
+        val alt: Double? = null,
         val at: Long = 0L
     ) {
         val key: String get() = keyOf(show, tmdb)
@@ -258,18 +261,9 @@ object NuvioCConciergeEngine {
         return out
     }
 
-    // ---- the mood pills ------------------------------------------------------------------------------------
+    // ---- moods (rows on the page since round 110) -------------------------------------------------------------
 
     enum class Steer { SHORTER, LIGHTER, DARKER, OLDER, NEWER, STRANGER }
-
-    /** Pills that can't be on together. */
-    fun opposite(s: Steer): Steer? = when (s) {
-        Steer.LIGHTER -> Steer.DARKER
-        Steer.DARKER -> Steer.LIGHTER
-        Steer.OLDER -> Steer.NEWER
-        Steer.NEWER -> Steer.OLDER
-        else -> null
-    }
 
     private val LIGHT = setOf("comedy", "family", "animation", "romance", "music", "kids", "adventure")
     private val DARK = setOf("horror", "thriller", "crime", "war", "mystery")
@@ -315,7 +309,32 @@ object NuvioCConciergeEngine {
         val adventure: Adventure = Adventure.BALANCED
     )
 
-    fun isGem(f: Fact): Boolean = f.votes in (if (f.show) 25..250 else 60..900) && f.vote >= (if (f.show) 7.4 else 6.9)
+    private val P110 get() = NuvioCFeatures.CONCIERGE_PICKS_110
+
+    /** Loved by the few who have seen it. */
+    fun isGem(f: Fact): Boolean = if (P110) f.votes in (if (f.show) 60..300 else 150..900) && f.vote >= (if (f.show) 7.5 else 7.0)
+        else f.votes in (if (f.show) 25..250 else 60..900) && f.vote >= (if (f.show) 7.4 else 6.9)
+
+    /** A gem that a second rating agrees with. Without a second rating it needs more votes behind the first. */
+    fun gemAgreed(f: Fact): Boolean = isGem(f) && (!P110 || (f.alt?.takeIf { it > 0 }?.let { it >= (if (f.show) 7.2 else 6.6) } ?: (f.votes >= (if (f.show) 120 else 300))))
+
+    /** Good enough to be suggested at all. A new title is judged on its own score, as few have voted yet. */
+    fun worthy(f: Fact, today: LocalDate): Boolean {
+        if (!P110) return true
+        val second = f.alt?.takeIf { it > 0 }
+        if (second != null && second < (if (f.show) 6.8 else 6.2)) return false
+        return when {
+            isGem(f) -> gemAgreed(f)
+            isNew(f, today) -> f.votes >= (if (f.show) 15 else 40) && f.vote >= (if (f.show) 7.2 else 6.7)
+            else -> quality(f) >= (if (f.show) 7.2 else 6.6)
+        }
+    }
+
+    /** Made for television, not for cinemas or streaming. */
+    fun isTvMovie(f: Fact): Boolean = !f.show && f.genres.any { it.equals("TV Movie", true) }
+
+    /** From ten in the evening until the day turns over, films that end before too late come first. */
+    fun isLate(hour: Int): Boolean = hour >= 22 || hour < 5
 
     fun isWild(f: Fact, usual: Set<String>, adventure: Adventure): Boolean =
         usual.isNotEmpty() && f.genres.isNotEmpty() && f.genres.none { it.lowercase() in usual } &&
@@ -336,14 +355,8 @@ object NuvioCConciergeEngine {
      * Five picks, one per job. [resting] and [used] titles are left out. Titles alike each other are pushed apart, and no
      * two share a maker or a film series. Fewer than five come back only when there is nothing left to choose from.
      */
-    fun five(pool: Pool, resting: Set<String>, used: Set<String>, steer: Set<Steer> = emptySet()): List<Pick> {
-        val open = pool.scored.filter { it.fact.key !in resting && it.fact.key !in used }
-        val year = pool.today.year
-        var fits = if (steer.isEmpty()) open else open.filter { passes(it.fact, steer, year) }
-        if (steer.size > 1 && fits.size < 5) {
-            val have = fits.map { it.fact.key }.toSet()
-            fits = fits + open.filter { s -> s.fact.key !in have && steer.any { passes(s.fact, setOf(it), year) } }
-        }
+    fun five(pool: Pool, resting: Set<String>, used: Set<String>): List<Pick> {
+        val fits = pool.scored.filter { it.fact.key !in resting && it.fact.key !in used }
         val out = ArrayList<Pair<Scored, Role>>(5)
         fun clash(a: Fact, b: Fact): Boolean = (a.setId != null && a.setId == b.setId) || a.makers.any { m -> b.makers.any { it.id == m.id } }
         fun take(role: Role, by: (Scored) -> Double = { it.score }, ok: (Scored) -> Boolean): Boolean {
@@ -364,7 +377,7 @@ object NuvioCConciergeEngine {
         }
         jobs.forEach { role ->
             val done = when (role) {
-                Role.DEEP -> take(role, { gemQuality(it.fact) * 1.4 + 0.35 * it.score + if (linked(it)) 0.4 else 0.0 }) { isGem(it.fact) && it.fact.key !in pool.saved }
+                Role.DEEP -> take(role, { gemQuality(it.fact) * 1.4 + 0.35 * it.score + if (linked(it)) 0.4 else 0.0 }) { gemAgreed(it.fact) && it.fact.key !in pool.saved }
                 Role.WILD -> take(role, { quality(it.fact) * 1.6 + 0.2 * it.score }) { isWild(it.fact, pool.usual, pool.adventure) && it.fact.key !in pool.saved }
                 Role.NEW -> take(role) { isNew(it.fact, pool.today) }
                 Role.SAVED -> take(role) { it.fact.key in pool.saved }
@@ -399,10 +412,10 @@ object NuvioCConciergeEngine {
 
     private val PLAIN_NAME = Regex("^(profile|user|guest|person|nuvio|me|main|default)?\\s*\\d*$", RegexOption.IGNORE_CASE)
 
-    /** "Charles's Shortlist"; "The Shortlist" for a profile without a real name, or one too long for a row title. */
-    fun shortlist(profileName: String?): String {
+    /** The bar's name: "Handpicked for Charles"; "Handpicked for you" for a profile without a real name, or one too long for a row title. */
+    fun barName(profileName: String?): String {
         val n = profileName?.trim().orEmpty()
-        return if (n.isEmpty() || n.length > 18 || PLAIN_NAME.matches(n)) "The Shortlist" else "$n\u2019s Shortlist"
+        return if (n.isEmpty() || n.length > 18 || PLAIN_NAME.matches(n)) "Handpicked for you" else "Handpicked for $n"
     }
 
     private fun an(score: Int) = if (score == 8) "an 8" else "a $score"

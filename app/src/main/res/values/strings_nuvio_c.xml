@@ -124,6 +124,8 @@
     <!-- round 31: details Information block -->
     <string name="nuvio_c_info_title">Information</string>
     <string name="nuvio_c_info_awards">Awards</string>
+    <string name="nuvio_c_info_facts">Facts</string>
+    <string name="nuvio_c_info_more_services">+%1$d more</string>
     <string name="nuvio_c_info_theatrical">Theatrical</string>
     <string name="nuvio_c_info_digital">Digital</string>
     <string name="nuvio_c_info_runtime">Runtime</string>
@@ -471,16 +473,6 @@
 
     <!-- [fork] round 109 Concierge -->
     <string name="nuvio_c_concierge">Concierge</string>
-    <string name="nuvio_c_concierge_movies">Movies</string>
-    <string name="nuvio_c_concierge_shows">Shows</string>
-    <string name="nuvio_c_concierge_shorter">Shorter</string>
-    <string name="nuvio_c_concierge_lighter">Lighter</string>
-    <string name="nuvio_c_concierge_darker">Darker</string>
-    <string name="nuvio_c_concierge_older">Older</string>
-    <string name="nuvio_c_concierge_newer">Newer</string>
-    <string name="nuvio_c_concierge_stranger">Stranger</string>
-    <string name="nuvio_c_concierge_another">Another five</string>
-    <string name="nuvio_c_concierge_of">%1$d of %2$d</string>
     <string name="nuvio_c_concierge_you_rated">%1$s (you gave it %2$d)</string>
     <string name="nuvio_c_concierge_you_watched">%1$s (you watched it)</string>
     <string name="nuvio_c_concierge_ev_maker">By %1$s, who made %2$s</string>
@@ -497,7 +489,7 @@
     <string name="nuvio_c_concierge_not_me">Not for me</string>
     <string name="nuvio_c_concierge_rate_sub">How was it?</string>
     <string name="nuvio_c_concierge_save">Save</string>
-    <string name="nuvio_c_concierge_loading">Finding today\u2019s five</string>
+    <string name="nuvio_c_concierge_loading">Finding today\u2019s picks</string>
     <string name="nuvio_c_concierge_loading_sub">The first time takes a minute or two. After that it is ready when you open it.</string>
     <string name="nuvio_c_concierge_failed">Couldn\u2019t put today\u2019s picks together</string>
     <string name="nuvio_c_concierge_failed_sub">Check the connection, then try again.</string>

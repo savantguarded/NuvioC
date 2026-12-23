@@ -616,7 +616,7 @@ internal fun ModernRowSection(
             } else Modifier
         )
     ) {
-        if (showRowTitle && row.title.isNotEmpty()) { // [fork]; round 109: Concierge's first row has no title
+        if (showRowTitle) { // [fork]
             val titleMediumStyle = MaterialTheme.typography.titleMedium
             val rowTitleStyle = remember(titleMediumStyle) {
                 titleMediumStyle.copy(fontWeight = FontWeight.SemiBold)
@@ -1049,13 +1049,12 @@ internal fun ModernRowSection(
                         }
                     }
 
-                    if (nuvioCIsConciergeItem(item)) { // [fork] round 109 CONCIERGE_109: the bar on Home, the page's five
+                    if (nuvioCIsConciergeItem(item)) { // [fork] round 109 CONCIERGE_109: the bar on Home
                         NuvioCConciergeSlot109(
                             item = item, rowKey = row.key, index = index, requester = requester, targetFocusStore = targetFocusStore,
-                            barHeight = landscapeCatalogCardHeight, corner = posterCardCornerRadius, isWatched = isCatalogItemWatched,
-                            onFocused = onFocused, onSettled = onCatalogSelectionFocused, onItemFocus = onItemFocus,
-                            onOpenBar = onNavigateToFolderDetail, onOpen = onNavigateToDetail, onLongPress = onCatalogItemLongPress,
-                            modifier = Modifier.fillParentMaxWidth(if (row.key == NUVIO_C_CONCIERGE_ROW_KEY) 1f else 0.188f)
+                            cardHeight = landscapeCatalogCardHeight, corner = posterCardCornerRadius,
+                            onFocused = onFocused, onSettled = onCatalogSelectionFocused, onOpenBar = onNavigateToFolderDetail,
+                            modifier = Modifier.fillParentMaxWidth(1f)
                         )
                     } else when (val payload = item.payload) {
                         is ModernPayload.ContinueWatching -> {

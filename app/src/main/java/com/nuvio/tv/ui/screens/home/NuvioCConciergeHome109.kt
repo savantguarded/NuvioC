@@ -2,14 +2,13 @@
 
 package com.nuvio.tv.ui.screens.home
 
-// [fork] Nuvio C round 109 CONCIERGE_109: the bar on Home (one screen-wide card with today's five in slanted slices) and
-// the Concierge page's first row (five cards with their job under them), drawn inside Home's own rows so focus, glide,
+// [fork] Nuvio C round 109 CONCIERGE_109: the bar on Home (one screen-wide card with today's five in slanted slices), drawn
+// inside Home's own rows so focus, glide,
 // scrolling and coming back work as everywhere else.
 // The bar's hero is the pick that is lit: its clearlogo and one sentence, in the same place as any other hero text. It has
 // no film id, so meta add-ons and enrichment never touch it. While the bar is focused the light moves on every 3.4 s; it
 // stops after three rounds, when focus leaves, and when the app is not in front.
 
-import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -17,22 +16,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,16 +44,17 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -69,37 +66,29 @@ import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Role
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeStrip
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeStripItem
-import com.nuvio.tv.domain.model.MetaPreview
 import com.nuvio.tv.domain.model.PosterShape
-import com.nuvio.tv.ui.components.LibraryMarker
 import com.nuvio.tv.ui.components.LightweightBoxCard
-import com.nuvio.tv.ui.components.LocalLibraryMembershipLookup
-import com.nuvio.tv.ui.components.WatchedMarker
+import com.nuvio.tv.ui.components.NuvioCLogoSize
 import com.nuvio.tv.ui.components.nuvioCPosterGlow
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.asStable
 import com.nuvio.tv.ui.util.nuvioCLogoContrast
-import com.nuvio.tv.ui.util.rememberLongPressKeyTracker
 import kotlinx.coroutines.delay
 
 /** Stands where a collection's id would: opening it opens Concierge. */
 const val NUVIO_C_CONCIERGE_ID = "__nuvio_c_concierge"
 internal const val NUVIO_C_CONCIERGE_ROW_KEY = "nuvio_c_concierge"
 private const val BAR_KEY = "nuvio_c_concierge_bar"
-/** Keys of the page's first row start with this. */
-internal const val NUVIO_C_CONCIERGE_FIVE = "nuvio_c_concierge_five_"
 
-internal fun nuvioCIsConciergeItem(item: ModernCarouselItem): Boolean = item.key == BAR_KEY || item.key.startsWith(NUVIO_C_CONCIERGE_FIVE)
-
-/** Room the Concierge page keeps above the hero text for its own header; null on Home. */
-val LocalNuvioCHeroTop109 = compositionLocalOf<Dp?> { null }
+internal fun nuvioCIsConciergeItem(item: ModernCarouselItem): Boolean = item.key == BAR_KEY
 
 fun nuvioCRoleName(role: Role): String = when (role) {
     Role.SURE -> "Sure thing"
-    Role.DEEP -> "Deep cut"
+    Role.DEEP -> "Hidden gem"
     Role.WILD -> "Wildcard"
     Role.NEW -> "Just out"
     Role.SAVED -> "From your list"
@@ -146,33 +135,35 @@ internal fun nuvioCConciergeLit(item: ModernCarouselItem): ModernCarouselItem =
 
 // ---- hero text ---------------------------------------------------------------------------------------------
 
-/** Under the bar's clearlogo: the pick's job, then one sentence. */
+/**
+ * Round 110: the bar's hero: clearlogo, the pick's job and one sentence, centred top to bottom in the hero's space and on
+ * the page's left line. The text is the size of every other hero's.
+ */
 @Composable
-internal fun NuvioCConciergeLine109(role: String?, line: String) {
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (role != null) Text(role, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = NuvioTheme.focusRing.solidColor, maxLines = 1)
-        Text(
-            line, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium),
-            color = NuvioTheme.colors.TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 400.dp)
-        )
-    }
-}
-
-/** On the Concierge page: why this one, on a line of its own above the synopsis. */
-@Composable
-internal fun NuvioCConciergeReason109(role: String?, reason: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        val style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
-        if (role != null) Text(role, style = style, color = NuvioTheme.focusRing.solidColor, maxLines = 1)
-        Text(reason, style = style, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+internal fun NuvioCConciergeHero110(preview: HeroPreview, line: String, textStyle: TextStyle) {
+    val context = LocalContext.current
+    var failed by remember(preview.logo) { mutableStateOf(false) }
+    var aspect by remember(preview.logo) { mutableStateOf(NuvioCLogoSize.known(preview.logo)) }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!preview.logo.isNullOrBlank() && !failed) {
+                val model = remember(context, preview.logo) { ImageRequest.Builder(context).data(preview.logo).crossfade(true).nuvioCLogoContrast().build() }
+                AsyncImage(
+                    model = model, contentDescription = preview.title, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart,
+                    onError = { failed = true }, onSuccess = { aspect = NuvioCLogoSize.aspectOf(it) }, modifier = Modifier.size(NuvioCLogoSize.HOME.sizeFor(aspect))
+                )
+            } else Text(preview.title, style = MaterialTheme.typography.headlineLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                preview.nuvioCRole?.let { Text(it, style = textStyle.copy(fontWeight = FontWeight.SemiBold), color = NuvioTheme.focusRing.solidColor, maxLines = 1) }
+                Text(line, style = textStyle, color = NuvioTheme.colors.TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 400.dp))
+            }
+        }
     }
 }
 
 // ---- the cards ---------------------------------------------------------------------------------------------
 
-private fun isOk(code: Int) = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || code == AndroidKeyEvent.KEYCODE_ENTER || code == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
-
-/** One Concierge item in a Home row: the bar, or a card of the page's five. [modifier] sets the width. */
+/** The bar as a slot of a Home row. [modifier] sets the width. */
 @Composable
 internal fun NuvioCConciergeSlot109(
     item: ModernCarouselItem,
@@ -180,42 +171,25 @@ internal fun NuvioCConciergeSlot109(
     index: Int,
     requester: FocusRequester,
     targetFocusStore: TargetFocusStore,
-    barHeight: Dp,
+    cardHeight: Dp,
     corner: Dp,
-    isWatched: (MetaPreview) -> Boolean,
     onFocused: () -> Unit,
     onSettled: (FocusedCatalogSelection) -> Unit,
-    onItemFocus: (MetaPreview) -> Unit,
     onOpenBar: (String, String) -> Unit,
-    onOpen: (String, String, String) -> Unit,
-    onLongPress: (MetaPreview, String) -> Unit,
     modifier: Modifier
 ) {
     val focusedRef = remember { booleanArrayOf(false) }
     var focused by remember { mutableStateOf(false) }
     val latestFocused by rememberUpdatedState(onFocused)
     val latestSettled by rememberUpdatedState(onSettled)
-    val latestItemFocus by rememberUpdatedState(onItemFocus)
     val latestItem by rememberUpdatedState(item)
     FocusTargetClaimEffect(store = targetFocusStore, rowKey = rowKey, index = index, requester = requester, isCardFocusedRef = focusedRef)
-    val bar = item.key == BAR_KEY
     // the same short wait as Home's cards, so passing by costs nothing
-    LaunchedEffect(focused, item.key, (item.payload as? ModernPayload.Catalog)?.itemId) {
+    LaunchedEffect(focused, item.key) {
         if (!focused) return@LaunchedEffect
         latestFocused()
         delay(150)
-        latestItem.metaPreview?.let { latestItemFocus(it) }
-        when (val p = latestItem.payload) {
-            is ModernPayload.CollectionFolder -> latestSettled(FocusedCatalogSelection(p.focusKey, p))
-            is ModernPayload.Catalog -> latestSettled(FocusedCatalogSelection(p.focusKey, p))
-            is ModernPayload.ContinueWatching -> Unit
-        }
-    }
-    val keys = rememberLongPressKeyTracker()
-    var held by remember { mutableStateOf(false) }
-    val hold = {
-        val m = latestItem.metaPreview
-        if (m != null) onLongPress(m, "")
+        (latestItem.payload as? ModernPayload.CollectionFolder)?.let { latestSettled(FocusedCatalogSelection(it.focusKey, it)) }
     }
     val focusModifier = Modifier
         .focusRequester(requester)
@@ -224,27 +198,15 @@ internal fun NuvioCConciergeSlot109(
             focused = it.isFocused
             if (it.isFocused) latestFocused()
         }
-        .then(if (bar) Modifier else Modifier.onPreviewKeyEvent { e ->
-            val n = e.nativeKeyEvent
-            // the dialog takes the key-up of the press that opened it, so a fresh press always starts clean
-            if (n.action == AndroidKeyEvent.ACTION_DOWN && n.repeatCount == 0) held = false
-            if (n.action == AndroidKeyEvent.ACTION_DOWN && n.keyCode == AndroidKeyEvent.KEYCODE_MENU) { held = true; hold(); return@onPreviewKeyEvent true }
-            if (keys.handle(n, ::isOk) { held = true; hold() }) {
-                if (n.action == AndroidKeyEvent.ACTION_UP) held = false
-                return@onPreviewKeyEvent true
-            }
-            if (n.action == AndroidKeyEvent.ACTION_UP && held && (isOk(n.keyCode) || n.keyCode == AndroidKeyEvent.KEYCODE_MENU)) { held = false; return@onPreviewKeyEvent true }
-            false
-        })
-    if (bar) Bar(focused, corner, modifier.height(barHeight).then(focusModifier)) {
-        onOpenBar(NUVIO_C_CONCIERGE_ID, NuvioCConciergeLight.lit?.key.orEmpty())
-    } else FiveCard(item, focused, corner, isWatched, modifier, focusModifier) {
-        if (held) held = false else (latestItem.payload as? ModernPayload.Catalog)?.let { onOpen(it.itemId, it.itemType, it.addonBaseUrl) }
-    }
+    val height = if (NuvioCFeatures.CONCIERGE_BAR_110) cardHeight * TALLER else cardHeight
+    Bar(focused, corner, modifier.height(height).then(focusModifier)) { onOpenBar(NUVIO_C_CONCIERGE_ID, NuvioCConciergeLight.lit?.key.orEmpty()) }
 }
 
+/** Round 110: the bar is 190 dp where a wide card is 155; it grows downwards. */
+private const val TALLER = 190f / 155f
+
 @Composable
-private fun cardBorder(shape: RoundedCornerShape): Border {
+internal fun nuvioCConciergeBorder(shape: RoundedCornerShape): Border {
     val ring = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs)
     return remember(shape, ring) { Border(border = ring, shape = shape) }
 }
@@ -274,7 +236,7 @@ private fun Bar(focused: Boolean, corner: Dp, modifier: Modifier, onClick: () ->
     val shape = remember(corner) { RoundedCornerShape(corner) }
     LightweightBoxCard(
         onClick = onClick, shape = shape, containerColor = NuvioTheme.colors.BackgroundCard, modifier = modifier,
-        focusedBorder = cardBorder(shape), focusedGlow = nuvioCPosterGlow(), suppressFocusChrome = LocalFastScrollActive.current
+        focusedBorder = nuvioCConciergeBorder(shape), focusedGlow = nuvioCPosterGlow(), suppressFocusChrome = LocalFastScrollActive.current
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().clip(shape)) {
             val n = items.size.coerceAtLeast(1)
@@ -311,47 +273,25 @@ private fun Slice(s: NuvioCConciergeStripItem, first: Boolean, last: Boolean, sl
             ImageRequest.Builder(context).data(s.backdrop?.replace("/t/p/w1280/", "/t/p/w780/")).crossfade(true).build()
         }
         AsyncImage(model = picture, contentDescription = s.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(LOWER_SHADE))
-        Name(s.name, s.logo, Modifier.align(Alignment.BottomCenter).padding(start = if (first) 8.dp else 4.dp, end = if (last) 8.dp else slant, bottom = 13.dp).fillMaxWidth(0.72f).height(30.dp), Alignment.BottomCenter)
+        Box(Modifier.fillMaxSize().background(NUVIO_C_CONCIERGE_SHADE))
+        NuvioCConciergeName(s.name, s.logo, Modifier.align(Alignment.BottomCenter).padding(start = if (first) 8.dp else 4.dp, end = if (last) 8.dp else slant, bottom = 13.dp).fillMaxWidth(0.72f).height(36.dp), Alignment.BottomCenter)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = shade }.background(Color.Black))
     }
 }
 
-private val LOWER_SHADE = Brush.verticalGradient(0.42f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.84f))
+internal val NUVIO_C_CONCIERGE_SHADE = Brush.verticalGradient(0.42f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.84f))
 
 @Composable
-private fun Name(name: String, logo: String?, modifier: Modifier, alignment: Alignment) {
+internal fun NuvioCConciergeName(name: String, logo: String?, modifier: Modifier, alignment: Alignment, size: TextUnit = 12.sp) {
     val context = LocalContext.current
     var failed by remember(logo) { mutableStateOf(false) }
     Box(modifier, contentAlignment = alignment) {
         if (!logo.isNullOrBlank() && !failed) {
             val model = remember(context, logo) { ImageRequest.Builder(context).data(logo).crossfade(true).nuvioCLogoContrast().build() }
             AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Fit, alignment = alignment, onError = { failed = true }, modifier = Modifier.fillMaxSize())
-        } else Text(name, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun FiveCard(item: ModernCarouselItem, focused: Boolean, corner: Dp, isWatched: (MetaPreview) -> Boolean, modifier: Modifier, focusModifier: Modifier, onClick: () -> Unit) {
-    val context = LocalContext.current
-    val shape = remember(corner) { RoundedCornerShape(corner) }
-    val meta = item.metaPreview
-    val library = LocalLibraryMembershipLookup.current.value
-    Column(modifier.then(if (focused) Modifier.zIndex(1f) else Modifier)) {
-        LightweightBoxCard(
-            onClick = onClick, shape = shape, containerColor = NuvioTheme.colors.BackgroundCard, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).then(focusModifier),
-            focusedBorder = cardBorder(shape), focusedGlow = nuvioCPosterGlow(), suppressFocusChrome = LocalFastScrollActive.current
-        ) {
-            val picture = remember(context, item.imageUrl) { ImageRequest.Builder(context).data(item.imageUrl?.replace("/t/p/w1280/", "/t/p/w780/")).crossfade(true).build() }
-            AsyncImage(model = picture, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(LOWER_SHADE))
-            Name(meta?.name.orEmpty(), meta?.logo, Modifier.align(Alignment.BottomStart).padding(start = 9.dp, end = 9.dp, bottom = 8.dp).fillMaxWidth(0.6f).height(28.dp), Alignment.BottomStart)
-            val corner2 = Modifier.align(Alignment.TopEnd).padding(NuvioTheme.spacing.sm)
-            if (meta != null && isWatched(meta)) WatchedMarker(modifier = corner2)
-            else if (meta != null && library.contains(meta.id, meta.apiType)) LibraryMarker(modifier = corner2)
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(item.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        item.subtitle?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        } else Text( // a long name takes a second line
+            name, style = MaterialTheme.typography.labelLarge.copy(fontSize = size, lineHeight = size * 1.25f, fontWeight = FontWeight.SemiBold), color = Color.White,
+            textAlign = if (alignment == Alignment.BottomCenter) TextAlign.Center else TextAlign.Start, maxLines = 2, overflow = TextOverflow.Ellipsis
+        )
     }
 }

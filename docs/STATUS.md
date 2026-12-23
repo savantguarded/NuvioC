@@ -2,10 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Published: rounds 108 and 109 (Concierge) together (run 51238632781). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-23. Round 110 built after rounds 108 and 109 (run 51238632781); see the latest release for what is published. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 109.
+- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 110.
+- Round 110 (canvas "Nuvio C: Concierge round 110", decisions in project doc `concierge-build-status`): 8 switches ending in `_110`. The Concierge page itself was rewritten without a switch (`CONCIERGE_109` off = no page). Tests: `NuvioCRound110Test.kt`.
 - Round 109: Concierge, switches `CONCIERGE_109`, `CONCIERGE_HOME_109`, `SIDEBAR_ORDER_109`. Design, tests and numbers: project doc `concierge-v3-proposal`. Tests: `NuvioCRound109Test.kt`. Age limits do not exist in the app, so Concierge has none.
 - Round 106 (canvas "Nuvio C: Round 106"): 16 switches ending in `_106` in `NuvioCFeatures.kt`, each with what it does and what Off gives. Rules and tests: `core/nuvioc/NuvioCRound106Rules.kt`.
 - Round 107: 16 switches ending in `_107`, same rule. Rules and tests: `core/nuvioc/NuvioCRound107Rules.kt`.
@@ -22,13 +23,16 @@ Updated: 2026-12-23. Published: rounds 108 and 109 (Concierge) together (run 512
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
-## Still to check on the TV (round 109)
-- First open of Concierge: how long the first five take, then whether the next open is instant. The bar shows on Home after that.
-- Home bar: light moves over the five, hero shows logo and sentence with no ratings line, OK opens the lit pick, Back returns to the bar.
-- Page: header clear of long logos, Up / Down between header and rows, Movies / Shows keeps focus in the header, four sets then back to the first.
-- Hold OK: why, Play, Add to Library, Already seen it, Not today, Not for me. Rows with "rate" open the rating box on OK.
-- Sidebars: eight pages above Settings fit in Classic, Modern and Fade. Home stays smooth 3 to 4 minutes after start (the daily set is made then).
-- A profile with no history: Pick five you love.
+## Still to check on the TV (rounds 109 and 110), riskiest first
+- Concierge page: opens on the first card from Home and from the sidebar; Up / Down keeps your place in each row; back from a title lands on it; held keys keep up; the last rows are not cut.
+- After "Not today" / a rating the next card takes focus. "You watched these" opens the rating box on OK.
+- First open after the update chooses again (about a minute, no old picks shown); tomorrow's set differs; hidden gems are ones IMDb agrees with.
+- Home bar: 190 dp, name "Handpicked for ...", hero centred at the size of the others; Upcoming and the row under it unaffected.
+- Cast circles: the ring travels (`GLIDE_STEADY_110`: per drawn frame; the cause was suspected, not proven). Also Reviews, Companies, Trailers.
+- Sidebar Modern: compact rows in the 8 to 10 page case; round icon's edge smooth over a light picture, and no flash when it starts to open.
+- Information: film with many awards, show, title with none (stacked), more than three lines of services ("+N more").
+- Carousel: no badges, no lone bar, block still sits right. Details badges unchanged. Filmography tabs with numbers.
+- Home stays smooth 3 to 4 minutes after start (the daily set is made then). A profile with no history: Pick five you love.
 
 ## Still to check on the TV (round 108)
 - Cold start after clearing the cache: ratings and badges slide in on the first slide. Off: `FEATURED_FIRST_108`.

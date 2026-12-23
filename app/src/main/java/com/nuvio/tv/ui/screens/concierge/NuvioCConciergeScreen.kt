@@ -2,8 +2,8 @@
 
 package com.nuvio.tv.ui.screens.concierge
 
-// [fork] Nuvio C round 109 CONCIERGE_109: the Concierge page. Home's own hero and rows with a slim header on top
-// (Movies / Shows, the steer pills, Another five), so focus, glide, scrolling and coming back work as on Home.
+// [fork] Nuvio C round 109 CONCIERGE_109: the Concierge page: what stands on it while it loads, on a first
+// visit and when it fails, and its two dialogs. Round 110: the picks themselves are NuvioCConciergeRows110.
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -25,16 +25,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.focusGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,16 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -59,7 +47,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
@@ -76,7 +63,6 @@ import com.nuvio.tv.R
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Evidence
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Fact
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Kind
-import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Steer
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeCard
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeStage
 import com.nuvio.tv.ui.components.EmptyScreenState
@@ -87,16 +73,10 @@ import com.nuvio.tv.ui.components.nuvioCHomeMargin
 import com.nuvio.tv.ui.components.nuvioCPageTitleSpacing107
 import com.nuvio.tv.ui.screens.detail.NuvioCStarBar
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
-import com.nuvio.tv.ui.screens.home.HomeScreenFocusState
-import com.nuvio.tv.ui.screens.home.LocalNuvioCHeroTop109
-import com.nuvio.tv.ui.screens.home.ModernHomeContent
-import com.nuvio.tv.ui.screens.home.NuvioCHomeLook109
 import com.nuvio.tv.ui.screens.home.nuvioCRoleName
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 private val HEADER_TOP = 23.dp
-private val HEADER_H = 36.dp
-private val CHIP_H = 30.dp
 private const val FIRST_PICKS = 5
 
 @Composable
@@ -119,10 +99,9 @@ fun NuvioCConciergeScreen(
             NuvioCConciergeStage.LOADING -> Waiting(ui.progress)
             NuvioCConciergeStage.FAILED -> Failed(viewModel::retry)
             NuvioCConciergeStage.FIRST_VISIT -> if (ui.known.isEmpty()) Waiting(1f) else FirstVisit(ui.known, viewModel::startFrom)
-            NuvioCConciergeStage.READY -> Picks(viewModel, ui, onOpen = { id, type ->
-                val card = viewModel.card(id)
-                if (viewModel.rating && card != null) rating = card.fact else onOpenTitle(id, type)
-            }, onHold = { id -> viewModel.card(id)?.let { why = it } })
+            NuvioCConciergeStage.READY -> NuvioCConciergeRows110(viewModel, ui.lines, onOpen = { line, card ->
+                if (line.rate) rating = card.fact else { viewModel.onAway(); onOpenTitle(card.fact.id, card.fact.type) }
+            }, onHold = { why = it })
         }
         ui.message?.let { text ->
             Text(
@@ -135,122 +114,12 @@ fun NuvioCConciergeScreen(
     why?.let { card ->
         WhyDialog(
             viewModel, card, onDismiss = { why = null },
-            onPlay = { why = null; onPlay(card.fact) },
+            onPlay = { why = null; viewModel.onAway(); onPlay(card.fact) },
             onSeen = { why = null; rating = card.fact }
         )
     }
     rating?.let { f ->
         RateDialog(f, onDismiss = { rating = null }) { score -> rating = null; viewModel.rate(f, score) }
-    }
-}
-
-// ---- today's picks -----------------------------------------------------------------------------------------
-
-@Composable
-private fun Picks(viewModel: NuvioCConciergeViewModel, ui: NuvioCConciergeUi, onOpen: (String, String) -> Unit, onHold: (String) -> Unit) {
-    val watchedFilms by viewModel.watchedFilms.collectAsState()
-    val watchedShows by viewModel.watchedShows.collectAsState()
-    val enriched = viewModel.enriched.collectAsState()
-    val nothingPending = remember { mutableStateOf<String?>(null) }
-    val plain = viewModel.plain.collectAsState()
-    val content = LocalContentFocusRequester.current
-    // While a header button is in use the rows may be replaced; they must not pull focus down by themselves.
-    val headerFocused = remember { booleanArrayOf(false) }
-    val goingDown = remember { booleanArrayOf(false) }
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.fillMaxSize()
-                .focusProperties { onEnter = { if (headerFocused[0] && !goingDown[0]) cancelFocusChange() } }
-                .focusGroup()
-        ) {
-            CompositionLocalProvider(LocalNuvioCHeroTop109 provides 68.dp) {
-                key(ui.version) {
-                    val version = ui.version
-                    ModernHomeContent(
-                        uiState = remember { NuvioCHomeLook109.look },
-                        modernPresentation = ui.presentation,
-                        focusState = remember { ui.focus },
-                        enrichingItemId = nothingPending,
-                        enrichedPreviews = enriched,
-                        failedEnrichmentIds = plain,
-                        onNavigateToDetail = { id, type, _ -> onOpen(id, type) },
-                        onContinueWatchingClick = {},
-                        onRequestTrailerPreview = { _, _, _, _ -> },
-                        onLoadMoreCatalog = { _, _, _ -> },
-                        onRemoveContinueWatching = { _, _, _, _ -> },
-                        isCatalogItemWatched = { m -> if (m.apiType == "series") m.id in watchedShows else m.id in watchedFilms },
-                        onCatalogItemLongPress = { m, _ -> onHold(m.id) },
-                        onItemFocus = viewModel::onFocus,
-                        onSaveFocusState = { scroll, offset, row, items, scrolls, anchors, rowIndex, itemIndex ->
-                            viewModel.saveFocus(
-                                version,
-                                HomeScreenFocusState(
-                                    verticalScrollIndex = scroll, verticalScrollOffset = offset, focusedRowKey = row, focusedItemKeyByRow = items, focusedRowIndex = rowIndex,
-                                    focusedItemIndex = itemIndex, catalogRowScrollStates = scrolls, catalogRowScrollAnchors = anchors, hasSavedFocus = true
-                                )
-                            )
-                        },
-                        onFocusedRowKeyChanged = viewModel::onRowFocused
-                    )
-                }
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(start = nuvioCHomeMargin, end = nuvioCHomeMargin, top = HEADER_TOP).height(HEADER_H)
-                .onFocusChanged { headerFocused[0] = it.hasFocus }
-                .onPreviewKeyEvent { e ->
-                    if (e.key != Key.DirectionDown) return@onPreviewKeyEvent false
-                    if (e.type == KeyEventType.KeyDown) {
-                        goingDown[0] = true
-                        runCatching { content.requestFocus() }
-                        goingDown[0] = false
-                    }
-                    true
-                }
-                .focusGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                stringResource(R.string.nuvio_c_concierge), style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary, fontWeight = FontWeight.SemiBold,
-                letterSpacing = nuvioCPageTitleSpacing107, maxLines = 1
-            )
-            Spacer(Modifier.width(10.dp))
-            Chip(stringResource(R.string.nuvio_c_concierge_movies), !ui.shows, tab = true) { viewModel.setSide(false) }
-            Chip(stringResource(R.string.nuvio_c_concierge_shows), ui.shows, tab = true) { viewModel.setSide(true) }
-            Box(Modifier.padding(horizontal = 3.dp).width(1.dp).height(16.dp).background(Color.White.copy(alpha = 0.22f)))
-            Steer.entries.forEach { s -> Chip(stringResource(steerName(s)), s in ui.steer) { viewModel.toggle(s) } }
-            Spacer(Modifier.weight(1f))
-            Chip(stringResource(R.string.nuvio_c_concierge_another), false, icon = Icons.Default.Refresh, trailing = stringResource(R.string.nuvio_c_concierge_of, ui.set, 4)) { viewModel.another() }
-        }
-    }
-}
-
-private fun steerName(s: Steer): Int = when (s) {
-    Steer.SHORTER -> R.string.nuvio_c_concierge_shorter
-    Steer.LIGHTER -> R.string.nuvio_c_concierge_lighter
-    Steer.DARKER -> R.string.nuvio_c_concierge_darker
-    Steer.OLDER -> R.string.nuvio_c_concierge_older
-    Steer.NEWER -> R.string.nuvio_c_concierge_newer
-    Steer.STRANGER -> R.string.nuvio_c_concierge_stranger
-}
-
-/** A slim header button; [tab] = one of Movies / Shows, otherwise a switch with a tick. */
-@Composable
-private fun Chip(label: String, on: Boolean, tab: Boolean = false, icon: ImageVector? = null, trailing: String? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick, modifier = modifier.height(CHIP_H), shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)), scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (on) NuvioTheme.colors.Secondary else if (tab) Color.Transparent else Color.White.copy(alpha = 0.12f),
-            contentColor = if (on) NuvioTheme.colors.OnSecondary else Color.White.copy(alpha = 0.88f),
-            focusedContainerColor = Color.White, focusedContentColor = Color.Black, pressedContainerColor = Color.White, pressedContentColor = Color.Black
-        )
-    ) {
-        Row(Modifier.fillMaxHeight().padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp))
-            else if (on && !tab) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(13.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium), maxLines = 1)
-            trailing?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), maxLines = 1, modifier = Modifier.padding(start = 2.dp)) }
-        }
     }
 }
 

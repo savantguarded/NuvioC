@@ -158,6 +158,7 @@ internal fun NuvioCCastContent106(
     val credits = remember(person) { (person.movieCredits + person.tvCredits).distinctBy { it.type to it.id } }
     val hasMovies = remember(credits) { credits.any { it.apiType == "movie" } }
     val hasShows = remember(credits) { credits.any { it.apiType != "movie" } }
+    val counts = remember(credits) { credits.count { it.apiType == "movie" }.let { m -> mapOf(NuvioCFilmographyFilter.MOVIES to m, NuvioCFilmographyFilter.SHOWS to credits.size - m) } }
     var filterName by rememberSaveable(person.tmdbId) { mutableStateOf(NuvioCFilmographyFilter.ALL.name) }
     var sortName by rememberSaveable(person.tmdbId) { mutableStateOf(FilmSort.NEWEST.name) }
     val filter = if (hasMovies && hasShows) NuvioCFilmographyFilter.valueOf(filterName) else NuvioCFilmographyFilter.ALL // a role may have only films
@@ -213,7 +214,7 @@ internal fun NuvioCCastContent106(
                             NuvioCFilmographyFilter.ALL -> stringResource(R.string.cast_detail_filter_all)
                             NuvioCFilmographyFilter.MOVIES -> stringResource(R.string.type_movies)
                             NuvioCFilmographyFilter.SHOWS -> stringResource(R.string.nuvio_c_filmo_shows)
-                        },
+                        } + (counts[f]?.takeIf { com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_COUNTS_110 }?.let { " $it" } ?: ""), // [fork] round 110
                         selected = f == filter,
                         onClick = { filterName = f.name },
                         modifier = Modifier.focusRequester(pillFocus.getValue(f))

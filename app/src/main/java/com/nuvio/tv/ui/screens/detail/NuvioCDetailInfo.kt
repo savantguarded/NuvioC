@@ -451,7 +451,8 @@ internal fun NuvioCDetailInfoBlock(metaId: String) {
                 .then(if (NuvioCFeatures.DETAIL_INFO_STOP) Modifier.focusable() else Modifier)
                 .padding(top = 20.dp, bottom = 36.dp)
         ) {
-            NuvioCInfoSlots(current, com.nuvio.tv.ui.components.nuvioCDetailMargin)
+            if (NuvioCFeatures.INFO_TILES_110) NuvioCInfoTiles110(current, com.nuvio.tv.ui.components.nuvioCDetailMargin) // [fork] round 110
+            else NuvioCInfoSlots(current, com.nuvio.tv.ui.components.nuvioCDetailMargin)
             androidx.compose.foundation.layout.Spacer(
                 Modifier.fillMaxWidth().height(1.dp).bringIntoViewRequester(end)
             )

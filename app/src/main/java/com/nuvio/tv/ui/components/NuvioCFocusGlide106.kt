@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
@@ -28,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -39,6 +41,7 @@ import com.nuvio.tv.NuvioCFeatures
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,9 +65,11 @@ object NuvioCFocusMove106 {
 
 internal const val GLIDE_MS_106 = 180
 private const val GLIDE_MIN_MS = 32
+private const val STEP_MS_110 = 34f
 
 /** One per row. Null in [LocalNuvioCGlide106] = the focus is drawn on the card itself, as always. */
-internal class NuvioCGlide106(private val scope: CoroutineScope) {
+internal class NuvioCGlide106(private val scope: CoroutineScope, private val steady: Boolean = false) {
+    private var run: Job? = null
     private val progress = Animatable(1f)
     private var fromX = 0f
     private var fromWidth = 0f
@@ -85,6 +90,7 @@ internal class NuvioCGlide106(private val scope: CoroutineScope) {
             else runCatching { here.localPositionOf(before, Offset(offsetX(), 0f)) }.getOrNull()
         if (before == null || at == null || abs(at.y) > 2f) {
             fromX = 0f
+            run?.cancel()
             scope.launch(start = CoroutineStart.UNDISPATCHED) { progress.snapTo(1f) }
             return
         }
@@ -92,6 +98,23 @@ internal class NuvioCGlide106(private val scope: CoroutineScope) {
         fromX = at.x
         val spec = if (gap < GLIDE_MS_106) tween<Float>(gap.toInt().coerceAtLeast(GLIDE_MIN_MS), easing = LinearEasing)
             else tween(GLIDE_MS_106, easing = LinearOutSlowInEasing)
+        if (steady) { // [fork] round 110: a frame that took long to prepare moves it on by one step, not past the end
+            val ms = if (gap < GLIDE_MS_106) gap.toFloat().coerceAtLeast(GLIDE_MIN_MS.toFloat()) else GLIDE_MS_106.toFloat()
+            val easing = if (gap < GLIDE_MS_106) LinearEasing else LinearOutSlowInEasing
+            run?.cancel()
+            run = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                progress.snapTo(0f)
+                var done = 0f
+                var before = 0L
+                while (done < ms) {
+                    val at2 = withFrameNanos { it }
+                    if (before != 0L) done += ((at2 - before) / 1_000_000f).coerceAtMost(STEP_MS_110)
+                    before = at2
+                    progress.snapTo(easing.transform((done / ms).coerceAtMost(1f)))
+                }
+            }
+            return
+        }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             progress.snapTo(0f)
             progress.animateTo(1f, spec)
@@ -108,27 +131,31 @@ internal class NuvioCGlide106(private val scope: CoroutineScope) {
 internal val LocalNuvioCGlide106 = staticCompositionLocalOf<NuvioCGlide106?> { null }
 
 @Composable
-internal fun rememberNuvioCGlide106(): NuvioCGlide106? {
+internal fun rememberNuvioCGlide106(steady: Boolean = false): NuvioCGlide106? {
     if (!NuvioCFeatures.FOCUS_GLIDE_106) return null
     val gliding by NuvioCFocusMove106.gliding.collectAsState()
     val scope = rememberCoroutineScope()
-    return remember(gliding, scope) { if (gliding) NuvioCGlide106(scope) else null }
+    return remember(gliding, scope) { if (gliding) NuvioCGlide106(scope, steady) else null }
 }
 
 /** The ring of a card whose artwork has text under it (Continue Watching), drawn outside the artwork's clip so it can travel. */
 internal fun Modifier.nuvioCGlideRing106(glide: NuvioCGlide106, focused: Boolean, border: androidx.compose.foundation.BorderStroke, shape: Shape): Modifier =
     if (!focused) this else drawWithContent {
         drawContent()
-        val stroke = border.width.toPx()
-        val outline = shape.createOutline(Size((size.width - stroke).coerceAtLeast(0f), (size.height - stroke).coerceAtLeast(0f)), layoutDirection, this)
-        translate(glide.offsetX() + stroke / 2f, stroke / 2f) { drawOutline(outline, border.brush, style = Stroke(stroke)) }
+        glidingRing(glide, border, shape)
     }
+
+private fun DrawScope.glidingRing(glide: NuvioCGlide106, border: androidx.compose.foundation.BorderStroke, shape: Shape) {
+    val stroke = border.width.toPx()
+    val outline = shape.createOutline(Size((size.width - stroke).coerceAtLeast(0f), (size.height - stroke).coerceAtLeast(0f)), layoutDirection, this)
+    translate(glide.offsetX() + stroke / 2f, stroke / 2f) { drawOutline(outline, border.brush, style = Stroke(stroke)) }
+}
 
 // ---- [fork] round 107 FOCUS_GLIDE_MORE_107: the same movement outside Home ----
 
 @Composable
-private fun rememberNuvioCGlide107(): NuvioCGlide106? {
-    val glide = rememberNuvioCGlide106()
+private fun rememberNuvioCGlide107(steady: Boolean = false): NuvioCGlide106? {
+    val glide = rememberNuvioCGlide106(steady)
     return if (NuvioCFeatures.FOCUS_GLIDE_MORE_107) glide else null
 }
 
@@ -138,8 +165,8 @@ private fun rememberNuvioCGlide107(): NuvioCGlide106? {
  */
 @kotlin.OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-internal fun NuvioCGlideRow107(margin: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
-    val glide = rememberNuvioCGlide107()
+internal fun NuvioCGlideRow107(margin: androidx.compose.ui.unit.Dp, steady: Boolean = false, content: @Composable () -> Unit) {
+    val glide = rememberNuvioCGlide107(steady)
     val spec = rememberNuvioCRowSpec107(margin)
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec,
@@ -174,7 +201,7 @@ internal fun rememberNuvioCRowSpec107(margin: androidx.compose.ui.unit.Dp): andr
 /** [NuvioCGlideRow107] for the rows added in round 108; the row as it was when that is off. */
 @Composable
 internal fun NuvioCGlideRow108(margin: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
-    if (NuvioCFeatures.GLIDE_REST_108) NuvioCGlideRow107(margin, content) else content()
+    if (NuvioCFeatures.GLIDE_REST_108) NuvioCGlideRow107(margin, steady = NuvioCFeatures.GLIDE_STEADY_110, content = content) else content()
 }
 
 /** True when the card should leave its own ring and zoom out: [nuvioCGlideCard108] draws the travelling ring. */
@@ -196,7 +223,13 @@ internal fun Modifier.nuvioCGlideCard108(border: androidx.compose.foundation.Bor
             focused.value = now
         }
         .then(if (focused.value) Modifier.zIndex(1f) else Modifier)
-        .nuvioCGlideRing106(glide, focused.value, border, shape)
+        .then(
+            // [fork] round 110: always there and deciding while drawing, so the ring is on screen in the first frame after the key
+            if (NuvioCFeatures.GLIDE_STEADY_110) Modifier.drawWithContent {
+                drawContent()
+                if (focused.value) glidingRing(glide, border, shape)
+            } else Modifier.nuvioCGlideRing106(glide, focused.value, border, shape)
+        )
 }
 
 /** A poster grid: the ring travels along a row of it; from one row to the next it simply lands (the page scrolls there). */

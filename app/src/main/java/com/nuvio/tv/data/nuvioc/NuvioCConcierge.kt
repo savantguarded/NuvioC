@@ -11,6 +11,7 @@ package com.nuvio.tv.data.nuvioc
 
 import android.content.Context
 import android.util.Log
+import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.NuvioCPlayback
 import com.nuvio.tv.core.network.NetworkResult
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine
@@ -110,7 +111,8 @@ data class NuvioCConciergeStrip(val title: String, val items: List<NuvioCConcier
 /** One title as the page shows it. */
 data class NuvioCConciergeCard(val fact: Fact, val role: Role?, val reason: String?, val evidence: List<Evidence>)
 data class NuvioCConciergeRow(val id: String, val title: String, val cards: List<NuvioCConciergeCard>, val rate: Boolean = false)
-data class NuvioCConciergeSide(val five: List<NuvioCConciergeCard>, val rows: List<NuvioCConciergeRow>)
+/** [five] is what the bar on Home shows; [more] are the day's further sets, after them on the page. */
+data class NuvioCConciergeSide(val five: List<NuvioCConciergeCard>, val rows: List<NuvioCConciergeRow>, val more: List<NuvioCConciergeCard> = emptyList())
 
 enum class NuvioCConciergeStage { LOADING, FIRST_VISIT, READY, FAILED }
 
@@ -147,7 +149,8 @@ class NuvioCConcierge @Inject constructor(
         val rows: List<SavedRow> = emptyList(),
         val pool: List<SavedCard> = emptyList(),
         val saved: List<String> = emptyList(),
-        val usual: List<String> = emptyList()
+        val usual: List<String> = emptyList(),
+        val more: List<SavedPick> = emptyList() // round 110: sets two to four
     )
     @Serializable private data class MyScore(val key: String, val score: Int, val at: Long)
     @Serializable private data class DayFile(
@@ -162,7 +165,11 @@ class NuvioCConcierge @Inject constructor(
         val scores: List<MyScore> = emptyList(),
         val themes: Map<String, String> = emptyMap(),
         /** First visit skipped: choose from what nearly everyone rates highly. */
-        val skipped: Boolean = false
+        val skipped: Boolean = false,
+        /** Round 110: the same for titles shown in the later sets; they rest for days, not weeks. */
+        val shownMore: Map<String, String> = emptyMap(),
+        /** The rules this day was chosen by; another number = choose again. */
+        val rules: Int = 0
     )
     @Serializable private data class Light(val id: Int, val vote: Double = 0.0, val votes: Int = 0, val genres: List<Int> = emptyList(), val date: String? = null)
     @Serializable private data class LightList(val at: Long, val items: List<Light>)
@@ -204,7 +211,7 @@ class NuvioCConcierge @Inject constructor(
         scope.launch { // the set turns over at 05:00 also when the app is left on
             while (true) {
                 delay(30 * 60_000L)
-                if (!NuvioCPlayback.active && NuvioCConciergePrefs.config.value.let { it.home || it.menu } && day(profiles.activeProfileId.value).day != today().toString()) runCatching { refresh() }
+                if (!NuvioCPlayback.active && !pageOpen && NuvioCConciergePrefs.config.value.let { it.home || it.menu } && day(profiles.activeProfileId.value).day != today().toString()) runCatching { refresh() }
             }
         }
         scope.launch {
@@ -225,9 +232,10 @@ class NuvioCConcierge @Inject constructor(
         pageOpen = true
         val profile = profiles.activeProfileId.value
         val file = withContext(Dispatchers.IO) { day(profile) }
-        if (file.films.five.isNotEmpty() || file.shows.five.isNotEmpty()) withContext(Dispatchers.IO) { publish(profile, file) }
+        val have = file.rules == RULES && (file.films.five.isNotEmpty() || file.shows.five.isNotEmpty())
+        if (have) withContext(Dispatchers.IO) { publish(profile, file) }
         else _state.value = NuvioCConciergeState(profile = profile)
-        ensure(quiet = file.films.five.isNotEmpty() || file.shows.five.isNotEmpty())
+        ensure(quiet = have)
     }
 
     /** Puts together today's set when there is none yet. [quiet]: behind Home, one or two requests at a time. */
@@ -235,7 +243,7 @@ class NuvioCConcierge @Inject constructor(
         val profile = profiles.activeProfileId.value
         val today = today()
         val file = day(profile)
-        if (!force && file.day == today.toString() && (file.films.five.isNotEmpty() || file.shows.five.isNotEmpty())) return@withLock
+        if (!force && file.rules == RULES && file.day == today.toString() && (file.films.five.isNotEmpty() || file.shows.five.isNotEmpty())) return@withLock
         val built = try {
             withContext(Dispatchers.IO) { build(profile, today, file, quiet) }
         } catch (e: CancellationException) {
@@ -307,7 +315,8 @@ class NuvioCConcierge @Inject constructor(
         val f = films ?: old.films
         val s = shows ?: old.shows
         val shown = old.shown.filterValues { it > today.minusDays(60).toString() } + (f.five + s.five).associate { it.key to today.toString() }
-        old.copy(v = VERSION, day = today.toString(), films = f, shows = s, shown = shown, hidden = old.hidden.filterValues { it > now }, themes = themes)
+        val shownMore = old.shownMore.filterValues { it > today.minusDays(10).toString() } + (f.more + s.more).associate { it.key to today.toString() }
+        old.copy(v = VERSION, rules = RULES, shownMore = shownMore, day = today.toString(), films = f, shows = s, shown = shown, hidden = old.hidden.filterValues { it > now }, themes = themes)
     }
 
     private fun progress(p: Float) { if (_state.value.stage == NuvioCConciergeStage.LOADING) _state.value = _state.value.copy(progress = p.coerceIn(0f, 1f)) }
@@ -426,9 +435,9 @@ class NuvioCConcierge @Inject constructor(
         val from90 = today.minusDays(90).toString()
         suspend fun list(name: String, vararg q: Pair<String, String>) = async { name to discover("$type|$name|$page|${q.joinToString("&") { "${it.first}=${it.second}" }}", type, q.toMap(), net, now) }
         val asks = listOf(
-            list("gem", "vote_count.gte" to if (show) "30" else "80", "vote_count.lte" to if (show) "250" else "900", "vote_average.gte" to if (show) "7.5" else "7.0",
+            list("gem", "vote_count.gte" to if (show) "60" else "150", "vote_count.lte" to if (show) "300" else "900", "vote_average.gte" to if (show) "7.5" else "7.0",
                 "with_genres" to ids.joinToString("|"), "without_genres" to plain, "sort_by" to "vote_average.desc", "page" to page),
-            list("gem2", "vote_count.gte" to if (show) "30" else "120", "vote_count.lte" to if (show) "250" else "900", "vote_average.gte" to if (show) "7.5" else "7.0",
+            list("gem2", "vote_count.gte" to if (show) "60" else "150", "vote_count.lte" to if (show) "300" else "900", "vote_average.gte" to if (show) "7.5" else "7.0",
                 "with_genres" to ids.joinToString("|"), "without_genres" to plain, "sort_by" to "popularity.desc", "page" to page),
             if (show) list("new", "first_air_date.gte" to from90, "first_air_date.lte" to today.toString(), "vote_count.gte" to "15", "without_genres" to plain, "sort_by" to "popularity.desc")
             else list("new", "release_date.gte" to from90, "release_date.lte" to today.toString(), "with_release_type" to "4|5", "region" to "US", "vote_count.gte" to "40", "without_genres" to plain, "sort_by" to "popularity.desc"),
@@ -448,16 +457,20 @@ class NuvioCConcierge @Inject constructor(
         }
         val wanted = LinkedHashSet<Int>()
         wanted += savedIds.filter { free(it) }
-        wanted += lights.values.filter { free(it.id) && it.votes >= 20 }.sortedByDescending(::cheap).take(80).map { it.id }
-        listOf("gem" to 10, "gem2" to 8, "new" to 14, "wild" to 14, "best" to 14).forEach { (n, max) -> wanted += asks[n].orEmpty().filter { free(it.id) }.take(max).map { it.id } }
+        wanted += lights.values.filter { free(it.id) && it.votes >= 20 }.sortedByDescending(::cheap).take(100).map { it.id }
+        listOf("gem" to 16, "gem2" to 14, "new" to 14, "wild" to 20, "best" to 20).forEach { (n, max) -> wanted += asks[n].orEmpty().filter { free(it.id) }.take(max).map { it.id } }
         // what your favourites need to be compared by subject and crew
         val deep = anchors.map { it.key.substringAfter(':').toInt() }
         val fetched = facts(show, (wanted + deep).toList(), net, now) { progress(0.35f + 0.4f * it) }
         val signals = signals0.map { s -> factMap()[s.key]?.let { f -> s.copy(crew = f.crew, keywords = f.keywords, makers = s.makers.ifEmpty { f.makers }) } ?: s }
 
         fun fine(f: Fact) = f.poster != null && f.key !in me.seen && (f.imdb == null || f.imdb !in me.seenImdb) && (old.hidden[f.key] ?: 0L) < now &&
-            f.genres.none { it.lowercase() in config.leaveOut } && NuvioCConciergeEngine.isOut(f, today)
-        val pool = fetched.filter { it.tmdb in wanted && fine(it) && it.backdrop != null }
+            f.genres.none { it.lowercase() in config.leaveOut } && NuvioCConciergeEngine.isOut(f, today) &&
+            !(NuvioCFeatures.CONCIERGE_PICKS_110 && NuvioCConciergeEngine.isTvMovie(f))
+        val open = fetched.filter { it.tmdb in wanted && fine(it) && it.backdrop != null }
+        // a second opinion on the little-known ones, from your meta add-on (kept with the title for two months)
+        if (NuvioCFeatures.CONCIERGE_PICKS_110 && open.size >= 12) dress(open.filter(NuvioCConciergeEngine::isGem).sortedByDescending(NuvioCConciergeEngine::gemQuality).take(24).filter { it.alt == null }, net)
+        val pool = open.map { factMap()[it.key] ?: it }.let { all -> all.filter { NuvioCConciergeEngine.worthy(it, today) }.takeIf { it.size >= 12 } ?: all }
         val before = if (show) old.shows else old.films
         val savedSet = savedIds.map { NuvioCConciergeEngine.keyOf(show, it) }.toSet()
         val scored = if (pool.size >= 12) NuvioCConciergeEngine.score(pool, signals, related, signals.count { it.rated })
@@ -467,30 +480,42 @@ class NuvioCConcierge @Inject constructor(
         val p = NuvioCConciergeEngine.Pool(scored, savedSet, top, today, config.adventure)
         fun resting(days: Long) = old.shown.filterValues { it > today.minusDays(days).toString() && it != today.toString() }.keys
         val five = NuvioCConciergeEngine.five(p, resting(21), emptySet()).takeIf { it.size == 5 } ?: NuvioCConciergeEngine.five(p, resting(3), emptySet())
+        // the day's later sets; they rest for four days, so tomorrow's row is not today's in another order
+        val used = five.map { it.key }.toMutableSet()
+        val more = ArrayList<Pick>()
+        val restMore = resting(7) + old.shownMore.filterValues { it > today.minusDays(4).toString() && it != today.toString() }.keys
+        for (n in 2..SETS) {
+            val next = NuvioCConciergeEngine.five(p, restMore, used).takeIf { it.size == 5 } ?: NuvioCConciergeEngine.five(p, resting(3), used)
+            if (next.size < 5) break
+            more += next
+            used += next.map { it.key }
+        }
         progress(0.8f)
-        val rows = rows(show, me, signals, liked, scored, relatedOf, five.map { it.key }.toSet(), usual, today, now, net, themes, ::fine)
+        val rows = rows(show, me, signals, liked, scored, relatedOf, used, usual, today, now, net, themes, ::fine)
         progress(0.95f)
-        dress(five.mapNotNull { factMap()[it.key] })
+        dress((five + more).mapNotNull { factMap()[it.key] }, net)
         SavedSide(
             five = five.map { SavedPick(it.key, it.role.name) }, rows = rows,
             pool = scored.map { s -> SavedCard(s.fact.key, s.score, s.evidence.map { SavedEvidence(it.kind.name, it.title, it.score, it.detail) }) },
-            saved = savedSet.toList(), usual = top.toList()
+            saved = savedSet.toList(), usual = top.toList(), more = more.map { SavedPick(it.key, it.role.name) }
         )
     }
 
     private fun evidence(e: SavedEvidence) = Evidence(Kind.entries.firstOrNull { it.name == e.kind } ?: Kind.CLOSE, e.title, e.score, e.detail)
 
-    /** The five wear your own meta add-on's artwork and text, like everything else on Home. */
-    private suspend fun dress(list: List<Fact>) = coroutineScope {
+    /** The picks wear your own meta add-on's artwork and text, like everything else on Home; its rating is kept as the second opinion. */
+    private suspend fun dress(list: List<Fact>, net: Net) = coroutineScope {
+        val silent = java.util.concurrent.atomic.AtomicInteger(0) // an add-on that doesn't answer is not asked for all of them
         list.map { f ->
             async {
                 val imdb = f.imdb ?: return@async
-                val r = withTimeoutOrNull(6_000) { metaRepository.getMetaFromPrimaryAddon(f.type, imdb).first { it !is NetworkResult.Loading } }
+                val r = net.run { if (silent.get() >= 4) null else withTimeoutOrNull(6_000) { metaRepository.getMetaFromPrimaryAddon(f.type, imdb).first { it !is NetworkResult.Loading } } }
+                if (r == null) silent.incrementAndGet() else silent.set(0)
                 val m = (r as? NetworkResult.Success)?.data ?: return@async
                 factMap()[f.key] = f.copy(
                     name = m.name.takeIf { it.isNotBlank() } ?: f.name, backdrop = m.background?.takeIf { it.isNotBlank() } ?: f.backdrop,
                     logo = m.logo?.takeIf { it.isNotBlank() } ?: f.logo, poster = m.poster?.takeIf { it.isNotBlank() } ?: f.poster,
-                    overview = m.description?.takeIf { it.isNotBlank() } ?: f.overview
+                    overview = m.description?.takeIf { it.isNotBlank() } ?: f.overview, alt = m.imdbRating?.toDouble() ?: f.alt ?: 0.0
                 )
             }
         }.awaitAll()
@@ -516,8 +541,18 @@ class NuvioCConcierge @Inject constructor(
             out += SavedRow(id, title, keep.map { it.key }, why = why)
             return true
         }
-        suspend fun of(l: List<Light>, max: Int = 18): List<Fact> =
+        suspend fun of(l: List<Light>, max: Int = 18, all: Boolean = false): List<Fact> =
             facts(show, l.asSequence().filter { NuvioCConciergeEngine.keyOf(show, it.id) !in used }.distinctBy { it.id }.take(max).map { it.id }.toList(), net, now) {}.filter(fine)
+                .filter { all || NuvioCConciergeEngine.worthy(it, today) }
+
+        // round 110: moods as rows, from what is already here (no request). Films and shows share them on the page.
+        fun mood(id: String, title: String, max: Int = 10, ok: (Fact) -> Boolean) =
+            add(id, title, scored.map { it.fact }.filter { it.key !in used && NuvioCConciergeEngine.worthy(it, today) && ok(it) }.take(max), min = 4)
+        mood("gems", "Hidden gems", 12) { NuvioCConciergeEngine.gemAgreed(it) }
+        if (!show) mood("short", "Under 100 minutes", 14) { NuvioCConciergeEngine.passes(it, setOf(Steer.SHORTER), today.year) }
+        mood("light", "Something lighter") { NuvioCConciergeEngine.passes(it, setOf(Steer.LIGHTER), today.year) }
+        val moods = out.toList()
+        out.clear()
 
         // something you found middling lately: the same thing, done better
         if (rated) signals.filter { it.rated && abs(it.z) < NuvioCConciergeEngine.LOVED_Z && now - it.at < 30 * DAY_MS }.maxByOrNull { it.at }?.let { s ->
@@ -567,13 +602,12 @@ class NuvioCConcierge @Inject constructor(
                 val seen = c.parts.indices.filter { NuvioCConciergeEngine.keyOf(false, c.parts[it].first) in me.seen }
                 if (seen.isEmpty()) null else c.parts.drop(seen.max() + 1).firstOrNull() ?: c.parts.filterIndexed { i, _ -> i !in seen }.firstOrNull()
             }.map { Light(it.first) }
-            if (next.size >= 5) add("sets", "The next film in sets you started", of(next.sortedByDescending { NuvioCConciergeEngine.dayPush("set${it.id}", today) }), min = 5)
+            if (next.size >= 5) add("sets", "The next film in sets you started", of(next.sortedByDescending { NuvioCConciergeEngine.dayPush("set${it.id}", today) }, all = true), min = 5)
         } else if (me.left.size >= 4) {
             val left = facts(true, me.left.take(16).map { it.substringAfter(':').toInt() }, net, now) {}.filter { it.poster != null }
             add("left", "Shows you started and left", left, min = 4, why = "You started this and stopped early on")
         }
         val fillers = listOf<Triple<String, String, (Scored) -> Boolean>>(
-            Triple("gems", "Few have seen these", { NuvioCConciergeEngine.isGem(it.fact) }),
             Triple("new", "New at home", { NuvioCConciergeEngine.isNew(it.fact, today) }),
             Triple("best", "Loved by nearly everyone", { NuvioCConciergeEngine.quality(it.fact) >= 7.6 })
         )
@@ -587,7 +621,11 @@ class NuvioCConcierge @Inject constructor(
                 cut.add(1.coerceAtMost(cut.size), SavedRow("rate", "You watched these. How were they?", ask.filter { factMap()[it]?.poster != null }, rate = true, why = "You watched this. How was it?"))
             }
         }
-        return cut
+        out.clear()
+        mood("dark", "Something darker") { NuvioCConciergeEngine.passes(it, setOf(Steer.DARKER), today.year) }
+        mood("odd", "A little stranger") { NuvioCConciergeEngine.passes(it, setOf(Steer.STRANGER), today.year) }
+        mood("old", "Older, and still great") { NuvioCConciergeEngine.passes(it, setOf(Steer.OLDER), today.year) }
+        return moods + cut + out
     }
 
     private fun genreId(name: String, show: Boolean): Int? = when (name) {
@@ -769,7 +807,7 @@ class NuvioCConcierge @Inject constructor(
         val name = profiles.profiles.value.firstOrNull { it.id == profile }?.name
         val seed = f.day.hashCode()
         val strip = NuvioCConciergeStrip(
-            NuvioCConciergeEngine.shortlist(name),
+            NuvioCConciergeEngine.barName(name),
             side.mapNotNull { c ->
                 val role = c.role ?: return@mapNotNull null
                 NuvioCConciergeStripItem(c.fact.key, c.fact.name, c.fact.backdrop, c.fact.logo, role.name, NuvioCConciergeEngine.sentence(role, c.fact, c.evidence.firstOrNull(), seed + c.fact.tmdb))
@@ -791,28 +829,12 @@ class NuvioCConcierge @Inject constructor(
         }
         return NuvioCConciergeSide(
             s.five.mapNotNull { p -> card(p.key, Role.entries.firstOrNull { it.name == p.role } ?: Role.NEXT, null) },
-            s.rows.map { r -> NuvioCConciergeRow(r.id, r.title, r.keys.mapNotNull { card(it, null, r.why) }, r.rate) }.filter { it.cards.isNotEmpty() }
+            s.rows.map { r -> NuvioCConciergeRow(r.id, r.title, r.keys.mapNotNull { card(it, null, r.why) }, r.rate) }.filter { it.cards.isNotEmpty() },
+            s.more.mapNotNull { p -> card(p.key, Role.entries.firstOrNull { it.name == p.role } ?: Role.NEXT, null) }
         )
     }
 
     // ---- what the page asks --------------------------------------------------------------------------------
-
-    /** Another five for this side and these pills, leaving out [used]; chosen on the TV, no request. */
-    suspend fun pick(shows: Boolean, steer: Set<Steer>, used: Set<String>): List<NuvioCConciergeCard> = withContext(Dispatchers.Default) {
-        val profile = profiles.activeProfileId.value
-        val f = day(profile)
-        val s = if (shows) f.shows else f.films
-        val today = today()
-        val scored = s.pool.mapNotNull { c -> factMap()[c.key]?.takeIf { (f.hidden[c.key] ?: 0L) < System.currentTimeMillis() }?.let { Scored(it, c.score, c.ev.map(::evidence)) } }
-        val pool = NuvioCConciergeEngine.Pool(scored, s.saved.toSet(), s.usual.toSet(), today, NuvioCConciergePrefs.config.value.adventure)
-        val resting = f.shown.filterValues { it > today.minusDays(7).toString() && it != today.toString() }.keys
-        val picks: List<Pick> = NuvioCConciergeEngine.five(pool, resting, used, steer).takeIf { it.size == 5 } ?: NuvioCConciergeEngine.five(pool, emptySet(), used, steer)
-        val by = scored.associateBy { it.fact.key }
-        picks.mapNotNull { p -> by[p.key]?.let { NuvioCConciergeCard(it.fact, p.role, NuvioCConciergeEngine.reason(p.role, it.fact, it.evidence.firstOrNull()), it.evidence) } }
-    }
-
-    /** Shown today: rests like the first five. */
-    suspend fun markShown(keys: List<String>) = change { it.copy(shown = it.shown + keys.associateWith { today().toString() }) }
 
     /** "Not today" ([days] = 30) or "Not for me" (null): it leaves the page and the next best takes its place in the five. */
     suspend fun hide(key: String, days: Int?) = drop(key) { it.copy(hidden = it.hidden + (key to (days?.let { d -> System.currentTimeMillis() + d * DAY_MS } ?: FOREVER))) }
@@ -849,7 +871,7 @@ class NuvioCConcierge @Inject constructor(
 
     /** Forgets what was shown and hidden (not your ratings) and chooses again. */
     suspend fun reset() {
-        change { it.copy(day = "", shown = emptyMap(), hidden = emptyMap(), themes = emptyMap()) }
+        change { it.copy(day = "", shown = emptyMap(), shownMore = emptyMap(), hidden = emptyMap(), themes = emptyMap()) }
         ensure(quiet = true, force = true)
         if (!pageOpen) release()
     }
@@ -869,11 +891,12 @@ class NuvioCConcierge @Inject constructor(
             val i = s.five.indexOfFirst { it.key == key }
             val rows = s.rows.map { r -> r.copy(keys = r.keys - key) }.filter { it.keys.isNotEmpty() }
             val pool = s.pool.filter { it.key != key }
-            if (i < 0) return s.copy(rows = rows, pool = pool)
-            val taken = s.five.map { it.key }.toSet() + rows.flatMap { it.keys }
+            val more = s.more.filter { it.key != key }
+            if (i < 0) return s.copy(rows = rows, pool = pool, more = more)
+            val taken = (s.five + more).map { it.key }.toSet() + rows.flatMap { it.keys }
             val next = pool.firstOrNull { it.key !in taken && it.ev.isNotEmpty() } ?: pool.firstOrNull { it.key !in taken }
             val five = s.five.toMutableList().also { l -> if (next != null) l[i] = SavedPick(next.key, if (i == 0) Role.SURE.name else Role.NEXT.name) else l.removeAt(i) }
-            return s.copy(five = five, rows = rows, pool = pool)
+            return s.copy(five = five, rows = rows, pool = pool, more = more)
         }
         val n = if (key.startsWith("tv:")) f.copy(shows = fix(f.shows)) else f.copy(films = fix(f.films))
         save(p, n)
@@ -912,6 +935,9 @@ class NuvioCConcierge @Inject constructor(
         private const val DAY_MS = 24L * 60 * 60 * 1000
         private const val FOREVER = Long.MAX_VALUE
         private const val ROWS = 5
+        /** Round 110: sets of five a day for each side, and the number of the rules they are chosen by. */
+        private const val SETS = 4
+        private const val RULES = 110
         private const val ROW_MAX = 16
         private const val FACTS_MAX = 1_400
         private val CREW = setOf("Writer", "Screenplay", "Director of Photography", "Original Music Composer")

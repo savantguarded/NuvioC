@@ -362,8 +362,8 @@ private fun PlaybackNavHost(
                     navController.navigate(Screen.CatalogSeeAll.createRoute(catalogId, addonId, type))
                 },
                 onNavigateToFolderDetail = { collectionId, folderId ->
-                    if (collectionId == com.nuvio.tv.ui.screens.home.NUVIO_C_CONCIERGE_ID) { // [fork] round 109: Concierge's bar, on the lit pick
-                        com.nuvio.tv.ui.screens.concierge.NuvioCConciergeVisit.home(folderId)
+                    if (collectionId == com.nuvio.tv.ui.screens.home.NUVIO_C_CONCIERGE_ID) { // [fork] round 109: Concierge's bar
+                        com.nuvio.tv.ui.screens.concierge.NuvioCConciergeVisit.home()
                         navController.navigate(Screen.Concierge.route) { launchSingleTop = true }
                     } else
                     navController.navigate(Screen.FolderDetail.createRoute(collectionId, folderId))

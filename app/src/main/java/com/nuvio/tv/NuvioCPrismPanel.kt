@@ -121,6 +121,12 @@ private val GlassSelectedColor = Color.White.copy(alpha = 0.10f)
 internal const val PRISM_COMPACT_HEIGHT = 60f
 internal const val PRISM_PILL_INSET = 59f
 
+// [fork] round 110 SIDEBAR_COMPACT_110: the menu's rows, in the same units (2 = 1 dp): 33 dp apart instead of 38, and closer to the profile
+internal val PRISM_ROW_110 get() = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_110) 56f else 66f
+internal val PRISM_ROW_PITCH_110 get() = PRISM_ROW_110 + 10f
+internal val PRISM_DISC_110 get() = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_110) 40f else 44f
+internal val PRISM_LIST_GAP_110 get() = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_110) 24f else 54f
+
 internal fun prismCompactIndicatorWidth(pillWidth: Float, circleProgress: Float): Float =
     lerpFloat(pillWidth, PRISM_COMPACT_HEIGHT, circleProgress.coerceIn(0f, 1f))
 
@@ -274,7 +280,7 @@ internal fun NuvioCPrismPanel(
                         .align(Alignment.TopStart)
                         .wrapContentSize(Alignment.TopStart, unbounded = true)
                         .offset {
-                            val rowY = listOffsetY() + 82f + (54f + index * 76f) * listScale()
+                            val rowY = listOffsetY() + 82f + (PRISM_LIST_GAP_110 + index * PRISM_ROW_PITCH_110) * listScale()
                             IntOffset(((listOffset() + 19f) * referenceScale).dp.roundToPx(), (rowY * referenceScale).dp.roundToPx())
                         }
                         .width((320f * referenceScale).dp)
@@ -476,7 +482,7 @@ private fun PrismNavigationItem(
     Card(
         onClick = onClick,
         modifier = modifier
-            .height((66 * referenceScale).dp)
+            .height((PRISM_ROW_110 * referenceScale).dp)
             .onFocusChanged {
                 hasRowFocus = it.isFocused || it.hasFocus
                 onFocusChanged(hasRowFocus)
@@ -497,7 +503,7 @@ private fun PrismNavigationItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height((66 * referenceScale).dp)
+                .height((PRISM_ROW_110 * referenceScale).dp)
                 .semantics {
                     contentDescription = label
                     role = Role.Tab
@@ -510,10 +516,10 @@ private fun PrismNavigationItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size((66 * referenceScale).dp),
+                modifier = Modifier.size((PRISM_ROW_110 * referenceScale).dp),
                 contentAlignment = Alignment.Center
             ) {
-                Box(modifier = Modifier.size((44 * referenceScale).dp).background(rowDisc, CircleShape), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size((PRISM_DISC_110 * referenceScale).dp).background(rowDisc, CircleShape), contentAlignment = Alignment.Center) {
                 if (icon != null) {
                     Icon(imageVector = icon, contentDescription = null, tint = rowInk, modifier = Modifier.size((26 * referenceScale).dp))
                 } else if (iconRes != null) {
