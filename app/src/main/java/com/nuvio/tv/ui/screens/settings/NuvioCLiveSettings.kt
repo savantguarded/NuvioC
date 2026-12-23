@@ -103,10 +103,10 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             }
         }
         SettingsGroupCard(title = "Watching", subtitle = "This profile only, except DNS.") {
-            SettingsActionRow("Open on", "What Live TV shows first.", if (config.openGuide) "Guide" else "Channels", onClick = { NuvioCLivePrefs.flag(context, "guide", !config.openGuide) })
+            SettingsActionRow("Open on", "What Live TV shows first.", if (config.openGuide) "Guide" else "Channels", onClick = { open = "first" })
             SettingsToggleRow("Start with the last channel", "Plays it full screen when you open Live TV.", config.startLast, onToggle = { NuvioCLivePrefs.flag(context, "last", !config.startLast) })
             SettingsActionRow("Preferred quality", "Which version of a channel plays first.", quality(config.prefer), onClick = { open = "quality" })
-            SettingsActionRow("Buffer", "Large rides out a shaky stream, but channels start slower.", if (config.bigBuffer) "Large" else "Normal", onClick = { NuvioCLivePrefs.flag(context, "buffer", !config.bigBuffer) })
+            SettingsActionRow("Buffer", "Large rides out a shaky stream, but channels start slower.", if (config.bigBuffer) "Large" else "Normal", onClick = { open = "buffer" })
             SettingsToggleRow("Reverse Up and Down", "Up goes to the next channel instead of the one before.", config.reverse, onToggle = { NuvioCLivePrefs.flag(context, "reverse", !config.reverse) })
             SettingsToggleRow("Match frame rate", "Smoother sport on TVs that can switch. The screen goes black for a moment when a channel starts.", config.matchRate, onToggle = { NuvioCLivePrefs.flag(context, "rate", !config.matchRate) })
             SettingsActionRow("DNS", "Live TV only. Try another if channels do not open.", remember(small) { dns(NuvioCLivePrefs.dns(context)) }, onClick = { open = "dns" })
@@ -115,7 +115,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             SettingsActionRow("Leagues", "Which games the Sports page shows.", config.leagues.size.toString(), onClick = { open = "leagues" })
             SettingsActionRow("Teams", "They come first on the Sports page.", config.teams.size.toString(), onClick = { open = "teams" })
             SettingsToggleRow("Hide scores", "Scores stay hidden on the Sports page.", config.hideScores, onToggle = { NuvioCLivePrefs.flag(context, "scores", !config.hideScores) })
-            SettingsActionRow("Remind me", "For games and programmes with a reminder, while Nuvio C is open.", if (config.remindEarly) "10 minutes before" else "When it starts", onClick = { NuvioCLivePrefs.flag(context, "early", !config.remindEarly) })
+            SettingsActionRow("Remind me", "For games and programmes with a reminder, while Nuvio C is open.", if (config.remindEarly) "10 minutes before" else "When it starts", onClick = { open = "early" })
             SettingsActionRow("Forget channel fixes", "Clears every \"Wrong channel?\" choice.", if (open == "forgot") "Done" else null, onClick = { NuvioCLivePrefs.clearNotes(context, "team"); open = "forgot" })
         }
         SettingsGroupCard(title = "Multiview") {
@@ -155,6 +155,10 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
                 else SettingsMultiChoiceDialog("Teams", list.map { SettingsPickerOption(it, it) }, list.filter { it in config.teams }, { now -> NuvioCLivePrefs.list(context, "teams", (config.teams - list.toSet()) + now) }, { open = "teams" })
             }
         }
+        // round 112: a choice of two opens the same list every other setting does
+        "first" -> SettingsSingleChoiceDialog("Open on", listOf(SettingsPickerOption(false, "Channels"), SettingsPickerOption(true, "Guide")), config.openGuide, { NuvioCLivePrefs.flag(context, "guide", it); close() }, close)
+        "buffer" -> SettingsSingleChoiceDialog("Buffer", listOf(SettingsPickerOption(false, "Normal", "Channels start fastest."), SettingsPickerOption(true, "Large", "Rides out a shaky stream, but channels start slower.")), config.bigBuffer, { NuvioCLivePrefs.flag(context, "buffer", it); close() }, close)
+        "early" -> SettingsSingleChoiceDialog("Remind me", listOf(SettingsPickerOption(false, "When it starts"), SettingsPickerOption(true, "10 minutes before")), config.remindEarly, { NuvioCLivePrefs.flag(context, "early", it); close() }, close)
         "panes" -> SettingsSingleChoiceDialog("Pictures at once", listOf(0, 2, 3, 4).map { SettingsPickerOption(it, if (it == 0) "Automatic" else it.toString()) }, NuvioCLivePrefs.panes(context), { NuvioCLivePrefs.setPanes(context, it); small++; close() }, close)
     }
 

@@ -9,20 +9,34 @@ object NuvioCLiveNav {
     const val CHANNELS = 0
     const val GUIDE = 1
     const val SPORTS = 2
-    const val HEADS = 5 // three tabs, Multiview, Search
+    const val MULTI = 3 // the fourth tab: opens on OK only, so passing over it never starts a stream
+    const val HEADS = 5 // four tabs, Search
+    private const val AWAY_FROM = 3 // rows down when the tabs step aside
     const val DAYS = 5 // three days, My teams, Hide scores
 
     data class Pos(
         val tab: Int = CHANNELS, val zone: Zone = Zone.LIST, val head: Int = 0, val group: Int = 0, val row: Int = 0,
         /** The Guide's time under the highlight, and the first time shown. */
         val time: Long = 0, val from: Long = 0,
-        val pill: Int = 0, val live: Int = 0, val later: Int = 0
+        val pill: Int = 0, val live: Int = 0, val later: Int = 0,
+        /** Round 112: the tabs have made room for the list. */
+        val away: Boolean = false
     )
 
     class Page(val groups: Int, val rows: Int, val live: Int, val later: Int, val now: Long, val span: Long, val programs: (Int) -> List<LiveProgram>)
 
     /** The new place; the same one = a hard stop; null = not handled here, so the sidebar opens. */
-    fun move(p: Pos, page: Page, dx: Int, dy: Int, held: Boolean): Pos? = when (p.zone) {
+    fun move(p: Pos, page: Page, dx: Int, dy: Int, held: Boolean): Pos? = step(p, page, dx, dy, held)?.let { if (it == p) p else settle(it) }
+
+    /** The tabs go once the list is [AWAY_FROM] rows down, and come back at its top or when the highlight goes to them. */
+    fun settle(p: Pos): Pos = p.copy(away = when {
+        p.zone == Zone.LIST && p.row >= AWAY_FROM -> true
+        p.zone == Zone.LIST && p.row == 0 -> false
+        p.zone == Zone.LIST || p.zone == Zone.GROUPS || p.zone == Zone.PANEL -> p.away
+        else -> false
+    })
+
+    private fun step(p: Pos, page: Page, dx: Int, dy: Int, held: Boolean): Pos? = when (p.zone) {
         Zone.HEAD -> when {
             dx < 0 && p.head == 0 -> if (held) p else null
             dx != 0 -> (p.head + dx).coerceIn(0, HEADS - 1).let { h -> if (h <= SPORTS && h != p.tab) open(p.copy(head = h), h, page).copy(zone = Zone.HEAD, head = h) else p.copy(head = h) }
@@ -115,18 +129,43 @@ object NuvioCLiveNav {
 
     // ---- Multiview ----
 
-    /** Pictures as left, top, width, height on a 960 x 540 screen. [big] = one large and one small. */
-    fun layout(n: Int, big: Boolean): List<IntArray> = when {
-        n <= 2 && big -> listOf(intArrayOf(0, 73, 700, 394), intArrayOf(704, 73, 256, 144))
-        n <= 2 -> listOf(intArrayOf(0, 135, 478, 270), intArrayOf(482, 135, 478, 270))
-        n == 3 -> listOf(intArrayOf(0, 88, 638, 363), intArrayOf(642, 88, 318, 180), intArrayOf(642, 272, 318, 180))
-        else -> listOf(intArrayOf(0, 0, 478, 268), intArrayOf(482, 0, 478, 268), intArrayOf(0, 272, 478, 268), intArrayOf(482, 272, 478, 268))
+    /** How the pictures share the screen: all alike, one large with the rest beside it, under it, or small on top of it. */
+    enum class Layout(val label: String) { SAME("Same size"), BIG("One big"), BELOW("Two below"), TOP("On top") }
+
+    /** The ones that make sense for [n] pictures. */
+    fun layouts(n: Int): List<Layout> = if (n <= 2) listOf(Layout.SAME, Layout.BIG, Layout.TOP) else listOf(Layout.BIG, Layout.SAME, Layout.BELOW, Layout.TOP)
+    fun usual(n: Int): Layout = if (n == 3) Layout.BIG else Layout.SAME
+    fun name(l: Layout, n: Int): String = if (l == Layout.BELOW && n == 4) "Three below" else l.label
+
+    private fun row(n: Int, w: Int, h: Int, y: Int, gap: Int = 4): List<IntArray> { val x = (960 - n * w - (n - 1) * gap) / 2; return List(n) { intArrayOf(x + it * (w + gap), y, w, h) } }
+    private fun column(n: Int, w: Int, h: Int, x: Int, y: Int, gap: Int): List<IntArray> = List(n) { intArrayOf(x, y + it * (h + gap), w, h) }
+
+    /** Pictures as left, top, width, height on a 960 x 540 screen. The first is the big one; with [Layout.TOP] the others lie on it. */
+    fun layout(n: Int, kind: Layout): List<IntArray> {
+        val rest = n - 1
+        return when (kind) {
+            Layout.SAME -> when {
+                n <= 2 -> row(2, 478, 270, 135)
+                n == 3 -> row(3, 317, 178, 181)
+                else -> listOf(intArrayOf(0, 0, 478, 268), intArrayOf(482, 0, 478, 268), intArrayOf(0, 272, 478, 268), intArrayOf(482, 272, 478, 268))
+            }
+            Layout.BIG -> when {
+                n <= 2 -> listOf(intArrayOf(0, 73, 700, 394), intArrayOf(704, 73, 256, 144))
+                n == 3 -> listOf(intArrayOf(0, 88, 638, 363)) + column(2, 318, 180, 642, 88, 4)
+                else -> listOf(intArrayOf(0, 73, 700, 394)) + column(3, 256, 144, 704, 50, 4)
+            }
+            Layout.BELOW -> if (n <= 3) listOf(intArrayOf(160, 0, 640, 360)) + row(rest, 313, 176, 364) else listOf(intArrayOf(120, 0, 720, 405)) + row(rest, 233, 131, 409)
+            Layout.TOP -> listOf(intArrayOf(0, 0, 960, 540)) + (if (n <= 3) column(rest, 268, 151, 668, 520 - rest * 151 - (rest - 1) * 6, 6) else column(rest, 232, 130, 708, 520 - rest * 130 - (rest - 1) * 6, 6))
+        }
     }
 
-    fun pane(n: Int, f: Int, dx: Int, dy: Int): Int = when {
-        n <= 2 -> (f + dx).coerceIn(0, 1)
-        n == 3 -> when { dx < 0 -> 0; dx > 0 && f == 0 -> 1; dy > 0 && f == 1 -> 2; dy < 0 && f == 2 -> 1; else -> f }
-        dx != 0 -> if (dx > 0) f or 1 else f and 2
-        else -> if (dy > 0) f or 2 else f and 1
+    /** The picture a key leads to: the nearest one on that side, else the same. */
+    fun pane(n: Int, f: Int, dx: Int, dy: Int, kind: Layout): Int {
+        val b = layout(n, kind)
+        fun x(i: Int) = b[i][0] + b[i][2] / 2
+        fun y(i: Int) = b[i][1] + b[i][3] / 2
+        if (f !in b.indices) return 0
+        return b.indices.filter { it != f && dx * (x(it) - x(f)) + dy * (y(it) - y(f)) > 8 }
+            .minByOrNull { val ahead = dx * (x(it) - x(f)) + dy * (y(it) - y(f)); val aside = kotlin.math.abs(dy * (x(it) - x(f))) + kotlin.math.abs(dx * (y(it) - y(f))); ahead + 2 * aside } ?: f
     }
 }

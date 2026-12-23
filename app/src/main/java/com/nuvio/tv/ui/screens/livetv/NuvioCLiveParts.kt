@@ -4,7 +4,8 @@ package com.nuvio.tv.ui.screens.livetv
 
 import android.view.KeyEvent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +31,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +69,7 @@ import com.nuvio.tv.data.nuvioc.live.LiveTeam
 import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.NuvioTheme
+import kotlinx.coroutines.flow.collectLatest
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -148,10 +152,17 @@ internal fun LiveBar(done: Float, modifier: Modifier = Modifier, thick: Dp = 3.d
  * holds one place, so rows can come and go without the highlight ever getting lost.
  */
 @Composable
-internal fun LiveList(index: Int, count: Int, pitch: Dp, visible: Int, modifier: Modifier = Modifier, across: Boolean = false, top: Dp = 4.dp, id: (Int) -> Any = { it }, row: @Composable BoxScope.(Int) -> Unit) {
-    val target = (index - visible / 2).coerceIn(0, maxOf(0, count - visible)).toFloat()
-    val at = remember { Animatable(target) }
-    LaunchedEffect(target, count) { if (kotlin.math.abs(at.value - target) > visible) at.snapTo(target) else at.animateTo(target, tween(180)) }
+internal fun LiveList(index: () -> Int, count: Int, pitch: Dp, visible: Int, modifier: Modifier = Modifier, across: Boolean = false, top: Dp = 4.dp, id: (Int) -> Any = { it }, row: @Composable BoxScope.(Int) -> Unit) {
+    val where by rememberUpdatedState(index)
+    val total by rememberUpdatedState(count)
+    val fits by rememberUpdatedState(visible)
+    val at = remember { Animatable((index() - visible / 2).coerceIn(0, maxOf(0, count - visible)).toFloat()) }
+    // round 112: one movement that keeps its speed while the target moves on, instead of a new eased one for every step
+    LaunchedEffect(Unit) {
+        snapshotFlow { (where() - fits / 2).coerceIn(0, maxOf(0, total - fits)).toFloat() }.collectLatest { target ->
+            if (kotlin.math.abs(at.value - target) > fits) at.snapTo(target) else at.animateTo(target, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.004f))
+        }
+    }
     val first by remember { derivedStateOf { floor(at.value).toInt() } }
     Box(modifier) {
         for (i in maxOf(0, first - 1)..minOf(count - 1, first + visible + 1)) key(id(i)) {
@@ -165,12 +176,13 @@ internal fun LiveList(index: Int, count: Int, pitch: Dp, visible: Int, modifier:
 internal data class LiveOption(val name: String, val detail: String = "", val current: Boolean = false, val keepOpen: Boolean = false, val run: () -> Unit)
 
 @Composable
-internal fun LiveMenu(title: String, subtitle: String?, options: List<LiveOption>, onDismiss: () -> Unit) {
+internal fun LiveMenu(title: String, subtitle: String?, options: List<LiveOption>, onDismiss: () -> Unit, width: Dp = 380.dp, head: (@Composable () -> Unit)? = null) {
     val first = remember { FocusRequester() }
     val start = remember { options.indexOfFirst { it.current }.coerceAtLeast(0) }
     val list = rememberLazyListState(maxOf(0, start - 2))
     LaunchedEffect(Unit) { first.requestFocusAfterFrames() }
-    NuvioDialog(onDismiss = onDismiss, title = title, subtitle = subtitle, width = 380.dp, contentSpacing = NuvioTheme.spacing.sm) {
+    NuvioDialog(onDismiss = onDismiss, title = title, subtitle = subtitle, width = width, contentSpacing = NuvioTheme.spacing.sm) {
+        head?.invoke()
         LazyColumn(state = list, modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 4.dp)) {
             itemsIndexed(options) { i, o ->
                 Button(
@@ -190,8 +202,26 @@ internal fun LiveMenu(title: String, subtitle: String?, options: List<LiveOption
 
 // ---- keys ----
 
+private const val HELD_STEP_MS = 75L
+
+/** [value] once it has stood still for [ms]; the first one at once. For what is slow to draw beside a list that is running. */
+@Composable
+internal fun <T> rested(ms: Long = 170L, value: () -> T): T {
+    val now by rememberUpdatedState(value)
+    var shown by remember { mutableStateOf(value()) }
+    LaunchedEffect(Unit) { snapshotFlow { now() }.collectLatest { v -> if (v != shown) { kotlinx.coroutines.delay(ms); shown = v } } }
+    return shown
+}
+
 /** Tells a press of OK from a hold, and ignores a key let go here that was pressed on the page before. */
 internal class LiveKeys {
+    private var steppedAt = 0L
+    /** Round 112: a held key moves at one steady pace, whatever the remote sends. */
+    private fun step(e: KeyEvent, held: Boolean, go: () -> Boolean): Boolean {
+        if (held && e.eventTime - steppedAt < HELD_STEP_MS) return true
+        steppedAt = e.eventTime
+        return go()
+    }
     private var down = false
     private var done = false
 
@@ -207,10 +237,10 @@ internal class LiveKeys {
         }
         if (e.action != KeyEvent.ACTION_DOWN) return false
         return when (e.keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> move(-1, 0, held)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> move(1, 0, held)
-            KeyEvent.KEYCODE_DPAD_UP -> move(0, -1, held)
-            KeyEvent.KEYCODE_DPAD_DOWN -> move(0, 1, held)
+            KeyEvent.KEYCODE_DPAD_LEFT -> step(e, held) { move(-1, 0, held) }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> step(e, held) { move(1, 0, held) }
+            KeyEvent.KEYCODE_DPAD_UP -> step(e, held) { move(0, -1, held) }
+            KeyEvent.KEYCODE_DPAD_DOWN -> step(e, held) { move(0, 1, held) }
             KeyEvent.KEYCODE_MENU -> { if (!held) hold(); true }
             else -> if (held) false else other(e.keyCode)
         }

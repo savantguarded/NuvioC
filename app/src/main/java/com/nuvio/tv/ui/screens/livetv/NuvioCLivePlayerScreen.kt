@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -38,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -47,15 +49,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -64,6 +75,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.C
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Icon
 import com.nuvio.tv.core.nuvioc.live.LiveChannel
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav
@@ -108,7 +121,7 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
             return
         }
         when (vm.over) {
-            NuvioCLiveOver.QUICK -> vm.list.getOrNull(vm.quick)?.let { if (it.key == vm.channel?.key) vm.hideOver() else vm.show(it) }
+            NuvioCLiveOver.QUICK -> vm.quickPick()
             NuvioCLiveOver.CONTROLS -> when (vm.button) {
                 0 -> vm.quickOpen(); 1 -> vm.toGuide(); 2 -> vm.addToMulti(); 3 -> menu = "versions"; 4 -> menu = "audio"; 5 -> menu = "text"; 6 -> menu = "shape"; 7 -> menu = "sleep"; else -> { vm.favourite(); vm.controls(); vm.button(8) }
             }
@@ -119,7 +132,7 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
         if (vm.multi) { if (!held) vm.movePane(dx, dy); return true }
         when (vm.over) {
             NuvioCLiveOver.CONTROLS -> if (dx != 0) vm.button(dx) else if (!held && dy < 0) vm.hideOver()
-            NuvioCLiveOver.QUICK -> if (dy != 0) vm.quick(dy) else if (dx > 0 && !held) vm.hideOver()
+            NuvioCLiveOver.QUICK -> if (dy != 0) vm.quick(dy) else if (!held) { if (dx > 0) vm.quickRight() else vm.quickLeft() }
             else -> if (dy != 0) vm.zap(dy) else if (!held) { if (dx < 0) vm.quickOpen() else vm.back() }
         }
         return true
@@ -171,24 +184,55 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
         "pick" -> ChannelPicker(vm, close)
         "pane" -> {
             val p = vm.panes.getOrNull(vm.pane)
-            LiveMenu("Multiview", if (vm.maxPanes == 2 && vm.panes.size == 2) "This TV shows two at once. Settings, Live TV can allow more." else null, listOfNotNull(
-                LiveOption(if (p?.channel == null) "Add a channel" else "Change channel") { menu = "pick" },
-                p?.channel?.let { LiveOption("Full screen") { vm.fullScreen(it, returns = true) } },
-                if (vm.panes.size < vm.maxPanes) LiveOption("Add another picture", "${vm.panes.size + 1} at once") { vm.addPane(); menu = "pick" } else null,
-                if (vm.panes.size == 2) LiveOption(if (vm.big) "Side by side" else "One big, one small", "Layout") { vm.flipLayout() } else null,
-                if (p?.channel != null || vm.panes.size > 2) LiveOption("Remove this picture") { vm.removePane() } else null
-            ), close)
+            val n = vm.panes.size
+            LiveMenu(
+                "Multiview", (listOf("", "One picture", "Two pictures", "Three pictures", "Four pictures")[n.coerceIn(0, 4)]) + (p?.channel?.let { ". You are on ${it.name}" } ?: ".") + if (vm.maxPanes == 2 && n == 2) " Settings, Live TV can allow more." else "",
+                listOfNotNull(
+                    LiveOption(if (p?.channel == null) "Add a channel" else "Change channel", p?.channel?.name.orEmpty()) { menu = "pick" },
+                    p?.channel?.let { LiveOption("Full screen") { vm.fullScreen(it, returns = true) } },
+                    if (vm.pane != 0 && p?.channel != null && vm.layout != NuvioCLiveNav.Layout.SAME) LiveOption("Make this the big one") { vm.makeBig() } else null,
+                    if (n < vm.maxPanes) LiveOption("Add another picture", "$n of ${vm.maxPanes}") { vm.addPane(); menu = "pick" } else null,
+                    if (p?.channel != null || n > 2) LiveOption("Remove this picture") { vm.removePane() } else null,
+                    LiveOption("Close Multiview", "Stops every picture") { vm.closeMulti() }
+                ), close, width = 440.dp, head = { Layouts(vm) }
+            )
         }
     }
 }
 
 @Composable
-private fun ChannelPicker(vm: NuvioCLivePlayerViewModel, onDismiss: () -> Unit) = LiveFinder("Add a channel", "Type a name, or pick below", "", { t ->
-    val list = if (t.isBlank()) vm.suggestions() else vm.repo.search(t).first
-    val now = System.currentTimeMillis()
-    val on = vm.repo.programs(list, now, now + 60_000)
-    list.map { ch -> LiveOption(ch.name, on[ch.key]?.firstOrNull()?.title.orEmpty()) { vm.put(ch) } }
-}, "No channel with that name.", onDismiss)
+private fun ChannelPicker(vm: NuvioCLivePlayerViewModel, onDismiss: () -> Unit) = LivePicker("Add a channel", vm.repo, { ch -> vm.panes.none { it.channel?.key == ch.key } }, vm::put, onDismiss)
+
+/** Round 112: small drawings of the layouts; OK on one changes the pictures behind at once. */
+@Composable
+private fun Layouts(vm: NuvioCLivePlayerViewModel) {
+    val n = vm.panes.size
+    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NuvioCLiveNav.layouts(n).forEach { kind ->
+            val on = vm.layout == kind
+            Button(
+                onClick = { vm.layout(kind) }, modifier = Modifier.weight(1f), shape = ButtonDefaults.shape(RoundedCornerShape(10.dp)), scale = ButtonDefaults.scale(focusedScale = 1f),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 9.dp),
+                colors = ButtonDefaults.colors(containerColor = if (on) Color(0xFF2B2F36) else NuvioTheme.colors.BackgroundCard, contentColor = NuvioTheme.colors.TextPrimary)
+            ) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val ink = androidx.tv.material3.LocalContentColor.current
+                    val mark = NuvioTheme.colors.Secondary
+                    val boxes = NuvioCLiveNav.layout(n, kind)
+                    Box(Modifier.size(64.dp, 36.dp).drawBehind {
+                        val k = size.width / 960f; val line = 1.2.dp.toPx(); val gap = 1.dp.toPx()
+                        boxes.forEachIndexed { i, b ->
+                            val at = Offset(b[0] * k + gap, b[1] * k + gap); val s = Size(b[2] * k - 2 * gap, b[3] * k - 2 * gap); val r = CornerRadius(2.dp.toPx())
+                            if (i > 0 && kind == NuvioCLiveNav.Layout.TOP) drawRoundRect(ink, at, s, r) else drawRoundRect(ink.copy(alpha = 0.85f), at, s, r, style = Stroke(line))
+                        }
+                    })
+                    androidx.tv.material3.Text(NuvioCLiveNav.name(kind, n), Modifier.padding(top = 6.dp), style = live(12, if (on) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1, softWrap = false)
+                    Box(Modifier.padding(top = 3.dp).size(14.dp, 2.dp).background(if (on) mark else Color.Transparent, CircleShape))
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun SoundDelay(start: Int, set: (Int) -> Unit, onDismiss: () -> Unit) {
@@ -202,7 +246,7 @@ private fun SoundDelay(start: Int, set: (Int) -> Unit, onDismiss: () -> Unit) {
 // ---- the picture ----
 
 @Composable
-private fun Picture(engine: NuvioCLiveEngine, shape: Int, modifier: Modifier, tall: Boolean = true) {
+private fun Picture(engine: NuvioCLiveEngine, shape: Int, modifier: Modifier, tall: Boolean = true, onTop: Boolean = false) {
     val context = LocalContext.current
     val state by engine.state.collectAsState()
     val view = remember(engine) {
@@ -211,6 +255,7 @@ private fun Picture(engine: NuvioCLiveEngine, shape: Int, modifier: Modifier, ta
             descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
             setShutterBackgroundColor(android.graphics.Color.BLACK)
+            if (onTop) (videoSurfaceView as? android.view.SurfaceView)?.setZOrderMediaOverlay(true) // above the big picture it lies on; only takes hold before the view is shown
             player = engine.player
         }
     }
@@ -262,7 +307,7 @@ private fun Note(ch: LiveChannel, text: String, hint: String) = Column(Modifier.
 private fun Banner(vm: NuvioCLivePlayerViewModel, ch: LiveChannel, state: NuvioCLiveState?, favourites: List<String>) {
     val p = vm.on(ch); val next = vm.next(ch)
     Box(Modifier.fillMaxWidth().height(280.dp).background(Brush.verticalGradient(0f to Color.Transparent, 0.52f to Color(0xB8000000), 1f to Color(0xF0000000)))) {
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 40.dp, end = 40.dp, bottom = 30.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 40.dp, end = 40.dp, bottom = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ChannelTile(ch, 68.dp, 40.dp)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -280,19 +325,24 @@ private fun Banner(vm: NuvioCLivePlayerViewModel, ch: LiveChannel, state: NuvioC
                 LiveBar(nuvioCLiveDone(p, vm.now), Modifier.weight(1f).padding(horizontal = 11.dp), 4.dp)
                 Line(nuvioCLiveClock(p.end), live(12), Color.White)
             }
-            Row(Modifier.padding(top = 10.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                Line(next?.let { "Next, ${nuvioCLiveClock(it.start)}: ${it.title}" }.orEmpty(), live(12), Color(0xFFB9BFC8), Modifier.weight(1f).padding(end = 12.dp))
+            // round 112: one pill of buttons, the name of the one you are on right under it
+            Row(Modifier.padding(top = 9.dp).height(62.dp), verticalAlignment = Alignment.Top) {
+                Line(next?.let { "Next, ${nuvioCLiveClock(it.start)}: ${it.title}" }.orEmpty(), live(12, line = 40), Color(0xFFB9BFC8), Modifier.weight(1f).padding(end = 12.dp))
                 if (vm.over == NuvioCLiveOver.CONTROLS) {
                     val fav = ch.key in favourites
-                    Line(if (vm.button == 8 && fav) "Remove favourite" else BUTTON_NAMES[vm.button], live(12, FontWeight.Medium), Color.White, Modifier.padding(end = 13.dp))
                     val icons = listOf(NuvioCLiveIcons.list, NuvioCLiveIcons.grid, NuvioCLiveIcons.multi, NuvioCLiveIcons.versions, NuvioCLiveIcons.audio, NuvioCLiveIcons.captions, NuvioCLiveIcons.shape, NuvioCLiveIcons.sleep, if (fav) NuvioCLiveIcons.starOn else NuvioCLiveIcons.star)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        icons.forEachIndexed { i, icon ->
-                            val on = vm.button == i
-                            Box(Modifier.size(38.dp).liveRing(on, 19.dp).clip(CircleShape).background(if (on) Color.White else Color(0xFF26292E)), contentAlignment = Alignment.Center) {
-                                Icon(icon, BUTTON_NAMES[i], Modifier.size(18.dp), tint = if (on) Color.Black else if (i == 7 && vm.sleepAt > 0 || i == 8 && fav) NuvioTheme.colors.Secondary else Color.White)
+                    Column(Modifier.width(PITCH * icons.size + 6.dp)) {
+                        Row(Modifier.clip(CircleShape).background(Color(0xCC26292E)).padding(horizontal = 3.dp, vertical = 2.dp)) {
+                            icons.forEachIndexed { i, icon ->
+                                val on = vm.button == i
+                                Box(Modifier.size(PITCH, 36.dp), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(34.dp).clip(CircleShape).background(if (on) Color.White else Color.Transparent), contentAlignment = Alignment.Center) {
+                                        Icon(icon, BUTTON_NAMES[i], Modifier.size(18.dp), tint = if (on) Color.Black else if (i == 7 && vm.sleepAt > 0 || i == 8 && fav) NuvioTheme.colors.Secondary else Color.White)
+                                    }
+                                }
                             }
                         }
+                        Line(if (vm.button == 8 && fav) "Remove favourite" else BUTTON_NAMES[vm.button], live(12, FontWeight.Medium, 16), Color.White, Modifier.fillMaxWidth().padding(top = 4.dp).under(3.dp + PITCH * vm.button + PITCH / 2))
                     }
                 }
             }
@@ -300,21 +350,51 @@ private fun Banner(vm: NuvioCLivePlayerViewModel, ch: LiveChannel, state: NuvioC
     }
 }
 
+private val PITCH = 41.dp
+
+/** Centres what it is on under [x], kept inside its own width. */
+private fun Modifier.under(x: Dp): Modifier = layout { m, c ->
+    val p = m.measure(c.copy(minWidth = 0))
+    layout(c.maxWidth, p.height) { p.place((x.roundToPx() - p.width / 2).coerceIn(0, maxOf(0, c.maxWidth - p.width)), 0) }
+}
+
+/** A shade that thins out along a curve, so no edge or band shows where it ends. */
+private val SHADE_112 = Array(21) { i -> val f = i / 20f; val e = f * f * f * (f * (f * 6f - 15f) + 10f); f to Color(0xFF06090E).copy(alpha = 0.96f * (1f - e)) }
+
 @Composable
-private fun Quick(vm: NuvioCLivePlayerViewModel) = Box(Modifier.fillMaxHeight().width(380.dp).background(Brush.horizontalGradient(0f to Color(0xF706090E), 0.84f to Color(0xF706090E), 1f to Color.Transparent))) {
-    Line(vm.listName.ifEmpty { "Channels" }, live(19, FontWeight.Medium), Color.White, Modifier.offset(x = 30.dp, y = 24.dp).width(290.dp))
-    LiveList(vm.quick, vm.list.size, 49.dp, 9, Modifier.offset(x = 26.dp, y = 59.dp).width(300.dp).height(481.dp).clipToBounds(), id = { vm.list.getOrNull(it)?.key ?: it }) { i ->
-        val ch = vm.list.getOrNull(i) ?: return@LiveList
-        val on = i == vm.quick
-        Row(
-            Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(46.dp).liveCard(on, 6.dp, when { on -> NuvioTheme.colors.FocusBackground; ch.key == vm.channel?.key -> Color(0xFF1B222D); else -> Color.Transparent }).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ChannelTile(ch, 48.dp, 29.dp)
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Line("${ch.num} ${ch.name}", live(11, line = 14), Color(0xFFA0A6AF))
-                LiveScroll(vm.on(ch)?.title ?: "No guide", on, live(13, FontWeight.Medium, 17), Color.White)
+private fun Quick(vm: NuvioCLivePlayerViewModel) {
+    val over = animateDpAsState(if (vm.inGroups) 214.dp else 0.dp, tween(220), label = "groups")
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxHeight().layout { m, c -> val w = (300.dp + over.value).roundToPx(); val p = m.measure(c.copy(minWidth = w, maxWidth = w)); layout(w, p.height) { p.place(0, 0) } }.background(Color(0xF506090E)))
+            Box(Modifier.fillMaxHeight().width(240.dp).background(Brush.horizontalGradient(*SHADE_112)))
+        }
+        val shown by remember { derivedStateOf { over.value > 1.dp } }
+        if (shown) {
+            Line("Groups", live(19, FontWeight.Medium), Color.White, Modifier.graphicsLayer { alpha = over.value / 214.dp }.offset(x = 34.dp, y = 24.dp))
+            LiveList({ vm.group }, vm.groups.size, 41.dp, 11, Modifier.graphicsLayer { alpha = over.value / 214.dp }.offset(x = 22.dp, y = 59.dp).width(204.dp).height(481.dp).clipToBounds(), id = { vm.groups.getOrNull(it)?.name ?: it }) { i ->
+                vm.groups.getOrNull(i)?.let { LiveGroupRow(it, i == vm.group, vm.inGroups) }
             }
+        }
+        Box(Modifier.fillMaxSize().offset { IntOffset(over.value.roundToPx(), 0) }) {
+            Line(vm.quickName.ifEmpty { "Channels" }, live(19, FontWeight.Medium), Color.White, Modifier.offset(x = 30.dp, y = 24.dp).width(290.dp))
+            LiveList({ vm.quick }, vm.quickList.size, 49.dp, 9, Modifier.offset(x = 26.dp, y = 59.dp).width(300.dp).height(481.dp).clipToBounds(), id = { vm.quickList.getOrNull(it)?.key ?: it }) { i -> QuickRow(vm, i) }
+        }
+    }
+}
+
+@Composable
+private fun QuickRow(vm: NuvioCLivePlayerViewModel, i: Int) {
+    val ch = vm.quickList.getOrNull(i) ?: return
+    val on by remember(i) { derivedStateOf { i == vm.quick && !vm.inGroups } }
+    Row(
+        Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(46.dp).liveCard(on, 6.dp, when { on -> NuvioTheme.colors.FocusBackground; ch.key == vm.channel?.key -> Color(0xFF1B222D); else -> Color.Transparent }).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ChannelTile(ch, 48.dp, 29.dp)
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Line("${ch.num} ${ch.name}" + if (ch.key == vm.channel?.key) " \u00B7 watching" else "", live(11, line = 14), Color(0xFFA0A6AF))
+            LiveScroll(vm.on(ch)?.title ?: "No guide", on, live(13, FontWeight.Medium, 17), Color.White)
         }
     }
 }
@@ -324,17 +404,19 @@ private fun Quick(vm: NuvioCLivePlayerViewModel) = Box(Modifier.fillMaxHeight().
 @Composable
 private fun BoxScope.Multi(vm: NuvioCLivePlayerViewModel) {
     val n = vm.panes.size
-    val boxes = NuvioCLiveNav.layout(n, vm.big)
+    val kind = vm.layout
+    val boxes = NuvioCLiveNav.layout(n, kind)
     vm.panes.forEachIndexed { i, p ->
         val b = boxes.getOrNull(i) ?: return@forEachIndexed
-        key(p.id) {
+        val onTop = kind == NuvioCLiveNav.Layout.TOP && i > 0
+        key(p.id, onTop) {
             Box(Modifier.offset(b[0].dp, b[1].dp).size(b[2].dp, b[3].dp).background(Color(0xFF0D121A)).clipToBounds(), contentAlignment = Alignment.Center) {
                 val ch = p.channel
                 if (ch == null || p.engine == null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Line("+", live(30), NuvioTheme.colors.Secondary); Line("Add a channel", live(14, FontWeight.Medium), Color.White)
                 } else {
                     val s by p.engine.state.collectAsState()
-                    Picture(p.engine, 0, Modifier.fillMaxSize(), tall = false)
+                    Picture(p.engine, 0, Modifier.fillMaxSize(), tall = false, onTop = onTop)
                     when {
                         s.fail != null -> Note(ch, s.fail!!.text, "The others keep playing. OK to try again.")
                         !s.playing -> Box(Modifier.fillMaxSize().background(Color(0xB8000000)), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(24.dp)) }
@@ -352,9 +434,8 @@ private fun BoxScope.Multi(vm: NuvioCLivePlayerViewModel) {
             }
         }
     }
-    if (n < 4) {
-        val top = if (n == 2) (if (vm.big) 26.dp else 46.dp) else 35.dp
-        Line("Multiview", live(20, FontWeight.Medium), Color.White, Modifier.offset(x = 40.dp, y = top))
-        Line("Sound follows the picture you are on. OK for full screen, hold OK for options.", live(13), Color(0xFFA0A6AF), Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = if (n == 2 && !vm.big) 50.dp else 32.dp))
-    }
+    // the words stand in the black only, never on a picture
+    val top = boxes.minOf { it[1] }; val bottom = 540 - boxes.maxOf { it[1] + it[3] }
+    if (top >= 60) Line("Multiview", live(20, FontWeight.Medium), Color.White, Modifier.offset(x = 40.dp, y = ((top - 26) / 2).dp))
+    if (bottom >= 40) Line("Sound follows the picture you are on. OK for full screen, hold OK for layouts and more.", live(13), Color(0xFFA0A6AF), Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = ((bottom - 17) / 2).dp))
 }

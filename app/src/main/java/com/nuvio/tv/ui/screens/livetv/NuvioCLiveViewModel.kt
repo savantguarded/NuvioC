@@ -40,6 +40,16 @@ object NuvioCLiveSession {
     var openGuide = false
     /** The pictures left in Multiview, so opening it again brings them back. */
     var panes: List<LiveChannel> = emptyList()
+    /** Round 112: the layout picked for 2, 3 and 4 pictures. */
+    val layouts = HashMap<Int, NuvioCLiveNav.Layout>()
+    private var owner = 0
+
+    /** Another profile starts with nothing of the last one's. */
+    fun forProfile(id: Int) {
+        if (owner == id) return
+        owner = id
+        start = null; current = null; openGuide = false; panes = emptyList(); layouts.clear()
+    }
 }
 
 enum class NuvioCLiveStage { LOADING, ADD, CHOOSE, READY }
@@ -81,6 +91,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
 
     /** Runs each time the page shows. Returns true when the last channel should start by itself. */
     fun open(): Boolean {
+        NuvioCLiveSession.forProfile(com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id())
         repo.start()
         now = System.currentTimeMillis()
         bells = NuvioCLivePrefs.reminders(context).toSet()
@@ -97,6 +108,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
 
     fun reload(keep: Boolean) {
         viewModelScope.launch {
+            if (repo.setup.value != null) { stage = NuvioCLiveStage.ADD; return@launch } // the first import is still running: its page shows how far it is
             if (NuvioCLivePrefs.providers.value.isEmpty()) { stage = NuvioCLiveStage.ADD; rows = emptyList(); groups = emptyList(); return@launch }
             val name = groups.getOrNull(pos.group)?.name
             val list = repo.groups()
@@ -150,12 +162,12 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     /** Back: tabs first, then the sidebar. */
     fun back(): Boolean = when (pos.zone) {
         Zone.HEAD -> false
-        Zone.PANEL -> if (rows.isNotEmpty()) { pos = pos.copy(zone = Zone.LIST); true } else { pos = pos.copy(zone = Zone.HEAD, head = pos.tab); true }
-        else -> { pos = pos.copy(zone = Zone.HEAD, head = pos.tab); true }
+        Zone.PANEL -> if (rows.isNotEmpty()) { pos = pos.copy(zone = Zone.LIST); true } else { pos = NuvioCLiveNav.settle(pos.copy(zone = Zone.HEAD, head = pos.tab)); true }
+        else -> { pos = NuvioCLiveNav.settle(pos.copy(zone = Zone.HEAD, head = pos.tab)); true }
     }
 
-    fun enterPage() { pos = NuvioCLiveNav.enter(pos, page()); near() }
-    fun land(zone: Zone) { pos = NuvioCLiveNav.fit(pos.copy(zone = zone), page()); near() }
+    fun enterPage() { pos = NuvioCLiveNav.settle(NuvioCLiveNav.enter(pos, page())); near() }
+    fun land(zone: Zone) { pos = NuvioCLiveNav.settle(NuvioCLiveNav.fit(pos.copy(zone = zone), page())); near() }
 
     // ---- listings near the highlight ----
 

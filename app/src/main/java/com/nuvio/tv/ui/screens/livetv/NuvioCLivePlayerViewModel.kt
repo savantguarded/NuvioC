@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.core.NuvioCPlayerMemory
 import com.nuvio.tv.core.nuvioc.live.LiveChannel
+import com.nuvio.tv.core.nuvioc.live.LiveGroup
 import com.nuvio.tv.core.nuvioc.live.LiveProgram
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveRules
@@ -41,6 +42,13 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
     var over by mutableStateOf(NuvioCLiveOver.BANNER); private set
     var button by mutableStateOf(0); private set
     var quick by mutableStateOf(0); private set
+    /** Round 112: what the list on the left shows; the list you zap through changes only when a channel is picked from it. */
+    var quickList by mutableStateOf<List<LiveChannel>>(emptyList()); private set
+    var quickName by mutableStateOf(""); private set
+    var groups by mutableStateOf<List<LiveGroup>>(emptyList()); private set
+    var group by mutableStateOf(0); private set
+    var inGroups by mutableStateOf(false); private set
+    private var reading: Job? = null
     var now by mutableStateOf(System.currentTimeMillis()); private set
     var programs by mutableStateOf<Map<String, List<LiveProgram>>>(emptyMap()); private set
     var shape by mutableStateOf(0); private set
@@ -50,7 +58,9 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
 
     var panes by mutableStateOf<List<NuvioCLivePane>>(emptyList()); private set
     var pane by mutableStateOf(0); private set
-    var big by mutableStateOf(false); private set
+    /** Round 112: how the pictures share the screen, remembered for each number of them. */
+    var layouts by mutableStateOf<Map<Int, NuvioCLiveNav.Layout>>(NuvioCLiveSession.layouts.toMap()); private set
+    val layout: NuvioCLiveNav.Layout get() = layouts[panes.size] ?: NuvioCLiveNav.usual(panes.size)
     val maxPanes = nuvioCLivePanes(context)
 
     private var previous: LiveChannel? = null
@@ -119,7 +129,8 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
         near?.cancel()
         near = viewModelScope.launch {
             val i = if (over == NuvioCLiveOver.QUICK) quick else list.indexOfFirst { it.key == channel?.key }.coerceAtLeast(0)
-            val want = (list.drop(maxOf(0, i - 12)).take(30) + listOfNotNull(channel)).filter { it.key !in programs }
+            val from = if (over == NuvioCLiveOver.QUICK) quickList else list
+            val want = (from.drop(maxOf(0, i - 12)).take(30) + listOfNotNull(channel)).filter { it.key !in programs }
             if (want.isEmpty()) return@launch
             val t = System.currentTimeMillis()
             val got = repo.programs(want, t, t + 6 * 3_600_000L)
@@ -132,8 +143,37 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
 
     fun controls() { over = NuvioCLiveOver.CONTROLS; button = 0; now = System.currentTimeMillis(); hideLater(8_000) }
     fun button(d: Int) { button = (button + d).coerceIn(0, BUTTONS - 1); hideLater(8_000) }
-    fun quickOpen() { hiding?.cancel(); quick = list.indexOfFirst { it.key == channel?.key }.coerceAtLeast(0); over = NuvioCLiveOver.QUICK; now = System.currentTimeMillis(); listings() }
-    fun quick(d: Int) { quick = (quick + d).coerceIn(0, maxOf(0, list.size - 1)); listings() }
+    fun quickOpen() { hiding?.cancel(); quickList = list; quickName = listName; inGroups = false; quick = list.indexOfFirst { it.key == channel?.key }.coerceAtLeast(0); over = NuvioCLiveOver.QUICK; now = System.currentTimeMillis(); listings() }
+    fun quick(d: Int) {
+        if (!inGroups) { quick = (quick + d).coerceIn(0, maxOf(0, quickList.size - 1)); listings(); return }
+        val to = (group + d).coerceIn(0, maxOf(0, groups.size - 1))
+        if (to == group) return
+        group = to
+        val g = groups.getOrNull(to) ?: return
+        reading?.cancel()
+        reading = viewModelScope.launch {
+            delay(140) // a held key runs past groups without reading each one
+            val found = repo.channels(g)
+            quickList = found; quickName = g.name
+            quick = found.indexOfFirst { it.key == channel?.key }.coerceAtLeast(0)
+            listings()
+        }
+    }
+    /** One more Left: the groups. */
+    fun quickLeft() {
+        if (inGroups) return
+        inGroups = true
+        reading?.cancel()
+        reading = viewModelScope.launch { if (groups.isEmpty()) groups = repo.groups().filter { it.count > 0 }; group = groups.indexOfFirst { it.name == quickName }.coerceAtLeast(0) }
+    }
+    fun quickRight() { if (!inGroups) hideOver() else if (quickList.isNotEmpty()) inGroups = false }
+    fun quickPick() {
+        if (inGroups) return quickRight()
+        val ch = quickList.getOrNull(quick) ?: return
+        val from = quickList; val name = quickName
+        if (ch.key == channel?.key) hideOver() else show(ch)
+        list = from; listName = name
+    }
     fun hideOver() { hiding?.cancel(); over = NuvioCLiveOver.NONE }
     fun hold(on: Boolean) { if (on) hiding?.cancel() else if (over != NuvioCLiveOver.NONE && over != NuvioCLiveOver.QUICK) hideLater(8_000) }
     private fun hideLater(ms: Long) { hiding?.cancel(); hiding = viewModelScope.launch { delay(ms); if (over != NuvioCLiveOver.QUICK) over = NuvioCLiveOver.NONE } }
@@ -164,6 +204,7 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
     /** True when it moved within the player; false = leave it. */
     fun backOut(): Boolean {
         if (multi) { val c = panes.getOrNull(pane)?.channel ?: return false; fullScreen(c, returns = false); return true }
+        if (over == NuvioCLiveOver.QUICK && inGroups) { quickRight(); if (!inGroups) return true }
         if (over == NuvioCLiveOver.CONTROLS || over == NuvioCLiveOver.QUICK) { hideOver(); return true }
         if (fromMulti) { fromMulti = false; openMulti(NuvioCLiveSession.panes); return true }
         return false
@@ -197,7 +238,7 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
     private fun loadPanes() = viewModelScope.launch { val t = System.currentTimeMillis(); programs = programs + repo.programs(panes.mapNotNull { it.channel }, t, t + 6 * 3_600_000L) }
 
     fun movePane(dx: Int, dy: Int) {
-        val f = NuvioCLiveNav.pane(panes.size, pane, dx, dy)
+        val f = NuvioCLiveNav.pane(panes.size, pane, dx, dy, layout)
         if (f == pane) return
         pane = f
         sounds()
@@ -215,8 +256,24 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
         loadPanes()
     }
 
-    fun addPane() { if (panes.size < maxPanes) { panes = panes + make(null); pane = panes.size - 1; big = false; sounds() } }
-    fun flipLayout() { big = !big }
+    fun addPane() { if (panes.size < maxPanes) { panes = panes + make(null); pane = panes.size - 1; sounds() } }
+    fun layout(l: NuvioCLiveNav.Layout) { NuvioCLiveSession.layouts[panes.size] = l; layouts = layouts + (panes.size to l) }
+
+    /** The picture you are on takes the big place; the two swap, and both keep playing. */
+    fun makeBig() {
+        if (pane == 0 || pane !in panes.indices) return
+        panes = panes.toMutableList().also { val a = it[0]; it[0] = it[pane]; it[pane] = a }
+        pane = 0
+        remember(); sounds()
+    }
+
+    /** Stops every picture and forgets them: the next Multiview starts empty. */
+    fun closeMulti() {
+        panes.forEach { it.engine?.release() }
+        panes = emptyList()
+        remember()
+        close()
+    }
 
     fun removePane() {
         val old = panes.getOrNull(pane) ?: return
@@ -236,7 +293,6 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
         show(ch, wait = 250) // lets the provider see the small streams close
     }
 
-    suspend fun suggestions(): List<LiveChannel> = repo.byKeys(NuvioCLivePrefs.config.value.let { it.favourites + it.recent }.distinct().take(40)).filter { c -> panes.none { it.channel?.key == c.key } }.ifEmpty { list.filter { c -> panes.none { it.channel?.key == c.key } }.take(40) }
 
     // ---- the app going away and coming back ----
 

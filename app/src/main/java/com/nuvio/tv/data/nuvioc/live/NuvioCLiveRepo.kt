@@ -15,6 +15,7 @@ import com.nuvio.tv.core.nuvioc.live.LiveKind
 import com.nuvio.tv.core.nuvioc.live.LiveProgram
 import com.nuvio.tv.core.nuvioc.live.LiveProvider
 import com.nuvio.tv.core.nuvioc.live.LiveRaw
+import com.nuvio.tv.core.nuvioc.live.LiveSetup
 import com.nuvio.tv.core.nuvioc.live.LiveVersion
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveRules
 import com.nuvio.tv.core.nuvioc.live.NuvioCM3u
@@ -55,6 +56,26 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
     /** What an update is doing, in words; null when idle. */
     private val _busy = MutableStateFlow<String?>(null)
     val busy: StateFlow<String?> = _busy.asStateFlow()
+    /** Round 112: the first import of a new provider, for the page that shows it; it runs on when that page closes. */
+    private val _setup = MutableStateFlow<LiveSetup?>(null)
+    val setup: StateFlow<LiveSetup?> = _setup.asStateFlow()
+    /** Why the last one failed, in words, until the next try. */
+    @Volatile var setupFail: String? = null
+        private set
+
+    private fun counted(add: (LiveRaw) -> Unit): (LiveRaw) -> Unit {
+        if (_setup.value == null) return add
+        var n = 0
+        val sample = ArrayList<Pair<String, String>>()
+        _setup.value = _setup.value?.copy(step = 1, count = 0, sample = emptyList())
+        return { c ->
+            add(c)
+            n++
+            if (sample.size < 20 && c.logo.isNotEmpty() && (n % 7 == 1 || n > 400) && sample.none { it.second == c.logo }) sample += c.name to c.logo
+            if (n % 200 == 0 || (n < 200 && n % 25 == 0)) _setup.value = _setup.value?.copy(step = 1, count = n, sample = sample.toList())
+        }
+    }
+
     /** Goes up whenever channels or the guide changed, so open screens read again. */
     private val _changes = MutableStateFlow(0)
     val changes: StateFlow<Int> = _changes.asStateFlow()
@@ -174,8 +195,10 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
 
     private suspend fun tryAdd(p: LiveProvider): LiveFail? {
         NuvioCLivePrefs.saveProviders(context, NuvioCLivePrefs.providers.value.filter { it.id != p.id } + p)
-        val why = update(p.id, channels = true, guide = false)
-        if (why != null) remove(p.id) else updateLater(p.id, guideOnly = true)
+        setupFail = null
+        _setup.value = LiveSetup(p.name)
+        val why = try { update(p.id, channels = true, guide = false) } finally { _setup.value = null }
+        if (why != null) { setupFail = why.text; remove(p.id) } else { updateLater(p.id, guideOnly = true); _changes.value++ }
         return why
     }
 
@@ -196,6 +219,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
                     val p = provider(pid) ?: return@withLock null
                     _busy.value = "Getting channels"
                     val n = importChannels(p)
+                    _setup.value = _setup.value?.copy(step = 2, count = n)
                     edit(pid) { it.copy(channelsMs = System.currentTimeMillis(), channels = n, error = "") }
                     _changes.value++
                 }
@@ -236,12 +260,13 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
             if (!acc.ok) throw LiveFailure(LiveFail.LOGIN)
             edit(p.id) { it.copy(expiresMs = acc.expiresMs, streams = acc.streams) }
             if (acc.expired) throw LiveFailure(LiveFail.EXPIRED)
+            _setup.value = _setup.value?.copy(step = 1, streams = acc.streams)
             val cats = onEither(p) { ask(p, it, "&action=get_live_categories") { s -> NuvioCXtream.categories(s.reader()) } }
-            onEither(p) { base -> db.importChannels(p.id) { add -> ask(p, base, "&action=get_live_streams") { s -> NuvioCXtream.streams(s.bufferedReader(), cats, add) } } } // a second try starts the list again
+            onEither(p) { base -> db.importChannels(p.id) { add -> ask(p, base, "&action=get_live_streams") { s -> NuvioCXtream.streams(s.bufferedReader(), cats, counted(add)) } } } // a second try starts the list again
         }
         LiveKind.M3U -> {
             var guides = emptyList<String>()
-            val n = db.importChannels(p.id) { add -> NuvioCLiveNet.open(context, p.url, p.userAgent) { s -> guides = NuvioCM3u.read(s.bufferedReader(), add) } }
+            val n = db.importChannels(p.id) { add -> NuvioCLiveNet.open(context, p.url, p.userAgent) { s -> guides = NuvioCM3u.read(s.bufferedReader(), counted(add)) } }
             if (p.epgUrl.isBlank()) guides.firstOrNull()?.let { g -> edit(p.id) { it.copy(epgUrl = g) } }
             n
         }
@@ -249,7 +274,8 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
             val client = NuvioCLiveNet.stalker(context, p)
             val groups = client.liveGroups().associate { it.id to it.name }
             val list = client.liveChannels()
-            db.importChannels(p.id) { add ->
+            db.importChannels(p.id) { put ->
+                val add = counted(put)
                 list.forEachIndexed { i, c -> if (!NuvioCLiveRules.isHeading(c.name)) add(LiveRaw(c.number?.toIntOrNull() ?: (i + 1), c.name, groups[c.groupId] ?: "Other", c.logo.orEmpty(), c.stream.encode(), c.id)) }
             }
         }

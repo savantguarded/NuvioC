@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,7 +117,8 @@ internal fun NuvioCLiveAddProvider(repo: NuvioCLiveRepo, holder: FocusRequester,
     val scope = rememberCoroutineScope()
     var kind by remember { mutableStateOf<LiveKind?>(null) }
     var checking by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf(repo.setupFail) }
+    val setup by repo.setup.collectAsState()
 
     fun add(list: List<LiveProvider>) {
         if (checking) return
@@ -132,7 +134,9 @@ internal fun NuvioCLiveAddProvider(repo: NuvioCLiveRepo, holder: FocusRequester,
     BackHandler(enabled = kind != null && !checking) { kind = null; problem = null }
     Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background).liveHeldLeftStops()) {
         Text("Live TV", Modifier.padding(start = 40.dp, top = 21.dp), style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary, fontWeight = FontWeight.SemiBold)
-        Row(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 78.dp)) {
+        val running = setup
+        if (running != null) NuvioCLiveSettingUp(running, holder) // round 112: real steps, and it can be left
+        else Row(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 78.dp)) {
             Column(Modifier.width(500.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 30.dp, start = 3.dp, end = 3.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 val k = kind
                 Text(when (k) { null -> "Add your TV provider"; LiveKind.XTREAM -> "Xtream login"; LiveKind.M3U -> "M3U link"; LiveKind.STALKER -> "Stalker portal" }, style = MaterialTheme.typography.bodyMedium.merge(live(21, FontWeight.SemiBold)), color = NuvioTheme.colors.TextPrimary)

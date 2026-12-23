@@ -211,14 +211,36 @@ http://s/stray""".reader().buffered()) { got += it }
     }
 
     @Test
-    fun `multiview pictures fit the screen without touching`() {
-        listOf(2 to false, 2 to true, 3 to false, 4 to false).forEach { (n, big) ->
-            val b = NuvioCLiveNav.layout(n, big)
+    fun `multiview pictures fit the screen and every one can be reached`() {
+        for (n in 2..4) for (kind in NuvioCLiveNav.layouts(n)) {
+            val b = NuvioCLiveNav.layout(n, kind)
             assertEquals(n, b.size)
             b.forEach { assertTrue(it[0] >= 0 && it[1] >= 0 && it[0] + it[2] <= 960 && it[1] + it[3] <= 540) }
-            for (i in b.indices) for (j in 0 until i) assertTrue(b[i][0] >= b[j][0] + b[j][2] || b[j][0] >= b[i][0] + b[i][2] || b[i][1] >= b[j][1] + b[j][3] || b[j][1] >= b[i][1] + b[i][3])
-            (0 until n).forEach { f -> listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1).forEach { (x, y) -> assertTrue(NuvioCLiveNav.pane(n, f, x, y) in 0 until n) } }
+            val from = if (kind == NuvioCLiveNav.Layout.TOP) 1 else 0 // the small ones lie on the big one, never on each other
+            for (i in from until n) for (j in from until i) assertTrue(b[i][0] >= b[j][0] + b[j][2] || b[j][0] >= b[i][0] + b[i][2] || b[i][1] >= b[j][1] + b[j][3] || b[j][1] >= b[i][1] + b[i][3])
+            val seen = hashSetOf(0); var more = true
+            while (more) more = seen.toList().flatMap { f -> listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1).map { (x, y) -> NuvioCLiveNav.pane(n, f, x, y, kind) } }.map { seen.add(it) }.any { it }
+            assertEquals((0 until n).toSet(), seen)
         }
+    }
+
+    @Test
+    fun `tabs step aside three rows down and come back at the top or with back`() {
+        var p = Pos(row = 0)
+        repeat(2) { p = NuvioCLiveNav.move(p, page(), 0, 1, false)!!; assertFalse(p.away) }
+        p = NuvioCLiveNav.move(p, page(), 0, 1, false)!!
+        assertTrue(p.away)
+        assertTrue(NuvioCLiveNav.move(p, page(), -1, 0, false)!!.away) // into the groups: nothing jumps
+        assertFalse(NuvioCLiveNav.settle(p.copy(zone = Zone.HEAD)).away)
+        repeat(3) { p = NuvioCLiveNav.move(p, page(), 0, -1, false)!! }
+        assertFalse(p.away)
+    }
+
+    @Test
+    fun `passing over multiview does not leave the open tab`() {
+        var p = Pos(tab = NuvioCLiveNav.SPORTS, zone = Zone.HEAD, head = NuvioCLiveNav.SPORTS)
+        p = NuvioCLiveNav.move(p, page(), 1, 0, false)!!
+        assertEquals(NuvioCLiveNav.MULTI, p.head); assertEquals(NuvioCLiveNav.SPORTS, p.tab)
     }
 
     // ---- sports ----

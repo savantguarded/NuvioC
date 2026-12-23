@@ -4,6 +4,9 @@ package com.nuvio.tv.ui.screens.livetv
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.focusable
@@ -27,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,14 +44,16 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -59,6 +65,7 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.nuvio.tv.LocalContentFocusRequester
 import com.nuvio.tv.core.nuvioc.live.LiveChannel
+import com.nuvio.tv.core.nuvioc.live.LiveGroup
 import com.nuvio.tv.core.nuvioc.live.LiveProgram
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Zone
@@ -77,6 +84,8 @@ import java.time.format.TextStyle as DayStyle
 import java.util.Locale
 
 private val SIDE = 40.dp
+private val ROOM_112 = 47.dp // what the tabs give back to the lists
+private val GROUPS_W = 208.dp
 
 @Composable
 fun NuvioCLiveScreen(viewModel: NuvioCLiveViewModel = hiltViewModel(), onPlay: () -> Unit) {
@@ -122,13 +131,15 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
     var focused by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<Open?>(null) }
     val keys = remember { LiveKeys() }
-    val pos = vm.pos
+    val tab by remember { derivedStateOf { vm.pos.tab } }
+    val inHead by remember { derivedStateOf { vm.pos.zone == Zone.HEAD } }
     val play: (LiveChannel, Int?) -> Unit = { ch, v -> open = null; vm.play(ch, v); onPlay() }
 
     fun ok() {
+        val pos = vm.pos
         val ch = vm.rows.getOrNull(pos.row)
         when (pos.zone) {
-            Zone.HEAD -> when (pos.head) { 3 -> { vm.multi(null); onPlay() }; 4 -> open = Open.Search; else -> vm.enterPage() }
+            Zone.HEAD -> when (pos.head) { NuvioCLiveNav.MULTI -> { vm.multi(null); onPlay() }; 4 -> open = Open.Search; else -> vm.enterPage() }
             Zone.GROUPS, Zone.PANEL -> if (vm.rows.isNotEmpty()) vm.land(Zone.LIST)
             Zone.LIST -> if (ch != null) {
                 val p = vm.here()
@@ -140,6 +151,7 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
         }
     }
     fun hold() {
+        val pos = vm.pos
         when (pos.zone) {
             Zone.LIST -> vm.rows.getOrNull(pos.row)?.let { open = Open.Menu(it) }
             Zone.LIVE -> vm.liveGames().getOrNull(pos.live)?.let { open = Open.Game(it) }
@@ -148,17 +160,22 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
         }
     }
 
-    BackHandler(enabled = focused && pos.zone != Zone.HEAD) { vm.back() }
+    BackHandler(enabled = focused && !inHead) { vm.back() }
     LaunchedEffect(Unit) { holder.requestFocusAfterFrames() }
     Box(
         Modifier.fillMaxSize().focusRequester(holder).onFocusChanged { focused = it.isFocused }
             .onKeyEvent { e -> keys.on(e.nativeKeyEvent, vm::move, ::ok, ::hold) }.focusable()
     ) {
-        Head(vm, focused)
-        when (pos.tab) {
-            NuvioCLiveNav.CHANNELS -> Channels(vm, focused, config.favourites)
-            NuvioCLiveNav.GUIDE -> Guide(vm, focused)
-            else -> Sports(vm, focused, config.hideScores)
+        // round 112: three rows down the tabs step aside and the page moves up into their place
+        val away by remember { derivedStateOf { vm.pos.away } }
+        val up = animateDpAsState(if (away) ROOM_112 else 0.dp, tween(240, easing = FastOutSlowInEasing), label = "tabs")
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - up.value / ROOM_112 }.offset { IntOffset(0, -up.value.roundToPx()) }) { Head(vm, focused) }
+        Box(Modifier.fillMaxSize().offset { IntOffset(0, -up.value.roundToPx()) }) {
+            when (tab) {
+                NuvioCLiveNav.CHANNELS -> Channels(vm, focused, config.favourites)
+                NuvioCLiveNav.GUIDE -> Guide(vm, focused)
+                else -> Sports(vm, focused, config.hideScores)
+            }
         }
     }
 
@@ -211,79 +228,95 @@ internal fun LiveFinder(title: String, hint: String, start: String, find: suspen
 
 @Composable
 private fun BoxScope.Head(vm: NuvioCLiveViewModel, focused: Boolean) {
-    val pos = vm.pos
+    val tab by remember { derivedStateOf { vm.pos.tab } }
+    val at by remember { derivedStateOf { if (vm.pos.zone == Zone.HEAD) vm.pos.head else -1 } }
     val busy by vm.repo.busy.collectAsState()
     Row(Modifier.offset(y = 21.dp).padding(horizontal = SIDE).fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Live TV", style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary, fontWeight = FontWeight.SemiBold, letterSpacing = nuvioCPageTitleSpacing107, maxLines = 1)
         Spacer(Modifier.width(17.dp))
-        listOf("Channels", "Guide", "Sports").forEachIndexed { i, t ->
-            Pill(t, on = pos.tab == i, focused = focused && pos.zone == Zone.HEAD && pos.head == i, plain = true)
+        listOf("Channels", "Guide", "Sports", "Multiview").forEachIndexed { i, t ->
+            Pill(t, on = tab == i, focused = focused && at == i, plain = true)
             Spacer(Modifier.width(3.dp))
         }
         Line(busy.orEmpty(), live(12), NuvioTheme.colors.TextTertiary, Modifier.weight(1f).padding(horizontal = 14.dp), TextAlign.End)
-        Pill("Multiview", on = false, focused = focused && pos.zone == Zone.HEAD && pos.head == 3)
-        Spacer(Modifier.width(6.dp))
-        Pill("Search", on = false, focused = focused && pos.zone == Zone.HEAD && pos.head == 4)
+        Pill("Search", on = false, focused = focused && at == 4)
         Spacer(Modifier.width(14.dp))
         Line(nuvioCLiveClock(vm.now), live(14), NuvioTheme.colors.TextSecondary)
     }
 }
 
+/** Round 112: focused = white with dark words, like every other pill in the app. */
 @Composable
 private fun Pill(text: String, on: Boolean, focused: Boolean, plain: Boolean = false) = Box(
-    Modifier.height(29.dp).liveCard(focused, 14.5.dp, when { focused -> NuvioTheme.colors.FocusBackground; on -> Color(0xFF2B2F36); plain -> NuvioTheme.colors.Background; else -> NuvioTheme.colors.BackgroundCard }).padding(horizontal = 14.dp),
+    Modifier.height(29.dp).clip(RoundedCornerShape(50)).background(when { focused -> Color.White; on -> Color(0xFF2B2F36); plain -> Color.Transparent; else -> NuvioTheme.colors.BackgroundCard }).padding(horizontal = 14.dp),
     contentAlignment = Alignment.Center
-) { Line(text, live(13, if (on) FontWeight.Medium else FontWeight.Normal), if (on || focused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary) }
+) { Line(text, live(13, if (on || focused) FontWeight.Medium else FontWeight.Normal), if (focused) Color(0xFF111215) else if (on) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary) }
 
 // ---- Channels ----
 
 @Composable
 private fun Groups(vm: NuvioCLiveViewModel, on: Boolean, modifier: Modifier, visible: Int) =
-    LiveList(vm.pos.group, vm.groups.size, 39.dp, visible, modifier, id = { vm.groups.getOrNull(it)?.name ?: it }) { i ->
-        val g = vm.groups.getOrNull(i) ?: return@LiveList
-        val here = i == vm.pos.group
-        Row(
-            Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(35.dp).liveCard(here && on, 7.dp, when { here && on -> NuvioTheme.colors.FocusBackground; here -> Color(0xFF2B2F36); else -> Color.Transparent }).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val color = if (here) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary
-            Text(g.name, Modifier.weight(1f).then(if (here && on) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier), style = MaterialTheme.typography.bodyMedium.merge(live(13)), color = color, maxLines = 1, softWrap = false, overflow = if (here && on) TextOverflow.Clip else TextOverflow.Ellipsis)
-            Line(g.count.toString(), live(11), NuvioTheme.colors.TextTertiary, Modifier.padding(start = 8.dp))
-        }
-    }
+    LiveList({ vm.pos.group }, vm.groups.size, 41.dp, visible, modifier, id = { vm.groups.getOrNull(it)?.name ?: it }) { i -> GroupRow(vm, i, on) }
+
+@Composable
+private fun GroupRow(vm: NuvioCLiveViewModel, i: Int, on: Boolean) {
+    val g = vm.groups.getOrNull(i) ?: return
+    val here by remember(i) { derivedStateOf { i == vm.pos.group } }
+    LiveGroupRow(g, here, on)
+}
+
+/** Round 112: wider and bolder, the same on the page, in the player and when picking for Multiview. */
+@Composable
+internal fun LiveGroupRow(g: LiveGroup, here: Boolean, on: Boolean) = Row(
+    Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(37.dp).liveCard(here && on, 7.dp, when { here && on -> NuvioTheme.colors.FocusBackground; here -> Color(0xFF2B2F36); else -> Color.Transparent }).padding(horizontal = 12.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    val color = if (here) NuvioTheme.colors.TextPrimary else Color(0xFFC6CBD3)
+    Text(g.name, Modifier.weight(1f).then(if (here && on) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier), style = MaterialTheme.typography.bodyMedium.merge(live(14, FontWeight.Medium, 19)).copy(fontSize = 14.5.sp), color = color, maxLines = 1, softWrap = false, overflow = if (here && on) TextOverflow.Clip else TextOverflow.Ellipsis)
+    Line(g.count.toString(), live(12), NuvioTheme.colors.TextTertiary, Modifier.padding(start = 8.dp))
+}
 
 @Composable
 private fun BoxScope.Channels(vm: NuvioCLiveViewModel, focused: Boolean, favourites: List<String>) {
-    val pos = vm.pos
-    Groups(vm, focused && pos.zone == Zone.GROUPS, Modifier.offset(x = SIDE - 4.dp, y = 67.dp).width(153.dp).height(473.dp).clipToBounds(), 11)
+    val inGroups by remember { derivedStateOf { vm.pos.zone == Zone.GROUPS } }
+    val inList by remember { derivedStateOf { vm.pos.zone == Zone.LIST } }
+    val away by remember { derivedStateOf { vm.pos.away } }
+    Groups(vm, focused && inGroups, Modifier.offset(x = SIDE - 4.dp, y = 67.dp).width(GROUPS_W).height(520.dp).clipToBounds(), if (away) 12 else 11)
+    val x = SIDE + GROUPS_W + 6.dp
     if (vm.rows.isEmpty()) {
+        val special by remember { derivedStateOf { vm.groups.getOrNull(vm.pos.group)?.special != null } }
         if (vm.rowsReady) Text(
-            if (vm.groups.getOrNull(pos.group)?.special != null) "Nothing here yet. Hold OK on a channel to add it." else "No channels here.",
-            Modifier.offset(x = 212.dp, y = 84.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary
+            if (special) "Nothing here yet. Hold OK on a channel to add it." else "No channels here.",
+            Modifier.offset(x = x + 9.dp, y = 84.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary
         )
         return
     }
-    LiveList(pos.row, vm.rows.size, 56.dp, 8, Modifier.offset(x = 199.dp, y = 67.dp).width(463.dp).height(473.dp).clipToBounds(), id = { vm.rows.getOrNull(it)?.key ?: it }) { i ->
-        val ch = vm.rows.getOrNull(i) ?: return@LiveList
-        val on = focused && pos.zone == Zone.LIST && i == pos.row
-        val p = vm.programs[ch.key]?.let { NuvioCLiveRules.at(it, vm.now) }
-        Row(Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(52.dp).liveCard(on, 7.dp, if (on) NuvioTheme.colors.FocusBackground else Color.Transparent).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Line(ch.num.toString(), live(12), NuvioTheme.colors.TextTertiary, Modifier.width(43.dp), TextAlign.Center)
-            ChannelTile(ch, 59.dp, 35.dp)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Line(ch.name, live(12), NuvioTheme.colors.TextSecondary, Modifier.weight(1f, fill = false))
-                    if (ch.key in favourites) Icon(NuvioCLiveIcons.starOn, null, Modifier.size(9.dp), tint = NuvioTheme.colors.Secondary)
-                }
-                LiveScroll(p?.title ?: if (vm.programs.containsKey(ch.key)) "No guide for this channel" else "", on, live(14, FontWeight.Medium, 19), if (p != null) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextTertiary)
+    LiveList({ vm.pos.row }, vm.rows.size, 56.dp, if (away) 9 else 8, Modifier.offset(x = x, y = 67.dp).width(412.dp).height(520.dp).clipToBounds(), id = { vm.rows.getOrNull(it)?.key ?: it }) { i -> ChannelRow(vm, i, focused && inList, favourites) }
+    Info(vm)
+}
+
+/** One channel; drawn again only when it takes or loses the highlight, or its own listing changes. */
+@Composable
+private fun ChannelRow(vm: NuvioCLiveViewModel, i: Int, listOn: Boolean, favourites: List<String>) {
+    val ch = vm.rows.getOrNull(i) ?: return
+    val here by remember(i) { derivedStateOf { i == vm.pos.row } }
+    val on = listOn && here
+    val p = vm.programs[ch.key]?.let { NuvioCLiveRules.at(it, vm.now) }
+    Row(Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(52.dp).liveCard(on, 7.dp, if (on) NuvioTheme.colors.FocusBackground else Color.Transparent).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Line(ch.num.toString(), live(12), NuvioTheme.colors.TextTertiary, Modifier.width(43.dp), TextAlign.Center)
+        ChannelTile(ch, 59.dp, 35.dp)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Line(ch.name, live(12), NuvioTheme.colors.TextSecondary, Modifier.weight(1f, fill = false))
+                if (ch.key in favourites) Icon(NuvioCLiveIcons.starOn, null, Modifier.size(9.dp), tint = NuvioTheme.colors.Secondary)
             }
-            if (p != null) Column(Modifier.width(85.dp)) {
-                LiveBar(nuvioCLiveDone(p, vm.now), Modifier.fillMaxWidth())
-                Line(nuvioCLiveLeft(p.end, vm.now), live(11), NuvioTheme.colors.TextSecondary, Modifier.fillMaxWidth().padding(top = 4.dp), TextAlign.End)
-            }
+            LiveScroll(p?.title ?: if (vm.programs.containsKey(ch.key)) "No guide for this channel" else "", on, live(14, FontWeight.Medium, 19), if (p != null) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextTertiary)
+        }
+        if (p != null) Column(Modifier.width(78.dp)) {
+            LiveBar(nuvioCLiveDone(p, vm.now), Modifier.fillMaxWidth())
+            Line(nuvioCLiveLeft(p.end, vm.now), live(11), NuvioTheme.colors.TextSecondary, Modifier.fillMaxWidth().padding(top = 4.dp), TextAlign.End)
         }
     }
-    Info(vm)
 }
 
 /** Scrolls sideways while its row is highlighted and it does not fit; cut with an ellipsis otherwise. */
@@ -295,7 +328,7 @@ internal fun LiveScroll(text: String, on: Boolean, style: androidx.compose.ui.te
 
 @Composable
 private fun Info(vm: NuvioCLiveViewModel) {
-    val ch = vm.rows.getOrNull(vm.pos.row) ?: return
+    val ch = rested { vm.rows.getOrNull(vm.pos.row) } ?: return // waits while a held key runs down the list
     val list = vm.programs[ch.key].orEmpty()
     val p = NuvioCLiveRules.at(list, vm.now)
     val art = vm.art?.takeIf { it.first == p?.title }?.second
@@ -332,36 +365,43 @@ private val HALF = 123.dp
 
 @Composable
 private fun BoxScope.Guide(vm: NuvioCLiveViewModel, focused: Boolean) {
-    val pos = vm.pos
-    val floor = pos.from
-    Detail(vm)
-    LiveScroll(vm.groups.getOrNull(pos.group)?.name.orEmpty(), false, live(13, FontWeight.Medium, 22), NuvioTheme.colors.TextPrimary, Modifier.offset(x = SIDE, y = 172.dp).width(NAMES))
-    for (i in 0..5) Line(nuvioCLiveClock(floor + i * NuvioCLiveRules.HALF_HOUR), live(12, line = 22), NuvioTheme.colors.TextSecondary, Modifier.offset(x = TIMES + HALF * i, y = 172.dp))
-    if (vm.rows.isEmpty() && vm.rowsReady) Text("Nothing in this group yet. Press Left for the others.", Modifier.offset(x = SIDE, y = 212.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
-    Box(Modifier.offset(y = 196.dp).fillMaxWidth().height(344.dp).clipToBounds()) {
-        LiveList(pos.row, vm.rows.size, 41.dp, 8, Modifier.fillMaxSize(), id = { vm.rows.getOrNull(it)?.key ?: it }) { i ->
-            val ch = vm.rows.getOrNull(i) ?: return@LiveList
-            val here = i == pos.row && pos.zone == Zone.LIST
-            Box(Modifier.fillMaxWidth().height(38.dp)) {
-                Row(Modifier.offset(x = SIDE).width(NAMES).height(38.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ChannelTile(ch, 46.dp, 27.dp)
-                    Column(Modifier.weight(1f).padding(start = 9.dp)) {
-                        LiveScroll(ch.name, here && focused, live(13, FontWeight.Medium, 16), if (here) NuvioTheme.colors.TextPrimary else Color(0xFFD3D8DF))
-                        Line("${ch.num}" + if (ch.versions.first().quality == 4) " \u00B7 4K" else "", live(10, line = 13), NuvioTheme.colors.TextTertiary)
-                    }
-                }
-                Cells(vm, ch, here && focused, floor)
+    val floor by remember { derivedStateOf { vm.pos.from } }
+    val inPanel by remember { derivedStateOf { vm.pos.zone == Zone.PANEL } }
+    val away by remember { derivedStateOf { vm.pos.away } }
+    val group by remember { derivedStateOf { vm.groups.getOrNull(vm.pos.group) } }
+    // round 112: the groups slide in beside the guide, which moves over; nothing is covered
+    val over = animateDpAsState(if (inPanel) GROUPS_W + 8.dp else 0.dp, tween(240, easing = FastOutSlowInEasing), label = "groups")
+    val shown by remember { derivedStateOf { over.value > 0.dp } }
+    if (shown) Groups(vm, focused && inPanel, Modifier.offset { IntOffset((SIDE - 4.dp - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), 67.dp.roundToPx()) }.width(GROUPS_W).height(520.dp).clipToBounds(), if (away) 12 else 11)
+    Box(Modifier.fillMaxSize().offset { IntOffset(over.value.roundToPx(), 0) }) {
+        if (inPanel) Column(Modifier.offset(x = SIDE, y = 72.dp).width(640.dp)) {
+            Line(group?.name.orEmpty(), live(22, FontWeight.SemiBold, 28), NuvioTheme.colors.TextPrimary)
+            Line("${group?.count ?: 0} channels. Right goes back to the guide", live(13), NuvioTheme.colors.TextSecondary, Modifier.padding(top = 4.dp))
+        } else Detail(vm)
+        LiveScroll(group?.name.orEmpty(), false, live(13, FontWeight.Medium, 22), NuvioTheme.colors.TextPrimary, Modifier.offset(x = SIDE, y = 172.dp).width(NAMES))
+        for (i in 0..5) Line(nuvioCLiveClock(floor + i * NuvioCLiveRules.HALF_HOUR), live(12, line = 22), NuvioTheme.colors.TextSecondary, Modifier.offset(x = TIMES + HALF * i, y = 172.dp))
+        if (vm.rows.isEmpty() && vm.rowsReady) Text("Nothing in this group yet. Press Left for the others.", Modifier.offset(x = SIDE, y = 212.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
+        Box(Modifier.offset(y = 196.dp).fillMaxWidth().height(391.dp).clipToBounds()) {
+            LiveList({ vm.pos.row }, vm.rows.size, 41.dp, if (away) 9 else 8, Modifier.fillMaxSize(), id = { vm.rows.getOrNull(it)?.key ?: it }) { i -> GuideRow(vm, i, focused, floor) }
+            if (vm.now >= floor && vm.now < floor + NuvioCLiveViewModel.SPAN && vm.rows.isNotEmpty())
+                Box(Modifier.offset(x = TIMES + HALF * ((vm.now - floor).toFloat() / NuvioCLiveRules.HALF_HOUR)).width(1.dp).fillMaxSize().background(NuvioTheme.colors.Secondary.copy(alpha = 0.55f)))
+        }
+    }
+}
+
+@Composable
+private fun GuideRow(vm: NuvioCLiveViewModel, i: Int, focused: Boolean, floor: Long) {
+    val ch = vm.rows.getOrNull(i) ?: return
+    val here by remember(i) { derivedStateOf { i == vm.pos.row && vm.pos.zone == Zone.LIST } }
+    Box(Modifier.fillMaxWidth().height(38.dp)) {
+        Row(Modifier.offset(x = SIDE).width(NAMES).height(38.dp), verticalAlignment = Alignment.CenterVertically) {
+            ChannelTile(ch, 46.dp, 27.dp)
+            Column(Modifier.weight(1f).padding(start = 9.dp)) {
+                LiveScroll(ch.name, here && focused, live(13, FontWeight.Medium, 16), if (here) NuvioTheme.colors.TextPrimary else Color(0xFFD3D8DF))
+                Line("${ch.num}" + if (ch.versions.first().quality == 4) " \u00B7 4K" else "", live(10, line = 13), NuvioTheme.colors.TextTertiary)
             }
         }
-        if (vm.now >= floor && vm.now < floor + NuvioCLiveViewModel.SPAN && vm.rows.isNotEmpty())
-            Box(Modifier.offset(x = TIMES + HALF * ((vm.now - floor).toFloat() / NuvioCLiveRules.HALF_HOUR)).width(1.dp).fillMaxSize().background(NuvioTheme.colors.Secondary.copy(alpha = 0.55f)))
-    }
-    if (pos.zone == Zone.PANEL) {
-        Box(Modifier.fillMaxSize().background(Color(0x9E000000)))
-        Column(Modifier.offset(x = 20.dp, y = 60.dp).width(200.dp).height(440.dp).clip(RoundedCornerShape(12.dp)).background(NuvioTheme.colors.BackgroundElevated).padding(vertical = 15.dp, horizontal = 14.dp)) {
-            Line("Groups", live(15, FontWeight.SemiBold), NuvioTheme.colors.TextPrimary, Modifier.padding(start = 6.dp, bottom = 6.dp))
-            Groups(vm, focused, Modifier.fillMaxSize().clipToBounds(), 9)
-        }
+        Cells(vm, ch, here && focused, floor)
     }
 }
 
@@ -394,8 +434,8 @@ private fun BoxScope.Cells(vm: NuvioCLiveViewModel, ch: LiveChannel, rowOn: Bool
 
 @Composable
 private fun Detail(vm: NuvioCLiveViewModel) {
-    val ch = vm.rows.getOrNull(vm.pos.row) ?: return
-    val p = vm.here()
+    val (row, p) = rested(120L) { vm.rows.getOrNull(vm.pos.row) to vm.here() }
+    val ch = row ?: return
     val art = vm.art?.takeIf { it.first == p?.title }?.second
     Row(Modifier.offset(x = SIDE, y = 64.dp).width(880.dp).height(98.dp)) {
         Column(Modifier.weight(1f).padding(end = 30.dp)) {
@@ -436,7 +476,7 @@ private fun BoxScope.Sports(vm: NuvioCLiveViewModel, focused: Boolean, hide: Boo
     }
     if (onNow.isNotEmpty()) {
         Line("Live now", live(16, FontWeight.Medium), NuvioTheme.colors.TextPrimary, Modifier.offset(x = SIDE, y = 107.dp))
-        LiveList(pos.live, onNow.size, 223.dp, 4, Modifier.offset(x = SIDE - 4.dp, y = 131.dp).width(924.dp).height(161.dp).clipToBounds(), across = true, id = { onNow.getOrNull(it)?.id ?: it }) { i ->
+        LiveList({ vm.pos.live }, onNow.size, 223.dp, 4, Modifier.offset(x = SIDE - 4.dp, y = 131.dp).width(924.dp).height(161.dp).clipToBounds(), across = true, id = { onNow.getOrNull(it)?.id ?: it }) { i ->
             onNow.getOrNull(i)?.let { GameCard(vm, it, focused && pos.zone == Zone.LIVE && pos.live == i, hide) }
         }
     }
@@ -445,7 +485,7 @@ private fun BoxScope.Sports(vm: NuvioCLiveViewModel, focused: Boolean, hide: Boo
     Line(if (vm.day == 0) if (later.any { it.state == "pre" }) "Later today" else "Finished today" else names[vm.day], live(16, FontWeight.Medium), NuvioTheme.colors.TextPrimary, Modifier.offset(x = SIDE, y = y))
     val rows = (later.size + 1) / 2
     val tall = 540.dp - y - 26.dp
-    LiveList(pos.later / 2, rows, 67.dp, (tall / 67.dp).toInt(), Modifier.offset(x = SIDE - 4.dp, y = y + 24.dp).width(888.dp).height(tall).clipToBounds()) { r ->
+    LiveList({ vm.pos.later / 2 }, rows, 67.dp, (tall / 67.dp).toInt(), Modifier.offset(x = SIDE - 4.dp, y = y + 24.dp).width(888.dp).height(tall).clipToBounds()) { r ->
         Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (c in 0..1) later.getOrNull(r * 2 + c)?.let { LaterGame(vm, it, focused && pos.zone == Zone.LATER && pos.later == r * 2 + c, hide) }
         }

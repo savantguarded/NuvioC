@@ -89,6 +89,9 @@ data class LiveGroup(val name: String, val count: Int, val kept: Boolean = true,
     enum class Special { FAVOURITES, RECENT }
 }
 
+/** Round 112: how far a new provider's first import is. Steps: 0 signing in, 1 channels, 2 groups. [sample]: name to logo of some that came in. */
+data class LiveSetup(val name: String, val step: Int = 0, val count: Int = 0, val streams: Int = 0, val sample: List<Pair<String, String>> = emptyList())
+
 enum class LiveFail(val text: String) {
     LOGIN("Your provider refused this login. Check it in Settings, Live TV."),
     EXPIRED("Your subscription has ended. Your provider can renew it."),
