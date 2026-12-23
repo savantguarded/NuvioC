@@ -695,6 +695,30 @@ class NuvioCTasteRepository @Inject constructor(
 
     private val collectionsFile get() = File(context.filesDir, "nuvio_c_taste_collections.json")
 
+    // ---- [fork] round 109 CONCIERGE_109: what Insights already knows, lent to Concierge ------------------------------
+
+    internal class ConciergeSource(
+        val profile: Int,
+        val history: List<WatchedItem>,
+        val rated: List<com.nuvio.tv.core.nuvioc.NuvioCRound107Rules.Rated>,
+        val titles: Map<String, NuvioCTasteTitle>,
+        val collections: Map<Int, NuvioCTasteCollection>
+    )
+
+    /** The active profile's history and ratings with the facts kept for them; at most [maxNew] titles are read from TMDB. */
+    internal suspend fun conciergeSource(maxNew: Int = 250): ConciergeSource = withContext(Dispatchers.IO) {
+        val profile = profiles.activeProfileId.value
+        val history = withTimeoutOrNull(8_000) { watchProgress.watchedItems.first() }.orEmpty()
+        val rated = runCatching { ratings.allRated() }.getOrDefault(emptyList())
+        val cache = titles()
+        val missing = history.sortedByDescending { it.watchedAt }.mapNotNull { titleRef(it) }.distinctBy { it.first }
+            .filter { (k, _) -> synchronized(cache) { k !in cache } }.take(maxNew)
+        if (missing.isNotEmpty()) fetchTitles(missing, cache, quiet = true)
+        val copy = synchronized(cache) { HashMap(cache) }
+        val sets = runCatching { collectionsFor(history, copy) }.getOrDefault(emptyMap())
+        ConciergeSource(profile, history, rated, copy, sets)
+    }
+
     /** The live tiles: what's on the go now, for this profile. Each count fails quietly to null. */
     suspend fun live(): NuvioCTasteLive = withContext(Dispatchers.IO) {
         val cw = withTimeoutOrNull(4_000) { watchProgress.continueWatching.first() }
