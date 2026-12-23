@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Round 107 fixes are on the branch, NOT published yet (last published: round 106, run 51206626113). Owner's picks from canvas "Nuvio C: Round 107" (sidebar icon B, Role pill) are in. `LayoutPreferenceDataStoreSearchLayoutTest` ("disabling follow home") failed once in round 106 and passed on rerun; cause not found.
+Updated: 2026-12-23. Round 107 published (run 51222651174), with the owner's picks (sidebar icon B, Role pill). Nothing in it is TV-tested yet. The full test suite has 12 failures in official's tests (seven of them also failed in run 49848960841; none covers a file changed in round 107); the publishing tests (NuvioC, Calendar, Search) pass.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 107.
