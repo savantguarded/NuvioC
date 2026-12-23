@@ -25,6 +25,7 @@ import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Scored
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Signal
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Steer
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeThemes
+import com.nuvio.tv.core.nuvioc.NuvioCConciergeWords112
 import com.nuvio.tv.core.nuvioc.NuvioCRound107Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound107Rules.Rated
 import com.nuvio.tv.core.profile.ProfileManager
@@ -102,7 +103,9 @@ data class NuvioCConciergeStripItem(
     val backdrop: String?,
     val logo: String?,
     val role: String,
-    val line: String
+    val line: String,
+    /** Round 112: year, length, genres. */
+    val facts: String = ""
 )
 
 @Serializable
@@ -810,7 +813,10 @@ class NuvioCConcierge @Inject constructor(
             NuvioCConciergeEngine.barName(name),
             side.mapNotNull { c ->
                 val role = c.role ?: return@mapNotNull null
-                NuvioCConciergeStripItem(c.fact.key, c.fact.name, c.fact.backdrop, c.fact.logo, role.name, NuvioCConciergeEngine.sentence(role, c.fact, c.evidence.firstOrNull(), seed + c.fact.tmdb))
+                NuvioCConciergeStripItem(c.fact.key, c.fact.name, c.fact.backdrop, c.fact.logo, role.name, 
+                    if (NuvioCFeatures.CONCIERGE_HERO_112) NuvioCConciergeWords112.sentence(role, c.fact, c.evidence.firstOrNull(), runCatching { LocalDate.parse(f.day) }.getOrDefault(today()), seed = role.ordinal * 7 + c.fact.tmdb)
+                    else NuvioCConciergeEngine.sentence(role, c.fact, c.evidence.firstOrNull(), seed + c.fact.tmdb),
+                    if (NuvioCFeatures.CONCIERGE_HERO_112) NuvioCConciergeWords112.facts(c.fact) else "")
             },
             shows = films.five.isEmpty()
         )
@@ -833,6 +839,9 @@ class NuvioCConcierge @Inject constructor(
             s.more.mapNotNull { p -> card(p.key, Role.entries.firstOrNull { it.name == p.role } ?: Role.NEXT, null) }
         )
     }
+
+    /** The active profile's name when it is a real one ("Charles"), else null. */
+    fun profileName(): String? = NuvioCConciergeEngine.barName(profiles.profiles.value.firstOrNull { it.id == profiles.activeProfileId.value }?.name).removePrefix("Handpicked for ").takeIf { it != "you" }
 
     // ---- what the page asks --------------------------------------------------------------------------------
 

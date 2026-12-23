@@ -99,7 +99,10 @@ fun NuvioCConciergeScreen(
             NuvioCConciergeStage.LOADING -> Waiting(ui.progress)
             NuvioCConciergeStage.FAILED -> Failed(viewModel::retry)
             NuvioCConciergeStage.FIRST_VISIT -> if (ui.known.isEmpty()) Waiting(1f) else FirstVisit(ui.known, viewModel::startFrom)
-            NuvioCConciergeStage.READY -> NuvioCConciergeRows110(viewModel, ui.lines, onOpen = { line, card ->
+            NuvioCConciergeStage.READY -> if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_FRONT_112) NuvioCConciergePage112(viewModel, ui, onOpen = { line, card -> // [fork] round 112
+                if (line?.rate == true) rating = card.fact else { viewModel.onAway(); onOpenTitle(card.fact.id, card.fact.type) }
+            }, onHold = { why = it })
+            else NuvioCConciergeRows110(viewModel, ui.lines, onOpen = { line, card ->
                 if (line.rate) rating = card.fact else { viewModel.onAway(); onOpenTitle(card.fact.id, card.fact.type) }
             }, onHold = { why = it })
         }

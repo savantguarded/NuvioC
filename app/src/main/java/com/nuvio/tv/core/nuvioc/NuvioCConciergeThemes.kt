@@ -107,6 +107,13 @@ object NuvioCConciergeThemes {
 
     /** [crossed] takes the profile's genre: "Christmas, but make it crime". */
     val SEASONS: List<Season> = listOf(
+        // round 112: more of the year, from subjects already in the list above
+        Season("winter", "10794|1442", MonthDay.of(1, 5), MonthDay.of(1, 25), "Snowed in", "Cold outside, %s inside"),
+        Season("mothers", "10707", MonthDay.of(5, 5), MonthDay.of(5, 12), "Mothers and daughters", "Mothers and daughters"),
+        Season("fathers", "494", MonthDay.of(6, 14), MonthDay.of(6, 21), "Fathers and sons", "Fathers and sons"),
+        Season("summer", "7312", MonthDay.of(7, 1), MonthDay.of(7, 17), "Windows down, no map", "Windows down, no map"),
+        Season("moon", "9882", MonthDay.of(7, 18), MonthDay.of(7, 22), "The week we reached the Moon", "The week we reached the Moon"),
+        Season("school", "6271|6270", MonthDay.of(8, 28), MonthDay.of(9, 14), "Back to school", "Back to school"),
         Season("christmas", "207317", MonthDay.of(12, 8), MonthDay.of(12, 26), "Christmas films worth your evening", "Christmas, but make it %s"),
         Season("newyear", "613", MonthDay.of(12, 27), MonthDay.of(12, 31), "Before midnight strikes", "Counting down to midnight"),
         Season("valentine", "128|13027", MonthDay.of(2, 10), MonthDay.of(2, 14), "Love, more or less", "Valentine\u2019s, but make it %s"),

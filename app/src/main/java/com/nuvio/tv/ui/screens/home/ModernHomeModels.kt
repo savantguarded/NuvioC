@@ -71,7 +71,8 @@ data class HeroPreview(
     val frozenLogoUrl: String? = null,
     val nuvioCStarring: String? = null, // [fork] round 77 STARRING_77: "A, B, C" from TMDB cast
     val nuvioCRole: String? = null, // [fork] round 109 CONCIERGE_109: the pick's job ("Sure thing")
-    val nuvioCLine: String? = null // the bar on Home: this sentence instead of facts and synopsis
+    val nuvioCLine: String? = null, // the bar on Home: this sentence instead of facts and synopsis
+    val nuvioCFacts: String? = null // [fork] round 112: year, length, genres under it
 )
 
 @Immutable

@@ -7,12 +7,17 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.NuvioCFeatures
+import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Fact
+import com.nuvio.tv.core.nuvioc.NuvioCConciergeWords112
 import com.nuvio.tv.data.local.WatchedSeriesStateHolder
 import com.nuvio.tv.data.nuvioc.NuvioCConcierge
+import com.nuvio.tv.data.nuvioc.NuvioCConciergeFront
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeLine
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeLines
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeStage
+import com.nuvio.tv.data.nuvioc.NuvioCConciergeState
 import com.nuvio.tv.domain.model.LibraryEntryInput
 import com.nuvio.tv.domain.repository.LibraryRepository
 import com.nuvio.tv.domain.repository.WatchProgressRepository
@@ -42,6 +47,10 @@ data class NuvioCConciergeUi(
     val stage: NuvioCConciergeStage = NuvioCConciergeStage.LOADING,
     val progress: Float = 0f,
     val lines: List<NuvioCConciergeLine> = emptyList(),
+    /** Round 112: the top of the page, and its two lines of words. */
+    val front: NuvioCConciergeFront? = null,
+    val hello: String = "",
+    val under: String = "",
     /** First visit: well-known titles to pick from. */
     val known: List<Fact> = emptyList(),
     val message: String? = null
@@ -78,7 +87,7 @@ class NuvioCConciergeViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             concierge.state.collect { s ->
-                if (s.stage == NuvioCConciergeStage.READY) _ui.update { it.copy(stage = s.stage, lines = NuvioCConciergeLines.of(s.films, s.shows, hour)) }
+                if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it.copy(stage = s.stage), s) }
                 else {
                     _ui.update { it.copy(stage = s.stage, progress = s.progress) }
                     if (s.stage == NuvioCConciergeStage.FIRST_VISIT && _ui.value.known.isEmpty()) {
@@ -90,13 +99,23 @@ class NuvioCConciergeViewModel @Inject constructor(
         }
     }
 
+    private fun arranged(ui: NuvioCConciergeUi, s: NuvioCConciergeState): NuvioCConciergeUi {
+        if (!NuvioCFeatures.CONCIERGE_FRONT_112) return ui.copy(lines = NuvioCConciergeLines.of(s.films, s.shows, hour))
+        val day = NuvioCConciergeEngine.dayOf(System.currentTimeMillis(), java.time.ZoneId.systemDefault())
+        val lines = NuvioCConciergeLines.page(s.films, s.shows, hour, day)
+        return ui.copy(
+            lines = lines, front = NuvioCConciergeLines.front(s.films, s.shows, lines, hour, day),
+            hello = NuvioCConciergeWords112.greeting(hour, concierge.profileName()), under = NuvioCConciergeWords112.under(day)
+        )
+    }
+
     /** The page is on screen. Back from a title it opened, it is where you left it; otherwise it starts at the first card. */
     fun onEnter() {
         if (!away) {
             spot = NuvioCConciergeSpot()
             hour = LocalTime.now().hour
             val s = concierge.state.value
-            if (s.stage == NuvioCConciergeStage.READY) _ui.update { it.copy(lines = NuvioCConciergeLines.of(s.films, s.shows, hour)) }
+            if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it, s) }
         }
         away = false
     }

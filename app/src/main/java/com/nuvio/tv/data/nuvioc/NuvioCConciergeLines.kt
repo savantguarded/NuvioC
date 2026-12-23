@@ -5,9 +5,16 @@ package com.nuvio.tv.data.nuvioc
 // can be tested.
 
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine
+import com.nuvio.tv.core.nuvioc.NuvioCConciergeWords112
+import java.time.LocalDate
 
 /** One row of the page. [wide] = today's picks with their reasons; the others are posters. */
-data class NuvioCConciergeLine(val key: String, val title: String, val cards: List<NuvioCConciergeCard>, val wide: Boolean = false, val rate: Boolean = false)
+data class NuvioCConciergeLine(val key: String, val title: String, val cards: List<NuvioCConciergeCard>, val wide: Boolean = false, val rate: Boolean = false, val id: String = key, /** Round 112: why the row is there, beside its name. */ val why: String = "")
+
+/** Round 112: a way in: its words, a picture and the row it leads to. */
+data class NuvioCConciergeDoor(val line: String, val title: String, val text: String, val card: NuvioCConciergeCard)
+/** Round 112: what stands at the top of the page. */
+data class NuvioCConciergeFront(val lead: NuvioCConciergeCard, val sentence: String, val doors: List<NuvioCConciergeDoor>)
 
 object NuvioCConciergeLines {
     const val FILMS = "films"
@@ -45,6 +52,70 @@ object NuvioCConciergeLines {
         out += inTurn(f, s).filter { it.key !in asked }
         LAST.mapNotNullTo(out, ::shared)
         return out
+    }
+
+    // ---- round 112: one pick, four ways in, and landscape rows with films and shows mixed ----
+
+    private val MIXED = listOf("gems", "short", "light", "left", "makers", "sets", "mini", "new", "dark", "odd", "old", "best")
+    private const val MIXED_MIN = 5
+    private const val DOORS = 4
+
+    /** The rows under the front page. */
+    fun page(films: NuvioCConciergeSide, shows: NuvioCConciergeSide, hour: Int, day: LocalDate): List<NuvioCConciergeLine> {
+        val late = NuvioCConciergeEngine.isLate(hour)
+        val lead = lead(films, shows, hour)?.fact?.key
+        val out = ArrayList<NuvioCConciergeLine>()
+        fun line(id: String, key: String, title: String?, cards: List<NuvioCConciergeCard>, rate: Boolean = false) {
+            if (cards.isNotEmpty()) out += NuvioCConciergeLine(key, NuvioCConciergeWords112.title(id, day, hour) ?: title.orEmpty(), cards, rate = rate, id = id, why = NuvioCConciergeWords112.why(id, day))
+        }
+        val today = inTurn((films.five + films.more).distinctBy { it.fact.key }, (shows.five + shows.more).distinctBy { it.fact.key }).filter { it.fact.key != lead }
+        val rest = LinkedHashMap<String, NuvioCConciergeLine>()
+        fun mixed(id: String) {
+            val cards = inTurn(films.rows.firstOrNull { it.id == id }?.cards.orEmpty(), shows.rows.firstOrNull { it.id == id }?.cards.orEmpty()).distinctBy { it.fact.key }.take(SHARED_MAX)
+            if (cards.size >= if (id == "left") 3 else MIXED_MIN) line(id, id, null, cards)
+        }
+        fun own(id: String) = listOf("f" to films, "s" to shows).forEach { (mark, side) -> side.rows.filter { it.id == id }.forEach { r -> line(id, "${mark}_$id", r.title, r.cards, r.rate) } }
+        own("season")
+        line("today", "today", null, if (late) shortFirst(today) else today)
+        own("rate")
+        if (late) mixed("short")
+        own("because")
+        for (id in MIXED) if (out.none { it.key == id }) { mixed(id); if (id == "light") own("theme"); if (id == "makers") own("mild") }
+        // anything a later round adds still finds its place, at the end
+        val known = MIXED.toSet() + setOf("season", "rate", "because", "theme", "mild")
+        listOf("f" to films, "s" to shows).forEach { (mark, side) -> side.rows.filter { it.id !in known }.forEach { r -> line(r.id, "${mark}_${r.id}", r.title, r.cards, r.rate) } }
+        out.forEach { rest.putIfAbsent(it.key, it) }
+        return rest.values.toList()
+    }
+
+    /** The one on the left: today's first film; late in the evening the first that still ends in time. */
+    fun lead(films: NuvioCConciergeSide, shows: NuvioCConciergeSide, hour: Int): NuvioCConciergeCard? {
+        val five = films.five.ifEmpty { shows.five }
+        return if (NuvioCConciergeEngine.isLate(hour)) shortFirst(five).firstOrNull() else five.firstOrNull()
+    }
+
+    /** Four rows worth a door of their own, the ones that fit the hour and the season first; no picture twice. */
+    fun front(films: NuvioCConciergeSide, shows: NuvioCConciergeSide, lines: List<NuvioCConciergeLine>, hour: Int, day: LocalDate): NuvioCConciergeFront? {
+        val lead = lead(films, shows, hour) ?: return null
+        val evening = hour >= 19 || hour < 5
+        val order = buildList {
+            if (evening) add("short")
+            add("season"); add("left")
+            // the others take turns, so the doors are not the same every day
+            val others = listOf("odd", "gems", "light", "makers", "theme", "because", "sets", "mini", "new", "dark", "best", "old", "short")
+            val from = (day.toEpochDay() * 3).mod(others.size.toLong()).toInt()
+            addAll(others.drop(from) + others.take(from))
+        }.distinct()
+        val used = hashSetOf(lead.fact.key)
+        val doors = ArrayList<NuvioCConciergeDoor>(DOORS)
+        for (id in order) {
+            if (doors.size == DOORS) break
+            val l = lines.firstOrNull { it.id == id && !it.rate } ?: continue
+            val c = l.cards.firstOrNull { it.fact.key !in used && it.fact.backdrop != null } ?: continue
+            used += c.fact.key
+            doors += NuvioCConciergeDoor(l.key, l.title, NuvioCConciergeWords112.door(id, day, hour, l.cards.size), c)
+        }
+        return NuvioCConciergeFront(lead, NuvioCConciergeWords112.sentence(lead.role ?: NuvioCConciergeEngine.Role.NEXT, lead.fact, lead.evidence.firstOrNull(), day, hour, lead.fact.tmdb), doors)
     }
 
     private fun shortFirst(l: List<NuvioCConciergeCard>) = l.partition { (it.fact.runtime ?: Int.MAX_VALUE) in 1..LATE_MINUTES }.let { it.first + it.second }

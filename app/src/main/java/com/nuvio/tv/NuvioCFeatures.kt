@@ -1898,6 +1898,10 @@ object NuvioCFeatures {
     const val STREAM_INFO_112 = true
     /** Stats for nerds: the same lines, bigger, with the section names down the side and the card of the other panels. Off = round 81 look. */
     const val HUD_LOOK_112 = true
+    /** Concierge's front page: one pick and four ways in; the rows below are landscape cards with names underneath, films and shows mixed, and their wording changes from day to day. Off = round 110's page. */
+    const val CONCIERGE_FRONT_112 = true
+    /** Concierge's bar on Home: larger clearlogo, a line of facts, fresher sentences. Off = round 110. */
+    const val CONCIERGE_HERO_112 = true
     /** Delete profile asks with two buttons and opens on "Keep it". Off = one button, on Delete. */
     const val PROFILE_DELETE_112 = true
 }

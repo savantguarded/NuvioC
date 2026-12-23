@@ -196,7 +196,7 @@ internal fun NuvioCConciergeRows110(
 }
 
 /** Keeps the focused card at one place: [at] from the start of its list, less where the list ends. */
-private fun pin(base: BringIntoViewSpec, at: Float, list: () -> LazyListState?): BringIntoViewSpec {
+internal fun pin(base: BringIntoViewSpec, at: Float, list: () -> LazyListState?): BringIntoViewSpec {
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     return object : BringIntoViewSpec {
         override val scrollAnimationSpec = base.scrollAnimationSpec
@@ -254,7 +254,7 @@ private fun preview(f: Fact) = MetaPreview(
     background = f.backdrop, logo = f.logo, description = f.overview, releaseInfo = f.year?.toString(), imdbRating = null, genres = f.genres, imdbId = f.imdb
 )
 
-private fun isOk(code: Int) = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || code == AndroidKeyEvent.KEYCODE_ENTER || code == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
+internal fun isOk(code: Int) = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || code == AndroidKeyEvent.KEYCODE_ENTER || code == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
 
 /** One of today's picks: its picture and logo, then its job and the reason under it. */
 @Composable

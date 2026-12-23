@@ -105,7 +105,7 @@ internal object NuvioCConciergeLight {
 private fun hero(i: NuvioCConciergeStripItem) = HeroPreview(
     title = i.name, logo = i.logo, description = null, contentTypeText = null, yearText = null, imdbText = null,
     genres = emptyList<String>().asStable(), poster = null, backdrop = i.backdrop, imageUrl = null,
-    nuvioCRole = Role.entries.firstOrNull { it.name == i.role }?.let(::nuvioCRoleName), nuvioCLine = i.line
+    nuvioCRole = Role.entries.firstOrNull { it.name == i.role }?.let(::nuvioCRoleName), nuvioCLine = i.line, nuvioCFacts = i.facts.ifEmpty { null }
 )
 
 /** The bar as a Home row; null while there is nothing to show. */
@@ -150,15 +150,22 @@ internal fun NuvioCConciergeHero110(preview: HeroPreview, line: String, textStyl
                 val model = remember(context, preview.logo) { ImageRequest.Builder(context).data(preview.logo).crossfade(true).nuvioCLogoContrast().build() }
                 AsyncImage(
                     model = model, contentDescription = preview.title, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart,
-                    onError = { failed = true }, onSuccess = { aspect = NuvioCLogoSize.aspectOf(it) }, modifier = Modifier.size(NuvioCLogoSize.HOME.sizeFor(aspect))
+                    onError = { failed = true }, onSuccess = { aspect = NuvioCLogoSize.aspectOf(it) }, modifier = Modifier.size(NuvioCLogoSize.HOME.sizeFor(aspect).let { if (NuvioCFeatures.CONCIERGE_HERO_112) larger112(it) else it })
                 )
             } else Text(preview.title, style = MaterialTheme.typography.headlineLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 preview.nuvioCRole?.let { Text(it, style = textStyle.copy(fontWeight = FontWeight.SemiBold), color = NuvioTheme.focusRing.solidColor, maxLines = 1) }
                 Text(line, style = textStyle, color = NuvioTheme.colors.TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 400.dp))
+                preview.nuvioCFacts?.let { Text(it, style = textStyle, color = NuvioTheme.colors.TextPrimary.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 400.dp)) } // [fork] round 112
             }
         }
     }
+}
+
+/** Round 112: 45% larger, up to 400 dp wide and 104 dp tall, in its own proportions. */
+private fun larger112(s: androidx.compose.ui.unit.DpSize): androidx.compose.ui.unit.DpSize {
+    val k = minOf(1.45f, 400.dp / s.width, 104.dp / s.height).coerceAtLeast(1f)
+    return androidx.compose.ui.unit.DpSize(s.width * k, s.height * k)
 }
 
 // ---- the cards ---------------------------------------------------------------------------------------------
