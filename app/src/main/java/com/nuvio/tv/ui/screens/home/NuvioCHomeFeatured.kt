@@ -458,11 +458,37 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
     private val _ratingsDone = MutableStateFlow<Set<String>>(emptySet())
     val ratingsDone: StateFlow<Set<String>> = _ratingsDone.asStateFlow()
 
+    private val ratingsAsked108 = HashSet<String>()
+
+    /**
+     * [fork] round 108 FEATURED_FIRST_108: a title's ratings, counted as asked only when they really were. On a cold start the
+     * first slide is up before the "show ratings" setting has been read; it was ticked off then, and never asked again. An
+     * answer that fails (network not up yet) is asked for again after 1.5, 4 and 10 s.
+     */
+    private fun askRatings108(item: MetaPreview, wantRatings: Boolean) {
+        if (!wantRatings || !ratingsAsked108.add(item.id)) return
+        viewModelScope.launch {
+            try {
+                for (wait in longArrayOf(0L, 1_500L, 4_000L, 10_000L)) {
+                    kotlinx.coroutines.delay(wait)
+                    val result = try {
+                        mdbListRepository.getRatingsForMeta(item.toMdbMeta(), fallbackItemId = item.id, fallbackItemType = item.apiType)
+                    } catch (stop: kotlinx.coroutines.CancellationException) { throw stop } catch (_: Exception) { null } ?: continue
+                    if (!result.ratings.isEmpty()) _ratings.update { it + (item.id to result.ratings) }
+                    break
+                }
+            } finally {
+                _ratingsDone.update { it + item.id }
+            }
+        }
+    }
+
     /** Ratings (MDBList, when shown on the hero) and tagline for a title, once per title per visit. */
     fun prefetch(item: MetaPreview, wantRatings: Boolean) {
         if (com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105 && item.id in asked && infoAsked.add(item.id)) askInfo(item) // [fork] round 105: its facts failed last time
+        if (com.nuvio.tv.NuvioCFeatures.FEATURED_FIRST_108) askRatings108(item, wantRatings) // [fork] round 108
         if (!asked.add(item.id)) return
-        if (wantRatings) {
+        if (wantRatings && !com.nuvio.tv.NuvioCFeatures.FEATURED_FIRST_108) {
             viewModelScope.launch {
                 try {
                     val result = runCatching {
@@ -2494,23 +2520,25 @@ private fun NuvioCFeaturedTextC2(
         val late105 = ready105 && rememberNuvioCSlideSettled105(item.id)
         val taglineShown = remember(item.id) { booleanArrayOf(false) }
         val lineShown = remember(item.id) { booleanArrayOf(false) }
-        val tagline = if (!ready105 || !late105 || taglineShown[0]) known else null
+        val slideIn108 = ready105 && com.nuvio.tv.NuvioCFeatures.FEATURED_FIRST_108 // round 108: late lines slide in instead of waiting
+        val tagline = if (!ready105 || !late105 || taglineShown[0] || slideIn108) known else null
         if (tagline != null) taglineShown[0] = true
         if (info == null && !ready105) {
             // [fork] round 90 FEATURED_TAGLINE_HOLD_90: held 1.2 s at most, so a slow or failed TMDB answer leaves no gap
             if (!com.nuvio.tv.NuvioCFeatures.FEATURED_TAGLINE_HOLD_90 || rememberNuvioCTaglineHold90(item.id)) Spacer(Modifier.height(8.dp + 18.dp))
-        } else if (tagline != null) {
+        } else NuvioCLateLine108(item.id, tagline != null, slideIn108) {
             Spacer(Modifier.height(8.dp))
             CompositionLocalProvider(com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineSize provides (13f to 18f)) {
-                com.nuvio.tv.ui.screens.detail.NuvioCTagline(tagline = tagline, widthFraction = 0.95f)
+                com.nuvio.tv.ui.screens.detail.NuvioCTagline(tagline = tagline.orEmpty(), widthFraction = 0.95f)
             }
         }
         // ratings | quality badges (ratings space held while MDBList answers, so nothing jumps)
         val holdRatings = !ready105 && ratings == null && com.nuvio.tv.ui.screens.detail.rememberNuvioCRatingsHold(ratingsPending, item.id)
         val showRatings = ratings != null || holdRatings
-        val lineOpen = !ready105 || !late105 || lineShown[0]
-        if (lineOpen && (showRatings || labels.isNotEmpty())) {
-            lineShown[0] = true
+        val lineOpen = !ready105 || !late105 || lineShown[0] || slideIn108
+        val lineOn = lineOpen && (showRatings || labels.isNotEmpty())
+        if (lineOn) lineShown[0] = true
+        NuvioCLateLine108(item.id, lineOn, slideIn108) {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (ratings != null) MDBListRatingsRow(ratings = ratings, order = ratingOrder, maxItems = 3)
@@ -2584,6 +2612,19 @@ private fun NuvioCFeaturedTextC2(
             }
         }
     }
+}
+
+/** [fork] round 108 FEATURED_FIRST_108: a line of the block. There from the slide's first frame = drawn at once; later = it opens its space and fades in. */
+@Composable
+private fun NuvioCLateLine108(key: Any?, visible: Boolean, slideIn: Boolean, content: @Composable () -> Unit) {
+    if (!slideIn) { if (visible) content(); return }
+    val state = remember(key) { androidx.compose.animation.core.MutableTransitionState(visible) }
+    state.targetState = visible
+    androidx.compose.animation.AnimatedVisibility(
+        visibleState = state,
+        enter = androidx.compose.animation.expandVertically(tween(320, easing = FastOutSlowInEasing), expandFrom = Alignment.Bottom) + androidx.compose.animation.fadeIn(tween(320, delayMillis = 60)),
+        exit = androidx.compose.animation.ExitTransition.None
+    ) { Column { content() } }
 }
 
 /** The thin bar between two parts of a carousel line, like the quality line's. */

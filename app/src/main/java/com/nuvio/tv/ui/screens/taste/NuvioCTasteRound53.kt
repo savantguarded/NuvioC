@@ -315,7 +315,7 @@ internal fun NuvioCTasteTabsV2(
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = nuvioCFade.value }.padding(start = 40.dp, end = 40.dp, top = if (V106) 20.dp else 18.dp, bottom = if (V106) 14.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(if (V106) 12.dp else 14.dp)) {
             if (V106) { // [fork] round 106: the page title with the range on the right, the tabs on their own row, as Library
                 Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_insights), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = if (V107) NuvioTheme.colors.TextPrimary else Color.White, maxLines = 1, modifier = Modifier.alignByBaseline())
+                    Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_insights), style = LocalTasteTitle108.current ?: MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = if (V107) NuvioTheme.colors.TextPrimary else Color.White, maxLines = 1, modifier = Modifier.alignByBaseline())
                     if (V107 && !empty) Text(nuvioCRangeName, style = MaterialTheme.typography.bodyLarge, color = NuvioTheme.colors.TextSecondary, maxLines = 1, modifier = Modifier.padding(start = 16.dp).alignByBaseline())
                     Spacer(Modifier.weight(1f))
                     scopePills()
@@ -1655,7 +1655,7 @@ internal fun NuvioCTasteLoading57(state: com.nuvio.tv.data.nuvioc.NuvioCTasteSta
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = if (V106) 20.dp else 18.dp, bottom = if (V106) 14.dp else 20.dp).graphicsLayer { alpha = pulse }, verticalArrangement = Arrangement.spacedBy(if (V106) 12.dp else 14.dp)) {
             if (V106) Box(Modifier.height(42.dp), contentAlignment = Alignment.CenterStart) { // [fork] round 106: the title is there from the start
-                Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_insights), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+                Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_insights), style = LocalTasteTitle108.current ?: MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
             }
             Row(Modifier.fillMaxWidth().height(if (V106) 32.dp else 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (if (V106) listOf(92, 72, 90) else listOf(92, 92, 72, 90)).forEach { w -> Box(Modifier.width(w.dp).height(if (V106) 32.dp else 34.dp).background(sk, RoundedCornerShape(50))) }

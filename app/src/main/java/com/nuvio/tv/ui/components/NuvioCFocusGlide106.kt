@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import androidx.core.content.edit
@@ -139,11 +140,24 @@ private fun rememberNuvioCGlide107(): NuvioCGlide106? {
 @Composable
 internal fun NuvioCGlideRow107(margin: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
     val glide = rememberNuvioCGlide107()
+    val spec = rememberNuvioCRowSpec107(margin)
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec,
+        LocalNuvioCGlide106 provides glide,
+        content = content
+    )
+}
+
+/** How such a row scrolls to the card that takes focus: the page's own rule with Fixed, only past its edges with Gliding. */
+@kotlin.OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun rememberNuvioCRowSpec107(margin: androidx.compose.ui.unit.Dp): androidx.compose.foundation.gestures.BringIntoViewSpec {
+    val gliding = NuvioCFeatures.FOCUS_GLIDE_106 && NuvioCFeatures.FOCUS_GLIDE_MORE_107 && NuvioCFocusMove106.gliding.collectAsState().value
     val official = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    val spec = remember(glide != null, official, density, margin, rtl) {
-        if (glide == null) official else {
+    return remember(gliding, official, density, margin, rtl) {
+        if (!gliding) official else {
             val side = with(density) { margin.toPx() }
             @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
             object : androidx.compose.foundation.gestures.BringIntoViewSpec {
@@ -153,11 +167,36 @@ internal fun NuvioCGlideRow107(margin: androidx.compose.ui.unit.Dp, content: @Co
             }
         }
     }
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec,
-        LocalNuvioCGlide106 provides glide,
-        content = content
-    )
+}
+
+// ---- [fork] round 108 GLIDE_REST_108: rows whose cards are TV cards of their own (Cast, Reviews, Companies) ----
+
+/** [NuvioCGlideRow107] for the rows added in round 108; the row as it was when that is off. */
+@Composable
+internal fun NuvioCGlideRow108(margin: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+    if (NuvioCFeatures.GLIDE_REST_108) NuvioCGlideRow107(margin, content) else content()
+}
+
+/** True when the card should leave its own ring and zoom out: [nuvioCGlideCard108] draws the travelling ring. */
+internal val nuvioCGlideCards108: Boolean
+    @Composable get() = NuvioCFeatures.GLIDE_REST_108 && LocalNuvioCGlide106.current != null
+
+/** Goes first on such a card: reports where focus landed and draws the ring on its way there. Nothing outside a gliding row. */
+@Composable
+internal fun Modifier.nuvioCGlideCard108(border: androidx.compose.foundation.BorderStroke, shape: Shape): Modifier {
+    val glide = LocalNuvioCGlide106.current
+    if (glide == null || !NuvioCFeatures.GLIDE_REST_108) return this
+    val focused = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    return this
+        .onGloballyPositioned { place[0] = it }
+        .onFocusChanged { state ->
+            val now = state.hasFocus
+            if (now && !focused.value) place[0]?.takeIf { it.isAttached }?.let { glide.land(it) }
+            focused.value = now
+        }
+        .then(if (focused.value) Modifier.zIndex(1f) else Modifier)
+        .nuvioCGlideRing106(glide, focused.value, border, shape)
 }
 
 /** A poster grid: the ring travels along a row of it; from one row to the next it simply lands (the page scrolls there). */

@@ -493,9 +493,16 @@ fun NuvioCTasteScreen(
 ) {
     // [fork] round 53: header row, Overview / Discover / Stats / Wrapped (older Taste layouts removed 2026-11-20)
     // [fork] round 53e taste_bold: weights that really draw bold (the app font is variable)
+    // [fork] round 108 INSIGHTS_TITLE_108: page titles keep the app's own heading; the weighted font below drew them bolder than on other pages
+    val title108 = androidx.tv.material3.MaterialTheme.typography.headlineMedium
+    androidx.compose.runtime.CompositionLocalProvider(LocalTasteTitle108 provides title108.takeIf { com.nuvio.tv.NuvioCFeatures.INSIGHTS_TITLE_108 }) {
     if (com.nuvio.tv.NuvioCFeatures.TASTE_BOLD) com.nuvio.tv.ui.theme.NuvioCWeightedFont(calm = com.nuvio.tv.NuvioCFeatures.TASTE_TYPE_CALM) { NuvioCTasteTabsV2(viewModel, onOpenTitle, onOpenPerson, onOpenRoulette) }
     else NuvioCTasteTabsV2(viewModel, onOpenTitle, onOpenPerson, onOpenRoulette)
+    }
 }
+
+/** [fork] round 108: the page title style of the rest of the app; null = Insights' own. */
+internal val LocalTasteTitle108 = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.text.TextStyle?> { null }
 
 // ---- parts -----------------------------------------------------------------------------------------------
 

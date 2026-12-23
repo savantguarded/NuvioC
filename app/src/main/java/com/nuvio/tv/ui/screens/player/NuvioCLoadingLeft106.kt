@@ -52,12 +52,14 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.nuvio.tv.R
+import com.nuvio.tv.core.nuvioc.NuvioCRound108Rules
 import com.nuvio.tv.ui.components.LoadingIndicator
 import com.nuvio.tv.ui.components.MDBListRatingsRow
 import com.nuvio.tv.ui.util.isRtlLayout
 
 private val LEFT = 40.dp
 private val BOLD get() = com.nuvio.tv.NuvioCFeatures.LOADING_BOLD_107 // [fork] round 107
+private val SLIDE get() = BOLD && com.nuvio.tv.NuvioCFeatures.LOADING_SLIDE_108 // [fork] round 108
 private val LOGO_W get() = if (BOLD) 320.dp else 225.dp
 private val LOGO_H get() = if (BOLD) 142.dp else 100.dp
 /** Where the words start; the logo stands on the line 12 dp above. */
@@ -77,6 +79,7 @@ internal fun NuvioCLoadingLeft106(backdropUrl: String?, logoUrl: String?, title:
         initialValue = 1f, targetValue = if (BOLD) 0.32f else 0.5f,
         animationSpec = infiniteRepeatable(tween(BREATH_MS, easing = BREATH_EASE), RepeatMode.Reverse), label = "breath"
     )
+    val clock108 = if (SLIDE) NuvioCLoadingClock108.rememberMs() else null // [fork] round 108: one clock for both loading screens
     val shade = remember(rtl) {
         val stops = listOf(0f to Color.Black.copy(alpha = 0.88f), 0.38f to Color.Black.copy(alpha = 0.64f), 0.74f to Color.Black.copy(alpha = 0.16f), 1f to Color.Black.copy(alpha = 0.10f))
         val across = Brush.horizontalGradient(*(if (rtl) stops.map { (at, c) -> 1f - at to c }.reversed() else stops).toTypedArray())
@@ -92,7 +95,14 @@ internal fun NuvioCLoadingLeft106(backdropUrl: String?, logoUrl: String?, title:
         Box(Modifier.fillMaxSize().drawBehind { drawRect(shade.first); drawRect(shade.second) })
 
         Box(Modifier.padding(start = LEFT).height(WORDS_TOP - 12.dp), contentAlignment = Alignment.BottomStart) {
-            val pulse = Modifier.graphicsLayer {
+            val pulse = if (clock108 != null) Modifier.graphicsLayer {
+                val ms = clock108.value
+                val buffering = progress != null && showLogo
+                alpha = if (buffering) 0.25f * NuvioCRound108Rules.breath(ms.coerceAtMost(420f)) else NuvioCRound108Rules.breath(ms)
+                val s = if (buffering) 1f else NuvioCRound108Rules.swell(ms)
+                scaleX = s; scaleY = s
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (rtl) 1f else 0f, 1f)
+            } else Modifier.graphicsLayer {
                 alpha = appear.value * (if (progress != null && showLogo) 0.25f else breath.value)
                 if (BOLD && progress == null) { // round 107: it also swells a little as it brightens, from its left foot, so its edge stays on the text's line
                     val s = 1f + 0.03f * ((breath.value - 0.32f) / 0.68f).coerceIn(0f, 1f)
@@ -122,7 +132,7 @@ internal fun NuvioCLoadingLeft106(backdropUrl: String?, logoUrl: String?, title:
         if (!message.isNullOrBlank()) Text(
             message, style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal),
             color = Color.White.copy(alpha = 0.55f), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = LEFT, top = WORDS_TOP).widthIn(max = 400.dp)
+            modifier = (if (SLIDE) Modifier.align(Alignment.BottomStart).padding(start = LEFT, bottom = 26.dp) else Modifier.padding(start = LEFT, top = WORDS_TOP)).widthIn(max = 400.dp)
         )
     }
 }
@@ -139,8 +149,13 @@ internal fun NuvioCLoadingText106(
     status: String?,
     alpha: () -> Float
 ) {
-    Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = if (BOLD) 1f else alpha() }) { // [fork] round 107: the text is there at once
-        Column(Modifier.padding(start = LEFT, top = WORDS_TOP).width(410.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    // [fork] round 108 LOADING_SLIDE_108: everything sits bottom left, above the file name, and slides up into place together
+    Box(Modifier.fillMaxSize().graphicsLayer {
+        this.alpha = if (SLIDE) NuvioCRound108Rules.ease(alpha()) else if (BOLD) 1f else alpha() // round 107: the text is there at once
+        if (SLIDE) translationY = (1f - NuvioCRound108Rules.settle(alpha())) * 34.dp.toPx()
+    }) {
+        val foot = 26.dp + 13.dp * listOfNotNull(status, filename).size + (if (status != null && filename != null) 3.dp else 0.dp) + (if (status != null || filename != null) 14.dp else 0.dp)
+        Column((if (SLIDE) Modifier.align(Alignment.BottomStart).padding(start = LEFT, bottom = foot).width(460.dp) else Modifier.padding(start = LEFT, top = WORDS_TOP).width(410.dp)), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.height(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (line.isNotBlank()) Text(
                     line, style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal),

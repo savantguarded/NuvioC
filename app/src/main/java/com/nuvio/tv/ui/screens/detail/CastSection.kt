@@ -1,5 +1,9 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
+import com.nuvio.tv.ui.components.nuvioCGlideCard108
+import com.nuvio.tv.ui.components.nuvioCGlideCards108
+import com.nuvio.tv.ui.components.nuvioCGlideItem107
 import com.nuvio.tv.ui.util.nuvioCRowThrottle
 import com.nuvio.tv.ui.util.nuvioCRowEdge
 
@@ -283,9 +287,10 @@ fun CastSection(
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
         }
 
+        com.nuvio.tv.ui.components.NuvioCGlideRow108(com.nuvio.tv.ui.components.nuvioCDetailMargin) { // [fork] round 108 GLIDE_REST_108
         LazyRow(
             modifier = Modifier
-                .nuvioCRowThrottle() // [fork] detail_row_throttle
+                .nuvioCRowThrottle().nuvioCGlideExit107() // [fork] detail_row_throttle
                 .fillMaxWidth()
                 .then(if (sectionFocusRequester != null) Modifier.focusRequester(sectionFocusRequester) else Modifier)
                 .onFocusChanged { state ->
@@ -328,7 +333,7 @@ fun CastSection(
                         remember(focusKey) { itemFocusRequesters.getOrPut(focusKey) { FocusRequester() } }
                     }
 
-                    Box(modifier = restoreItemModifier.nuvioCRowEdge(isFirstItem).padding(end = endPadding)) {
+                    Box(modifier = restoreItemModifier.nuvioCGlideItem107().nuvioCRowEdge(isFirstItem).padding(end = endPadding)) {
                         CastMemberItem(
                             member = member,
                             modifier = Modifier
@@ -379,7 +384,7 @@ fun CastSection(
                     remember(focusKey) { itemFocusRequesters.getOrPut(focusKey) { FocusRequester() } }
                 }
 
-                Box(modifier = restoreItemModifier.nuvioCRowEdge(isFirstCastItem).padding(end = standardGap)) {
+                Box(modifier = restoreItemModifier.nuvioCGlideItem107().nuvioCRowEdge(isFirstCastItem).padding(end = standardGap)) {
                     CastMemberItem(
                         member = member,
                         modifier = Modifier
@@ -398,6 +403,7 @@ fun CastSection(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -526,7 +532,7 @@ private fun CastMemberItem(
             ?: member.name
         Card(
             onClick = onClick,
-            modifier = modifier
+            modifier = Modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), CircleShape).then(modifier) // [fork] round 108
                 .size(cardSize)
                 .align(Alignment.Start)
                 .onFocusChanged { state ->
@@ -545,11 +551,12 @@ private fun CastMemberItem(
                 focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent
             ),
             border = CardDefaults.border(
-                focusedBorder = Border(
+                focusedBorder = if (nuvioCGlideCards108) Border.None else Border( // [fork] round 108: the travelling ring instead
                     border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
                     shape = CircleShape
                 )
-            )
+            ),
+            scale = if (nuvioCGlideCards108) CardDefaults.scale(focusedScale = 1f) else CardDefaults.scale() // [fork] round 108
         ) {
             Box(
                 modifier = Modifier

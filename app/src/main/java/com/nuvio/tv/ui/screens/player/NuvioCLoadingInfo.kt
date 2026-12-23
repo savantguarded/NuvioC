@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.screens.player
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +60,13 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, uiState: PlayerUiStat
     val episodeRating = ratings.episodeRating(about.season, about.episode)
     val filmRatings = ratings.ratings.takeIf { !isEpisode }
     val ratingsKnown = episodeRating != null || filmRatings != null
+    val slide108 = NuvioCFeatures.LOADING_SLIDE_108 && NuvioCFeatures.LOADING_BOLD_107 && NuvioCFeatures.LOADING_LEFT_106
+    var ready108 by remember { androidx.compose.runtime.mutableStateOf(false) } // [fork] round 108: ratings in, or 0.7 s gone
+    if (slide108) LaunchedEffect(Unit) {
+        kotlinx.coroutines.withTimeoutOrNull(700L) { info.state.first { it.ratings != null || it.allEpisodeRatings.isNotEmpty() } }
+        ready108 = true
+    }
+    val steady108 = rememberNuvioCSteadyProgress108(ready108, 520f)
     val alpha = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         // Wait for the ratings (they come from caches, normally at once), never longer than 1.2 s.
@@ -82,7 +91,7 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, uiState: PlayerUiStat
             val filename = remember(controller.currentFilename, controller.currentStreamDescription) {
                 if (NuvioCFeatures.LOADING_FILENAME) NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription) else null
             }
-            NuvioCLoadingText106(line, episodeRating, filmRatings, ratings.order, about.synopsis, filename, status) { alpha.value }
+            NuvioCLoadingText106(line, episodeRating, filmRatings, ratings.order, about.synopsis, filename, status) { if (slide108) steady108.value else alpha.value }
             return
         }
         NuvioCLoadingBand(viewModel, line, episodeRating, filmRatings, ratings.order, about.synopsis, alpha, status)

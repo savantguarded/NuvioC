@@ -5,6 +5,10 @@
 
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
+import com.nuvio.tv.ui.components.nuvioCGlideCard108
+import com.nuvio.tv.ui.components.nuvioCGlideCards108
+import com.nuvio.tv.ui.components.nuvioCGlideItem107
 import com.nuvio.tv.ui.util.nuvioCRowThrottle
 import com.nuvio.tv.ui.util.nuvioCRowEdge
 
@@ -169,9 +173,10 @@ fun CompanyLogosSection(
             modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin) // [fork] page margin
         )
 
+        com.nuvio.tv.ui.components.NuvioCGlideRow108(com.nuvio.tv.ui.components.nuvioCDetailMargin) { // [fork] round 108 GLIDE_REST_108
         LazyRow(
             modifier = Modifier
-                .nuvioCRowThrottle() // [fork] detail_row_throttle
+                .nuvioCRowThrottle().nuvioCGlideExit107() // [fork] detail_row_throttle
                 .fillMaxWidth()
                 .then(if (sectionFocusRequester != null) Modifier.focusRequester(sectionFocusRequester) else Modifier)
                 .focusRestorer {
@@ -202,7 +207,7 @@ fun CompanyLogosSection(
                     else -> null
                 }
                 Box(
-                    modifier = Modifier
+                    modifier = Modifier.nuvioCGlideItem107()
                         .nuvioCRowEdge(isFirstItem)
                         .bringIntoViewResponder(
                             if (suppressRestoreScroll) restoreNoScrollResponder else stayVerticalResponder
@@ -235,6 +240,7 @@ fun CompanyLogosSection(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -277,6 +283,7 @@ private fun CompanyLogoCard(
             }
         },
         modifier = Modifier
+            .nuvioCGlideCard108(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), RoundedCornerShape(NuvioTheme.radii.sm)) // [fork] round 108
             .width(140.dp)
             .height(NuvioTheme.spacing.huge)
             .then(
@@ -303,12 +310,12 @@ private fun CompanyLogoCard(
             focusedContainerColor = Color.White
         ),
         border = CardDefaults.border(
-            focusedBorder = Border(
+            focusedBorder = if (nuvioCGlideCards108) Border.None else Border( // [fork] round 108
                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
                 shape = RoundedCornerShape(NuvioTheme.radii.sm)
             )
         ),
-        scale = CardDefaults.scale(focusedScale = 1.03f)
+        scale = CardDefaults.scale(focusedScale = if (nuvioCGlideCards108) 1f else 1.03f)
     ) {
         Box(
             modifier = Modifier

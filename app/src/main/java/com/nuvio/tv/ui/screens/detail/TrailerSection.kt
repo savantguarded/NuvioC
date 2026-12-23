@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
+import com.nuvio.tv.ui.components.nuvioCGlideItem107
 import com.nuvio.tv.ui.util.nuvioCRowThrottle
 import com.nuvio.tv.ui.util.nuvioCRowEdge
 
@@ -181,10 +183,11 @@ fun TrailerSection(
             .fillMaxWidth()
             .padding(top = NuvioTheme.spacing.sm, bottom = NuvioTheme.spacing.sm)
     ) {
+        com.nuvio.tv.ui.components.NuvioCGlideRow108(com.nuvio.tv.ui.components.nuvioCDetailMargin) { // [fork] round 108 GLIDE_REST_108
         LazyRow(
             state = listState,
             modifier = Modifier
-                .nuvioCRowThrottle() // [fork] detail_row_throttle
+                .nuvioCRowThrottle().nuvioCGlideExit107() // [fork] detail_row_throttle
                 .fillMaxWidth()
                 .then(if (sectionFocusRequester != null) Modifier.focusRequester(sectionFocusRequester) else Modifier)
                 .focusRestorer {
@@ -212,7 +215,7 @@ fun TrailerSection(
                 }
 
                 Column(
-                    modifier = restoreItemModifier.nuvioCRowEdge(isFirstItem).then(
+                    modifier = restoreItemModifier.nuvioCGlideItem107().nuvioCRowEdge(isFirstItem).then(
                         if (isRestoreTarget && suppressRestoreScroll) {
                             Modifier.onPlaced {
                                 if (placedFocused) return@onPlaced
@@ -259,6 +262,7 @@ fun TrailerSection(
                     }
                 }
             }
+        }
         }
     }
 }

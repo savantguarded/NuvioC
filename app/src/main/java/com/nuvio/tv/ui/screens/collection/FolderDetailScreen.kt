@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.collection
 
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
 import com.nuvio.tv.ui.theme.NuvioTheme
@@ -513,11 +514,13 @@ private fun TabbedGridContent(
             }
 
             val globalLandscape = LocalLandscapePosterMode.current
+            com.nuvio.tv.ui.components.NuvioCGlideGrid107(enabled = com.nuvio.tv.NuvioCFeatures.GLIDE_REST_108) { // [fork] round 108
             LazyVerticalGrid(
                 state = gridState,
                 columns = GridCells.Adaptive(minSize = if (globalLandscape) posterCardStyle.height else posterCardStyle.width),
                 modifier = Modifier
                     .fillMaxSize()
+                    .nuvioCGlideExit107()
                     .onFocusChanged { gridHasFocus = it.hasFocus }
                     .focusRestorer {
                         lastFocusedItemKey?.let { itemFocusRequesters[it] } ?: FocusRequester.Default
@@ -614,6 +617,7 @@ private fun TabbedGridContent(
                         }
                     }
                 }
+            }
             }
         }
     }

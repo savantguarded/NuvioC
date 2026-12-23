@@ -5,6 +5,13 @@ package com.nuvio.tv.ui.screens.cast
 // a Sort pill; one line for the focused title (year, role, the episode for a guest part); bigger posters with no captions.
 // The placeholder uses the very same sizes, so nothing jumps when the page fills. Landscape-poster mode keeps official's page.
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.focusGroup
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -108,12 +115,16 @@ import com.nuvio.tv.ui.util.nuvioCRowEdge
 import com.nuvio.tv.ui.util.nuvioCRowThrottle
 import kotlinx.coroutines.launch
 
-private val PHOTO_W = 100.dp
-private val PHOTO_H = 150.dp
+private val V108 get() = com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_108 && com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_107 // [fork] round 108
+private val PHOTO_W get() = if (V108) 127.dp else 100.dp
+private val PHOTO_H get() = if (V108) 190.dp else 150.dp
+/** Round 108: how much the photo grows while the biography is open. */
+private const val PHOTO_GROW_108 = 0.18f
 private val V107 get() = com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_107 // [fork] round 107
 private val POSTER_W get() = if (V107) 136.dp else 150.dp
 private val POSTER_H get() = if (V107) 204.dp else 225.dp
 private val PAGE_TOP = 22.dp
+private const val OPEN_MS_108 = 360
 
 @Composable
 private fun CastAccent106() {
@@ -164,6 +175,7 @@ internal fun NuvioCCastContent106(
     val sortFocus = remember { FocusRequester() }
     val showTabs = hasMovies && hasShows
     val photoFocus = remember { FocusRequester() }
+    val open108 = animateFloatAsState(if (isBiographyExpanded) 1f else 0f, tween(OPEN_MS_108, easing = FastOutSlowInEasing), label = "biography108") // [fork] round 108
     val firstPoster = remember { FocusRequester() }
     // Closing the biography brings focus back to the photo it was opened from; the first visit goes to a poster.
     var placed by remember { mutableStateOf(false) }
@@ -171,7 +183,8 @@ internal fun NuvioCCastContent106(
     Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
         CastAccent106()
         Column(Modifier.fillMaxSize().padding(top = PAGE_TOP)) {
-            CastHero106(
+            if (V108) Spacer(Modifier.height(PHOTO_H)) // the top of the page is drawn over this column, so opening it moves nothing
+            else CastHero106(
                 person = person,
                 bornLine = bornLine,
                 expanded = isBiographyExpanded,
@@ -182,13 +195,9 @@ internal fun NuvioCCastContent106(
                 modifier = if (isBiographyExpanded) Modifier.weight(1f) else Modifier.height(PHOTO_H)
             )
             if (credits.isEmpty() || (isBiographyExpanded && !V107)) return@Column
+            CastFilms108(isBiographyExpanded, open108) {
             // [fork] round 107 FILMOGRAPHY_107: opening the biography slides the filmography away as the text grows into its
             // place, and closing it brings it back the same way (round 106 switched between the two at once).
-            AnimatedVisibility(
-                visible = !isBiographyExpanded,
-                enter = if (V107) expandVertically(tween(320, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) + fadeIn(tween(260, delayMillis = 60)) else EnterTransition.None,
-                exit = if (V107) shrinkVertically(tween(320, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) + fadeOut(tween(180)) else ExitTransition.None
-            ) { Column(Modifier.fillMaxWidth()) {
             Row(
                 Modifier.fillMaxWidth().padding(start = nuvioCPageSide105, end = nuvioCPageSide105, top = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -300,7 +309,141 @@ internal fun NuvioCCastContent106(
                 }
                 }
             }
-            } } // round 107 AnimatedVisibility
+            } // CastFilms108
+        }
+        if (V108) CastHero108(
+            person = person, bornLine = bornLine, expanded = isBiographyExpanded, canOpen = isBiographyExpanded || truncated, open = open108,
+            photoFocus = photoFocus, onTruncated = { truncated = it }, onPhoto = { onBiographyExpandedChange(!isBiographyExpanded) }
+        )
+    }
+}
+
+/**
+ * The filmography half of the page. Round 108: it stays laid out while the biography is open and is only drawn lower and
+ * fainter (round 107 squeezed it away, which laid out every poster again on every frame). Focus can't enter it meanwhile.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun CastFilms108(biographyOpen: Boolean, open: State<Float>, content: @Composable () -> Unit) {
+    if (V108) {
+        val shut by rememberUpdatedState(biographyOpen)
+        Column(
+            Modifier.fillMaxWidth()
+                .graphicsLayer {
+                    alpha = (1f - open.value * 1.6f).coerceIn(0f, 1f)
+                    translationY = open.value * 56.dp.toPx()
+                }
+                .focusProperties { onEnter = { if (shut) cancelFocusChange() } }
+                .focusGroup()
+        ) { content() }
+        return
+    }
+    AnimatedVisibility(
+        visible = !biographyOpen,
+        enter = if (V107) expandVertically(tween(320, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) + fadeIn(tween(260, delayMillis = 60)) else EnterTransition.None,
+        exit = if (V107) shrinkVertically(tween(320, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) + fadeOut(tween(180)) else ExitTransition.None
+    ) { Column(Modifier.fillMaxWidth()) { content() } }
+}
+
+/**
+ * [fork] round 108 FILMOGRAPHY_108: photo, name and biography. Opening the biography changes drawing only: the photo grows from
+ * its corner, the words move aside for it, and the rest of the text is uncovered downwards from the lines already there.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun CastHero108(
+    person: PersonDetail, bornLine: String?, expanded: Boolean, canOpen: Boolean, open: State<Float>,
+    photoFocus: FocusRequester, onTruncated: (Boolean) -> Unit, onPhoto: () -> Unit
+) {
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    var wasExpanded by remember { mutableStateOf(false) }
+    LaunchedEffect(expanded) {
+        if (expanded || wasExpanded) photoFocus.requestFocusAfterFrames()
+        if (!expanded && scroll.value > 0) scroll.animateScrollTo(0, tween(OPEN_MS_108 / 2))
+        wasExpanded = expanded
+    }
+    val rtl = isRtlLayout()
+    val step = with(LocalDensity.current) { 80.dp.toPx() }
+    val whole by remember { derivedStateOf { open.value > 0f } }
+    val shortHeight = remember { intArrayOf(0) }
+    Row(Modifier.fillMaxSize().padding(start = nuvioCPageSide105, end = nuvioCPageSide105, top = PAGE_TOP), verticalAlignment = Alignment.Top) {
+        val shape = RoundedCornerShape(12.dp)
+        Card(
+            onClick = { if (canOpen) onPhoto() },
+            modifier = Modifier
+                .graphicsLayer {
+                    val s = 1f + PHOTO_GROW_108 * open.value
+                    scaleX = s; scaleY = s
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (rtl) 1f else 0f, 0f)
+                }
+                .size(PHOTO_W, PHOTO_H)
+                .focusRequester(photoFocus)
+                .focusProperties { canFocus = canOpen }
+                .onPreviewKeyEvent { event ->
+                    if (!expanded || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        Key.DirectionDown -> { if (scroll.value < scroll.maxValue) scope.launch { scroll.animateScrollBy(step) }; true }
+                        Key.DirectionUp -> { if (scroll.value > 0) scope.launch { scroll.animateScrollBy(-step) }; true }
+                        else -> false
+                    }
+                },
+            shape = CardDefaults.shape(shape),
+            scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f),
+            colors = CardDefaults.colors(containerColor = NuvioTheme.colors.SurfaceVariant, focusedContainerColor = NuvioTheme.colors.SurfaceVariant),
+            border = CardDefaults.border(
+                border = Border(BorderStroke(NuvioTheme.spacing.hairline, NuvioTheme.colors.Border), shape = shape),
+                focusedBorder = Border(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = shape)
+            )
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val photo = person.profilePhoto
+                if (photo.isNullOrBlank()) {
+                    Text(person.name.firstGraphemeOrNull()?.uppercase() ?: "?", style = MaterialTheme.typography.displayMedium, color = NuvioTheme.colors.TextTertiary)
+                } else {
+                    val context = LocalContext.current
+                    val density = LocalDensity.current
+                    val model = remember(photo, density) { // sharp at its larger size too
+                        ImageRequest.Builder(context).data(photo).crossfade(true)
+                            .size(with(density) { (PHOTO_W * (1f + PHOTO_GROW_108)).roundToPx() }, with(density) { (PHOTO_H * (1f + PHOTO_GROW_108)).roundToPx() }).build()
+                    }
+                    AsyncImage(model = model, contentDescription = person.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+        Column(
+            Modifier.weight(1f).padding(start = 22.dp).graphicsLayer {
+                translationX = open.value * PHOTO_GROW_108 * PHOTO_W.toPx() * (if (rtl) -1f else 1f)
+            }
+        ) {
+            Text(
+                person.name,
+                style = MaterialTheme.typography.headlineMedium.copy(textDirection = person.name.contentTextDirection()),
+                color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            if (!bornLine.isNullOrBlank()) Text(
+                bornLine, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = NuvioTheme.colors.TextPrimary.copy(alpha = 0.78f),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp)
+            )
+            person.biography?.let { bio ->
+                val style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 19.sp, textDirection = bio.contentTextDirection())
+                if (expanded || whole) {
+                    Box(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp).drawWithContent {
+                        val from = shortHeight[0].toFloat().coerceAtMost(size.height)
+                        clipRect(bottom = from + (size.height - from) * open.value) { this@drawWithContent.drawContent() }
+                    }.verticalScroll(scroll)) {
+                        Text(bio, style = style, color = NuvioTheme.colors.TextSecondary, modifier = Modifier.widthIn(max = 700.dp))
+                    }
+                    Text(
+                        stringResource(R.string.hero_synopsis_dismiss_hint), style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextTertiary,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 24.dp).graphicsLayer { alpha = open.value }
+                    )
+                } else Text(
+                    bio, style = style, color = NuvioTheme.colors.TextSecondary, maxLines = 6, overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { shortHeight[0] = it.size.height; onTruncated(it.hasVisualOverflow) },
+                    modifier = Modifier.padding(top = 8.dp).widthIn(max = 700.dp)
+                )
+            }
         }
     }
 }
@@ -311,6 +454,28 @@ private fun film106Key(item: MetaPreview): String = "${item.apiType}:${item.id}"
 @Composable
 private fun FocusedFilm106(item: MetaPreview?, info: @Composable (MetaPreview) -> String?) {
     val details = item?.let { info(it) }
+    if (V108) { // [fork] round 108: the title in the accent colour, its year and episodes clear, the role quieter
+        Row(Modifier.fillMaxWidth().height(NUVIO_C_BAR_PILL_95 - 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (item != null) {
+                Text(item.name, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp), fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.Secondary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).alignByBaseline())
+                if (details != null) {
+                    val fact = NuvioTheme.colors.TextPrimary.copy(alpha = 0.9f)
+                    val quiet = NuvioTheme.colors.TextSecondary
+                    val text = remember(details, fact, quiet) {
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            com.nuvio.tv.core.nuvioc.NuvioCRound108Rules.filmInfoParts(details).forEachIndexed { i, (part, isFact) ->
+                                if (i > 0) { pushStyle(androidx.compose.ui.text.SpanStyle(color = quiet.copy(alpha = 0.6f))); append(" · "); pop() }
+                                pushStyle(androidx.compose.ui.text.SpanStyle(color = if (isFact) fact else quiet)); append(part); pop()
+                            }
+                        }
+                    }
+                    Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, modifier = Modifier.padding(start = 12.dp).alignByBaseline())
+                }
+            }
+        }
+        return
+    }
     NuvioCFocusedTitle106({ item?.let { it.name to details } }, Modifier.fillMaxWidth())
 }
 
@@ -473,7 +638,7 @@ internal fun NuvioCCastSkeleton106(personName: String) {
                 Column(Modifier.weight(1f).padding(start = 22.dp)) {
                     Text(personName, style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (com.nuvio.tv.NuvioCFeatures.PAGE_TITLE_LOOK_107) 24.sp else 26.sp), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Box(Modifier.padding(top = 8.dp).width(260.dp).height(11.dp).clip(line).background(shimmer))
-                    listOf(690, 670, 680, 430).forEachIndexed { i, w ->
+                    (if (V108) listOf(690, 670, 680, 685, 660, 430) else listOf(690, 670, 680, 430)).forEachIndexed { i, w ->
                         Box(Modifier.padding(top = if (i == 0) 15.dp else 7.dp).width(w.dp).height(10.dp).clip(line).background(shimmer))
                     }
                 }

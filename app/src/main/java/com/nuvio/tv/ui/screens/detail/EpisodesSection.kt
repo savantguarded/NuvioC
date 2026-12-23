@@ -603,6 +603,7 @@ fun EpisodesRow(
     // for more than 2 s). A restore id left behind with no token (after Find, or a tab switch) used to keep every other
     // card unfocusable, which is how the episode row got stuck.
     var restoreLock by remember { mutableStateOf(false) }
+    val nuvioCRowSpec108 = androidx.compose.runtime.rememberUpdatedState(com.nuvio.tv.ui.components.rememberNuvioCRowSpec107(cardMetrics.rowHorizontalPadding)) // [fork] round 108
     LaunchedEffect(restoreLock) { NuvioCFocusLog.i("restoreLock=$restoreLock"); if (restoreLock) { delay(2_000); restoreLock = false } }
     LaunchedEffect(restoreFocusToken, restoreEpisodeId, dedupedEpisodes) {
         NuvioCFocusLog.i("episode restore effect token=$restoreFocusToken ep=$restoreEpisodeId list=${dedupedEpisodes.size} inList=${dedupedEpisodes.any { it.id == restoreEpisodeId }}")
@@ -636,7 +637,18 @@ fun EpisodesRow(
         val index = dedupedEpisodes.indexOfFirst { it.id == restoreEpisodeId }
         if (index >= 0) {
             val offsetPx = with(density) { (cardMetrics.cardWidth * 2f / 3f - cardMetrics.itemSpacing).roundToPx() }
-            lazyListState.scrollToItem(index, scrollOffset = -offsetPx)
+            if (com.nuvio.tv.NuvioCFeatures.EPISODE_STILL_108) {
+                // [fork] round 108 EPISODE_STILL_108: put the row straight where it comes to rest with this card focused. It was
+                // placed a little off, and slid the rest of the way once focus landed.
+                val info = lazyListState.layoutInfo
+                val pad = info.beforeContentPadding.toFloat()
+                val room = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+                val here = info.visibleItemsInfo.firstOrNull { it.index == index }
+                val width = here?.size?.toFloat() ?: with(density) { cardMetrics.cardWidth.toPx() }
+                val at = here?.let { it.offset + pad } ?: (offsetPx + pad)
+                val rest = if (room > 0f) at - nuvioCRowSpec108.value.calculateScrollDistance(at, width, room) else offsetPx + pad
+                if (here == null || kotlin.math.abs(rest - at) > 1f) lazyListState.scrollToItem(index, scrollOffset = -kotlin.math.round(rest - pad).toInt())
+            } else lazyListState.scrollToItem(index, scrollOffset = -offsetPx)
         }
         if (com.nuvio.tv.NuvioCFeatures.FOCUS_RETURN_V69) {
             // [fork] round 69 focus_return_v69: a time budget, not a frame count. Coming back from the player the row

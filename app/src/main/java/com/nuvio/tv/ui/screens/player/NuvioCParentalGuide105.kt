@@ -54,6 +54,7 @@ private const val LINE_MS = 220f
 private const val HOLD_MS = 10_000L
 private const val QUICK_MS = 200
 private const val CONTROLS_WAIT_MS = 15_000L
+private const val BACK_MIN_MS_108 = 3_000L
 
 /** [onScreen] is true only while something is drawn: the top-left logo waits for exactly that. */
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -84,7 +85,24 @@ internal fun NuvioCParentalGuide105(
                 drawn = true
                 onScreen?.value = true
                 clock.animateTo(totalMs, tween(totalMs.toInt(), easing = LinearEasing))
-                val opened = withTimeoutOrNull(HOLD_MS) { snapshotFlow { controls }.first { it } } == true
+                val holdFrom108 = android.os.SystemClock.uptimeMillis()
+                var opened = withTimeoutOrNull(HOLD_MS) { snapshotFlow { controls }.first { it } } == true
+                if (com.nuvio.tv.NuvioCFeatures.PARENTAL_RETURN_108) {
+                    // [fork] round 108 PARENTAL_RETURN_108: hidden while something is over the picture, then simply back for the
+                    // time that was left (three seconds at least, so it can be read)
+                    var left = HOLD_MS
+                    var since = holdFrom108
+                    while (opened) {
+                        left = (left - (android.os.SystemClock.uptimeMillis() - since)).coerceAtLeast(BACK_MIN_MS_108)
+                        gone.animateTo(0f, tween(QUICK_MS))
+                        onScreen?.value = false
+                        snapshotFlow { controls }.first { !it }
+                        onScreen?.value = true
+                        gone.animateTo(1f, tween(QUICK_MS))
+                        since = android.os.SystemClock.uptimeMillis()
+                        opened = withTimeoutOrNull(left) { snapshotFlow { controls }.first { it } } == true
+                    }
+                }
                 if (opened) gone.animateTo(0f, tween(QUICK_MS)) else clock.animateTo(0f, tween(totalMs.toInt(), easing = LinearEasing))
             }
         } finally {

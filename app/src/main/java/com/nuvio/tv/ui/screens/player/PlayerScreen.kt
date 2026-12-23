@@ -1719,7 +1719,10 @@ fun PlayerScreen(
         val nuvioCGuideOnScreen = remember { mutableStateOf(false) } // [fork] round 105 PARENTAL_GUIDE_105
         // Parental guide overlay (shows when video first starts playing)
         ParentalGuideOverlay(
-            nuvioCControls = uiState.showControls, // [fork] round 105: opening the controls sends it away
+            nuvioCControls = uiState.showControls || (com.nuvio.tv.NuvioCFeatures.PARENTAL_RETURN_108 && // [fork] round 105: opening the controls sends it away; round 108: so does anything else over the picture
+                (uiState.showPauseOverlay || uiState.showSubtitleOverlay || uiState.showSubtitleStylePanel || uiState.showSpeedDialog || uiState.showMoreDialog ||
+                    uiState.showDiscTitlesDialog || uiState.showEpisodesPanel || uiState.showSourcesPanel || uiState.showChaptersPanel || uiState.showAudioOverlay ||
+                    uiState.showStreamInfoOverlay || uiState.showSubtitleTimingDialog || uiState.showSubtitleDelayOverlay || uiState.showPartyPanel)),
             nuvioCOnScreen = nuvioCGuideOnScreen,
             warnings = uiState.parentalWarnings,
             isVisible = uiState.showParentalGuide,

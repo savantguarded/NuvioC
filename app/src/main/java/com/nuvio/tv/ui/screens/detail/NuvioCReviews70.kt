@@ -13,6 +13,9 @@ package com.nuvio.tv.ui.screens.detail
 //   wide source logo top right, no "click back to close" hint; spoilers stay hidden until OK.
 // The data and paging are the round 69 view model's (NuvioCComments69ViewModel).
 
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
+import com.nuvio.tv.ui.components.nuvioCGlideCard108
+import com.nuvio.tv.ui.components.nuvioCGlideCards108
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.Icons
 import android.os.Build
@@ -307,7 +310,9 @@ internal fun NuvioCReviews70Row(
                         modifier = Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, top = 6.dp))
                 }
             } else {
-                LazyRow(
+                com.nuvio.tv.ui.components.NuvioCGlideRow108(com.nuvio.tv.ui.components.nuvioCDetailMargin) { // [fork] round 108 GLIDE_REST_108
+        LazyRow(
+                    modifier = Modifier.nuvioCGlideExit107(),
                     state = listState,
                     contentPadding = PaddingValues(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
@@ -326,6 +331,7 @@ internal fun NuvioCReviews70Row(
                         )
                     }
                 }
+        }
             }
         }
     }
@@ -474,11 +480,11 @@ private fun RatingChip70(rating: Int, fontSize: androidx.compose.ui.unit.TextUni
 private fun ReviewCard70(review: TraktCommentReview, modifier: Modifier, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = modifier.width(REVIEW_CARD_W).height(REVIEW_CARD_H),
+        modifier = Modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), CARD_SHAPE_70).then(modifier).width(REVIEW_CARD_W).height(REVIEW_CARD_H), // [fork] round 108
         colors = CardDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, focusedContainerColor = NuvioTheme.colors.BackgroundCard),
-        border = CardDefaults.border(focusedBorder = androidx.tv.material3.Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = CARD_SHAPE_70)),
+        border = CardDefaults.border(focusedBorder = if (nuvioCGlideCards108) androidx.tv.material3.Border.None else androidx.tv.material3.Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = CARD_SHAPE_70)),
         shape = CardDefaults.shape(CARD_SHAPE_70),
-        scale = CardDefaults.scale(focusedScale = 1.02f)
+        scale = CardDefaults.scale(focusedScale = if (nuvioCGlideCards108) 1f else 1.02f)
     ) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {

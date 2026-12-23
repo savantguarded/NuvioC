@@ -163,7 +163,7 @@ internal fun NuvioCTastePage65(viewModel: NuvioCTasteViewModel, onOpenTitle: (St
             // [fork] round 107 INSIGHTS_107: the card's name in the same look as every page title, with the range named under it
             page?.photo?.let { FacePhoto68(it) }
             Column(Modifier.weight(1f)) {
-                Text(page?.title ?: open.card.title, style = androidx.tv.material3.MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold,
+                Text(page?.title ?: open.card.title, style = LocalTasteTitle108.current ?: androidx.tv.material3.MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold,
                     color = com.nuvio.tv.ui.theme.NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(listOf(open.rangeName, page?.summary.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 12.sp, lineHeight = 17.sp, color = P_MUTE, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, style = TextStyle(fontFeatureSettings = "tnum"))

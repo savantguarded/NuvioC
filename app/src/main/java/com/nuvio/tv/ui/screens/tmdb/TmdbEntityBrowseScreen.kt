@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.tmdb
 
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.activity.compose.BackHandler
@@ -567,9 +568,10 @@ private fun EntityRailRow(
             }
         }
         CompositionLocalProvider(LocalBringIntoViewSpec provides rowBringIntoViewSpec) {
-            LazyRow(
+            com.nuvio.tv.ui.components.NuvioCGlideRow108(NuvioTheme.spacing.xxxl) { // [fork] round 108 GLIDE_REST_108
+        LazyRow(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxWidth().nuvioCGlideExit107()
                     .focusRestorer {
                         if (restorePending) {
                             restoreFocusRequester
@@ -616,6 +618,7 @@ private fun EntityRailRow(
                     )
                 }
             }
+        }
         }
     }
 }

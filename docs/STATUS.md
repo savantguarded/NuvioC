@@ -2,10 +2,10 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Round 107 published (run 51222651174), with the owner's picks (sidebar icon B, Role pill). Nothing in it is TV-tested yet. The full test suite has 12 failures in official's tests (seven of them also failed in run 49848960841; none covers a file changed in round 107); the publishing tests (NuvioC, Calendar, Search) pass.
+Updated: 2026-12-23. Published: round 107 (run 51222651174). Round 108 is on the branch, NOT published: waiting for the owner's look at canvas "Nuvio C: Round 108" (filmography, loading, settings order). The full test suite has 12 failures in official's tests that no fork round 107 file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 107.
+- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 108.
 - Round 106 (canvas "Nuvio C: Round 106"): 16 switches ending in `_106` in `NuvioCFeatures.kt`, each with what it does and what Off gives. Rules and tests: `core/nuvioc/NuvioCRound106Rules.kt`.
 - Round 107: 16 switches ending in `_107`, same rule. Rules and tests: `core/nuvioc/NuvioCRound107Rules.kt`.
 - Not done from the round 106 list: splitting the Library and player screen state. The fast-moving part (position) is already separate, so the gain is small and the merge risk is not.
@@ -20,6 +20,13 @@ Updated: 2026-12-23. Round 107 published (run 51222651174), with the owner's pic
 - Home Upcoming cards use the Continue Watching placeholder for missing art; collection covers reload on a slow cold start.
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
+
+## Still to check on the TV (round 108)
+- Cold start after clearing the cache: ratings and badges slide in on the first slide. Off: `FEATURED_FIRST_108`.
+- Loading: no jump of the logo between source search and player; words slide up; ratings line.
+- Filmography: opening and closing the biography is smooth; Down / Up between photo, pills and posters; closing returns to the photo.
+- Content warnings: controls or a panel, then back: they return without the entrance. Gliding on Cast, Reviews, Companies, Trailers.
+- Episode row after the player: no slide after focus lands (Fixed and Gliding).
 
 ## Still to check on the TV (round 107), riskiest first
 - Home: sidebar Home once, then open and leave titles from deep rows: focus stays on the poster (Fixed and Gliding, carousel on).
@@ -53,10 +60,7 @@ Updated: 2026-12-23. Round 107 published (run 51222651174), with the owner's pic
 
 ## Still to check on the TV (earlier builds)
 - DV converter: Playback > Dolby Vision Handling back on Auto; a DV Profile 7 remux (e.g. `DoVi 7.6 (MEL)`) should play instead of the NO_EXCEEDS_CAPABILITIES error; Diagnostics > Last playback should show DV Bridge Ready. If Auto still fails, try Convert to DV8.1; owner asked for official behaviour only, no rescue or diagnostics tweaks yet.
-- Rounds 99 to 103: see this file at commit `5a4dc46`.
-- 98 Series graph: OK on a cell opens the episode menu; Left / Right stays in the season; Back closes the menu and the graph sits on the last episode shown; Mark watched updates the dot; Play leaves the graph and Back from the player lands on that episode on details; unaired episode has Play greyed.
-- 97 All filters: What / When and how good / Availability headings level, Where from / Who level below, Age rating under Runtime, Show status greyed for films, Now set box level with Language / Origin; focus starts on Pool.
-- 97 Library: entering, focus on List (or the first poster) moves nothing; all six pills visible; Down from pills reaches the buttons, Down again the first poster, Up back; posters with names, nothing clipped at the top row; Cloud and Servers views still look right. Off: `LIBRARY_STATIC_97` / `LIBRARY_GRID7_97`.
+- Rounds 97 to 103: see this file at commit `5a4dc46`.
 - Older checks (88 to 95): see this file at commit `fb76fcb`.
 
 ## Open ideas (not approved)

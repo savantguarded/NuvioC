@@ -1828,4 +1828,20 @@ object NuvioCFeatures {
     const val RATINGS_ALL_107 = true
     /** Page titles share one look (size, weight, letter spacing). Off = each page's own. */
     const val PAGE_TITLE_LOOK_107 = true
+
+    // ---- Round 108 (2026-12-23) ----
+    /** Featured carousel: ratings are asked for once the "show ratings" setting is known (and again when the answer fails), and a line that arrives late slides in on the slide you are looking at. Off = round 105: it waits for the slide's next turn. */
+    const val FEATURED_FIRST_108 = true
+    /** Filmography: bigger photo, six lines of biography, posters at the foot of the page, the focused title in colour; the biography opens by drawing only, with no layout work per frame. Off = round 107. */
+    const val FILMOGRAPHY_108 = true
+    /** Insights page titles in the weight every other page title has. Off = its own bold. */
+    const val INSIGHTS_TITLE_108 = true
+    /** Gliding focus also on Cast, Reviews, Companies, Trailers, the studio / network page and collection folders. Off = round 107 rows only. */
+    const val GLIDE_REST_108 = true
+    /** Loading: the logo's breathing carries on from the source search into the player and never jumps; the words slide up from the bottom left, above the file name. Off = round 107. */
+    const val LOADING_SLIDE_108 = true
+    /** Content warnings: opening the controls hides them, closing brings them back (no second entrance) for the time they had left. Off = gone for good. */
+    const val PARENTAL_RETURN_108 = true
+    /** Back from the player: the episode row is already where the focused card rests, so it no longer slides after landing. Off = round 107. */
+    const val EPISODE_STILL_108 = true
 }
