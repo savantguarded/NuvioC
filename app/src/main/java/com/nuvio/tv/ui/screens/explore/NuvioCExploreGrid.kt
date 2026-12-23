@@ -60,6 +60,8 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.nuvio.tv.ui.components.nuvioCGlideItem107
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.data.nuvioc.NuvioCExploreFilterId
@@ -248,6 +250,7 @@ internal fun ExploreGrid(
             else -> {
                 val last = ui.grid.lastIndex
                 var focusedIndex by remember { mutableStateOf(0) }
+                com.nuvio.tv.ui.components.NuvioCGlideGrid107 { // [fork] round 107 FOCUS_GLIDE_MORE_107
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(COLUMNS),
                     state = gridState,
@@ -259,7 +262,7 @@ internal fun ExploreGrid(
                         val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * room, maxWidth = constraints.maxWidth + 2 * room))
                         layout(constraints.maxWidth, placeable.height) { placeable.place(-room, 0) }
                     } else Modifier.offset(x = if (NuvioCFeatures.EXPLORE_GRID_BIG) (-12).dp else 0.dp)).fillMaxSize()
-                        .onFocusChanged { gridHasFocus = it.hasFocus }.nuvioCHoldStops {
+                        .nuvioCGlideExit107().onFocusChanged { gridHasFocus = it.hasFocus }.nuvioCHoldStops {
                         val col = focusedIndex % COLUMNS
                         setOfNotNull(
                             NuvioCHoldDir.LEFT.takeIf { col == 0 },
@@ -273,7 +276,7 @@ internal fun ExploreGrid(
                     verticalArrangement = Arrangement.spacedBy(if (same106) 14.dp else if (NuvioCFeatures.EXPLORE_GRID_BIG) 20.dp else 16.dp)
                 ) {
                     gridItemsIndexed(ui.grid, key = { _, t -> t.key }) { i, t ->
-                        Box {
+                        Box(Modifier.nuvioCGlideItem107()) {
                             val preview = remember(t.key) { t.toPreview() }
                             GridContentCard(
                                 item = preview,
@@ -296,6 +299,7 @@ internal fun ExploreGrid(
                             ) { Icon(Icons.Default.Bookmark, contentDescription = null, tint = NuvioTheme.focusRing.solidColor, modifier = Modifier.size(13.dp)) }
                         }
                     }
+                }
                 }
             }
         }

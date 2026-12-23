@@ -278,7 +278,7 @@ private fun CalendarHeader(
                 style = MaterialTheme.typography.headlineMedium,
                 color = if (showBuiltInHeader) NuvioTheme.colors.TextPrimary else Color.Transparent,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.5.sp
+                letterSpacing = com.nuvio.tv.ui.components.nuvioCPageTitleSpacing107 // [fork] round 107
             )
             uiState.zone?.takeIf { !NuvioCFeatures.CALENDAR_NO_ZONE_LINE }?.let { zone -> // [fork] round 65
                 val name = remember(zone, uiState.now, formats.locale) {

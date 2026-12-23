@@ -18,7 +18,12 @@ object PlayerSessionTracker {
 
     val isSessionOpen: Flow<Boolean> = openSessions.map { it > 0 }.distinctUntilChanged()
 
+    /** [fork] round 107 TRAILER_BACK_107: players opened since the app started (a details page compares before and after). */
+    @Volatile var nuvioCOpened: Int = 0
+        private set
+
     fun open(): Session {
+        nuvioCOpened++ // [fork]
         openSessions.update { it + 1 }
         return Session()
     }

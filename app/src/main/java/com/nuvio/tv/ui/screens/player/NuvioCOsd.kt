@@ -413,8 +413,13 @@ internal fun nuvioCVisualTag(controller: PlayerRuntimeController, uiState: Playe
             ?: controller.currentVideoTrackColorTransfer,
         decodedKnown = usingExo,
         dvStripped = controller.isMapDv7ToHevcActiveForCurrentPlayback || controller.forceDv7ToHevc,
-        dvConverted = controller.isExperimentalDv7ToDv81ActiveForCurrentPlayback ||
-            controller.isManualDv81Mode2ActiveForCurrentPlayback,
+        dvConverted = (controller.isExperimentalDv7ToDv81ActiveForCurrentPlayback ||
+            controller.isManualDv81Mode2ActiveForCurrentPlayback).let { armed ->
+                // [fork] round 107 DV_REAL_107: on Auto the converter is armed for every file; it only makes a file Dolby Vision
+                // once it has converted something. HDR10 and HDR10+ files said DOLBY VISION before.
+                armed && (!com.nuvio.tv.NuvioCFeatures.DV_REAL_107 || com.nuvio.tv.core.player.DoviBridge.getConversionSuccessCount() > 0L ||
+                    com.nuvio.tv.core.player.DolbyVisionConversionStats.getCodecStringRewriteCount() > 0L)
+            },
         names = names,
         decoderTransfer = NuvioCDecodedColor.transfer(controller) // mpv's decoded gamma only
     )

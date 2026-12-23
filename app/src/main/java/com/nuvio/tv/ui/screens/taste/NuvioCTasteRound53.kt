@@ -34,6 +34,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.foundation.focusGroup
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.runtime.mutableStateOf
@@ -108,6 +110,7 @@ private val V106 get() = com.nuvio.tv.NuvioCFeatures.INSIGHTS_106 // [fork] roun
 /** [fork] round 106: Insights uses the app's accent only, in place of a colour per card. */
 @Composable
 private fun tint53(own: Color): Color = if (V106) LocalTasteAccent65.current else own
+private val V107 get() = com.nuvio.tv.NuvioCFeatures.INSIGHTS_107 // [fork] round 107
 private val C_EDGE = Color.White.copy(alpha = 0.07f) // [fork] round 57 taste_v3: hairline card edge
 
 private enum class Tab53(val label: String) { OVERVIEW("Overview"), DISCOVER("Discover"), STATS("Stats"), WRAPPED("Wrapped") }
@@ -132,7 +135,7 @@ internal fun NuvioCTasteTabsV2(
 
     LaunchedEffect(Unit) { viewModel.open() }
     val all = state.all[NuvioCTasteRange.ALL]
-    LaunchedEffect(state.builtAt) { all?.let { viewModel.loadRows(it, state.builtAt) } }
+    LaunchedEffect(state.builtAt) { if (!V107) all?.let { viewModel.loadRows(it, state.builtAt) } }
     LaunchedEffect(state.builtAt, key) { if (state.builtAt > 0) viewModel.loadScope(key) }
     LaunchedEffect(state.builtAt, viewModel.tasteYear) { if (state.builtAt > 0) viewModel.loadYear(viewModel.tasteYear) }
 
@@ -242,9 +245,11 @@ internal fun NuvioCTasteTabsV2(
             key.startsWith("y:") -> key.drop(2)
             else -> "All time"
         }
+        // [fork] round 107 INSIGHTS_107: the range by its full name ("December 2026"), beside the page title and under each card page's
+        val nuvioCRangeName = if (key.startsWith("m:") && current != Tab53.WRAPPED) scopeName(key) else nuvioCScopeLabel
         val nuvioCOpenCard: ((com.nuvio.tv.data.nuvioc.NuvioCTasteCard, String?, String) -> Unit)? = if (!com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) null else { card, hint, returnKey ->
             viewModel.openTasteCard(card, hint, crumb = if (V106 && viewModel.discoverOpen) "Picks for you" else current.label, wrapped = current == Tab53.WRAPPED, scopeLabel = nuvioCScopeLabel, returnKey = returnKey,
-                wrappedYear = yearData?.year) // [fork] round 66: the Wrapped year on screen
+                wrappedYear = yearData?.year, rangeName = nuvioCRangeName) // [fork] round 66: the Wrapped year on screen
         }
         androidx.compose.runtime.CompositionLocalProvider(
             LocalTasteOpen65 provides nuvioCOpenCard,
@@ -310,11 +315,19 @@ internal fun NuvioCTasteTabsV2(
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = nuvioCFade.value }.padding(start = 40.dp, end = 40.dp, top = if (V106) 20.dp else 18.dp, bottom = if (V106) 14.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(if (V106) 12.dp else 14.dp)) {
             if (V106) { // [fork] round 106: the page title with the range on the right, the tabs on their own row, as Library
                 Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_insights), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+                    Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_insights), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = if (V107) NuvioTheme.colors.TextPrimary else Color.White, maxLines = 1, modifier = Modifier.alignByBaseline())
+                    if (V107 && !empty) Text(nuvioCRangeName, style = MaterialTheme.typography.bodyLarge, color = NuvioTheme.colors.TextSecondary, maxLines = 1, modifier = Modifier.padding(start = 16.dp).alignByBaseline())
                     Spacer(Modifier.weight(1f))
                     scopePills()
                 }
-                Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) { tabPills() }
+                Row(
+                    Modifier.fillMaxWidth().height(32.dp)
+                        // [fork] round 107: Up from anywhere on the page lands on the open tab, not on whichever tab is nearest (Top show went to Wrapped)
+                        .then(if (V107) Modifier.focusProperties {
+                            onEnter = { if (requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Up) tabFocus.getValue(current).requestFocus() }
+                        }.focusGroup() else Modifier),
+                    verticalAlignment = Alignment.CenterVertically
+                ) { tabPills() }
             } else Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 tabPills()
                 Spacer(Modifier.weight(1f))
@@ -666,7 +679,9 @@ private fun Overview106(
                 Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.SHOWS, enabled = shows > 0))
             Tile106("New releases", o.freshPercent?.let { "$it%" } ?: "–", o.oldest?.let { "Oldest: ${it.first}, ${it.second}" } ?: "",
                 Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.NEW_RELEASES, enabled = o.freshPercent != null))
-            Tile106("Picks for you", picks?.let { "${it.items.size} unseen" } ?: "Shuffle", picks?.title ?: "Picks appear after a few more titles",
+            if (V107) Tile106("New shows", if (o.newShows > 0) "${o.newShows} started" else "None", o.newestShow?.let { "Latest: $it" } ?: "No new shows started",
+                Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.NEW_SHOWS, enabled = o.newShows > 0))
+            else Tile106("Picks for you", picks?.let { "${it.items.size} unseen" } ?: "Shuffle", picks?.title ?: "Picks appear after a few more titles",
                 Modifier.tasteOpen65(null, returnKey = "PICKS", action = onPicks))
         }
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = gap) {
@@ -692,7 +707,7 @@ private fun Overview106(
 private fun TopShow106(o: NuvioCTasteOverview, modifier: Modifier, onOpen: (String, String) -> Unit) {
     val ms = o.mostShow
     val shape = RoundedCornerShape(14.dp)
-    Box(modifier.tasteOpen65(null, enabled = ms?.id != null, returnKey = "TOP_SHOW") { ms?.id?.let { onOpen(it, "series") } }.clip(shape).background(C_CARD).border(1.dp, C_EDGE, shape)) {
+    Box(modifier.tasteOpen65(null, enabled = ms?.id != null, returnKey = "TOP_SHOW") { ms?.id?.let { onOpen(it, "series") } }.then(if (V107) Modifier.neatClip107(14.dp) else Modifier.clip(shape)).background(C_CARD).border(1.dp, C_EDGE, shape)) {
         val picture = ms?.backdrop
         if (picture != null) {
             val context = LocalContext.current
@@ -709,6 +724,25 @@ private fun TopShow106(o: NuvioCTasteOverview, modifier: Modifier, onOpen: (Stri
         }
     }
 }
+
+/**
+ * [fork] round 107 INSIGHTS_107: rounded corners cut with a smooth edge. The usual clip cuts the picture, its shade and the edge line
+ * one by one, and on this TV without smoothing, so dark steps showed at the bottom corners. Here they are drawn as one picture and cut once.
+ */
+private fun Modifier.neatClip107(radius: androidx.compose.ui.unit.Dp): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithCache {
+        val r = radius.toPx()
+        val outside = androidx.compose.ui.graphics.Path().apply {
+            fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+            addRect(androidx.compose.ui.geometry.Rect(-2f, -2f, size.width + 2f, size.height + 2f))
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, r, r))
+        }
+        onDrawWithContent {
+            drawContent()
+            drawPath(outside, Color.Black, blendMode = androidx.compose.ui.graphics.BlendMode.Clear)
+        }
+    }
 
 /** Label, number, note: three single lines that always fit the card's height. */
 @Composable
@@ -732,7 +766,8 @@ private fun Faces106(people: List<com.nuvio.tv.data.nuvioc.NuvioCTastePersonStat
     Column(modifier.background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 12.dp)) {
         Box(Modifier.padding(start = 4.dp, bottom = 6.dp)) { Heading53("Faces you watch most", accent) }
         if (people.isEmpty()) Text("Not enough data yet", style = MaterialTheme.typography.bodySmall, color = C_MUTE, modifier = Modifier.padding(horizontal = 4.dp))
-        people.chunked(2).forEach { pair ->
+        val faces = com.nuvio.tv.core.nuvioc.NuvioCRound107Rules.faces(if (V107) people.size else 4) // [fork] round 107: fewer faces, larger, on one line
+        people.chunked(faces.perRow).forEach { pair ->
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 pair.forEachIndexed { column, p ->
                     var focused by remember { mutableStateOf(false) }
@@ -742,7 +777,7 @@ private fun Faces106(people: List<com.nuvio.tv.data.nuvioc.NuvioCTastePersonStat
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
                         Surface(
                             onClick = { open?.invoke(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.FACE, com.nuvio.tv.data.nuvioc.tasteFaceHint(p.person.id, p.director, words), key) },
-                            modifier = Modifier.focusRequester(req).size(40.dp).onFocusChanged { focused = it.isFocused }
+                            modifier = Modifier.focusRequester(req).size(faces.size.dp).onFocusChanged { focused = it.isFocused }
                                 .focusProperties { if (column == pair.lastIndex) right = FocusRequester.Cancel },
                             shape = ClickableSurfaceDefaults.shape(CircleShape),
                             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
@@ -751,7 +786,7 @@ private fun Faces106(people: List<com.nuvio.tv.data.nuvioc.NuvioCTastePersonStat
                         ) {
                             val photo = p.person.photo
                             if (photo != null) {
-                                val r = remember(photo) { ImageRequest.Builder(context).data(photo).size(96, 96).build() }
+                                val r = remember(photo) { ImageRequest.Builder(context).data(photo).size(if (faces.size > 48) 160 else 96, if (faces.size > 48) 160 else 96).build() }
                                 AsyncImage(r, p.person.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
                             } else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(p.person.name.take(1), style = MaterialTheme.typography.titleSmall, color = C_MUTE) }
                         }
@@ -759,7 +794,7 @@ private fun Faces106(people: List<com.nuvio.tv.data.nuvioc.NuvioCTastePersonStat
                             color = if (focused) Color.White else C_MUTE, textAlign = TextAlign.Center)
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                if (pair.size < faces.perRow) Spacer(Modifier.weight(1f))
             }
         }
     }

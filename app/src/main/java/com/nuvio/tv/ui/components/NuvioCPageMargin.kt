@@ -41,5 +41,15 @@ val nuvioCListHeadingInset: Dp
 val nuvioCPageSide105: Dp
     get() = if (NuvioCFeatures.PAGE_MARGIN_105) NUVIO_C_PAGE_MARGIN else NuvioTheme.spacing.xxxl
 
+// [fork] round 107 PAGE_TITLE_LOOK_107: every page's title in one look: the 24 sp SemiBold heading, no extra letter spacing
+// (Calendar and Activity had some), starting on the 40 dp line with its middle about 41 dp down (Add-ons and Service health
+// started at 36 dp and sat lower).
+val nuvioCPageTitleSpacing107: androidx.compose.ui.unit.TextUnit
+    get() = if (NuvioCFeatures.PAGE_TITLE_LOOK_107) androidx.compose.ui.unit.TextUnit(0f, androidx.compose.ui.unit.TextUnitType.Sp) else androidx.compose.ui.unit.TextUnit(0.5f, androidx.compose.ui.unit.TextUnitType.Sp)
+val nuvioCPageTitleSide107: Dp
+    get() = if (NuvioCFeatures.PAGE_TITLE_LOOK_107) NUVIO_C_PAGE_MARGIN else 36.dp
+val nuvioCPageTitleTop107: Dp
+    get() = if (NuvioCFeatures.PAGE_TITLE_LOOK_107) 25.dp else 28.dp
+
 /** [fork] round 106 PAGE_TITLES_106: true under the Modern sidebar, where Settings shows its own title beside the margin icon. */
 val LocalNuvioCPageTitle106 = androidx.compose.runtime.staticCompositionLocalOf { false }

@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 106 on official `1.2.0-beta.9`), 2026-12-23.
+Last verified against: branch `nuvio-c` (round 107 on official `1.2.0-beta.9`), 2026-12-23.
 
 ## 1. What this is
 
@@ -161,7 +161,8 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Calendar, Upcoming row | `core/calendar/`, `ui/screens/calendar/`, `ui/screens/home/HomeComingUp.kt`, settings `CalendarSettingsSection.kt`, `NuvioCCalendarSettings78.kt` |
 | Activity | `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`, `NuvioCActivityStore.kt` |
 | Insights (Taste in the code) | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt` |
-| Focus ring on Home rows (Fixed / Gliding) | `ui/components/LightweightCard.kt`, `ui/components/NuvioCFocusGlide106.kt`, row scroll in `ui/screens/home/ModernHomeRows.kt` |
+| Focus ring on Home rows (Fixed / Gliding) | `ui/components/LightweightCard.kt`, `ui/components/NuvioCFocusGlide106.kt`, row scroll in `ui/screens/home/ModernHomeRows.kt`; other rows and grids: `NuvioCGlideRow107` / `NuvioCGlideGrid107` in the same file |
+| Your ratings, all services together | `data/nuvioc/NuvioCRatingService.kt` (`allRated`), merge rules in `core/nuvioc/NuvioCRound107Rules.kt` |
 | Loading screen | `ui/screens/player/NuvioCLoadingLeft106.kt`, `ui/screens/player/NuvioCLoadingInfo.kt` |
 | Library bar, add-to-lists panel | `ui/screens/library/NuvioCLibraryBar95.kt`, `ui/components/posteroptions/NuvioCListPicker95.kt` |
 | Collections, Cast | `ui/screens/collection/FolderDetailViewModel.kt`, `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |

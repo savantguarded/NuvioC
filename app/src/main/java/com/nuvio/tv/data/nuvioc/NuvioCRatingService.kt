@@ -17,6 +17,8 @@ package com.nuvio.tv.data.nuvioc
 
 import android.content.Context
 import androidx.core.content.edit
+import com.nuvio.tv.core.nuvioc.NuvioCRound107Rules
+import com.nuvio.tv.core.nuvioc.NuvioCRound107Rules.Rated
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.data.mdblist.MdbListApiClient
 import com.nuvio.tv.data.mdblist.MdbListAuthStore
@@ -110,7 +112,8 @@ class NuvioCRatingService @Inject constructor(
     private val profiles: ProfileManager,
     private val simklApi: SimklApiClient,
     private val simklAuth: SimklAuthStorage,
-    private val simklSync: SimklSyncStorage
+    private val simklSync: SimklSyncStorage,
+    private val mdbSync: com.nuvio.tv.data.mdblist.MdbListSyncRepository // [fork] round 107 RATINGS_ALL_107
 ) {
     private val traktApi = traktRetrofit.create(NuvioCTraktRatingsApi::class.java)
     private val prefs by lazy { context.getSharedPreferences("nuvio_c_ratings", Context.MODE_PRIVATE) }
@@ -185,7 +188,8 @@ class NuvioCRatingService @Inject constructor(
         val moviesAt = root["movies"]?.jsonObject?.get("rated_at")?.jsonPrimitive?.contentOrNull
         val showsAt = root["shows"]?.jsonObject?.get("rated_at")?.jsonPrimitive?.contentOrNull
         val old = trakt
-        val datesMissing = com.nuvio.tv.NuvioCFeatures.TASTE_LIVE && !traktDatesFile(profile).exists() // [fork] round 40: fetch once for the dates
+        val datesMissing = com.nuvio.tv.NuvioCFeatures.TASTE_LIVE && !traktDatesFile(profile).exists() || // [fork] round 40: fetch once for the dates
+            com.nuvio.tv.NuvioCFeatures.RATINGS_ALL_107 && !traktTitlesFile(profile).exists() // [fork] round 107: and once for the ids that belong together
         if (old != null && old.movies == moviesAt && old.shows == showsAt && !datesMissing) return@withLock
         val moviesBody = fetchBody { traktApi.movieRatings(it) } ?: return@withLock
         val showsBody = fetchBody { traktApi.showRatings(it) } ?: return@withLock
@@ -200,7 +204,91 @@ class NuvioCRatingService @Inject constructor(
             val dates = parseTraktRatedAt(moviesBody) + parseTraktRatedAt(showsBody)
             traktDatesFile(profile).writeText(dates.entries.joinToString("\n") { "${it.key}=${it.value}" })
         }
+        if (com.nuvio.tv.NuvioCFeatures.RATINGS_ALL_107) saveRated(traktTitlesFile(profile), null, parseTraktTitles(moviesBody) + parseTraktTitles(showsBody))
     }
+
+    // ---- [fork] round 107 RATINGS_ALL_107: your ratings from every service, one per title -------------------
+    // Insights knew only Trakt's and the ones sent from this TV. Now Trakt's copy, Simkl's (Nuvio's own sync copy, no
+    // request) and MDBList's (its sync copy when MDBList tracks for you, else one request at most every 15 minutes, with
+    // the last answer kept on the TV) are put together with this TV's; the newest rating of a title wins.
+    private fun traktTitlesFile(profile: Int) = File(context.filesDir, "nuvio_c_trakt_titles_p$profile.txt")
+    private fun mdbTitlesFile(profile: Int) = File(context.filesDir, "nuvio_c_mdblist_titles_p$profile.txt")
+
+    /** A kept copy: the account it belongs to on the first line, then one rating per line. */
+    private fun saveRated(file: File, account: String?, list: List<Rated>) = runCatching {
+        file.writeText(account.orEmpty() + "\n" + list.joinToString("\n") { NuvioCRound107Rules.ratedLine(it) })
+    }
+
+    private fun loadRated(file: File, account: String?): List<Rated> = runCatching {
+        val lines = file.takeIf { it.exists() }?.readLines().orEmpty()
+        if (account != null && lines.firstOrNull() != account) emptyList() else lines.drop(1).mapNotNull(NuvioCRound107Rules::ratedOfLine)
+    }.getOrDefault(emptyList())
+
+    private class ServiceRatings(val profile: Int, val account: String?, val at: Long, val list: List<Rated>)
+    @Volatile private var mdbKept: ServiceRatings? = null
+    private val mdbMutex = Mutex()
+
+    private suspend fun traktRated(profile: Int): List<Rated> {
+        refreshTrakt()
+        // a rating taken away on this TV is already out of the live copy
+        val live = trakt?.takeIf { it.profile == profile }?.scores ?: return emptyList()
+        return loadRated(traktTitlesFile(profile), null).filter { r -> r.keys.any { it in live } }
+    }
+
+    private suspend fun simklRated(profile: Int): List<Rated> = simklSync.load(profile)?.let(::parseSimklTitles).orEmpty()
+
+    private suspend fun mdbRated(profile: Int): List<Rated> = mdbMutex.withLock {
+        fun of(records: List<com.nuvio.tv.data.mdblist.MdbListRatingRecord>) = records.mapNotNull { r ->
+            val show = when (r.type) {
+                com.nuvio.tv.data.mdblist.MdbListItemType.MOVIE -> false
+                com.nuvio.tv.data.mdblist.MdbListItemType.SHOW -> true
+                else -> return@mapNotNull null
+            }
+            Rated(show, r.media.ids.imdb?.takeIf { it.startsWith("tt") }, r.media.ids.tmdb?.toInt(), kotlin.math.round(r.rating).toInt(), epochOf(r.ratedAt))
+                .takeIf { it.keys.isNotEmpty() && it.score in 1..10 }
+        }
+        mdbSync.currentSnapshot()?.ratings?.let { return@withLock of(it) }
+        val auth = mdbAuth.state.value
+        val account = (auth.user?.id ?: "").toString()
+        val now = System.currentTimeMillis()
+        mdbKept?.takeIf { it.profile == profile && it.account == account && now - it.at < CHECK_EVERY_MS }?.let { return@withLock it.list }
+        val scope = mdbAuth.scope()
+        if (scope.profileId != profile) return@withLock emptyList()
+        val fetched = kotlinx.coroutines.withTimeoutOrNull(12_000) {
+            try { of(com.nuvio.tv.data.mdblist.MdbListHttpSyncRemote(mdbApi, scope).ratings()) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { null }
+        }
+        if (fetched == null || !mdbAuth.isCurrent(scope)) return@withLock loadRated(mdbTitlesFile(profile), account)
+        saveRated(mdbTitlesFile(profile), account, fetched)
+        mdbKept = ServiceRatings(profile, account, now, fetched)
+        fetched
+    }
+
+    /** Sent from this TV, and the ones taken away everywhere from this TV (score 0), with when. */
+    private fun localRated(): List<Rated> {
+        val all = prefs.all
+        val at = profileKey("at:")
+        val gone = profileKey("gone:")
+        return localScores().mapNotNull { (k, s) -> NuvioCRound107Rules.ratedFromKey(k, s, all[at + k] as? Long ?: 0L) } +
+            all.mapNotNull { (k, v) -> if (k.startsWith(gone)) NuvioCRound107Rules.ratedFromKey(k.removePrefix(gone), 0, v as? Long ?: 0L) else null }
+    }
+
+    /** Every title the active profile has rated, once each. */
+    suspend fun allRated(): List<Rated> {
+        val profile = profiles.activeProfileId.value
+        val on = connected()
+        suspend fun from(tracker: NuvioCTracker, read: suspend (Int) -> List<Rated>): List<Rated> = if (tracker !in on) emptyList() else
+            try { read(profile) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
+        return NuvioCRound107Rules.mergeRatings(listOf(
+            localRated(), from(NuvioCTracker.TRAKT, ::traktRated), from(NuvioCTracker.SIMKL, ::simklRated), from(NuvioCTracker.MDBLIST, ::mdbRated)
+        )).also { if (profiles.activeProfileId.value == profile) known = profile to NuvioCRound107Rules.scoresOf(it) }
+    }
+
+    @Volatile private var known: Pair<Int, NuvioCRound107Rules.Scores>? = null
+
+    /** The scores last put together for the active profile, from memory (nothing read or asked); null when not done yet. */
+    fun knownScores(): Map<String, Int>? = known?.takeIf { it.first == profiles.activeProfileId.value }?.second
 
     private suspend fun fetchBody(call: suspend (String) -> Response<ResponseBody>): String? {
         val response = traktAuth.executeAuthorizedRequest(call) ?: return null
@@ -213,6 +301,7 @@ class NuvioCRatingService @Inject constructor(
      * (last pull) and from this TV. Empty without ratings.
      */
     suspend fun ratedDates(): Map<String, Long> = runCatching {
+        if (com.nuvio.tv.NuvioCFeatures.RATINGS_ALL_107) return allRated().filter { it.at > 0 }.associate { it.keys.first() to it.at } // [fork] round 107
         val profile = profiles.activeProfileId.value
         val out = HashMap<String, Long>()
         if (NuvioCTracker.TRAKT in connected()) {
@@ -331,11 +420,18 @@ class NuvioCRatingService @Inject constructor(
                 }
             }.mapNotNull { it.await() }.toSet()
         }
+        val on = connected()
+        lastCheck = 0L // [fork] round 107: the services' lists are read again the next time they're needed
+        mdbKept = null
+        known = null
         if (failed.size < to.size) {
             prefs.edit {
                 if (score == null) remove(profileKey(target.key)) else putInt(profileKey(target.key), score)
                 // [fork] round 40 taste_live: when it was rated (for "Rated this month")
                 if (score == null) remove(profileKey("at:" + target.key)) else putLong(profileKey("at:" + target.key), System.currentTimeMillis())
+                // [fork] round 107 RATINGS_ALL_107: taken away everywhere you're signed in; the services' kept copies still list it for a while
+                if (score == null && failed.isEmpty() && to.containsAll(on)) putLong(profileKey("gone:" + target.key), System.currentTimeMillis())
+                else remove(profileKey("gone:" + target.key))
             }
         }
         return failed
@@ -433,6 +529,22 @@ class NuvioCRatingService @Inject constructor(
             return out
         }
 
+        private fun epochOf(text: String?): Long = text?.let { t ->
+            runCatching { java.time.Instant.parse(t).toEpochMilli() }.getOrNull() ?: runCatching { java.time.OffsetDateTime.parse(t).toInstant().toEpochMilli() }.getOrNull()
+        } ?: 0L
+
+        /** [fork] round 107: Trakt `sync/ratings/{movies|shows}` answer -> one rating per title. */
+        fun parseTraktTitles(body: String): List<Rated> = runCatching {
+            Json.parseToJsonElement(body).jsonArray.mapNotNull { el ->
+                val item = el as? JsonObject ?: return@mapNotNull null
+                val rating = item["rating"]?.jsonPrimitive?.intOrNull?.takeIf { it in 1..10 } ?: return@mapNotNull null
+                val kind = item["type"]?.jsonPrimitive?.contentOrNull?.takeIf { it == "movie" || it == "show" } ?: return@mapNotNull null
+                val ids = item[kind]?.jsonObject?.get("ids")?.jsonObject ?: return@mapNotNull null
+                Rated(kind == "show", ids["imdb"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("tt") }, ids["tmdb"]?.jsonPrimitive?.intOrNull,
+                    rating, epochOf(item["rated_at"]?.jsonPrimitive?.contentOrNull)).takeIf { it.keys.isNotEmpty() }
+            }
+        }.getOrDefault(emptyList())
+
         /** [fork] round 40: Trakt ratings answer -> first key per title -> rated_at (epoch ms). */
         fun parseTraktRatedAt(body: String): Map<String, Long> {
             val out = HashMap<String, Long>()
@@ -457,21 +569,26 @@ class NuvioCRatingService @Inject constructor(
          * Nuvio's Simkl sync snapshot (JSON) -> "movie:tt…" / "show:tmdb123" -> score. Walks it for list
          * entries that carry `user_rating` with a `movie` or `show` holding ids, wherever they sit.
          */
-        fun parseSimklRatings(payload: String): Map<String, Int> {
-            val out = HashMap<String, Int>()
+        fun parseSimklRatings(payload: String): Map<String, Int> = HashMap<String, Int>().apply {
+            parseSimklTitles(payload).forEach { r -> r.keys.forEach { put(it, r.score) } }
+        }
+
+        /** [fork] round 107: the same walk, one rating per title with when it was made; an anime film counts as a film. */
+        fun parseSimklTitles(payload: String): List<Rated> {
+            val out = ArrayList<Rated>()
             fun walk(el: kotlinx.serialization.json.JsonElement) {
                 when (el) {
                     is JsonObject -> {
                         val rating = (el["user_rating"] as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull
                         if (rating != null && rating in 1..10) {
-                            val isShow = el["show"] is JsonObject
+                            val isShow = el["show"] is JsonObject && (el["anime_type"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull != "movie"
                             val media = (el["movie"] as? JsonObject) ?: (el["show"] as? JsonObject)
                             val ids = media?.get("ids") as? JsonObject
                             if (ids != null) {
                                 val imdb = (ids["imdb"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.takeIf { it.startsWith("tt") }
                                 val tmdb = (ids["tmdb"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.toIntOrNull()
                                 if (imdb != null || tmdb != null) {
-                                    NuvioCRatingTarget(isShow, imdb, tmdb).keys().forEach { out[it] = rating }
+                                    out += Rated(isShow, imdb, tmdb, rating, epochOf((el["user_rated_at"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull))
                                 }
                             }
                         }

@@ -2,11 +2,12 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Round 106 published (run 51206626113, second attempt). On the first attempt `LayoutPreferenceDataStoreSearchLayoutTest` ("disabling follow home…") failed with an AssertionError reported at its `runTest` line, not at one of its own checks; the rerun of the same code passed. Cause not found. If it fails again, get the full message from the test report first.
+Updated: 2026-12-23. Round 107 fixes are on the branch, NOT published yet (last published: round 106, run 51206626113). A test-only run was started; the owner's picks on canvas "Nuvio C: Round 107" (sidebar icon size, filmography roles) come first, then one release build. `LayoutPreferenceDataStoreSearchLayoutTest` ("disabling follow home") failed once in round 106 and passed on rerun; cause not found.
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 106.
+- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 107.
 - Round 106 (canvas "Nuvio C: Round 106"): 16 switches ending in `_106` in `NuvioCFeatures.kt`, each with what it does and what Off gives. Rules and tests: `core/nuvioc/NuvioCRound106Rules.kt`.
+- Round 107: 14 switches ending in `_107`, same rule. Rules and tests: `core/nuvioc/NuvioCRound107Rules.kt`.
 - Not done from the round 106 list: splitting the Library and player screen state. The fast-moving part (position) is already separate, so the gain is small and the merge risk is not.
 - Taste is called Insights on screen; the code keeps the name Taste.
 - Prism is called Modern on screen; the code keeps the name Prism. Official's Modern sidebar code stays, unreachable.
@@ -20,12 +21,21 @@ Updated: 2026-12-23. Round 106 published (run 51206626113, second attempt). On t
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
-## Still to check on the TV (round 106), riskiest first
+## Still to check on the TV (round 107), riskiest first
+- Home: sidebar Home once, then open and leave titles from deep rows: focus stays on the poster (Fixed and Gliding, carousel on).
+- HDR10 file on DV Auto: badge says HDR10, dim still works; DV file and DV7 remux still say DOLBY VISION.
+- Trailer: idle full screen takes OK / Left / Right / Back like the trailer button; Sources and Back: it carries on after about a second; nothing after a film was played.
+- Episode row right after the player: Left / Right at once stays in the row.
+- Gliding in filmography, episodes, Collection, More like this, Library, Explore: no jumps, held keys keep up.
+- Insights: ratings count with MDBList / Simkl only accounts and against the sites; New shows tile and page; 1, 2, 3 faces.
+- Onn 4K Pro: carousel to Continue Watching. If still uneven, take a perfetto trace over adb.
+- Buffering just after the start: read Diagnostics > Last playback > Last rebuffer right after it happens.
+
+## Still to check on the TV (round 106)
 - Add-on subtitles by default: the built-in one stays, then the add-on one takes over with no blank gap; a pick of your own, or Off, works at once during the wait. Off: `SUB_HOLD_106`.
 - Sidebar icon: not cropped by the TV edge (TCL, Samsung, onn); Left grows it into the menu smoothly; the profile picker still opens and closes well; icon and page titles level. Off: `PILL_MARGIN_106`.
 - Settings > Layout > Focus movement > Gliding: ring and glow travel with no flicker, held Left / Right keeps up, posters that expand, Continue Watching in every card style, labels on; second profile keeps its own choice.
-- Insights: nothing clipped in Overview (three rows per list), hours and days bars level, Picks for you and Back, faces and Back.
-- Library: Back from a poster = List pill, Back again leaves; Down from the pills reaches the buttons on the right; Cloud and Servers views. Explore See all: same header, posters the same size.
+- Insights: nothing clipped in Overview (three rows per list), hours and days bars level.
 - Filmography: guest parts show S1 E3; Sort, Movies / Shows; Back from a title lands on it; opening and closing the biography.
 - Loading: logo breathes, text small and still, hand-over from the source search. HDR: the sync message never flashes bright.
 
@@ -34,7 +44,6 @@ Updated: 2026-12-23. Round 106 published (run 51206626113, second attempt). On t
 - Cast page and back: Information and Reviews are there, scrolling down works. Off: `DETAIL_SCROLL_RELEASE_105`.
 - Player on the TCL, 4K HDR: opening the controls is as smooth as before; content warnings stay 10 s, fade at once when the controls open, logo follows.
 - Subtitles: Default source Add-on: built-in shows first, then the add-on one takes over and syncs; your own pick is never replaced; second profile keeps its own setting.
-- Idle trailer: 20 s on Play opens it full screen, any button only brings the page back (no click through), Back too; not while a panel is open; once per visit.
 - Modern (Prism) sidebar: old Modern users land on it; open / close smooth; profile switch fades with no spinner; wrong PIN or a failed switch returns.
 - Search: typing a title shows top results quickly and focus lands on them. Featured carousel on a cold start: badges and taglines arrive, no empty line.
 - Profile screen: background doesn't swap by itself. Explore > Reset hidden picks shows Done. Watch Party switches.

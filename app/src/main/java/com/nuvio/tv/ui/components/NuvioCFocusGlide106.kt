@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import androidx.core.content.edit
 import com.nuvio.tv.NuvioCFeatures
 import kotlin.math.abs
@@ -120,3 +122,62 @@ internal fun Modifier.nuvioCGlideRing106(glide: NuvioCGlide106, focused: Boolean
         val outline = shape.createOutline(Size((size.width - stroke).coerceAtLeast(0f), (size.height - stroke).coerceAtLeast(0f)), layoutDirection, this)
         translate(glide.offsetX() + stroke / 2f, stroke / 2f) { drawOutline(outline, border.brush, style = Stroke(stroke)) }
     }
+
+// ---- [fork] round 107 FOCUS_GLIDE_MORE_107: the same movement outside Home ----
+
+@Composable
+private fun rememberNuvioCGlide107(): NuvioCGlide106? {
+    val glide = rememberNuvioCGlide106()
+    return if (NuvioCFeatures.FOCUS_GLIDE_MORE_107) glide else null
+}
+
+/**
+ * A row of cards with [margin] on both sides: with Gliding on, the ring travels and the row moves only when the next card is
+ * past its edge. Put [nuvioCGlideExit107] on the row itself. With Fixed, nothing changes.
+ */
+@Composable
+internal fun NuvioCGlideRow107(margin: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+    val glide = rememberNuvioCGlide107()
+    val official = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val spec = remember(glide != null, official, density, margin, rtl) {
+        if (glide == null) official else {
+            val side = with(density) { margin.toPx() }
+            @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+            object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+                override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> = tween(GLIDE_MS_106, easing = LinearOutSlowInEasing)
+                override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+                    com.nuvio.tv.core.nuvioc.NuvioCRound106Rules.glideScroll(offset, abs(size), containerSize, side, rtl)
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec,
+        LocalNuvioCGlide106 provides glide,
+        content = content
+    )
+}
+
+/** A poster grid: the ring travels along a row of it; from one row to the next it simply lands (the page scrolls there). */
+@Composable
+internal fun NuvioCGlideGrid107(enabled: Boolean = true, content: @Composable () -> Unit) {
+    val glide = rememberNuvioCGlide107()
+    androidx.compose.runtime.CompositionLocalProvider(LocalNuvioCGlide106 provides glide.takeIf { enabled }, content = content)
+}
+
+/** On a row / grid item that holds more than the card (a year under it): the focused one is drawn above its neighbours. */
+@Composable
+internal fun Modifier.nuvioCGlideItem107(): Modifier {
+    if (LocalNuvioCGlide106.current == null || !NuvioCFeatures.FOCUS_GLIDE_MORE_107) return this
+    val focused = remember { androidx.compose.runtime.mutableStateOf(false) }
+    return this.onFocusChanged { focused.value = it.hasFocus }.then(if (focused.value) Modifier.zIndex(1f) else Modifier)
+}
+
+/** On the row or grid inside the two above: focus coming in from elsewhere lands without travelling. */
+@Composable
+internal fun Modifier.nuvioCGlideExit107(): Modifier {
+    val glide = LocalNuvioCGlide106.current ?: return this
+    if (!NuvioCFeatures.FOCUS_GLIDE_MORE_107) return this
+    return this.onFocusChanged { if (!it.hasFocus) glide.clear() }
+}

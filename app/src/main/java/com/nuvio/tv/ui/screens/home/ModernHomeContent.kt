@@ -337,8 +337,9 @@ fun ModernHomeContent(
 
     val nuvioCFeaturedProgress = LocalNuvioCFeaturedHeroAlpha.current // [fork] round 87 HOME_TOP_SETTLE (0 = carousel up)
     val nuvioCFeaturedOn = nuvioCFeaturedProgress != null // [fork] featured_home_top
+    val nuvioCTopHandled107 = androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(scrollToTopTrigger) } // [fork] round 107 HOME_RETURN_107
     LaunchedEffect(scrollToTopTrigger) {
-        if (scrollToTopTrigger > 0) {
+        if (nuvioCTopWanted107(scrollToTopTrigger, nuvioCTopHandled107)) { // [fork] round 107: once per press, not on every return to Home
             // [fork] featured_home_top (round 15): under the Featured carousel, sidebar Home also makes the
             // first row (Continue Watching) the remembered row, on its first card. Before, only the list
             // scrolled: the remembered row stayed the deep one, focus went back to it and the list
@@ -612,6 +613,12 @@ fun ModernHomeContent(
             restoredFromSavedState.value = true
         }
     }
+
+    NuvioCHomeFocusRetry107( // [fork] round 107 HOME_RETURN_107
+        returning = focusState.hasSavedFocus,
+        waiting = { pendingRowFocusKey.value != null && !contentHasFocus.value && !isSidebarExpanded.value },
+        rowsUp = { (nuvioCFeaturedProgress?.invoke() ?: 1f) >= 1f }
+    )
 
     LaunchedEffect(focusState.verticalScrollIndex, focusState.verticalScrollOffset) {
         val targetIndex = focusState.verticalScrollIndex

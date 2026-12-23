@@ -5,6 +5,15 @@ package com.nuvio.tv.ui.screens.cast
 // a Sort pill; one line for the focused title (year, role, the episode for a guest part); bigger posters with no captions.
 // The placeholder uses the very same sizes, so nothing jumps when the page fills. Landscape-poster mode keeps official's page.
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -84,6 +93,7 @@ import com.nuvio.tv.domain.model.PersonDetail
 import com.nuvio.tv.ui.components.GridContentCard
 import com.nuvio.tv.ui.components.PosterCardDefaults
 import com.nuvio.tv.ui.components.PosterCardStyle
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.ui.components.nuvioCPageSide105
 import com.nuvio.tv.ui.components.rememberShimmerBrush
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
@@ -100,8 +110,9 @@ import kotlinx.coroutines.launch
 
 private val PHOTO_W = 100.dp
 private val PHOTO_H = 150.dp
-private val POSTER_W = 150.dp
-private val POSTER_H = 225.dp
+private val V107 get() = com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_107 // [fork] round 107
+private val POSTER_W get() = if (V107) 136.dp else 150.dp
+private val POSTER_H get() = if (V107) 204.dp else 225.dp
 private val PAGE_TOP = 22.dp
 
 @Composable
@@ -166,8 +177,14 @@ internal fun NuvioCCastContent106(
                 onPhoto = { onBiographyExpandedChange(!isBiographyExpanded) },
                 modifier = if (isBiographyExpanded) Modifier.weight(1f) else Modifier.height(PHOTO_H)
             )
-            if (isBiographyExpanded || credits.isEmpty()) return@Column
-
+            if (credits.isEmpty() || (isBiographyExpanded && !V107)) return@Column
+            // [fork] round 107 FILMOGRAPHY_107: opening the biography slides the filmography away as the text grows into its
+            // place, and closing it brings it back the same way (round 106 switched between the two at once).
+            AnimatedVisibility(
+                visible = !isBiographyExpanded,
+                enter = if (V107) expandVertically(tween(320, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) + fadeIn(tween(260, delayMillis = 60)) else EnterTransition.None,
+                exit = if (V107) shrinkVertically(tween(320, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) + fadeOut(tween(180)) else ExitTransition.None
+            ) { Column(Modifier.fillMaxWidth()) {
             Row(
                 Modifier.fillMaxWidth().padding(start = nuvioCPageSide105, end = nuvioCPageSide105, top = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -234,9 +251,10 @@ internal fun NuvioCCastContent106(
                         focusedBorderWidth = PosterCardDefaults.Style.focusedBorderWidth, focusedScale = PosterCardDefaults.Style.focusedScale
                     )
                 }
+                com.nuvio.tv.ui.components.NuvioCGlideRow107(nuvioCPageSide105) { // [fork] round 107 FOCUS_GLIDE_MORE_107
                 LazyRow(
                     state = listState,
-                    modifier = Modifier.nuvioCRowThrottle().fillMaxWidth().then(back.rowModifier()).focusRestorer { firstPoster },
+                    modifier = Modifier.nuvioCRowThrottle().nuvioCGlideExit107().fillMaxWidth().then(back.rowModifier()).focusRestorer { firstPoster },
                     contentPadding = PaddingValues(horizontal = nuvioCPageSide105, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -261,7 +279,9 @@ internal fun NuvioCCastContent106(
                         )
                     }
                 }
+                }
             }
+            } } // round 107 AnimatedVisibility
         }
     }
 }
@@ -382,7 +402,7 @@ private fun CastHero106(
         Column(Modifier.weight(1f).padding(start = 22.dp)) {
             Text(
                 person.name,
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, textDirection = person.name.contentTextDirection()),
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (com.nuvio.tv.NuvioCFeatures.PAGE_TITLE_LOOK_107) 24.sp else 26.sp, textDirection = person.name.contentTextDirection()),
                 color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             if (!bornLine.isNullOrBlank()) Text(
@@ -393,7 +413,7 @@ private fun CastHero106(
                 val bioStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.5.sp, textDirection = bio.contentTextDirection())
                 if (expanded) {
                     Box(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp).verticalScroll(scroll)) {
-                        Text(bio, style = bioStyle.copy(fontSize = 14.sp, lineHeight = 21.sp), color = NuvioTheme.colors.TextSecondary, modifier = Modifier.widthIn(max = 700.dp))
+                        Text(bio, style = if (V107) bioStyle else bioStyle.copy(fontSize = 14.sp, lineHeight = 21.sp), color = NuvioTheme.colors.TextSecondary, modifier = Modifier.widthIn(max = 700.dp))
                     }
                     Text(
                         stringResource(R.string.hero_synopsis_dismiss_hint), style = MaterialTheme.typography.bodySmall,
@@ -420,7 +440,7 @@ internal fun NuvioCCastSkeleton106(personName: String) {
             Row(Modifier.fillMaxWidth().height(PHOTO_H).padding(end = nuvioCPageSide105)) {
                 Box(Modifier.size(PHOTO_W, PHOTO_H).clip(RoundedCornerShape(10.dp)).background(shimmer))
                 Column(Modifier.weight(1f).padding(start = 22.dp)) {
-                    Text(personName, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(personName, style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (com.nuvio.tv.NuvioCFeatures.PAGE_TITLE_LOOK_107) 24.sp else 26.sp), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Box(Modifier.padding(top = 8.dp).width(260.dp).height(11.dp).clip(line).background(shimmer))
                     listOf(690, 670, 680, 430).forEachIndexed { i, w ->
                         Box(Modifier.padding(top = if (i == 0) 15.dp else 7.dp).width(w.dp).height(10.dp).clip(line).background(shimmer))

@@ -316,7 +316,8 @@ private fun WhereToWatchLine(providers: List<com.nuvio.tv.core.nuvioc.NuvioCRoun
         ) {
             providers.forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (p.logoPath != null) coil3.compose.AsyncImage(
+                    if (com.nuvio.tv.NuvioCFeatures.WATCH_LOGO_107) WatchLogo107(p.name, p.logoPath, iconPx) // [fork] round 107
+                    else if (p.logoPath != null) coil3.compose.AsyncImage(
                         model = coil3.request.ImageRequest.Builder(context).data("https://image.tmdb.org/t/p/w92" + p.logoPath).size(iconPx, iconPx).build(),
                         contentDescription = null,
                         modifier = Modifier.size(22.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
@@ -329,6 +330,41 @@ private fun WhereToWatchLine(providers: List<com.nuvio.tv.core.nuvioc.NuvioCRoun
         }
         if (!com.nuvio.tv.NuvioCFeatures.WATCH_NO_CREDIT) Text("US · JustWatch", style = style.copy(fontSize = 10.sp), color = NuvioTheme.extendedColors.textTertiary.copy(alpha = 0.8f), maxLines = 1,
             modifier = Modifier.padding(start = 12.dp, top = 4.dp))
+    }
+}
+
+/**
+ * [fork] round 107 WATCH_LOGO_107: the service's logo. These small pictures load together with a page full of others, and one
+ * that timed out stayed an empty gap for the whole visit. It is tried twice more; after that, or with no logo at all, the
+ * service's first letter stands in its place.
+ */
+@Composable
+private fun WatchLogo107(name: String, logoPath: String?, px: Int) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(5.dp)
+    val tries = androidx.compose.runtime.remember(logoPath) { androidx.compose.runtime.mutableIntStateOf(0) }
+    val failed = androidx.compose.runtime.remember(logoPath) { androidx.compose.runtime.mutableStateOf(false) }
+    val attempt = tries.intValue
+    androidx.compose.runtime.LaunchedEffect(logoPath, failed.value, attempt) {
+        if (failed.value && attempt < 2) {
+            kotlinx.coroutines.delay(if (attempt == 0) 1_500L else 5_000L)
+            tries.intValue = attempt + 1
+            failed.value = false
+        }
+    }
+    Box(Modifier.size(22.dp).clip(shape).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+        if (logoPath == null || failed.value) {
+            Text(name.take(1).uppercase(), style = slotStyle().copy(fontSize = 11.sp), color = NuvioTheme.colors.TextPrimary, maxLines = 1)
+        } else {
+            // the last try asks for another size, in case the small file itself is missing
+            val model = androidx.compose.runtime.remember(logoPath, attempt, px) {
+                coil3.request.ImageRequest.Builder(context)
+                    .data("https://image.tmdb.org/t/p/" + (if (attempt == 2) "w154" else "w92") + logoPath).size(px, px).build()
+            }
+            androidx.compose.runtime.key(attempt) {
+                coil3.compose.AsyncImage(model = model, contentDescription = null, onError = { failed.value = true }, modifier = Modifier.size(22.dp))
+            }
+        }
     }
 }
 

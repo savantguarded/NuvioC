@@ -135,7 +135,7 @@ internal fun Modifier.tasteOpen65(
                 val r = CornerRadius(radius.dp.toPx())
                 drawRoundRect(Color.White.copy(alpha = 0.08f), cornerRadius = r)
                 val w = 2.dp.toPx()
-                drawRoundRect(accent, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w), cornerRadius = r, style = Stroke(w))
+                drawRoundRect(accent, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w), cornerRadius = if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_107) CornerRadius((radius.dp.toPx() - w / 2).coerceAtLeast(0f)) else r, style = Stroke(w)) // [fork] round 107: the ring follows the card's own corner
                 if (hintLabel && !com.nuvio.tv.NuvioCFeatures.TASTE_V66) { // [fork] round 66: no "Open ›" over the card's content
                     val text = tm.measure("Open ›", TextStyle(fontSize = 10.sp, color = accent, fontWeight = FontWeight.SemiBold))
                     drawText(text, topLeft = Offset(size.width - text.size.width - 12.dp.toPx(), 10.dp.toPx()))
@@ -159,7 +159,16 @@ internal fun NuvioCTastePage65(viewModel: NuvioCTasteViewModel, onOpenTitle: (St
         onOpenTitle(id, type)
     }
     Column(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 24.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (com.nuvio.tv.NuvioCFeatures.TASTE_V66) Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_107) Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            // [fork] round 107 INSIGHTS_107: the card's name in the same look as every page title, with the range named under it
+            page?.photo?.let { FacePhoto68(it) }
+            Column(Modifier.weight(1f)) {
+                Text(page?.title ?: open.card.title, style = androidx.tv.material3.MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold,
+                    color = com.nuvio.tv.ui.theme.NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOf(open.rangeName, page?.summary.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 12.sp, lineHeight = 17.sp, color = P_MUTE, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, style = TextStyle(fontFeatureSettings = "tnum"))
+            }
+        } else if (com.nuvio.tv.NuvioCFeatures.TASTE_V66) Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // [fork] round 66: crumb, title, summary and the scope chip share one baseline, centred in the row
             Text("${open.crumb} ›", fontSize = 12.sp, color = P_MUTE, maxLines = 1, modifier = Modifier.alignByBaseline())
             page?.photo?.takeIf { com.nuvio.tv.NuvioCFeatures.TASTE_V68 }?.let { FacePhoto68(it) } // [fork] round 68: the face's photo

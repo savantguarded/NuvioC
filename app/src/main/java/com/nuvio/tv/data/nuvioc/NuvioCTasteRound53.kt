@@ -47,7 +47,10 @@ data class NuvioCTasteOverview(
     val recentFinished: List<NuvioCTasteLine>,
     val binges: List<NuvioCTasteLine>,
     /** [fork] round 69 TASTE_ON_THIS_DAY: what this profile watched on this date a year ago (or its fallbacks). */
-    val onThisDay: NuvioCTasteOnThisDay? = null
+    val onThisDay: NuvioCTasteOnThisDay? = null,
+    /** [fork] round 107 INSIGHTS_107: shows whose first ever episode was watched in this range, and the last one started. */
+    val newShows: Int = 0,
+    val newestShow: String? = null
 ) {
     val empty: Boolean get() = titles == 0
 }
@@ -212,6 +215,8 @@ internal fun computeTasteOverview(
         .take(5)
         .map { (_, d, l) -> NuvioCTasteLine(name53(l.first(), titles), "${l.size} eps", d, poster53(l.first(), titles), id53(l.first()), type53(l.first())) }
 
+    // [fork] round 107 INSIGHTS_107: shows started in this range
+    val started = allByShow.filterKeys { it in showKeys }.mapValues { (_, l) -> l.minBy { it.watchedAt } }.values.filter { it.watchedAt in window }
     return NuvioCTasteOverview(
         minutes = minutes,
         prevMinutes = prevMinutes,
@@ -232,7 +237,9 @@ internal fun computeTasteOverview(
         oldest = oldest,
         recentFinished = finishedLines.sortedByDescending { it.date }.take(5),
         binges = binges,
-        onThisDay = if (com.nuvio.tv.NuvioCFeatures.TASTE_ON_THIS_DAY) tasteOnThisDay(all, titles, today, zone) else null
+        onThisDay = if (com.nuvio.tv.NuvioCFeatures.TASTE_ON_THIS_DAY) tasteOnThisDay(all, titles, today, zone) else null,
+        newShows = started.size,
+        newestShow = started.maxByOrNull { it.watchedAt }?.let { name53(it, titles) }
     )
 }
 

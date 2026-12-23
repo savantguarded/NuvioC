@@ -162,8 +162,9 @@ class NuvioCFeaturedTaglineImpl @Inject constructor(
         }
         val score = withTimeoutOrNull(600) {
             val r = ratings.get()
+            val known = if (com.nuvio.tv.NuvioCFeatures.RATINGS_ALL_107) r.knownScores() else null // [fork] round 107: every service's, from memory
             val local = r.localScores()
-            scoreKeys.firstNotNullOfOrNull { local[it] } ?: r.traktScores().let { t -> scoreKeys.firstNotNullOfOrNull { t[it] } }
+            known?.let { k -> scoreKeys.firstNotNullOfOrNull { k[it] } } ?: scoreKeys.firstNotNullOfOrNull { local[it] } ?: r.traktScores().let { t -> scoreKeys.firstNotNullOfOrNull { t[it] } }
         }
         val watched = withTimeoutOrNull(600) { watchProgress.get().watchedItems.first() }.orEmpty()
         val watchedYear = watched.filter { it.contentId == item.id }.maxOfOrNull { it.watchedAt }

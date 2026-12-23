@@ -954,6 +954,10 @@ private fun NuvioCFeaturedHome(
         }
     }
 
+    // [fork] round 107 CAROUSEL_LIGHT_107: read in place of the running progress, so the two layers move and fade as finished
+    // pictures; reading the progress itself drew the whole carousel and all the rows again for every frame (onn 4K Pro).
+    val nuvioCRowsWhole107 = remember(progress) { derivedStateOf { progress.value > 0f } }
+    val nuvioCCarouselSeen107 = remember(progress) { derivedStateOf { progress.value < 1f } }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -969,7 +973,11 @@ private fun NuvioCFeaturedHome(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationY = (1f - progress.value) * rowsDropPx }
-                .drawWithContent {
+                .then(if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LIGHT_107) Modifier.drawWithContent {
+                    // [fork] round 107 CAROUSEL_LIGHT_107: only the start and the end of the move change what is drawn
+                    if (nuvioCRowsWhole107.value) drawContent()
+                    else clipRect(top = carouselHeightPx - rowsDropPx) { this@drawWithContent.drawContent() }
+                } else Modifier.drawWithContent {
                     val p = progress.value
                     if (p >= 1f || (com.nuvio.tv.NuvioCFeatures.CAROUSEL_CW_FADE && p > 0f)) {
                         // [fork] round 52 carousel_cw_fade: while moving, the rows are drawn whole under the fading
@@ -980,7 +988,7 @@ private fun NuvioCFeaturedHome(
                         val top = (1f - p) * (carouselHeightPx - rowsDropPx)
                         clipRect(top = top) { this@drawWithContent.drawContent() }
                     }
-                }
+                })
                 .onFocusChanged { rowsFocused = it.hasFocus; if (!it.hasFocus) rowsByUser = false }
                 .onPreviewKeyEvent { event ->
                     if (rowsFocused && event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) rowsByUser = true
@@ -1038,7 +1046,7 @@ private fun NuvioCFeaturedHome(
                             alpha = reveal.value // [fork] featured_cold_start: 1 except during the one first fade-in
                         }
                     }
-                    .drawWithContent { if (progress.value < 1f) drawContent() }
+                    .drawWithContent { if (if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LIGHT_107) nuvioCCarouselSeen107.value else progress.value < 1f) drawContent() } // [fork] round 107
                     .background(NuvioTheme.colors.Background)
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false

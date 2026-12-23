@@ -110,8 +110,10 @@ fun GridContentCard(
     var longPressTriggered by remember { mutableStateOf(false) }
     val longPressKeyTracker = rememberLongPressKeyTracker()
 
+    val nuvioCGliding = LocalNuvioCGlide106.current != null // [fork] round 107 FOCUS_GLIDE_MORE_107: the travelling ring stays above the next poster
     Column(
         modifier = modifier
+            .then(if (nuvioCGliding && isFocused) Modifier.zIndex(1f) else Modifier)
             .width(landscapeCardWidth)
             .recompositionHighlighter()
     ) {

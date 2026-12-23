@@ -317,7 +317,7 @@ private fun ActivityHeader(
                 style = MaterialTheme.typography.headlineMedium,
                 color = NuvioTheme.colors.TextPrimary,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.5.sp
+                letterSpacing = com.nuvio.tv.ui.components.nuvioCPageTitleSpacing107 // [fork] round 107
             )
             Text(
                 text = if (ui.offline) stringResource(R.string.nuvio_c_activity_offline) else weekLine(ui.week),

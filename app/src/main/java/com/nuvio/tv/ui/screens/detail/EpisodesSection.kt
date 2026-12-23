@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import com.nuvio.tv.ui.theme.NuvioPrimitives
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
@@ -105,6 +106,7 @@ import com.nuvio.tv.domain.model.Meta
 import com.nuvio.tv.domain.model.Video
 import com.nuvio.tv.domain.model.EpisodeOptionsOverlayStyle
 import com.nuvio.tv.ui.components.FocusMarqueeText
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.ui.components.ImdbRatingSourceLabel
 import com.nuvio.tv.ui.components.LightweightCard
 import com.nuvio.tv.ui.components.MonochromePosterPlaceholder
@@ -734,13 +736,40 @@ fun EpisodesRow(
     }
 
     val endKey = RtlKeyUtils.endDpadKey(isRtlLayout())
+    val nuvioCKeyScope = androidx.compose.runtime.rememberCoroutineScope() // [fork] round 107
+    val nuvioCKeyFocus = androidx.compose.ui.platform.LocalFocusManager.current
+    com.nuvio.tv.ui.components.NuvioCGlideRow107(cardMetrics.rowHorizontalPadding) { // [fork] round 107 FOCUS_GLIDE_MORE_107
     LazyRow(
         modifier = Modifier
+            .nuvioCGlideExit107()
+            // [fork] round 107 EPISODE_KEYS_107: Left / Right never leaves the row for something above or below it
+            .then(if (com.nuvio.tv.NuvioCFeatures.EPISODE_KEYS_107) Modifier.focusProperties {
+                onExit = { if (requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Left || requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Right) cancelFocusChange() }
+            }.focusGroup() else Modifier)
             .fillMaxWidth()
             .onPreviewKeyEvent { event ->
                 val native = event.nativeKeyEvent
                 val isHorizontalKey = native.keyCode == AndroidKeyEvent.KEYCODE_DPAD_LEFT ||
                     native.keyCode == AndroidKeyEvent.KEYCODE_DPAD_RIGHT
+                if (
+                    isHorizontalKey &&
+                    native.action == AndroidKeyEvent.ACTION_DOWN &&
+                    restoreLock && com.nuvio.tv.NuvioCFeatures.EPISODE_KEYS_107
+                ) {
+                    // [fork] round 107 EPISODE_KEYS_107: the other cards are closed to focus while the row settles after the
+                    // player, so this key found the buttons on top instead. Open them, then make the move it asked for.
+                    if (native.repeatCount == 0) {
+                        NuvioCDetailReturnGuard.cancel()
+                        NuvioCEpisodeReturn70.end()
+                        onRestoreFocusHandled()
+                        restoreLock = false
+                        nuvioCKeyScope.launch {
+                            repeat(2) { withFrameNanos { } }
+                            nuvioCKeyFocus.moveFocus(if (native.keyCode == AndroidKeyEvent.KEYCODE_DPAD_RIGHT) androidx.compose.ui.focus.FocusDirection.Right else androidx.compose.ui.focus.FocusDirection.Left)
+                        }
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 if (
                     isHorizontalKey &&
                     native.action == AndroidKeyEvent.ACTION_DOWN &&
@@ -829,6 +858,7 @@ fun EpisodesRow(
             )
         }
     }
+    } // [fork] round 107 NuvioCGlideRow107
 
     optionsEpisode?.let { selectedEpisode ->
         val selectedWatched = selectedEpisode.season?.let { season ->

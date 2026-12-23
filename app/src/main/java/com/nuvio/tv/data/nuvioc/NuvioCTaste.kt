@@ -293,7 +293,12 @@ class NuvioCTasteRepository @Inject constructor(
         val saved = _state.value.takeIf { it.all.isNotEmpty() } ?: loadSaved(profile)
         if (saved != null) _state.value = saved
         val stale = saved == null || System.currentTimeMillis() - saved.builtAt > DAY_MS
-        if (force || stale) build(profile) else _state.value = _state.value.copy(loading = false)
+        if (force || stale) build(profile) else {
+            _state.value = _state.value.copy(loading = false)
+            // [fork] round 107 INSIGHTS_107: the kept numbers show at once, and are counted again behind them. Before, whatever
+            // was watched or rated stayed out of Insights for up to a day while the app kept running.
+            if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_107 && System.currentTimeMillis() - saved!!.builtAt > 5 * 60_000L) build(profile, quiet = true)
+        }
     }
 
     /** Quiet daily refresh (start-up, nothing playing): only when the saved result is over a day old. */
@@ -319,7 +324,8 @@ class NuvioCTasteRepository @Inject constructor(
     private suspend fun compute(profile: Int, quiet: Boolean): NuvioCTasteState {
         val history = withTimeoutOrNull(8_000) { watchProgress.watchedItems.first() }.orEmpty()
         val localOnly = !watchProgress.hasActiveTrackingProgressProvider() && history.none { it.trackingProviderId != null }
-        val scores = HashMap<String, Int>().apply {
+        val scores: Map<String, Int> = if (com.nuvio.tv.NuvioCFeatures.RATINGS_ALL_107) com.nuvio.tv.core.nuvioc.NuvioCRound107Rules.scoresOf(ratings.allRated()) // [fork] round 107
+        else HashMap<String, Int>().apply {
             putAll(runCatching { ratings.traktScores() }.getOrDefault(emptyMap()))
             putAll(ratings.localScores()) // sent from this TV wins
         }
@@ -1031,7 +1037,7 @@ internal fun computeTasteStats(
         return scores[prefix + raw] ?: t?.imdbId?.let { scores[prefix + it] } ?: t?.tmdbId?.let { scores[prefix + "tmdb" + it] }
     }
     val ratedKeys = byTitle.keys.mapNotNull { k -> scoreFor(k)?.let { k to it } }
-    val ratingSource = if (range == NuvioCTasteRange.ALL && window == null) scores.values.filter { it in 1..10 } else ratedKeys.map { it.second }
+    val ratingSource = if (range == NuvioCTasteRange.ALL && window == null) com.nuvio.tv.core.nuvioc.NuvioCRound107Rules.perTitle(scores).filter { it in 1..10 } else ratedKeys.map { it.second }
     val ratingCounts = (1..10).map { s -> ratingSource.count { it == s } }
     val diffs = ratedKeys.mapNotNull { (k, s) -> titles[k]?.vote?.let { s - it } }
     val vsCrowd = diffs.takeIf { it.size >= 10 }?.average()

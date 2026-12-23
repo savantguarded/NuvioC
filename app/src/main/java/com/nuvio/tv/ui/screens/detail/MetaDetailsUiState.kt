@@ -130,6 +130,7 @@ sealed class MetaDetailsEvent {
     /** [fork] round 31 trailer_resume: Back on the full trailer hands it back to the background, still playing. */
     data object NuvioCTrailerToBackground : MetaDetailsEvent()
     /** [fork] round 105 TRAILER_IDLE_FULL_105: the page was left alone, the background trailer goes full screen. */
+    data object NuvioCTrailerReturn : MetaDetailsEvent() // [fork] round 107 TRAILER_BACK_107
     data object NuvioCTrailerIdle : MetaDetailsEvent()
     /** User pressed Back while the full-screen trailer was showing. */
     data object OnTrailerBackPress : MetaDetailsEvent()

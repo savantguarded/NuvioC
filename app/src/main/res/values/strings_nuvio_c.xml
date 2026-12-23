@@ -456,7 +456,7 @@
     <string name="nuvio_c_sub_look_styled">Use my look on styled subtitles</string>
     <string name="nuvio_c_sub_look_styled_desc">Your appearance also applies to subtitles that bring their own (ASS/SSA)</string>
     <string name="nuvio_c_trailer_idle">Open full screen when idle</string>
-    <string name="nuvio_c_trailer_idle_sub">With focus on Play and no button pressed. Any button brings the page back.</string>
+    <string name="nuvio_c_trailer_idle_sub">With focus on Play and no button pressed. OK pauses, Left and Right seek, Back returns to the page.</string>
     <string name="nuvio_c_trailer_idle_off">Off</string>
     <string name="nuvio_c_trailer_idle_after">After %1$d seconds</string>
     <string name="nuvio_c_sidebar_classic_desc">The original side menu.</string>

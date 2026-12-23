@@ -489,10 +489,11 @@ class MetaDetailsViewModel @Inject constructor(
                     setTrailerPlaybackState(isPlaying = false, showControls = false, hideLogo = false, isBackgroundPlaying = true)
                 } else handleTrailerEnded()
             }
+            MetaDetailsEvent.NuvioCTrailerReturn -> nuvioCTrailerReturn107() // [fork] round 107
             MetaDetailsEvent.NuvioCTrailerIdle -> { // [fork] round 105 TRAILER_IDLE_FULL_105: once per visit
                 if (!nuvioCIdleFullUsed && _uiState.value.isBackgroundTrailerPlaying) {
                     nuvioCIdleFullUsed = true
-                    setTrailerPlaybackState(isPlaying = true, showControls = false, hideLogo = true, idleFull = true)
+                    setTrailerPlaybackState(isPlaying = true, showControls = com.nuvio.tv.NuvioCFeatures.TRAILER_IDLE_KEYS_107, hideLogo = true, idleFull = true) // [fork] round 107: the trailer button's controls
                 }
             }
             MetaDetailsEvent.OnTrailerBackPress -> handleTrailerBackPress()
@@ -3610,9 +3611,36 @@ class MetaDetailsViewModel @Inject constructor(
         isPlayButtonFocused = false
         dismissSharedTrailerOverlay()
         val state = _uiState.value
-        if ((state.isTrailerPlaying && !state.showTrailerControls) || state.isBackgroundTrailerPlaying) {
+        nuvioCReturnJob107?.cancel()
+        // [fork] round 107 TRAILER_BACK_107: remembered, to carry on if nothing gets played in between
+        if (state.nuvioCBackgroundLayer && (state.isBackgroundTrailerPlaying || state.nuvioCIdleFull)) nuvioCTrailerLeft107 = com.nuvio.tv.core.player.PlayerSessionTracker.nuvioCOpened
+        if ((state.isTrailerPlaying && !state.showTrailerControls) || state.isBackgroundTrailerPlaying || state.nuvioCIdleFull) {
             trailerHasPlayed = true
             setTrailerPlaybackState(isPlaying = false, showControls = false, hideLogo = false)
+        }
+    }
+
+    /** [fork] round 107 TRAILER_BACK_107: the player count when the page was left with its trailer running; null = it wasn't. */
+    private var nuvioCTrailerLeft107: Int? = null
+    private var nuvioCReturnJob107: Job? = null
+
+    /**
+     * Back on the page. The trailer has to let go of its decoder while Sources or the player is open (2 GB TVs), and it used to
+     * stay off after that. It now carries on from where it was, unless something was played or the title counts as started.
+     */
+    private fun nuvioCTrailerReturn107() {
+        val left = nuvioCTrailerLeft107 ?: return
+        nuvioCTrailerLeft107 = null
+        if (!com.nuvio.tv.NuvioCFeatures.TRAILER_BACK_107 || left != com.nuvio.tv.core.player.PlayerSessionTracker.nuvioCOpened) return
+        nuvioCReturnJob107?.cancel()
+        nuvioCReturnJob107 = viewModelScope.launch {
+            delay(1_200L) // focus and the rows settle first
+            val state = _uiState.value
+            if (state.nuvioCBackgroundLayer && trailerPlayInBackground && trailerAutoplayEnabled && !state.trailerUrl.isNullOrBlank() &&
+                !state.isTrailerPlaying && !state.isBackgroundTrailerPlaying && AppFeaturePolicy.inAppTrailerPlaybackEnabled &&
+                left == com.nuvio.tv.core.player.PlayerSessionTracker.nuvioCOpened &&
+                !(com.nuvio.tv.NuvioCFeatures.BG_TRAILER_SKIP_WATCHED && nuvioCHasWatchHistory(state))
+            ) setTrailerPlaybackState(isPlaying = false, showControls = false, hideLogo = false, isBackgroundPlaying = true)
         }
     }
 

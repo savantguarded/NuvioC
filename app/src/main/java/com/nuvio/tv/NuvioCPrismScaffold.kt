@@ -710,7 +710,7 @@ internal fun NuvioCPrismScaffold(
             CompositionLocalProvider(
                 LocalSidebarExpanded provides (isSidebarExpanded || profileOverlayOwnsFocus || pendingContentFocusTransfer),
                 LocalContentFocusRequester provides contentFocusRequester,
-                com.nuvio.tv.ui.components.LocalNuvioCPageTitle106 provides com.nuvio.tv.NuvioCFeatures.PAGE_TITLES_106 // [fork] round 106
+                com.nuvio.tv.ui.components.LocalNuvioCPageTitle106 provides (com.nuvio.tv.NuvioCFeatures.PAGE_TITLES_106 && !(sidebarCollapsed && com.nuvio.tv.NuvioCFeatures.SETTINGS_FULL_107)) // [fork] round 106; round 107: not with the pill hidden
             ) {
                 NuvioNavHost(
                     navController = navController,

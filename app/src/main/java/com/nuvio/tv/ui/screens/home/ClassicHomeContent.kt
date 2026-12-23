@@ -184,8 +184,9 @@ fun ClassicHomeContent(
     }
 
     // Scroll to top when triggered from sidebar Home button.
+    val nuvioCTopHandled107 = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(scrollToTopTrigger) } // [fork] round 107
     LaunchedEffect(scrollToTopTrigger) {
-        if (scrollToTopTrigger > 0) {
+        if (nuvioCTopWanted107(scrollToTopTrigger, nuvioCTopHandled107)) { // [fork] round 107: once per press
             columnListState.scrollToItem(0, 0)
         }
     }

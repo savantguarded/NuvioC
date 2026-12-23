@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.library
 
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.ui.components.NUVIO_C_FOCUS_ROOM // [fork] focus room
 import com.nuvio.tv.ui.components.nuvioCFocusRoom // [fork] focus room
 import com.nuvio.tv.ui.components.nuvioCFocusRoomPadding // [fork] focus room
@@ -493,6 +494,7 @@ fun LibraryScreen(
     val savedCardStyle = if (!grid97) posterCardStyle
         else if (globalLandscape) posterCardStyle.copy(width = cell97, height = cell97)
         else posterCardStyle.copy(width = cell97, height = cell97 * 1.5f)
+    com.nuvio.tv.ui.components.NuvioCGlideGrid107(enabled = viewMode == LibraryViewMode.Saved) { // [fork] round 107 FOCUS_GLIDE_MORE_107
     LazyVerticalGrid(
         columns = if (grid97) GridCells.Fixed(cols97) else GridCells.Adaptive(
             minSize = if (globalLandscape) posterCardStyle.height else posterCardStyle.width
@@ -501,6 +503,7 @@ fun LibraryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
+            .nuvioCGlideExit107()
             .onFocusChanged { nuvioCGridFocus106 = it.hasFocus } // [fork] round 106
             .restoreGridFocus(direct = { nuvioCToFirst[0] }) {
                 val key = lastFocusedPosterKey?.takeIf { it in visibleItemIndexByKey } ?: firstVisibleCardKey
@@ -843,6 +846,7 @@ fun LibraryScreen(
         }
 
         item(span = { GridItemSpan(maxLineSpan) }) { Spacer(modifier = Modifier.height(NuvioTheme.spacing.sm)) }
+    }
     }
     } // [fork] round 97: BoxWithConstraints
     } // [fork] round 97: header + grid column

@@ -88,7 +88,7 @@ internal fun NuvioCHealthSources68(viewModel: NuvioCHealthViewModel) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(NuvioTheme.colors.Background).padding(horizontal = 36.dp, vertical = 28.dp).verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize().background(NuvioTheme.colors.Background).padding(start = com.nuvio.tv.ui.components.nuvioCPageTitleSide107, end = com.nuvio.tv.ui.components.nuvioCPageTitleSide107, top = com.nuvio.tv.ui.components.nuvioCPageTitleTop107, bottom = 28.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(stringResource(R.string.nuvio_c_health_sources_v68), style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary)

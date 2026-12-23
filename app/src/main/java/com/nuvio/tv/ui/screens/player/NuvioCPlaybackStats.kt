@@ -31,14 +31,36 @@ internal class NuvioCPlaybackStats : AnalyticsListener {
 
     private fun reset() {
         rebuffers = 0; underruns = 0; loadErrors = 0; loadedBytes = 0L; lastRequestMs = -1L
-        frameLeadMs = null; wasReady = false
+        frameLeadMs = null; wasReady = false; tracksAt = 0L; seekAt = 0L; lastRebuffer = null
     }
 
     override fun onMediaItemTransition(eventTime: AnalyticsListener.EventTime, mediaItem: androidx.media3.common.MediaItem?, reason: Int) = reset()
 
     override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
         if (state == Player.STATE_READY) wasReady = true
-        else if (state == Player.STATE_BUFFERING && wasReady) rebuffers++
+        else if (state == Player.STATE_BUFFERING && wasReady) { rebuffers++; noteRebuffer(eventTime) }
+    }
+
+    // [fork] round 107: why it buffered again, for Diagnostics (some titles pause briefly just after starting)
+    private var tracksAt = 0L
+    private var seekAt = 0L
+
+    override fun onTracksChanged(eventTime: AnalyticsListener.EventTime, tracks: androidx.media3.common.Tracks) { if (wasReady) tracksAt = eventTime.realtimeMs }
+
+    override fun onPositionDiscontinuity(eventTime: AnalyticsListener.EventTime, oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+        if (reason == Player.DISCONTINUITY_REASON_SEEK) seekAt = eventTime.realtimeMs
+    }
+
+    private fun noteRebuffer(e: AnalyticsListener.EventTime) {
+        fun recent(at: Long) = at > 0L && e.realtimeMs - at < 1_500L
+        val s = e.currentPlaybackPositionMs / 1000
+        val why = when {
+            recent(seekAt) -> "after a jump"
+            recent(tracksAt) -> "after an audio or subtitle change"
+            e.totalBufferedDurationMs < 1_000L -> "the source was too slow"
+            else -> "no clear cause"
+        }
+        lastRebuffer = String.format(Locale.US, "%d:%02d in, %.1f s loaded, %s", s / 60, s % 60, e.totalBufferedDurationMs / 1000f, why)
     }
 
     override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) {
@@ -69,6 +91,8 @@ internal class NuvioCPlaybackStats : AnalyticsListener {
     companion object {
         /** One per playback screen; the panel reads it. */
         @Volatile var current: NuvioCPlaybackStats? = null
+        /** [fork] round 107: when and why the last playback buffered again; kept until the next title or a restart. */
+        @Volatile var lastRebuffer: String? = null
 
         /** "MaxCLL 1000 · MaxFALL 400" from the video format's static HDR metadata (CTA-861.3 layout). */
         fun hdrStatic(info: ByteArray?): String? {

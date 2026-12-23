@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: episode row, Calendar, Library layout, player look; taken: official's episode start position on return, its 300 ms wait before the details placeholder, Library sort and episode card work. Our Calendar and details hero stay (`*_B7` switches). 781 switches, 5 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
+Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: episode row, Calendar, Library layout, player look; taken: official's episode start position on return, its 300 ms wait before the details placeholder, Library sort and episode card work. Our Calendar and details hero stay (`*_B7` switches). 795 switches, 5 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -33,6 +33,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: epis
 
 ## Loading, pause, playback flow
 - Loading screen: one left column, slow logo fade, small quiet facts, synopsis (3 lines), file name (`LOADING_LEFT_106`, `player/NuvioCLoadingLeft106.kt`). Pause screen after 8 s with a fixed dark shade and an accent progress line; it never copies the video frame (froze the TCL) (`PAUSE_*`, `player/NuvioCPauseScreen.kt`).
+- Loading logo 320 x 142 dp with a stronger breath, text there at once (`LOADING_BOLD_107`). The DOLBY VISION badge needs the file to be DV or the converter to have converted something, so HDR10 says HDR10 on Auto (`DV_REAL_107`). Diagnostics > Last playback says when and why it last buffered again (`player/NuvioCPlaybackStats.kt`).
 - Next without countdown, episode titles from the meta add-on, last-played stream marked and jumped to (`ui/components/NuvioCStreamMarkTab80.kt`), next episode's sources searched and unlocked ~1 min into playback (`NEXT_*`, `player/NuvioCNextUp76.kt`).
 - Parental guide: 10 s in severity colours on a soft corner shade, drawn from one clock (no redraw while it holds), fades at once when the controls open, waits 5 s on HDR for the TV's badge (`PARENTAL_*`, `player/NuvioCParentalGuide105.kt`, `ParentalGuideOverlay.kt`).
 
@@ -43,6 +44,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: epis
 - Rows: Cast, Collection, Ratings, More like this (Trakt topped up from TMDB), Reviews (Trakt + IMDb + TMDB, `REVIEWS_*`, `ui/screens/detail/NuvioCReviews70.kt`); series ratings graph; OK on an episode opens the details episode menu over it, Play leaves the graph (`GRAPH_OK_MENU`, `ui/screens/detail/NuvioCSeriesGraph.kt`).
 - Opening and focus: placeholder + fade-in, deferred loads, focus returns to the right episode / button after Sources or playback (`DETAIL_OPEN_*`, `EPISODE_*`, `FOCUS_RETURN_*`, `NuvioCDetailOpen.kt`, `MetaDetailsScreen.kt`).
 - Idle page: after 10 / 20 / 30 s (20 by default, Off possible, per profile) with focus on Play, a background trailer opens full screen once per visit; any button brings the page back (`TRAILER_IDLE_FULL_105`, `ui/screens/detail/NuvioCTrailerIdle.kt`).
+- Details: the idle full-screen trailer has the trailer button's controls (`TRAILER_IDLE_KEYS_107`); the background trailer carries on after Sources (`TRAILER_BACK_107`). Left / Right right after the player stays in the episode row (`EPISODE_KEYS_107`). Where to watch logos retry (`WATCH_LOGO_107`).
 - Coming back from a cast page reloads Information and Reviews and always hands scrolling back (`DETAIL_SCROLL_RELEASE_105`).
 - Background trailer layer: sound toggle, one Back exits, resume after Sources, hero dims to 60% over it, IMDb backup when YouTube limits (`TRAILER_*`, `ui/components/BackgroundTrailerLayer.kt`, `data/trailer/NuvioCImdbTrailerResolver.kt`).
 
@@ -58,6 +60,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: epis
 - Featured start: opens on the last set saved on the TV per profile; the fresh set takes over at the next slide change (`FEATURED_*`, `TAGS_*`, `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`).
 - Modern rows: Starring line, logos that grow into free height, rows fade under the hero, sidebar Home returns to the top without clipping Continue Watching (`STARRING_*`, `LOGO_*`, `HOME_*`, `ModernHomeContent.kt`, `ModernHomeHero.kt`).
 - Focus movement, Fixed or Gliding (Settings > Layout, per profile, synced): the focused card draws its ring and glow travelling from the last card (`FOCUS_GLIDE_106`, `ui/components/NuvioCFocusGlide106.kt`, hook in `ui/components/LightweightCard.kt`).
+- Gliding also covers the filmography, the details rows, Library and Explore grids (`FOCUS_GLIDE_MORE_107`). Back on Home lands on the poster you left from, also after sidebar Home was used (`HOME_RETURN_107`, `home/NuvioCHomeReturn107.kt`). Carousel to rows no longer redraws both layers each frame (`CAROUSEL_LIGHT_107`).
 - Continue Watching / Upcoming cards scroll cut text, premieres only for followed shows; Extra large cards, clock, offline card, poster glow, Grid hidden (`CW_*`, `CARD_SIZE_XL`, `NO_GRID_LAYOUT`, `ui/components/NuvioCCardSize.kt`).
 
 ## Search
@@ -75,6 +78,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: epis
 
 ## Taste
 - Called Insights on screen (`INSIGHTS_106`; code and data keep the name Taste). Per profile: Overview / Stats / Wrapped, range pills, every card opens a page, faces open a list; the old Discover opens from "Picks for you"; list titles share one size on one line (`TASTE_*`, `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`). Background blurred once (`INSIGHTS_BACKDROP_106`).
+- Round 107 (`INSIGHTS_107`): New shows tile in place of Picks for you, range named under every title, Up lands on the open tab, faces sized by count, recounted behind the page when older than 5 minutes. Ratings come from Trakt, Simkl, MDBList and this TV, newest wins, one per title (`RATINGS_ALL_107`, `NuvioCRatingService.allRated`, `core/nuvioc/NuvioCRound107Rules.kt`).
 
 ## Library, Collections, Cast
 - Official status tabs since beta.7, plus Random pick, poster fallback, TMDB names for nameless history titles (`LIBRARY_*`, `data/nuvioc/NuvioCTitleNames.kt`).
@@ -83,6 +87,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: epis
 - Library and Explore See all share one header: title, pills, then the focused name with year and genre left and buttons right (`GRID_HEADER_106`, `NuvioCFocusedTitle106`). Library: Back from a poster goes to the List pill, Back again leaves (`LIBRARY_BACK_106`); Cloud Refresh is a pill (`CLOUD_REFRESH_PILL_106`).
 - Add-to-lists panel: source pill tabs on top (Library source first, accent dot, tick count), one list column that scrolls in its own box past five, "In N lists", focus opens on the first list (`LIST_PICKER_95`, `ui/components/posteroptions/NuvioCListPicker95.kt`). Collections: add-on meta first, watched ticks on TMDB-sourced posters (`ui/screens/collection/FolderDetailViewModel.kt`).
 - Cast page: acting credits with characters, undated first; small photo and biography, type pills, Sort pill, one info line (year, role, "S1 E3" for guest parts), bigger posters (`FILMOGRAPHY_106`, `ui/screens/cast/NuvioCCast106.kt`, `core/tmdb/NuvioCFilmography.kt`). Landscape-poster mode keeps the older page.
+- Round 107: posters 136 x 204 dp, the biography opens with the filmography sliding away, one text size (`FILMOGRAPHY_107`).
 
 ## Service health (Add-ons page)
 - Card opening a summary page: your add-ons, debrid, trackers, websites as Working / Down; sources in order (status pages you add, This TV last), held 5 min per profile; own locked-down HTTP client (`HEALTH_*`, `ADDON_HEALTH`, `core/nuvioc/health/`, `ui/screens/addon/NuvioCHealth*.kt`).
@@ -92,6 +97,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: epis
 - Prism round 102: no Supporter+ badge (`PRISM_NO_BADGE_102`); picker focus ring outside the avatar, others dimmed, name in accent, spacing so rings never touch (`PRISM_PICKER_RING_102`); blur only while open, closed pill grey (`PRISM_BLUR_OPEN_ONLY_102`); rows move in layout / draw, no shadow mid-morph (`PRISM_LIGHT_FRAMES_102`); quarter-size first blur step (`PRISM_BLUR_LITE_102`).
 - Prism round 105: glass drawn from values read while drawing (`PRISM_GLASS_DRAW_105`, `src/NuvioCPrismGlass105.kt`), profile switch behind a fading cover with no spinner (`PRISM_SWITCH_SMOOTH_105`), brighter picker (`PRISM_PICKER_BRIGHT_105`).
 - Prism at rest is a 22 dp icon in the side margin, level with the page titles, no label; Left grows it into the menu (`PILL_MARGIN_106`). Page titles show again and Settings has one (`PAGE_TITLES_106`).
+- With the pill hidden, Settings takes the full height (`SETTINGS_FULL_107`). One title look on every page (`PAGE_TITLE_LOOK_107`, `ui/components/NuvioCPageMargin.kt`).
 - Settings descriptions get a closing full stop when drawn (`SETTINGS_STOPS_106`). "Add-on" and "show" wording for official's English texts: `app/src/full/res/values/nuvio_c_wording.xml`, written by `scripts/nuvio-c-wording.py` (rerun after a merge).
 - Profile screen: one background picture per profile per app start (`PROFILE_BG_LOCK_105`); profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather pill left of the clock in its look (Open-Meteo; city from the Calendar zone or Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`).
 - Start-up: official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`). Home waits for sync and pictures before showing (round 33 settle; the round 96 fast start is switched off).

@@ -84,7 +84,7 @@ internal fun NuvioCHealthScreen68(onBack: () -> Unit, onOpenSources: () -> Unit,
     val status = com.nuvio.tv.ui.theme.NuvioCStatusFontFamily
     Column(
         Modifier.fillMaxSize().background(NuvioTheme.colors.Background)
-            .padding(start = 36.dp, end = 36.dp, top = 28.dp, bottom = NuvioCHealth68.bottomMargin),
+            .padding(start = com.nuvio.tv.ui.components.nuvioCPageTitleSide107, end = com.nuvio.tv.ui.components.nuvioCPageTitleSide107, top = com.nuvio.tv.ui.components.nuvioCPageTitleTop107, bottom = NuvioCHealth68.bottomMargin),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {

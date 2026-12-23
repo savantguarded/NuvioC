@@ -1794,4 +1794,34 @@ object NuvioCFeatures {
     const val HOME_BATCH_106 = true
     /** Home: an add-on change during playback reloads the rows after you leave the player. Off = at once, behind the film. */
     const val HOME_HOLD_PLAYER_106 = true
+
+    // ---- Round 107: owner's asks (2026-12-23, feedback on round 106) ----
+    /** Home, coming back from a title: the sidebar's "Home = back to the top" runs once per press. It used to run again every time Home was opened later in the session, which threw focus to Continue Watching. Focus is also asked for again if the first try didn't land. Off = round 106. */
+    const val HOME_RETURN_107 = true
+    /** Details, back from the player: Left / Right moves along the episodes at once; while the row was settling the other cards couldn't take focus, so the key jumped to the buttons on top. Off = round 106. */
+    const val EPISODE_KEYS_107 = true
+    /** Details, Where to watch: a service logo that fails to load is tried again (twice), then shows the service's first letter. Off = an empty gap. */
+    const val WATCH_LOGO_107 = true
+    /** A background trailer that went full screen by itself answers the remote like the trailer button's: OK pauses, Left / Right seeks, Up / Down shows the bar, Back returns. Off = any button brings the page back. */
+    const val TRAILER_IDLE_KEYS_107 = true
+    /** The background trailer carries on after Sources (or the TV's home screen) when nothing was played. Off = it stays off until the page is opened again. */
+    const val TRAILER_BACK_107 = true
+    /** Carousel to Continue Watching: the two layers are no longer recorded again on every frame of the move. Off = round 52 drawing. */
+    const val CAROUSEL_LIGHT_107 = true
+    /** Settings use the full height, with no title on top, while the floating pill is hidden. Off = always leaves room for the title. */
+    const val SETTINGS_FULL_107 = true
+    /** Loading screen: a larger logo with a clearer breath, and the text is simply there instead of fading in. Off = round 106. */
+    const val LOADING_BOLD_107 = true
+    /** Player badge and HDR dim: DOLBY VISION only when the file is Dolby Vision or the converter really converted something; HDR10 files say HDR10 with the converter on Auto. Off = round 104. */
+    const val DV_REAL_107 = true
+    /** Filmography: slightly smaller posters; the biography opens and closes with the filmography sliding out of its way, the text at one size throughout. Off = round 106. */
+    const val FILMOGRAPHY_107 = true
+    /** Gliding focus also on the filmography, the details rows (episodes, Collection, More like this) and the Library / Explore grids. Off = Home rows only. */
+    const val FOCUS_GLIDE_MORE_107 = true
+    /** Insights: New shows in place of Picks for you, the range named under every title, Up goes to the open tab, neat Top show corners, faces laid out by how many there are. Off = round 106. */
+    const val INSIGHTS_107 = true
+    /** Insights ratings: Trakt, Simkl and MDBList together with the ones sent from this TV, newest wins, each title counted once. Off = Trakt and this TV. */
+    const val RATINGS_ALL_107 = true
+    /** Page titles share one look (size, weight, letter spacing). Off = each page's own. */
+    const val PAGE_TITLE_LOOK_107 = true
 }

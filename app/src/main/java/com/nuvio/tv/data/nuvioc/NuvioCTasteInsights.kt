@@ -408,7 +408,7 @@ internal fun computeTasteInsights(
 
     // 21. how you rate
     val windowScores = keys.mapNotNull { tasteScoreFor(it, titles, scores) }.filter { it in 1..10 }
-    val ratingSource = if (allTime && scores.size >= windowScores.size) scores.values.filter { it in 1..10 } else windowScores
+    val ratingSource = if (allTime && scores.size >= windowScores.size) com.nuvio.tv.core.nuvioc.NuvioCRound107Rules.perTitle(scores).filter { it in 1..10 } else windowScores
     if (ratingSource.size >= 25) {
         val bins = (1..10).map { s -> ratingSource.count { it == s } }
         val top = bins.indices.maxBy { bins[it] }

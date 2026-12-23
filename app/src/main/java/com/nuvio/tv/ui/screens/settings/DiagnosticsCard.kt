@@ -219,6 +219,7 @@ internal fun LazyListScope.diagnosticsCardItems(
                     "${diagnostics.rebufferCount} (${diagnostics.rebufferTotalMs} ms)"
                 else "0"
             )
+            com.nuvio.tv.ui.screens.player.NuvioCPlaybackStats.lastRebuffer?.let { DiagnosticRow("Last rebuffer", it) } // [fork] round 107
             DiagnosticRow(
                 stringResource(R.string.diag_label_result),
                 diagnostics.result,

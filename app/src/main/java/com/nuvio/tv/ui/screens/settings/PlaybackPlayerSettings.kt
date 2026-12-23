@@ -171,7 +171,7 @@ internal fun PlaybackPlayerInterfaceSection(
     )
     SettingsToggleRow(
         title = stringResource(R.string.playback_pause_overlay),
-        subtitle = stringResource(R.string.playback_pause_overlay_sub),
+        subtitle = stringResource(R.string.playback_pause_overlay_sub).let { if (com.nuvio.tv.NuvioCFeatures.PAUSE_IDLE_8S) it.replace("5", "8") else it }, // [fork] round 107: the wait is 8 s here
         checked = settings.pauseOverlayEnabled,
         onToggle = { onUpdate { setPauseOverlayEnabled(!settings.pauseOverlayEnabled) } },
         enabled = internalPlayer

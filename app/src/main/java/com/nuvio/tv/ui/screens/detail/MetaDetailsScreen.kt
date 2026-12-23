@@ -663,6 +663,7 @@ fun MetaDetailsScreen(
                     if (playOnLoad && playOnLoadHandoffDispatched.value) {
                         playOnLoadReturnObserved.value = true
                     }
+                    viewModel.onEvent(MetaDetailsEvent.NuvioCTrailerReturn) // [fork] round 107 TRAILER_BACK_107
                 }
                 else -> Unit
             }
@@ -684,7 +685,7 @@ fun MetaDetailsScreen(
             }
             .onPreviewKeyEvent { keyEvent ->
                 // [fork] round 105 TRAILER_IDLE_FULL_105: any button brings the page back, and does nothing else
-                if (com.nuvio.tv.NuvioCFeatures.TRAILER_IDLE_FULL_105 && nuvioCIdle.onKey(keyEvent.nativeKeyEvent, currentIsTrailerPlaying && nuvioCIdleFullNow) {
+                if (com.nuvio.tv.NuvioCFeatures.TRAILER_IDLE_FULL_105 && nuvioCIdle.onKey(keyEvent.nativeKeyEvent, currentIsTrailerPlaying && nuvioCIdleFullNow && !com.nuvio.tv.NuvioCFeatures.TRAILER_IDLE_KEYS_107) {
                         restorePlayFocusAfterTrailerBackToken += 1
                         viewModel.onEvent(MetaDetailsEvent.NuvioCTrailerToBackground)
                     }

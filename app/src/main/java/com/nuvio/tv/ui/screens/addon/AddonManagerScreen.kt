@@ -516,7 +516,7 @@ fun AddonManagerScreen(
                     fallbackRequester = deleteRestoreFallback ?: surfaceFocusRequester
                 ),
             scrollState = addonOrderScrollState,
-            contentPadding = PaddingValues(horizontal = 36.dp, vertical = 28.dp),
+            contentPadding = PaddingValues(start = com.nuvio.tv.ui.components.nuvioCPageTitleSide107, end = com.nuvio.tv.ui.components.nuvioCPageTitleSide107, top = com.nuvio.tv.ui.components.nuvioCPageTitleTop107, bottom = 28.dp), // [fork] round 107
             header = {
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Text(

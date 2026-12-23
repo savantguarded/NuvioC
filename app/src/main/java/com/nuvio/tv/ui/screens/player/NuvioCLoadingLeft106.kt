@@ -57,11 +57,12 @@ import com.nuvio.tv.ui.components.MDBListRatingsRow
 import com.nuvio.tv.ui.util.isRtlLayout
 
 private val LEFT = 40.dp
-private val LOGO_W = 225.dp
-private val LOGO_H = 100.dp
+private val BOLD get() = com.nuvio.tv.NuvioCFeatures.LOADING_BOLD_107 // [fork] round 107
+private val LOGO_W get() = if (BOLD) 320.dp else 225.dp
+private val LOGO_H get() = if (BOLD) 142.dp else 100.dp
 /** Where the words start; the logo stands on the line 12 dp above. */
 private val WORDS_TOP = 284.dp
-private const val BREATH_MS = 1_300 // half a breath
+private val BREATH_MS get() = if (BOLD) 1_100 else 1_300 // half a breath
 private val BREATH_EASE = CubicBezierEasing(0.45f, 0f, 0.55f, 1f)
 
 @Composable
@@ -73,7 +74,7 @@ internal fun NuvioCLoadingLeft106(backdropUrl: String?, logoUrl: String?, title:
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(320)) }
     val breath = rememberInfiniteTransition(label = "loadingBreath106").animateFloat(
-        initialValue = 1f, targetValue = 0.5f,
+        initialValue = 1f, targetValue = if (BOLD) 0.32f else 0.5f,
         animationSpec = infiniteRepeatable(tween(BREATH_MS, easing = BREATH_EASE), RepeatMode.Reverse), label = "breath"
     )
     val shade = remember(rtl) {
@@ -91,7 +92,14 @@ internal fun NuvioCLoadingLeft106(backdropUrl: String?, logoUrl: String?, title:
         Box(Modifier.fillMaxSize().drawBehind { drawRect(shade.first); drawRect(shade.second) })
 
         Box(Modifier.padding(start = LEFT).height(WORDS_TOP - 12.dp), contentAlignment = Alignment.BottomStart) {
-            val pulse = Modifier.graphicsLayer { alpha = appear.value * (if (progress != null && showLogo) 0.25f else breath.value) }
+            val pulse = Modifier.graphicsLayer {
+                alpha = appear.value * (if (progress != null && showLogo) 0.25f else breath.value)
+                if (BOLD && progress == null) { // round 107: it also swells a little as it brightens, from its left foot, so its edge stays on the text's line
+                    val s = 1f + 0.03f * ((breath.value - 0.32f) / 0.68f).coerceIn(0f, 1f)
+                    scaleX = s; scaleY = s
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (rtl) 1f else 0f, 1f)
+                }
+            }
             when {
                 showLogo -> Box(Modifier.size(LOGO_W, LOGO_H)) {
                     val request = remember(logoUrl) { ImageRequest.Builder(context).data(logoUrl).build() }
@@ -131,7 +139,7 @@ internal fun NuvioCLoadingText106(
     status: String?,
     alpha: () -> Float
 ) {
-    Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha() }) {
+    Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = if (BOLD) 1f else alpha() }) { // [fork] round 107: the text is there at once
         Column(Modifier.padding(start = LEFT, top = WORDS_TOP).width(410.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.height(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (line.isNotBlank()) Text(

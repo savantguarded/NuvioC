@@ -1,5 +1,7 @@
 package com.nuvio.tv.ui.screens.detail
 
+import com.nuvio.tv.ui.components.nuvioCGlideItem107
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.ui.util.nuvioCRowThrottle
 import com.nuvio.tv.ui.util.nuvioCRowEdge
 
@@ -135,10 +137,12 @@ fun MoreLikeThisSection(
                 modifier = Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, end = com.nuvio.tv.ui.components.nuvioCDetailMargin, bottom = NuvioTheme.spacing.sm)
             )
         }
+        com.nuvio.tv.ui.components.NuvioCGlideRow107(com.nuvio.tv.ui.components.nuvioCDetailMargin) { // [fork] round 107 FOCUS_GLIDE_MORE_107
         LazyRow(
             state = listState,
             modifier = Modifier
                 .nuvioCRowThrottle() // [fork] detail_row_throttle
+                .nuvioCGlideExit107()
                 .fillMaxWidth()
                 .then(if (sectionFocusRequester != null) Modifier.focusRequester(sectionFocusRequester) else Modifier)
                 .focusRestorer {
@@ -165,7 +169,7 @@ fun MoreLikeThisSection(
                 }
 
                 Column(
-                    modifier = restoreItemModifier.nuvioCRowEdge(isFirstItem).then(
+                    modifier = restoreItemModifier.nuvioCGlideItem107().nuvioCRowEdge(isFirstItem).then(
                         if (isRestoreTarget && suppressRestoreScroll) {
                             Modifier.onPlaced {
                                 if (placedFocused) return@onPlaced
@@ -212,6 +216,7 @@ fun MoreLikeThisSection(
                     }
                 }
             }
+        }
         }
 
         sourceLabel

@@ -104,15 +104,15 @@ class NuvioCTasteViewModel @Inject constructor(
     private var scopeJob: kotlinx.coroutines.Job? = null
 
     // ---- [fork] round 65 TASTE_CARDS_OPEN: the page a card opens (kept across a title opened from it) ----
-    data class NuvioCCardOpen(val card: com.nuvio.tv.data.nuvioc.NuvioCTasteCard, val hint: String?, val crumb: String, val scopeLabel: String, val returnKey: String)
+    data class NuvioCCardOpen(val card: com.nuvio.tv.data.nuvioc.NuvioCTasteCard, val hint: String?, val crumb: String, val scopeLabel: String, val returnKey: String, /** [fork] round 107: "December 2026" */ val rangeName: String = scopeLabel)
     var openCard by mutableStateOf<NuvioCCardOpen?>(null)
     private val _cardPage = MutableStateFlow<com.nuvio.tv.data.nuvioc.NuvioCTasteCardPage?>(null)
     val cardPage: StateFlow<com.nuvio.tv.data.nuvioc.NuvioCTasteCardPage?> = _cardPage.asStateFlow()
     private var cardJob: kotlinx.coroutines.Job? = null
 
     /** Opens [card] over the page's scope (Wrapped: its year). [returnKey] is the card / line focus lands on after Back. */
-    fun openTasteCard(card: com.nuvio.tv.data.nuvioc.NuvioCTasteCard, hint: String?, crumb: String, wrapped: Boolean, scopeLabel: String, returnKey: String, wrappedYear: Int? = null) {
-        openCard = NuvioCCardOpen(card, hint, crumb, scopeLabel, returnKey)
+    fun openTasteCard(card: com.nuvio.tv.data.nuvioc.NuvioCTasteCard, hint: String?, crumb: String, wrapped: Boolean, scopeLabel: String, returnKey: String, wrappedYear: Int? = null, rangeName: String = scopeLabel) {
+        openCard = NuvioCCardOpen(card, hint, crumb, scopeLabel, returnKey, rangeName)
         _cardPage.value = null
         cardJob?.cancel()
         val key = if (wrapped && com.nuvio.tv.NuvioCFeatures.TASTE_V66) nuvioCWrappedKey(wrappedYear, _year.value?.year, tasteYear, java.time.Year.now().value) // [fork] round 66: never All time
