@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 108 on official `1.2.0-beta.9`), 2026-12-23.
+Last verified against: branch `nuvio-c` (round 113 on official `1.2.0-beta.9`), 2026-12-23.
 
 ## 1. What this is
 
@@ -43,7 +43,7 @@ Root (skip anything marked "ignore"):
 | `app/src/main/res/`, `app/src/main/assets/` | Resources. Fork files are prefixed `nuvio_c_` (icons, fonts, `assets/nuvio_c_subfonts/`). |
 | `app/libs/` | Prebuilt AARs (Media3, libass, QuickJS, Nuvio engine). Ignore unless changing a decoder. |
 | `.github/workflows/nuvio-c.yml` | The Nuvio C build robot. See section 7. |
-| `docs/` | These docs, approved plans not yet built (`docs/ROUND_113.md`), plus upstream's `essential-mode.md`, `USENET_SORTING.md`, `architecture/`. Root `*.md` other than README are upstream's; leave them for clean merges. |
+| `docs/` | These docs, approved plans not yet built, plus upstream's `essential-mode.md`, `USENET_SORTING.md`, `architecture/`. Root `*.md` other than README are upstream's; leave them for clean merges. |
 | `DV7/`, `org/`, `libmpv-android/`, `baselineprofile/`, `.idea/`, `.kotlin/` | Ignore: native/vendored/tooling. |
 
 Inside `src/`:
@@ -152,7 +152,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Quality badges, editions | `data/quality/`, `ui/screens/detail/NuvioCQualityLine.kt`, logos `res/drawable/nuvio_c_logo_*.xml` |
 | Award laurels, Where to watch | `ui/screens/detail/NuvioCLaurels.kt`, `core/nuvioc/NuvioCLaurelRules.kt`, `NuvioCDetailInfo.kt`, `NuvioCDetailExtras.kt` |
 | Reviews | `ui/screens/detail/NuvioCReviews70.kt`, `NuvioCComments69.kt`, `data/nuvioc/NuvioCCommentSources.kt` |
-| Series ratings graph | `ui/screens/detail/NuvioCSeriesGraph.kt`, `data/repository/ImdbEpisodeRatingsRepository.kt` |
+| Series ratings graph, episode search | `ui/screens/detail/NuvioCSeriesGraph.kt`, `NuvioCEpisodeSearch113.kt`, rules `core/nuvioc/NuvioCRound113Rules.kt`, `data/repository/ImdbEpisodeRatingsRepository.kt` |
 | Background trailers | `ui/components/BackgroundTrailerLayer.kt`, `NuvioCTrailer*.kt`, `core/player/BackgroundTrailerController.kt`, `data/trailer/` |
 | Episode shuffle | `domain/model/NuvioCShufflePick.kt`, `data/local/EpisodeShuffleStore.kt`, `EpisodeShuffleDialog.kt`, `core/player/EpisodeShufflePlayback.kt` |
 | Ratings to trackers | `data/nuvioc/NuvioCRatingService.kt`, `core/tracking/TrackingRatings.kt` |
@@ -161,7 +161,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Calendar, Upcoming row | `core/calendar/`, `ui/screens/calendar/`, `ui/screens/home/HomeComingUp.kt`, settings `CalendarSettingsSection.kt`, `NuvioCCalendarSettings78.kt` |
 | Activity | `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`, `NuvioCActivityStore.kt` |
 | Live TV | page `ui/screens/livetv/NuvioCLiveScreen.kt`, player and Multiview `NuvioCLivePlayerScreen.kt` + `NuvioCLiveEngine.kt` (own ExoPlayer, one per picture), highlight rules `core/nuvioc/live/NuvioCLiveNav.kt` (pure: one focus holder per page, no per-row focus), names / retries `NuvioCLiveRules.kt`, readers `NuvioCLiveParsers.kt`, storage `data/nuvioc/live/NuvioCLiveDb.kt`, updates `NuvioCLiveRepo.kt`, games `NuvioCLiveSports.kt`, phone page `core/server/NuvioCLiveSetupServer.kt`; text is in the Kotlin files, not strings.xml |
-| Concierge | page `ui/screens/concierge/` (rows `NuvioCConciergeRows110.kt`, their order `data/nuvioc/NuvioCConciergeLines.kt`), Home bar `ui/screens/home/NuvioCConciergeHome109.kt`, choosing `core/nuvioc/NuvioCConciergeEngine.kt` (pure) and `NuvioCConciergeThemes.kt`, data `data/nuvioc/NuvioCConcierge.kt`, settings `NuvioCConciergeSettings.kt` |
+| Concierge | page `ui/screens/concierge/NuvioCConciergePage112.kt`, its rows and doors `data/nuvioc/NuvioCConciergeLines.kt`, all its wording `core/nuvioc/NuvioCConciergeWords112.kt`, Home bar `ui/screens/home/NuvioCConciergeHome109.kt`, choosing `core/nuvioc/NuvioCConciergeEngine.kt` (pure) and `NuvioCConciergeThemes.kt`, data `data/nuvioc/NuvioCConcierge.kt`, settings `NuvioCConciergeSettings.kt` |
 | Insights (Taste in the code) | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt` |
 | Focus ring on Home rows (Fixed / Gliding) | `ui/components/LightweightCard.kt`, `ui/components/NuvioCFocusGlide106.kt`, row scroll in `ui/screens/home/ModernHomeRows.kt`; other rows and grids: `NuvioCGlideRow107` / `NuvioCGlideGrid107` in the same file |
 | Your ratings, all services together | `data/nuvioc/NuvioCRatingService.kt` (`allRated`), merge rules in `core/nuvioc/NuvioCRound107Rules.kt` |
@@ -169,6 +169,9 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Library bar, add-to-lists panel | `ui/screens/library/NuvioCLibraryBar95.kt`, `ui/components/posteroptions/NuvioCListPicker95.kt` |
 | Collections, Cast | `ui/screens/collection/FolderDetailViewModel.kt`, `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
 | Service health | `core/nuvioc/health/`, `ui/screens/addon/NuvioCHealth*.kt`, `AddonManagerScreen.kt` |
+| Details rows that arrive late | `core/nuvioc/NuvioCStill112.kt` (when they may load and draw), `ui/screens/detail/NuvioCLateRow112.kt` |
+| Skip times | `data/repository/SkipIntroRepository.kt`, `data/nuvioc/NuvioCSkipSources113.kt`, settings `NuvioCSkipSourcesSettings113.kt` |
+| Short messages | `ui/components/NuvioCMessage112.kt` (use it, not `Toast.makeText`) |
 | Profile screen, weather | `ui/screens/profile/NuvioCProfile*.kt`, `ui/components/NuvioCProfileBg.kt`, `core/nuvioc/NuvioCWeather90.kt`, `NuvioCZoneSuggest90.kt` |
 | Start-up, splash | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `core/NuvioCPerf.kt` |
 | Sidebar | `ui/components/SidebarNavigation.kt`, `src/NuvioCFadeSidebar.kt`, `ui/components/NuvioCSidebarStyle.kt`, `src/ModernSidebarBlurPanel.kt`; Prism: `src/NuvioCPrismScaffold.kt` (morph, keys), `src/NuvioCPrismPanel.kt` (look, picker), `src/NuvioCPrismProfiles.kt` (switch, PIN, Add Profile), `sidebar-renderer/` |
