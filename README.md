@@ -1,67 +1,70 @@
 # Nuvio C
 
-A personal fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) for Android TV. It tracks every official release, betas included, and adds features and refinements on top. Accounts, Nuvio Sync, add-ons and integrations work as in the official app, and Nuvio C installs beside it (`com.nuvio.tv.c`).
+A personal Android TV fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV): everything in the official app, plus daily picks, Live TV, a deeper calendar, viewing stats and a reworked player.
 
-**Download:** [latest release](https://github.com/savantguarded/NuvioC/releases/latest) (Android TV, armeabi-v7a). The app updates itself from this repository.
+**[Download the latest release](https://github.com/savantguarded/NuvioC/releases/latest)** · Based on official 1.2.0-beta.9
 
-**Current base:** official 1.2.0-beta.9.
+- Installs beside the official app and updates itself from this repository.
+- Your Nuvio account, add-ons and integrations work as before.
+- Built and tuned for real TVs with as little as 2 GB of memory.
 
-## Features
+## Headline features
+
+| | |
+|---|---|
+| **Concierge** | Films and shows picked for each profile every day, each with the reason why. Has its own page and a bar on Home. |
+| **Explore** | Build a pick from genre, theme, year, rating, language, runtime and more, then shuffle one or see them all. Filters can be saved. |
+| **Live TV** *(new)* | Bring your own Xtream, M3U or Stalker provider: channels, guide, sports and Multiview. No channels are included. |
+| **Next episode, ready early** | The next episode's sources are found and unlocked while you watch, so pressing Next doesn't start a new search. |
+| **Calendar** | Upcoming episodes and films from your library and lists, with reminders, Coming Soon and an Upcoming row on Home. |
+| **Insights** | Your viewing by month, year or all time: habits, genres, people, and a Wrapped for every year. |
+| **Series ratings graph** | Every episode's rating at a glance, with search by number or name. |
+| **Modern player** | Title logo, clean controls you can reorder, and one matching side panel for subtitles, audio, sources, episodes and cast. |
+
+## Everyday refinements
 
 ### Player
-- **Two control layouts.** Default (the official row, refined) and Modern (text pills, centred transport, More sheet). Button order is editable in both.
-- **Modern side panels.** Subtitles, Audio, Sources, Episodes, Chapters, Details, Watch Party and Delay share one card look and slide-in.
-- **On-screen information.** Title logo, quality badges of the playing release, button names on focus, and a Details panel with About, Cast and Crew.
-- **Next episode ready early.** Sources for the next episode are found and unlocked during playback, so Next starts in a second or two.
-- **Last played stream.** The stream list and Sources panel mark and start on the release you last used.
-- **Loading and pause screens.** Provider, file, ratings and synopsis while loading; title details on an idle pause.
-- **Watch Party.** People, code and controls in one panel, with a top pill showing whether everyone is in sync.
+- **Remembers your stream.** The source list opens on the release you last played.
+- **Smarter skipping.** Intro and credit times from five sources, in your order; when two agree, that answer wins.
+- **Useful waiting screens.** Synopsis and file name while loading; title details when paused.
+- **Stream info, two ways.** A plain-language page first, full stats for nerds one press away.
+- **Watch Party.** People, code and controls in one panel, with a small pill showing whether everyone is in sync.
 
-### Subtitles and audio
-- **Subtitle refinements.** Lifted above the controls, font picker, outline width, SDH preference and two-line track rows.
-- **Subtitle sync.** Official auto sync in the Modern panel look; results remembered per profile, title and file.
-- **HDR dimming.** Subtitles and controls dim during HDR, HLG and Dolby Vision, detected from the stream.
-- **Per-format passthrough.** Choose which formats (DTS, TrueHD, DD+ and others) go to the receiver; the rest decode as multichannel PCM.
-- **Night mode.** Dynamic range compression with an optional schedule.
+### Sound, subtitles and HDR
+- **Passthrough by format.** Choose which of Dolby Digital, DD+, TrueHD, DTS and DTS-HD go to your soundbar or receiver; the TV decodes the rest.
+- **Night mode.** Evens out loud and quiet scenes, on a schedule if you like.
+- **HDR dimming.** Subtitles and controls soften during HDR and Dolby Vision, so white text doesn't glare.
+- **Subtitles that behave.** They lift above the controls, remember their sync for each file, and can default to your add-on.
 
 ### Details page
-- **Hero.** Title logo, facts, ratings (MDBList, IMDb, TMDB), tagline, award laurels and a quality line from real releases, editions included.
-- **Series ratings graph.** Every episode rating by season, from IMDb or your own ratings.
-- **Reviews.** Trakt, IMDb and TMDB reviews in one row with a full-screen reader.
-- **Where to watch and More like this.** Streaming services in your region; Trakt recommendations topped up from TMDB.
-- **Ratings to every tracker.** One rating goes to Trakt, Simkl and MDBList, with a prompt after a finished film.
-- **Trailers.** Sound toggle, one Back to exit, resume after Sources, IMDb fallback when YouTube rate-limits.
-- **Episode shuffle.** A kept random episode per show, shared by Home and the details Play button.
+- **Quality before you press Play.** Resolution, HDR, audio and edition badges read from real releases.
+- **Worth knowing.** Award wins, where to watch in your region, and reviews from Trakt, IMDb and TMDB.
+- **Rate once.** One rating goes to Trakt, Simkl and MDBList.
+- **Episode shuffle.** Keeps one random episode per show until you watch it or change it.
+- **Better trailers.** Sound toggle, one Back to exit, and an IMDb fallback when YouTube refuses.
 
 ### Home and browsing
-- **Featured carousel.** Full-screen titles with context tags, ratings, quality badges and a Play button that names the episode; opens instantly on the last set.
-- **Modern Home.** Longer synopsis, a Starring line, logos sized to the space, rows that fade under the hero, Extra large cards.
-- **Search.** Modern and Default result layouts with the query shown on the focused row.
-- **Library.** Slim one-bar layout with official status tabs and Random pick; a redesigned add-to-lists panel with source tabs.
-- **Sidebar.** Extra Fade and Modern styles (Modern: a glass menu that morphs from the page pill, with profile switching inside it); held keys stop at page edges instead of wrapping.
+- **Featured carousel.** Full-screen titles that open instantly, with a Play button that names the episode.
+- **New episode count.** Continue Watching says how many new episodes are waiting.
+- **Sidebar styles.** Classic, Fade, or Modern: a glass pill that opens into the menu, with profile switching inside.
+- **Focus that stays put.** Back returns to the poster you left, held keys stop at the edge, and movement can be fixed or gliding.
+- **Activity.** Your play history by day, with filters and a jump to any month.
+- **Library.** Bigger posters, a fixed header, Random pick and a redesigned add-to-lists panel.
+- **Filmographies.** Real roles only, sortable, down to the exact episode of a guest part.
 
-### Discovery
-- **Explore.** Filter-driven picks from TMDB (genre, theme, year, rating, language, origin, runtime and more), with Shuffle, See all and saved filters.
-- **Concierge.** Films and shows picked for each profile every day, with the reason for each, and a bar on Home.
-- **Activity.** Play history by day with a detail card, filters and month jump.
-- **Insights.** Per-profile viewing statistics: Overview, Discover, Stats and Wrapped.
+### Profiles and upkeep
+- **Truly separate profiles.** Taste, history and ratings never cross over, and most settings follow your Nuvio account.
+- **Service Health.** Shows whether your add-ons, debrid service and trackers are up, before you blame the TV.
+- **Your look.** Extra app and subtitle fonts, larger cards, and a backdrop, clock and weather on the profile screen.
 
-### Live TV
-- **Your own provider.** Xtream, M3U or Stalker, with Channels, Guide, Sports and Multiview on a page of their own. Nuvio C comes with no channels.
+## Before you install
 
-### Calendar
-- **Extended calendar.** Episodes of followed shows plus films, MDBList and your own lists, in List or Month view with a time zone choice.
-- **Coming Soon and reminders.** Notable new releases with filters, reminder bells, a release pop-up and an Upcoming row on Home.
-
-### Profiles, settings and services
-- **Profile screen.** Profiles in a left column over a per-profile backdrop, with a weather pill beside the clock.
-- **Per-profile settings.** Fork settings sync per profile through the Nuvio account; personal data never crosses profiles.
-- **Service Health.** Checks add-ons, debrid, trackers and websites, on the TV or through your own status pages.
-- **Integrations.** Simkl device login, steadier Trakt sign-in, your own TVDB key.
-
-### Performance
-- Tuned for 2 GB devices: baseline profile, start-up job queue, quick Home after picking a profile, lighter details rendering and fast player exit.
+- Android TV or Google TV on a device that runs 32-bit ARM (`armeabi-v7a`) apps, which covers most TVs and boxes.
+- English only.
+- This is an unofficial personal project. Please report Nuvio C problems [here](https://github.com/savantguarded/NuvioC/issues), not to the Nuvio team.
 
 ## Credits and licence
 
-Built on [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) by the Nuvio team. Live TV includes the Stalker portal client from [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV) by ghbarker, homelessbrian and contributors, whose fork also guided how odd playlists and guides are read. Licensed under the [GNU GPL v3.0](./LICENSE).
+Built on [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) by the Nuvio team. Live TV includes the Stalker portal client from [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV) by ghbarker, homelessbrian and contributors, whose fork also guided how odd playlists and guides are read. The calendar started from ysosrs123's Nuvio fork, which also inspired the gliding focus. Some skip times come from [SkipDB](https://skipdb.tv) (ODbL) and [TheIntroDB](https://theintrodb.org).
+
+Licensed under the [GNU GPL v3.0](./LICENSE). How the fork is put together: [architecture](./docs/ARCHITECTURE.md) and [fork changes](./docs/FORK_CHANGES.md).
