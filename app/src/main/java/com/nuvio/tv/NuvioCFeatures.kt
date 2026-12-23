@@ -1872,4 +1872,8 @@ object NuvioCFeatures {
     const val FILMOGRAPHY_COUNTS_110 = true
     /** Gliding focus on Cast, Reviews, Companies and Trailers moves by drawn frames, so a slow moment can't swallow it. Off = round 108: by the clock. */
     const val GLIDE_STEADY_110 = true
+
+    // ---- Round 111 (2026-12-23) ----
+    /** Live TV: a sidebar page for your own TV provider with Channels, Guide, Sports and Multiview, its player, reminders and settings. Off = none of it, and nothing is fetched or stored. */
+    const val LIVE_TV_111 = true
 }

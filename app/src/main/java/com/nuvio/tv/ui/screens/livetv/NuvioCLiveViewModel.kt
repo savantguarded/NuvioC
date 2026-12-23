@@ -1,0 +1,301 @@
+package com.nuvio.tv.ui.screens.livetv
+
+// [fork] Nuvio C round 111 LIVE_TV_111: the Live TV page. Holds one place (NuvioCLiveNav.Pos) and only the listings near it.
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.core.nuvioc.live.LiveChannel
+import com.nuvio.tv.core.nuvioc.live.LiveGroup
+import com.nuvio.tv.core.nuvioc.live.LiveProgram
+import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav
+import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Pos
+import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Zone
+import com.nuvio.tv.core.nuvioc.live.NuvioCLiveRules
+import com.nuvio.tv.data.nuvioc.live.LiveGame
+import com.nuvio.tv.data.nuvioc.live.NuvioCLiveArt
+import com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs
+import com.nuvio.tv.data.nuvioc.live.NuvioCLiveRepo
+import com.nuvio.tv.data.nuvioc.live.NuvioCLiveSports
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
+import javax.inject.Inject
+
+/** What the player is asked to show, and what the page should show when it closes. Never saved. */
+object NuvioCLiveSession {
+    data class Start(val channel: LiveChannel?, val list: List<LiveChannel>, val listName: String, val version: Int? = null, val multi: List<LiveChannel>? = null)
+    var start: Start? = null
+    var current: String? = null
+    var openGuide = false
+    /** The pictures left in Multiview, so opening it again brings them back. */
+    var panes: List<LiveChannel> = emptyList()
+}
+
+enum class NuvioCLiveStage { LOADING, ADD, CHOOSE, READY }
+
+@HiltViewModel
+class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @ApplicationContext private val context: Context) : ViewModel() {
+    var stage by mutableStateOf(NuvioCLiveStage.LOADING); private set
+    var pos by mutableStateOf(Pos()); private set
+    var groups by mutableStateOf<List<LiveGroup>>(emptyList()); private set
+    var rows by mutableStateOf<List<LiveChannel>>(emptyList()); private set
+    /** False while a group's channels are being read, so "Nothing here" never flashes. */
+    var rowsReady by mutableStateOf(false); private set
+    var now by mutableStateOf(System.currentTimeMillis()); private set
+    val programs = mutableStateMapOf<String, List<LiveProgram>>()
+    var art by mutableStateOf<Pair<String, NuvioCLiveArt>?>(null); private set
+    var message by mutableStateOf<String?>(null); private set
+    var bells by mutableStateOf<Set<String>>(emptySet()); private set
+    var games by mutableStateOf<List<LiveGame>>(emptyList()); private set
+    var gameChannels by mutableStateOf<Map<String, List<LiveChannel>>>(emptyMap()); private set
+    var gamesReady by mutableStateOf(false); private set
+    var day by mutableStateOf(0); private set
+    var mine by mutableStateOf(false); private set
+
+    val config = NuvioCLivePrefs.config
+    private var loadRows: Job? = null
+    private var loadPrograms: Job? = null
+    private var loadArt: Job? = null
+    private var loadGames: Job? = null
+    private var said: Job? = null
+    private val asked = HashSet<Int>()
+    private var greeted = false
+
+    init {
+        repo.start()
+        bells = NuvioCLivePrefs.reminders(context).toSet()
+        viewModelScope.launch { repo.changes.drop(1).collect { reload(keep = true) } }
+        viewModelScope.launch { while (isActive) { delay(20_000); now = System.currentTimeMillis(); if (pos.tab == NuvioCLiveNav.GUIDE) pos = pos.copy(from = maxOf(pos.from, NuvioCLiveRules.floor(now)), time = maxOf(pos.time, NuvioCLiveRules.floor(now))) } }
+    }
+
+    /** Runs each time the page shows. Returns true when the last channel should start by itself. */
+    fun open(): Boolean {
+        repo.start()
+        now = System.currentTimeMillis()
+        bells = NuvioCLivePrefs.reminders(context).toSet()
+        val cfg = config.value
+        val first = !greeted
+        greeted = true
+        if (first && cfg.openGuide) pos = pos.copy(tab = NuvioCLiveNav.GUIDE, head = NuvioCLiveNav.GUIDE)
+        if (NuvioCLiveSession.openGuide) pos = pos.copy(tab = NuvioCLiveNav.GUIDE, head = NuvioCLiveNav.GUIDE, zone = Zone.LIST)
+        if (pos.tab == NuvioCLiveNav.GUIDE) pos = pos.copy(time = now, from = NuvioCLiveRules.floor(now))
+        reload(keep = !first)
+        repo.freshen()
+        return first && cfg.startLast && cfg.recent.isNotEmpty() && NuvioCLivePrefs.providers.value.isNotEmpty()
+    }
+
+    fun reload(keep: Boolean) {
+        viewModelScope.launch {
+            if (NuvioCLivePrefs.providers.value.isEmpty()) { stage = NuvioCLiveStage.ADD; rows = emptyList(); groups = emptyList(); return@launch }
+            val name = groups.getOrNull(pos.group)?.name
+            val list = repo.groups()
+            if (list.none { it.special == null } && list.all { it.count == 0 }) { groups = list; stage = NuvioCLiveStage.CHOOSE; return@launch }
+            groups = list
+            val saved = config.value.group
+            val at = (if (keep) list.indexOfFirst { it.name == name } else -1).takeIf { it >= 0 } ?: list.indexOfFirst { it.name == saved && it.count > 0 }.takeIf { it >= 0 }
+                ?: list.indexOfFirst { it.count > 0 }.coerceAtLeast(0)
+            if (at != pos.group) pos = pos.copy(group = at, row = 0)
+            readRows(wait = 0)
+            if (pos.tab == NuvioCLiveNav.SPORTS) readGames()
+        }
+    }
+
+    private fun readRows(wait: Long) {
+        loadRows?.cancel()
+        rowsReady = false
+        val g = groups.getOrNull(pos.group) ?: return
+        loadRows = viewModelScope.launch {
+            delay(wait)
+            val list = repo.channels(g)
+            programs.clear(); asked.clear()
+            rows = list; rowsReady = true
+            val was = NuvioCLiveSession.current
+            if (was != null) { list.indexOfFirst { it.key == was }.takeIf { it >= 0 }?.let { pos = pos.copy(row = it) }; NuvioCLiveSession.current = null }
+            NuvioCLiveSession.openGuide = false
+            stage = NuvioCLiveStage.READY
+            pos = NuvioCLiveNav.fit(pos, page())
+            // the first real list takes the highlight, unless you are already somewhere else
+            if (list.isNotEmpty() && !landed && pos.zone == Zone.GROUPS) pos = pos.copy(zone = Zone.LIST)
+            landed = true
+            near()
+        }
+    }
+    private var landed = false
+
+    fun page() = NuvioCLiveNav.Page(groups.size, rows.size, liveGames().size, laterGames().size, now, SPAN) { r -> rows.getOrNull(r)?.let { programs[it.key] }.orEmpty() }
+
+    /** Null = let the sidebar have it. */
+    fun move(dx: Int, dy: Int, held: Boolean): Boolean {
+        val before = pos
+        val after = NuvioCLiveNav.move(before, page(), dx, dy, held) ?: return false
+        if (after == before) return true
+        pos = after
+        if (after.group != before.group) { groups.getOrNull(after.group)?.let { NuvioCLivePrefs.group(context, it.name) }; rows = emptyList(); readRows(wait = 110) }
+        if (after.tab != before.tab && after.tab == NuvioCLiveNav.SPORTS) readGames()
+        near()
+        return true
+    }
+
+    /** Back: tabs first, then the sidebar. */
+    fun back(): Boolean = when (pos.zone) {
+        Zone.HEAD -> false
+        Zone.PANEL -> if (rows.isNotEmpty()) { pos = pos.copy(zone = Zone.LIST); true } else { pos = pos.copy(zone = Zone.HEAD, head = pos.tab); true }
+        else -> { pos = pos.copy(zone = Zone.HEAD, head = pos.tab); true }
+    }
+
+    fun enterPage() { pos = NuvioCLiveNav.enter(pos, page()); near() }
+    fun land(zone: Zone) { pos = NuvioCLiveNav.fit(pos.copy(zone = zone), page()); near() }
+
+    // ---- listings near the highlight ----
+
+    private fun near() {
+        val block = pos.row / BLOCK
+        val want = (block - 1..block + 1).filter { it >= 0 && it * BLOCK < rows.size && it !in asked }
+        if (want.isNotEmpty() && pos.tab != NuvioCLiveNav.SPORTS) {
+            asked += want
+            val list = want.flatMap { rows.drop(it * BLOCK).take(BLOCK) }
+            loadPrograms = viewModelScope.launch {
+                val t = System.currentTimeMillis()
+                val got = repo.programs(list, NuvioCLiveRules.floor(t), t + 36 * 3_600_000L)
+                if (programs.size > 400) { val keep = rows.drop(maxOf(0, pos.row - 60)).take(120).map { it.key }.toSet(); programs.keys.retainAll(keep); asked.retainAll { it in block - 3..block + 3 } }
+                programs.putAll(got)
+                picture()
+            }
+        }
+        picture()
+    }
+
+    /** The programme under the highlight. */
+    fun here(): LiveProgram? = rows.getOrNull(pos.row)?.let { programs[it.key] }?.let { NuvioCLiveRules.at(it, if (pos.tab == NuvioCLiveNav.GUIDE) pos.time else now) }
+
+    private fun picture() {
+        loadArt?.cancel()
+        val p = here() ?: return
+        if (art?.first == p.title) return
+        loadArt = viewModelScope.launch { delay(350); repo.art(p)?.let { art = p.title to it } }
+    }
+
+    // ---- actions ----
+
+    fun say(text: String) { said?.cancel(); message = text; said = viewModelScope.launch { delay(3_200); message = null } }
+
+    fun favourite(ch: LiveChannel) {
+        NuvioCLivePrefs.toggleFavourite(context, ch.key)
+        refreshSpecial()
+    }
+
+    fun hide(ch: LiveChannel) { NuvioCLivePrefs.list(context, "hidden", config.value.hidden + ch.key); say("Hidden. Bring it back in Settings, Live TV."); readRows(0) }
+
+    private fun refreshSpecial() {
+        viewModelScope.launch {
+            groups = repo.groups()
+            pos = NuvioCLiveNav.fit(pos, page())
+            if (groups.getOrNull(pos.group)?.special != null) readRows(0)
+        }
+    }
+
+    fun bell(start: Long, title: String, channel: String) {
+        val on = NuvioCLivePrefs.toggleReminder(context, start, title, channel)
+        bells = NuvioCLivePrefs.reminders(context).toSet()
+        say(if (on) "Reminder set for ${nuvioCLiveClock(start)}" else "Reminder removed")
+    }
+    fun hasBell(start: Long, title: String) = bells.any { it.startsWith("$start|") && it.split('|').getOrNull(1) == title.replace('|', ' ') }
+
+    fun play(ch: LiveChannel, version: Int? = null, list: List<LiveChannel> = rows, name: String = groups.getOrNull(pos.group)?.name.orEmpty()) {
+        NuvioCLiveSession.start = NuvioCLiveSession.Start(ch, if (list.any { it.key == ch.key }) list else listOf(ch) + list, name, version)
+    }
+
+    fun multi(add: LiveChannel?) {
+        val old = NuvioCLiveSession.panes
+        val max = nuvioCLivePanes(context)
+        val list = when { add == null -> old; old.any { it.key == add.key } -> old; else -> old.take(max - 1) + add }
+        NuvioCLiveSession.start = NuvioCLiveSession.Start(null, rows, groups.getOrNull(pos.group)?.name.orEmpty(), multi = list.take(max))
+    }
+
+    suspend fun last(): LiveChannel? = repo.byKeys(config.value.recent.take(1)).firstOrNull()
+
+    fun fix(ch: LiveChannel, gid: String) { viewModelScope.launch { repo.fixGuide(ch, gid) } }
+
+    /** Search: on now first, then later. */
+    internal suspend fun results(text: String, play: (LiveChannel, Int?) -> Unit): List<LiveOption> {
+        val (channels, later) = repo.search(text)
+        val t = System.currentTimeMillis()
+        val on = repo.programs(channels, t, t + 60_000)
+        val seen = channels.map { it.key }.toMutableSet()
+        val (live, soon) = later.partition { it.second.start <= t }
+        return channels.map { ch -> LiveOption(ch.name, on[ch.key]?.firstOrNull()?.title.orEmpty()) { play(ch, null) } } +
+            live.filter { seen.add(it.first.key) }.map { (ch, p) -> LiveOption(p.title, "On now, ${ch.name}") { play(ch, null) } } +
+            soon.map { (ch, p) -> LiveOption(p.title, "${nuvioCLiveDay(p.start)}${nuvioCLiveClock(p.start)}, ${ch.name}. OK to be reminded.") { bell(p.start, p.title, ch.key) } }
+    }
+
+    // ---- Sports ----
+
+    fun day(): LocalDate = LocalDate.now().plusDays(day.toLong())
+    private fun shown() = NuvioCLiveSports.order(games.filter { !mine || NuvioCLiveSports.isMine(it, config.value.teams) }, config.value.teams)
+    fun liveGames(): List<LiveGame> = if (pos.tab != NuvioCLiveNav.SPORTS) emptyList() else shown().filter { it.live }
+    fun laterGames(): List<LiveGame> = if (pos.tab != NuvioCLiveNav.SPORTS) emptyList() else shown().filter { !it.live }.sortedBy { if (it.state == "post") 1 else 0 }
+
+    fun pill(i: Int) {
+        when (i) {
+            0, 1, 2 -> if (day != i) { day = i; games = emptyList(); gameChannels = emptyMap(); gamesReady = false; readGames() }
+            3 -> if (config.value.teams.isEmpty() && !mine) say("Hold OK on a game to follow a team, or add teams in Settings, Live TV.") else mine = !mine
+            else -> NuvioCLivePrefs.flag(context, "scores", !config.value.hideScores)
+        }
+    }
+
+    fun follow(team: String) { NuvioCLivePrefs.toggleTeam(context, team) }
+    fun wrongChannel(g: LiveGame, ch: LiveChannel) {
+        NuvioCLivePrefs.setNote(context, "team", g.home.name, ch.key)
+        gameChannels = gameChannels + (g.id to (listOf(ch) + gameChannels[g.id].orEmpty().filter { it.key != ch.key }))
+        say("Remembered for ${g.home.short}")
+    }
+
+    private fun readGames() {
+        loadGames?.cancel()
+        val leagues = NuvioCLiveSports.LEAGUES.filter { it.id in config.value.leagues }
+        val date = day(); val zone = ZoneId.systemDefault()
+        loadGames = viewModelScope.launch {
+            var found = emptyMap<String, List<LiveChannel>>()
+            var known = 0
+            suspend fun read(list: List<NuvioCLiveSports.League>) {
+                list.chunked(3).forEach { part ->
+                    val got = part.associateWith { repo.scoreboard(it, date, zone) }
+                    val gone = got.filterValues { it != null }.keys.map { it.id }.toSet() // no answer keeps what was there
+                    val all = games.filter { it.leagueId !in gone } + got.values.filterNotNull().flatten()
+                    games = all.sortedWith(compareBy({ g -> leagues.indexOfFirst { it.id == g.leagueId }.takeIf { g.live } ?: 0 }, { it.start }))
+                    pos = NuvioCLiveNav.fit(pos, page())
+                }
+            }
+            read(leagues)
+            gamesReady = true
+            while (isActive) {
+                if (games.size != known) { known = games.size; found = repo.findGames(games.filter { it.state != "post" }); gameChannels = found }
+                delay(30_000)
+                val t = System.currentTimeMillis()
+                val busy = games.filter { it.live || (it.state == "pre" && it.start < t) }.map { it.leagueId }.toSet()
+                if (busy.isNotEmpty() && pos.tab == NuvioCLiveNav.SPORTS && !repo.playing) read(leagues.filter { it.id in busy })
+            }
+        }
+    }
+
+    fun leave() { loadGames?.cancel(); loadGames = null }
+    fun resumeGames() { if (pos.tab == NuvioCLiveNav.SPORTS && loadGames == null) readGames() }
+
+    companion object {
+        const val SPAN = 170 * 60_000L // 2 h 50 min across the Guide
+        private const val BLOCK = 12
+    }
+}
+
+internal fun nuvioCLivePanes(context: Context): Int = NuvioCLivePrefs.panes(context).takeIf { it in 2..4 } ?: if (com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier) 2 else 4

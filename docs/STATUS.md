@@ -2,10 +2,12 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Published: round 110 (run 51324574753), after rounds 108 and 109 (run 51238632781). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-23. Published: round 111 (Live TV), after round 110 (run 51324574753). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 110.
+- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 111.
+- Round 111 (canvas and walkthrough "Nuvio C: Live TV", plan in project doc `live-tv-plan`): Live TV, one switch `LIVE_TV_111`. Tests: `NuvioCLiveTvTest.kt`. Written without a provider to try it on: nothing in it has played a real stream yet.
+- Live TV choices: own game finder instead of homelessbrian's (his is 2,256 lines); guide for kept groups only, three days; `com/nuvio/stalker/` copied unchanged, its film and series parts unused.
 - Round 110 (canvas "Nuvio C: Concierge round 110", decisions in project doc `concierge-build-status`): 8 switches ending in `_110`. The Concierge page itself was rewritten without a switch (`CONCIERGE_109` off = no page). Tests: `NuvioCRound110Test.kt`.
 - Round 109: Concierge, switches `CONCIERGE_109`, `CONCIERGE_HOME_109`, `SIDEBAR_ORDER_109`. Design, tests and numbers: project doc `concierge-v3-proposal`. Tests: `NuvioCRound109Test.kt`. Age limits do not exist in the app, so Concierge has none.
 - Round 106 (canvas "Nuvio C: Round 106"): 16 switches ending in `_106` in `NuvioCFeatures.kt`, each with what it does and what Off gives. Rules and tests: `core/nuvioc/NuvioCRound106Rules.kt`.
@@ -23,6 +25,15 @@ Updated: 2026-12-23. Published: round 110 (run 51324574753), after rounds 108 an
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
+## Still to check on the TV (round 111), riskiest first
+- Add a provider on the TV and from a phone; a wrong login says so; a very long list imports without the app closing.
+- Channel starts and changes: time to picture, sound on the soundbar after each change, HLS and TS, a drop moves to the next version.
+- One-stream provider: changing channel is not refused; Multiview shows the refusal in that picture only.
+- Multiview with two pictures on the TCL (four on the onn); sound follows the highlight, Dolby channels go quiet when left.
+- Highlight: held keys stop at edges, Up lands on the open tab, Back from the player returns to the channel, dialogs give it back.
+- Guide: long names, now line, the last cell's ring; Sports: right channel for each game; reminders over another page.
+- Memory after an hour, Match frame rate, sleep timer, Home button and back.
+
 ## Still to check on the TV (rounds 109 and 110), riskiest first
 - Concierge page: opens on the first card from Home and from the sidebar; Up / Down keeps your place in each row; back from a title lands on it; held keys keep up; the last rows are not cut.
 - After "Not today" / a rating the next card takes focus. "You watched these" opens the rating box on OK.
@@ -34,25 +45,8 @@ Updated: 2026-12-23. Published: round 110 (run 51324574753), after rounds 108 an
 - Carousel: no badges, no lone bar, block still sits right. Details badges unchanged. Filmography tabs with numbers.
 - Home stays smooth 3 to 4 minutes after start (the daily set is made then). A profile with no history: Pick five you love.
 
-## Still to check on the TV (round 108)
-- Cold start after clearing the cache: ratings and badges slide in on the first slide. Off: `FEATURED_FIRST_108`.
-- Loading: no jump of the logo between source search and player; words slide up; ratings line.
-- Filmography: opening and closing the biography is smooth; Down / Up between photo, pills and posters; closing returns to the photo.
-- Content warnings: controls or a panel, then back: they return without the entrance. Gliding on Cast, Reviews, Companies, Trailers.
-- Episode row after the player: no slide after focus lands (Fixed and Gliding).
-- Settings: Layout > Sidebar (page switches at the end), Poster Card (Focus movement first), Trailers; Playback > Audio (languages first, passthrough low). Off: `SETTINGS_ORDER_108`.
-
-## Still to check on the TV (round 107), riskiest first
-- Home: sidebar Home once, then open and leave titles from deep rows: focus stays on the poster (Fixed and Gliding, carousel on).
-- HDR10 file on DV Auto: badge says HDR10, dim still works; DV file and DV7 remux still say DOLBY VISION.
-- Trailer: idle full screen takes OK / Left / Right / Back like the trailer button; Sources and Back: it carries on after about a second; nothing after a film was played.
-- Episode row right after the player: Left / Right at once stays in the row.
-- Gliding in filmography, episodes, Collection, More like this, Library, Explore: no jumps, held keys keep up.
-- Insights: ratings count with MDBList / Simkl only accounts and against the sites; New shows tile and page; 1, 2, 3 faces.
-- Onn 4K Pro: carousel to Continue Watching. If still uneven, take a perfetto trace over adb.
-- Buffering just after the start: read Diagnostics > Last playback > Last rebuffer right after it happens.
-
 ## Still to check on the TV (earlier builds)
+- Rounds 107 and 108: see this file at commit `8b0605d`.
 - Rounds 104 to 106 and beta.9: see this file at commit `d5b60db`. DV Profile 7 remuxes on Auto are the riskiest.
 - Rounds 97 to 103: see this file at commit `5a4dc46`.
 - Older checks (88 to 95): see this file at commit `fb76fcb`.

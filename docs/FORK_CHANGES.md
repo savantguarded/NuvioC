@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 816 switches, 5 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
+Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 817 switches, 5 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -74,10 +74,13 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 
 ## Calendar and Activity
 - Calendar (List / Month) is fully Nuvio C's: TVDB, Trakt, MDBList and TMDB Coming Soon sources, Extended switch, Coming Soon filters, bells shared with details, reminder pop-up, art fallbacks, Dropped / On hold shows leave it; time zone picker with a Suggested row from the connection (`core/nuvioc/NuvioCZoneSuggest90.kt`); Home Upcoming row (`CALENDAR_*`, `UPCOMING_*`, `core/calendar/`, `ui/screens/calendar/`).
-- Activity page after Library: play history by day in Calendar's List look, side card with clearlogo (a late logo fades in over the name, `ACTIVITY_LATE_LOGO_93`), filter and month jump, Hide / Remove, play log on this TV; Library's Watched list retired; whole-history profiles (Nuvio Sync only) merge by id index off the main thread (`ACTIVITY_FAST_103`) (`ACTIVITY_*`, `LIBRARY_NO_WATCHED`, `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`).
+- Activity page after Library: play history by day in Calendar's List look, side card with clearlogo, filter and month jump, Hide / Remove, play log on this TV; Library's Watched list retired (`ACTIVITY_*`, `LIBRARY_NO_WATCHED`, `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`).
+
+## Live TV
+- Own sidebar page (`LIVE_TV_111`): Channels, Guide, Sports, Multiview; Xtream, M3U, Stalker. Providers per TV, encrypted, never synced or logged. `com/nuvio/stalker/` is copied unchanged from NuvioPlusIPTV.
 
 ## Concierge
-- Page: films, then shows for today (up to 20 each, wide cards with job and reason), then poster rows: moods, because, themes, makers; focused title on top; Hold OK = why. Bar on Home ("Handpicked for <Profile>", 190 dp, `CONCIERGE_BAR_110`) (`CONCIERGE_*`, `data/nuvioc/NuvioCConciergeLines.kt`, `CONCIERGE_*`, `ui/screens/concierge/`).
+- Page: films, then shows for today (up to 20 each, wide cards with job and reason), then poster rows: moods, because, themes, makers; Hold OK = why; bar on Home (`CONCIERGE_BAR_110`) (`CONCIERGE_*`, `data/nuvioc/NuvioCConciergeLines.kt`, `ui/screens/concierge/`).
 - Quality floor, no TV movies, little-known titles need a second rating (`CONCIERGE_PICKS_110`); shorter films first after 22:00.
 - Learns from Insights data and ratings; also works from history alone, or five picks on a first visit. Settings > Layout > Concierge, synced per profile.
 

@@ -530,4 +530,9 @@
         <item quantity="one">%1$d more and it can start</item>
         <item quantity="other">%1$d more and it can start. Films and shows both count.</item>
     </plurals>
+
+    <!-- [fork] round 111 Live TV -->
+    <string name="nuvio_c_live_tv">Live TV</string>
+    <string name="nuvio_c_live_tv_menu_sub">Channels, guide and sports from your TV provider</string>
+    <string name="nuvio_c_live_tv_settings_sub">Your TV provider, how channels play, and sports</string>
 </resources>

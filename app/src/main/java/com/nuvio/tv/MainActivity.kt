@@ -116,6 +116,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.nuvio.tv.ui.screens.ambient.AmbientIdleController
 import com.nuvio.tv.ui.screens.ambient.AmbientModeHost
 import com.nuvio.tv.ui.screens.ambient.LocalAmbientIdleController
+import com.nuvio.tv.ui.screens.livetv.NuvioCLiveReminders // [fork] round 111
 import com.nuvio.tv.ui.components.LaunchAnimation
 import com.nuvio.tv.ui.components.LaunchAnimationState
 import com.nuvio.tv.ui.components.LocalStartupLoadingState
@@ -307,6 +308,9 @@ open class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var nuvioCConcierge: dagger.Lazy<com.nuvio.tv.data.nuvioc.NuvioCConcierge> // [fork] round 109 CONCIERGE_109
+
+    @Inject
+    lateinit var nuvioCLive: dagger.Lazy<com.nuvio.tv.data.nuvioc.live.NuvioCLiveRepo> // [fork] round 111 LIVE_TV_111
 
     @Inject
     lateinit var nuvioCHomePrefetcher: dagger.Lazy<com.nuvio.tv.ui.screens.home.HomeCatalogPrefetcher> // [fork] round 96 STARTUP_FAST_96
@@ -1288,13 +1292,18 @@ open class MainActivity : ComponentActivity() {
                     LaunchedEffect(Unit) { if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_109) nuvioCConcierge.get().start() }
                     val conciergeConfig by com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.config.collectAsState()
                     val conciergeInMenu = com.nuvio.tv.NuvioCFeatures.CONCIERGE_109 && conciergeConfig.menu
-                    val rootRoutes = remember(discoverLocation, calendarInMenu, shuffleInMenu, activityInMenu, conciergeInMenu) {
+                    // [fork] round 111 LIVE_TV_111: Live TV's settings follow the profile; nothing is fetched until its page opens
+                    LaunchedEffect(nuvioCActivityProfile) { if (com.nuvio.tv.NuvioCFeatures.LIVE_TV_111) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs.load(this@MainActivity, nuvioCActivityProfile) } }
+                    val liveConfig by com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs.config.collectAsState()
+                    val liveInMenu = com.nuvio.tv.NuvioCFeatures.LIVE_TV_111 && liveConfig.menu
+                    val rootRoutes = remember(discoverLocation, calendarInMenu, shuffleInMenu, activityInMenu, conciergeInMenu, liveInMenu) {
                         buildSet {
                             add(Screen.Home.route)
                             add(Screen.Search.route)
                             add(Screen.Library.route)
                             if (activityInMenu) add(Screen.Activity.route) // [fork] round 84
                             if (conciergeInMenu) add(Screen.Concierge.route) // [fork] round 109
+                            if (liveInMenu) add(Screen.LiveTv.route) // [fork] round 111
                             if (calendarInMenu) add(Screen.Calendar.route)
                             if (tasteInMenu) add(Screen.Taste.route) // [fork] round 39 taste_page
                             if (shuffleInMenu) add(Screen.Explore.route) // [fork] round 85 EXPLORE
@@ -1315,7 +1324,10 @@ open class MainActivity : ComponentActivity() {
                     val strNavTaste = stringResource(if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_106) R.string.nuvio_c_insights else R.string.nuvio_c_taste) // [fork] round 39 taste_page
                     val strNavActivity = stringResource(R.string.nuvio_c_activity) // [fork] round 84
                     val strNavConcierge = stringResource(R.string.nuvio_c_concierge) // [fork] round 109
+                    val strNavLive = stringResource(R.string.nuvio_c_live_tv) // [fork] round 111
                     val drawerItems = remember(
+                        strNavLive,
+                        liveInMenu,
                         strNavConcierge,
                         conciergeInMenu,
                         strNavActivity,
@@ -1407,6 +1419,9 @@ open class MainActivity : ComponentActivity() {
                             )
                             if (conciergeInMenu) { // [fork] round 109
                                 add(size - 1, DrawerItem(route = Screen.Concierge.route, label = strNavConcierge, icon = com.nuvio.tv.ui.components.NuvioCConciergeIcon.vector))
+                            }
+                            if (liveInMenu) { // [fork] round 111
+                                add(size - 1, DrawerItem(route = Screen.LiveTv.route, label = strNavLive, icon = com.nuvio.tv.ui.screens.livetv.NuvioCLiveIcons.tv))
                             }
                         }.let { items ->
                             if (!com.nuvio.tv.NuvioCFeatures.SIDEBAR_ORDER_109) items
@@ -1678,6 +1693,9 @@ open class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+
+                            // [fork] round 111 LIVE_TV_111: Live TV reminders, a line at the top of any page
+                            if (com.nuvio.tv.NuvioCFeatures.LIVE_TV_111) NuvioCLiveReminders { nuvioCLive.get() }
 
                             // [fork] calendar_bells: ysosrs123's reminder card and corner message.
                             if (com.nuvio.tv.NuvioCFeatures.LIBRARY_CALENDAR && com.nuvio.tv.NuvioCFeatures.CALENDAR_BELLS) {

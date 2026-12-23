@@ -20,6 +20,7 @@ internal fun SidebarPagesRows108() {
     if (NuvioCFeatures.LIBRARY_CALENDAR) CalendarMenuRow108()
     if (NuvioCFeatures.CONCIERGE_109) ConciergeMenuRow109() // [fork] round 109
     if (NuvioCFeatures.EXPLORE) ExploreMenuRow108()
+    if (NuvioCFeatures.LIVE_TV_111) LiveMenuRow111() // [fork] round 111
     ActivityMenuRow()
 }
 

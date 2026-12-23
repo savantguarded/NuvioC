@@ -1486,6 +1486,17 @@ private fun PlaybackNavHost(
             }
         }
 
+        if (com.nuvio.tv.NuvioCFeatures.LIVE_TV_111) { // [fork] round 111 LIVE_TV_111
+            composable(Screen.LiveTv.route) {
+                com.nuvio.tv.ui.components.NuvioCSidebarSettleGate {
+                    com.nuvio.tv.ui.screens.livetv.NuvioCLiveScreen(onPlay = { navController.navigate(Screen.LivePlayer.route) { launchSingleTop = true } })
+                }
+            }
+            composable(Screen.LivePlayer.route) {
+                com.nuvio.tv.ui.screens.livetv.NuvioCLivePlayerScreen(onClose = { if (navController.currentDestination?.route == Screen.LivePlayer.route) navController.popBackStack() })
+            }
+        }
+
         composable(Screen.Shuffle.route) { // [fork] round 85: Roulette's old route lands on Explore
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 navController.navigate(Screen.Explore.route) {

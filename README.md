@@ -4,7 +4,7 @@ A personal fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) for Android
 
 **Download:** [latest release](https://github.com/savantguarded/NuvioC/releases/latest) (Android TV, armeabi-v7a). The app updates itself from this repository.
 
-**Current base:** official 1.2.0-beta.8.
+**Current base:** official 1.2.0-beta.9.
 
 ## Features
 
@@ -38,12 +38,16 @@ A personal fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) for Android
 - **Modern Home.** Longer synopsis, a Starring line, logos sized to the space, rows that fade under the hero, Extra large cards.
 - **Search.** Modern and Default result layouts with the query shown on the focused row.
 - **Library.** Slim one-bar layout with official status tabs and Random pick; a redesigned add-to-lists panel with source tabs.
-- **Sidebar.** Extra Fade and Prism styles (Prism: a glass menu that morphs from the page pill, with profile switching inside it); held keys stop at page edges instead of wrapping.
+- **Sidebar.** Extra Fade and Modern styles (Modern: a glass menu that morphs from the page pill, with profile switching inside it); held keys stop at page edges instead of wrapping.
 
 ### Discovery
 - **Explore.** Filter-driven picks from TMDB (genre, theme, year, rating, language, origin, runtime and more), with Shuffle, See all and saved filters.
+- **Concierge.** Films and shows picked for each profile every day, with the reason for each, and a bar on Home.
 - **Activity.** Play history by day with a detail card, filters and month jump.
-- **Taste.** Per-profile viewing statistics: Overview, Discover, Stats and Wrapped.
+- **Insights.** Per-profile viewing statistics: Overview, Discover, Stats and Wrapped.
+
+### Live TV
+- **Your own provider.** Xtream, M3U or Stalker, with Channels, Guide, Sports and Multiview on a page of their own. Nuvio C comes with no channels.
 
 ### Calendar
 - **Extended calendar.** Episodes of followed shows plus films, MDBList and your own lists, in List or Month view with a time zone choice.
@@ -60,4 +64,4 @@ A personal fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) for Android
 
 ## Credits and licence
 
-Built on [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) by the Nuvio team. Licensed under the [GNU GPL v3.0](./LICENSE).
+Built on [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) by the Nuvio team. Live TV includes the Stalker portal client from [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV) by ghbarker, homelessbrian and contributors, whose fork also guided how odd playlists and guides are read. Licensed under the [GNU GPL v3.0](./LICENSE).
