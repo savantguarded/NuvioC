@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Round 106 pushed; build result in the last commit that touches this file.
+Updated: 2026-12-23. Round 106 published (run 51206626113). `LayoutPreferenceDataStoreSearchLayoutTest` failed on the first try and passed on a rerun of the same code, the second build running: an error leaked from an earlier test. Worth finding the test it leaks from.
 
 ## Where things stand
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 106.
