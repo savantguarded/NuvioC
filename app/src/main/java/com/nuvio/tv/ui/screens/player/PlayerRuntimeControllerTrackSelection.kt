@@ -531,6 +531,7 @@ internal fun PlayerRuntimeController.selectAddonSubtitle(subtitle: Subtitle, for
         return
     }
 
+    if (!nuvioCSubHoldArming106) nuvioCReleaseHold106() // [fork] round 106: a pick of any other kind ends the hold
     _exoPlayer?.let { player ->
         val currentlySelected = _uiState.value.selectedAddonSubtitle
         if (currentlySelected?.id == subtitle.id && currentlySelected.url == subtitle.url) {
@@ -567,7 +568,7 @@ internal fun PlayerRuntimeController.selectAddonSubtitle(subtitle: Subtitle, for
                 "Selecting ADDON subtitle via sidecar (buffer preserved) addon=${subtitle.addonName} " +
                     "id=${subtitle.id} mime=$inferredMime"
             )
-            disableSubtitles()
+            if (nuvioCSubHold106 == null) disableSubtitles() // [fork] round 106 SUB_HOLD_106: the built-in subtitle stays on
             pendingAddonSubtitleLanguage = null
             pendingAddonSubtitleTrackId = null
             pendingAudioSelectionAfterSubtitleRefresh = null

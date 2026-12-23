@@ -62,6 +62,28 @@ class CastDetailViewModel @Inject constructor(
         }
     }
 
+    // [fork] round 106 FILMOGRAPHY_106: "S1 E3" for guest parts, asked for once focus has rested on the title, kept for the page
+    private val _nuvioCEpisodes = MutableStateFlow<Map<String, String>>(emptyMap())
+    val nuvioCEpisodes: StateFlow<Map<String, String>> = _nuvioCEpisodes.asStateFlow()
+    private val nuvioCEpisodesAsked = mutableSetOf<String>()
+    private var nuvioCEpisodeJob: kotlinx.coroutines.Job? = null
+
+    fun nuvioCOnFilmFocused(key: String?) {
+        nuvioCEpisodeJob?.cancel()
+        val person = (_uiState.value as? CastDetailUiState.Success)?.personDetail ?: return
+        val count = person.nuvioCEpisodeCounts[key] ?: return
+        val ids = person.nuvioCCreditIds[key].orEmpty()
+        if (key == null || count > 3 || ids.isEmpty() || ids.size > 2 || key in nuvioCEpisodesAsked) return
+        nuvioCEpisodeJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(250)
+            val found = ids.map { tmdbMetadataService.nuvioCCreditEpisodes(it) ?: return@launch }
+            nuvioCEpisodesAsked += key
+            if (found.any { it.isEmpty() }) return@launch
+            com.nuvio.tv.core.nuvioc.NuvioCRound106Rules.episodeLabel(found.flatten(), count.takeIf { ids.size == 1 })
+                ?.let { label -> _nuvioCEpisodes.value = _nuvioCEpisodes.value + (key to label) }
+        }
+    }
+
     fun retry() {
         _uiState.value = CastDetailUiState.Loading
         loadPersonDetail()

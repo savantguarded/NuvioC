@@ -76,11 +76,15 @@ internal fun rememberNuvioCHdrDim(viewModel: PlayerViewModel, uiState: PlayerUiS
     val latestUiState by rememberUpdatedState(uiState)
     val controller = viewModel.controller
     val hdr by produceState(false, controller, uiState.internalPlayerEngine) {
+        var firstFrameAt = 0L
         while (true) {
             val now = runCatching { nuvioCIsHdrNow(controller, latestUiState) }.getOrDefault(false)
             value = now
             runCatching { nuvioCApplySubtitleDim(controller, latestUiState, if (now) NuvioCHdrDim.FACTOR else 1f) }
-            delay(NuvioCHdrDim.pollMs())
+            // [fork] round 106 SYNC_NOTE_SOFT_106: read often until the first seconds of picture are past, so nothing shows bright first
+            if (firstFrameAt == 0L && controller.hasRenderedFirstFrame) firstFrameAt = android.os.SystemClock.elapsedRealtime()
+            val settling = NuvioCFeatures.SYNC_NOTE_SOFT_106 && !now && (firstFrameAt == 0L || android.os.SystemClock.elapsedRealtime() - firstFrameAt < 4_000L)
+            delay(if (settling) 150L else NuvioCHdrDim.pollMs())
         }
     }
     // hdr_dim_light: the exo subtitle frame only needs its multiply pass while a picture cue (PGS /

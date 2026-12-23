@@ -199,7 +199,7 @@ internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
         return
     }
 
-    player.trackSelectionParameters = player.trackSelectionParameters
+    if (nuvioCSubHold106 == null) player.trackSelectionParameters = player.trackSelectionParameters // [fork] round 106: not while the built-in one is held
         .buildUpon()
         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
         .build()

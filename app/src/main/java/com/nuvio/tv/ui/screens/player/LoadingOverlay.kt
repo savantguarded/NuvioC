@@ -73,6 +73,11 @@ fun LoadingOverlay(
         exit = fadeOut(animationSpec = tween(200)),
         modifier = modifier
     ) {
+        if (com.nuvio.tv.NuvioCFeatures.LOADING_LEFT_106) { // [fork] round 106
+            NuvioCLoadingLeft106(backdropUrl, logoUrl, title, message.takeIf { nuvioCBand == null }, progress)
+            nuvioCBand?.invoke()
+            return@AnimatedVisibility
+        }
         val context = LocalContext.current
         val logoAlpha by animateFloatAsState(
             targetValue = 1f,

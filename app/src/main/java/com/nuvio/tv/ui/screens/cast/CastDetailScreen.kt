@@ -130,6 +130,7 @@ fun CastDetailScreen(
         }
     }
 
+    val nuvioC106 = com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_106 && !LocalLandscapePosterMode.current // [fork] round 106
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -141,6 +142,7 @@ fun CastDetailScreen(
         ) { state ->
             when (state) {
                 is CastDetailUiState.Loading -> {
+                    if (nuvioC106) NuvioCCastSkeleton106(viewModel.personName) else // [fork] round 106
                     CastDetailSkeleton(personName = viewModel.personName)
                 }
                 is CastDetailUiState.Error -> {
@@ -149,7 +151,18 @@ fun CastDetailScreen(
                         onRetry = { viewModel.retry() }
                     )
                 }
-                is CastDetailUiState.Success -> {
+                is CastDetailUiState.Success -> if (nuvioC106) {
+                    NuvioCCastContent106( // [fork] round 106 FILMOGRAPHY_106
+                        person = state.personDetail,
+                        viewModel = viewModel,
+                        bornLine = nuvioCBornLine106(state.personDetail),
+                        isBiographyExpanded = isBiographyExpanded,
+                        onBiographyExpandedChange = { isBiographyExpanded = it },
+                        onNavigateToDetail = onNavigateToDetail,
+                        posterCardCornerRadiusDp = viewModel.posterCardCornerRadiusDp.collectAsState().value,
+                        isItemWatched = { item -> if (item.apiType == "movie") item.id in watchedMovieIds else item.id in watchedSeriesIds }
+                    )
+                } else {
                     CastDetailContent(
                         person = state.personDetail,
                         isBiographyExpanded = isBiographyExpanded,
@@ -963,6 +976,19 @@ private fun CastDetailError(
 }
 
 // ─── Utility ───
+
+/** [fork] round 106: born (and died), age and place on one line. */
+@Composable
+private fun nuvioCBornLine106(person: PersonDetail): String? {
+    val dates = person.birthday?.let { bday ->
+        val age = calculateAge(bday, person.deathday)
+        val shown = formatDateForDisplay(bday) ?: bday
+        val died = person.deathday?.let { formatDateForDisplay(it) ?: it }
+        (if (died != null) stringResource(R.string.cast_detail_born_died).format(shown, died) else stringResource(R.string.cast_detail_born).format(shown)) +
+            (age?.let { " ($it)" } ?: "")
+    }
+    return listOfNotNull(dates, person.placeOfBirth).joinToString(" · ").ifBlank { null }
+}
 
 private fun calculateAge(birthday: String, deathday: String?): Int? {
     val birth = parseDateFlexible(birthday) ?: return null

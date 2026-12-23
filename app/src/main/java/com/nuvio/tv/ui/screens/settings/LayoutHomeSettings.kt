@@ -277,11 +277,39 @@ private fun LayoutOptionRow(
     }
 }
 
+/** [fork] round 106 FOCUS_GLIDE_106: "Focus movement", Fixed or Gliding (this profile, synced). */
+@Composable
+private fun FocusMovementRow106() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val gliding by com.nuvio.tv.ui.components.NuvioCFocusMove106.gliding.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCFocusMove106.reload(context) }
+    var choosing by remember { mutableStateOf(false) }
+    val fixed = stringResource(R.string.nuvio_c_focus_fixed)
+    val glide = stringResource(R.string.nuvio_c_focus_gliding)
+    SettingsActionRow(
+        title = stringResource(R.string.nuvio_c_focus_move),
+        subtitle = stringResource(R.string.nuvio_c_focus_move_sub),
+        value = if (gliding) glide else fixed,
+        onClick = { choosing = true }
+    )
+    if (choosing) SettingsSingleChoiceDialog(
+        title = stringResource(R.string.nuvio_c_focus_move),
+        options = listOf(
+            SettingsPickerOption(value = false, title = fixed, description = stringResource(R.string.nuvio_c_focus_fixed_desc)),
+            SettingsPickerOption(value = true, title = glide, description = stringResource(R.string.nuvio_c_focus_gliding_desc))
+        ),
+        selectedValue = gliding,
+        onOptionSelected = { com.nuvio.tv.ui.components.NuvioCFocusMove106.set(context, it); choosing = false },
+        onDismiss = { choosing = false }
+    )
+}
+
 @Composable
 internal fun LayoutHomeContentSection(
     uiState: LayoutSettingsUiState,
     onEvent: (LayoutSettingsEvent) -> Unit
 ) {
+    if (com.nuvio.tv.NuvioCFeatures.FOCUS_GLIDE_106 && uiState.selectedLayout == HomeLayout.MODERN) FocusMovementRow106() // [fork] round 106
     if (uiState.selectedLayout == HomeLayout.MODERN) {
         SettingsToggleRow(
             title = stringResource(R.string.layout_poster_labels),

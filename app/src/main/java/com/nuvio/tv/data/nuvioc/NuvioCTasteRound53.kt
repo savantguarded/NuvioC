@@ -52,7 +52,7 @@ data class NuvioCTasteOverview(
     val empty: Boolean get() = titles == 0
 }
 
-data class NuvioCTasteMostShow(val name: String, val episodes: Int, val minutes: Int, val last: LocalDate, /** [fork] round 57 */ val poster: String? = null, val id: String? = null)
+data class NuvioCTasteMostShow(val name: String, val episodes: Int, val minutes: Int, val last: LocalDate, /** [fork] round 57 */ val poster: String? = null, val id: String? = null, /** [fork] round 106 */ val backdrop: String? = null)
 data class NuvioCTasteBigDay(val date: LocalDate, val minutes: Int, val topTitle: String?, val topCount: Int, val topIsShow: Boolean)
 
 data class NuvioCTasteStatsStrip(
@@ -163,7 +163,7 @@ internal fun computeTasteOverview(
     val byShow = eps.groupBy(::tasteKeyOf)
     val most = byShow.maxWithOrNull(compareBy<Map.Entry<String, List<WatchedItem>>> { e -> e.value.count { it.season != null } }
         .thenBy { e -> e.value.sumOf { mins53(it, titles) } })
-        ?.let { (_, l) -> NuvioCTasteMostShow(name53(l.first(), titles), l.count { it.season != null }, l.sumOf { mins53(it, titles) }, day(l.maxBy { it.watchedAt }), poster53(l.first(), titles), id53(l.first())) }
+        ?.let { (_, l) -> NuvioCTasteMostShow(name53(l.first(), titles), l.count { it.season != null }, l.sumOf { mins53(it, titles) }, day(l.maxBy { it.watchedAt }), poster53(l.first(), titles), id53(l.first()), titles[tasteKeyOf(l.first())]?.backdrop) }
 
     // biggest day and what filled it
     val perDay = lines.groupBy(::day)

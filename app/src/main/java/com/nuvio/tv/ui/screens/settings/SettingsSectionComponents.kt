@@ -103,7 +103,7 @@ internal fun SettingsSectionLabel(
         )
         if (!description.isNullOrBlank()) {
             Text(
-                text = description,
+                text = nuvioCStop106(description),
                 style = MaterialTheme.typography.bodySmall,
                 color = NuvioTheme.colors.TextTertiary
             )

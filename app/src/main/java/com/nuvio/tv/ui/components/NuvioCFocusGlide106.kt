@@ -1,0 +1,122 @@
+package com.nuvio.tv.ui.components
+
+// [fork] Nuvio C round 106 FOCUS_GLIDE_106 (idea from ysosrs123's Arc; drawn our own way): "Focus movement", Fixed or
+// Gliding, per profile and synced. Fixed is what Home always did: the focus stays on the left and the row slides under it.
+// Gliding: the ring and its glow travel to the next poster, and the row moves only when that poster is past its edge.
+//
+// How it is drawn: the newly focused card draws its own ring and glow, starting where the last card's ring was and arriving
+// on itself in 180 ms. The two cards scroll together, so the ring needs no knowledge of the row's scrolling; at the edge the
+// row's move has the same length and easing, so the ring looks still while the posters pass under it. Everything is read
+// while drawing: no composition, no layout. A held key shortens the glide to the time between two steps.
+
+import android.content.Context
+import android.os.SystemClock
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.util.lerp
+import androidx.core.content.edit
+import com.nuvio.tv.NuvioCFeatures
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** The setting: false = Fixed (default), true = Gliding. Lives in nuvio_c_prefs, which travels with the profile. */
+object NuvioCFocusMove106 {
+    const val KEY = "focus_glide"
+    private val _gliding = MutableStateFlow(false)
+    val gliding: StateFlow<Boolean> = _gliding.asStateFlow()
+
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(NuvioCSidebarStyle.PREFS, Context.MODE_PRIVATE)
+
+    fun reload(context: Context) { _gliding.value = NuvioCFeatures.FOCUS_GLIDE_106 && prefs(context).getBoolean(KEY, false) }
+
+    fun set(context: Context, gliding: Boolean) {
+        prefs(context).edit { putBoolean(KEY, gliding) }
+        reload(context)
+    }
+}
+
+internal const val GLIDE_MS_106 = 180
+private const val GLIDE_MIN_MS = 32
+
+/** One per row. Null in [LocalNuvioCGlide106] = the focus is drawn on the card itself, as always. */
+internal class NuvioCGlide106(private val scope: CoroutineScope) {
+    private val progress = Animatable(1f)
+    private var fromX = 0f
+    private var fromWidth = 0f
+    private var last: LayoutCoordinates? = null
+    private var landedAt = 0L
+
+    /** Focus left the row: the next card focused here simply shows its ring. */
+    fun clear() { last = null }
+
+    /** A card took focus. [here] = that card. */
+    fun land(here: LayoutCoordinates) {
+        val before = last
+        last = here
+        val now = SystemClock.uptimeMillis()
+        val gap = now - landedAt
+        landedAt = now
+        val at = if (before == null || before === here || !before.isAttached || !here.isAttached) null
+            else runCatching { here.localPositionOf(before, Offset(offsetX(), 0f)) }.getOrNull()
+        if (before == null || at == null || abs(at.y) > 2f) {
+            fromX = 0f
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { progress.snapTo(1f) }
+            return
+        }
+        fromWidth = width(before.size.width.toFloat())
+        fromX = at.x
+        val spec = if (gap < GLIDE_MS_106) tween<Float>(gap.toInt().coerceAtLeast(GLIDE_MIN_MS), easing = LinearEasing)
+            else tween(GLIDE_MS_106, easing = LinearOutSlowInEasing)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            progress.snapTo(0f)
+            progress.animateTo(1f, spec)
+        }
+    }
+
+    /** Where the ring is, from the focused card's left edge. Read while drawing. */
+    fun offsetX(): Float = fromX * (1f - progress.value)
+
+    /** The ring's width on its way to a card [own] wide. */
+    fun width(own: Float): Float = progress.value.let { if (it >= 1f) own else lerp(fromWidth, own, it) }
+}
+
+internal val LocalNuvioCGlide106 = staticCompositionLocalOf<NuvioCGlide106?> { null }
+
+@Composable
+internal fun rememberNuvioCGlide106(): NuvioCGlide106? {
+    if (!NuvioCFeatures.FOCUS_GLIDE_106) return null
+    val gliding by NuvioCFocusMove106.gliding.collectAsState()
+    val scope = rememberCoroutineScope()
+    return remember(gliding, scope) { if (gliding) NuvioCGlide106(scope) else null }
+}
+
+/** The ring of a card whose artwork has text under it (Continue Watching), drawn outside the artwork's clip so it can travel. */
+internal fun Modifier.nuvioCGlideRing106(glide: NuvioCGlide106, focused: Boolean, border: androidx.compose.foundation.BorderStroke, shape: Shape): Modifier =
+    if (!focused) this else drawWithContent {
+        drawContent()
+        val stroke = border.width.toPx()
+        val outline = shape.createOutline(Size((size.width - stroke).coerceAtLeast(0f), (size.height - stroke).coerceAtLeast(0f)), layoutDirection, this)
+        translate(glide.offsetX() + stroke / 2f, stroke / 2f) { drawOutline(outline, border.brush, style = Stroke(stroke)) }
+    }

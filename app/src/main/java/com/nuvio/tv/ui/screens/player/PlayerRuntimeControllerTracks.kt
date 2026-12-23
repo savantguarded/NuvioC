@@ -1776,13 +1776,14 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
             (!useForcedSubtitles || !addonSubtitleIsForced(s)) && PlayerSubtitleUtils.matchesLanguageCode(s.lang, target)
         }
         val addonAt = targets.indexOfFirst { addonFor(it) != null }
-        if (ready && com.nuvio.tv.core.nuvioc.NuvioCRound105Rules.addonWins(addonAt, builtInAt)) {
+        // [fork] round 106 SUB_HOLD_106: while add-ons are still answering, only a match in your first language is taken early
+        val inTime = !com.nuvio.tv.NuvioCFeatures.SUB_HOLD_106 || !state.isLoadingAddonSubtitles || addonAt == 0
+        if (ready && inTime && com.nuvio.tv.core.nuvioc.NuvioCRound105Rules.addonWins(addonAt, builtInAt)) {
             val pick = addonFor(targets[addonAt]) ?: return
             nuvioCAutoInternalUrl = null
             autoSubtitleSelected = true
             Log.d(PlayerRuntimeController.TAG, "AUTO_SUB pick addon first lang=${pick.lang} id=${pick.id}")
-            selectAddonSubtitle(pick)
-            maybeRunAutomaticSubtitleSync(pick) // AutoSync hook
+            nuvioCAutoPickAddon106(pick, internalIndex) // [fork] round 106: was selectAddonSubtitle + maybeRunAutomaticSubtitleSync
             return
         }
     }

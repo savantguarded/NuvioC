@@ -78,6 +78,13 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, uiState: PlayerUiStat
         val status = uiState.loadingMessage?.takeIf {
             NuvioCFeatures.LOADING_STATUS_BAND && it.isNotBlank() && (uiState.showPlayerLoadingStatus || uiState.isTorrentStream)
         }
+        if (NuvioCFeatures.LOADING_LEFT_106) { // [fork] round 106: the same facts in the left column, in small quiet text
+            val filename = remember(controller.currentFilename, controller.currentStreamDescription) {
+                if (NuvioCFeatures.LOADING_FILENAME) NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription) else null
+            }
+            NuvioCLoadingText106(line, episodeRating, filmRatings, ratings.order, about.synopsis, filename, status) { alpha.value }
+            return
+        }
         NuvioCLoadingBand(viewModel, line, episodeRating, filmRatings, ratings.order, about.synopsis, alpha, status)
         return
     }

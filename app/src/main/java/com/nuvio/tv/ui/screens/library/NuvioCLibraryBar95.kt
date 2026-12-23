@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
@@ -118,7 +119,7 @@ internal fun NuvioCLibraryHeader95(
     trailing: (@Composable () -> Unit)?
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = if (com.nuvio.tv.NuvioCFeatures.GRID_HEADER_106) 0.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // [fork] round 105: both texts stand on one line of writing (they were centred one by one, so the small one floated)
@@ -239,6 +240,9 @@ internal fun NuvioCLibrarySlimBar95(
         if (showManageLists) add(2)
     }
     val stripScroll = rememberScrollState()
+    // [fork] round 106 GRID_HEADER_106: the buttons sit on the right, so Down from a pill is sent to them by name
+    val firstAction = remember { FocusRequester() }
+    val left106 = com.nuvio.tv.NuvioCFeatures.GRID_HEADER_106 && actionsBelow && focusedTitle != null
 
     // Pickers: their own sideways strip, padded so a focus ring at either end is never cut.
     val pickersRow: @Composable (Modifier) -> Unit = { stripMod ->
@@ -250,6 +254,7 @@ internal fun NuvioCLibrarySlimBar95(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val up = Modifier.nuvioCHoldStop(NuvioCHoldDir.UP) { true }
+                .then(if (left106 && actions.isNotEmpty()) Modifier.focusProperties { down = firstAction } else Modifier)
             LibraryDropdownPicker(
                 modifier = up.focusRequester(primaryFocusRequester).nuvioCHoldStop(NuvioCHoldDir.LEFT) { true },
                 compact = true,
@@ -354,6 +359,7 @@ internal fun NuvioCLibrarySlimBar95(
                         .nuvioCHoldStop(NuvioCHoldDir.UP) { true })
                         .nuvioCHoldStop(NuvioCHoldDir.RIGHT) { last }
                         .nuvioCHoldStop(NuvioCHoldDir.LEFT) { actionsBelow && i == 0 }
+                        .then(if (left106 && i == 0) Modifier.focusRequester(firstAction) else Modifier)
                     when (action) {
                         0 -> NuvioCRoundAction95(
                             painter = painterResource(R.drawable.nuvio_c_ic_shuffle),
@@ -396,6 +402,11 @@ internal fun NuvioCLibrarySlimBar95(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (left106) { // [fork] round 106: the name on the left, where the eye starts, and the buttons on the right
+                    NuvioCFocusedTitle106({ focusedTitle() }, Modifier.weight(1f).padding(end = 16.dp))
+                    actionsRow(Modifier.offset(x = 4.dp).then(lastRowModifier))
+                    return@Row
+                }
                 actionsRow(onLine.then(lastRowModifier))
                 NuvioCLibraryFocusedTitle105(focusedTitle, Modifier.weight(1f).padding(start = 16.dp))
             }
@@ -409,6 +420,26 @@ internal fun NuvioCLibrarySlimBar95(
             if (actions.isNotEmpty()) {
                 Spacer(Modifier.width(8.dp))
                 actionsRow(Modifier)
+            }
+        }
+    }
+}
+
+/** [fork] round 106 GRID_HEADER_106: the focused title large with its details small beside it, one line, always the same height
+ * (Library, Explore See all and the filmography share it). In its own scope, so moving along a grid redraws this line only. */
+@Composable
+internal fun NuvioCFocusedTitle106(title: () -> Pair<String, String?>?, modifier: Modifier = Modifier) {
+    val current = title()
+    Row(modifier.height(NUVIO_C_BAR_PILL_95 - 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (current != null) {
+            Text(
+                current.first, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp), fontWeight = FontWeight.SemiBold,
+                color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).alignByBaseline()
+            )
+            current.second?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1,
+                    modifier = Modifier.padding(start = 12.dp).alignByBaseline())
             }
         }
     }
@@ -437,7 +468,7 @@ private fun NuvioCLibraryFocusedTitle105(title: () -> Pair<String, String?>?, mo
 /** Round icon button; shows its name beside the icon while focused (the bar's end moves left, nothing clips). */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun NuvioCRoundAction95(
+internal fun NuvioCRoundAction95(
     painter: Painter,
     label: String,
     enabled: Boolean,

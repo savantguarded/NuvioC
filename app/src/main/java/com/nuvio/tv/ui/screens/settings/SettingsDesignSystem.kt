@@ -314,7 +314,7 @@ internal fun SettingsBrandPanel(
         Spacer(modifier = Modifier.height(NuvioTheme.spacing.sm))
 
         Text(
-            text = subtitle,
+            text = nuvioCStop106(subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = subtitleColor,
             maxLines = 4,
@@ -623,7 +623,7 @@ internal fun SettingsDetailHeader(
                 color = NuvioTheme.colors.TextPrimary
             )
             Text(
-                text = subtitle,
+                text = nuvioCStop106(subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = NuvioTheme.colors.TextTertiary
             )
@@ -640,7 +640,7 @@ internal fun SettingsDetailHeader(
                 color = NuvioTheme.colors.TextPrimary
             )
             Text(
-                text = subtitle,
+                text = nuvioCStop106(subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = NuvioTheme.colors.TextSecondary
             )
@@ -655,7 +655,7 @@ internal fun SettingsDetailHeader(
                 color = NuvioTheme.colors.TextPrimary
             )
             Text(
-                text = subtitle,
+                text = nuvioCStop106(subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = NuvioTheme.colors.TextSecondary
             )
@@ -688,7 +688,7 @@ internal fun SettingsGroupCard(
             }
             if (!subtitle.isNullOrBlank()) {
                 Text(
-                    text = subtitle,
+                    text = nuvioCStop106(subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = NuvioTheme.colors.TextTertiary.copy(alpha = 0.8f),
                     modifier = Modifier.padding(start = NuvioTheme.spacing.lg)
@@ -727,7 +727,7 @@ internal fun SettingsGroupCard(
             }
             if (!subtitle.isNullOrBlank()) {
                 Text(
-                    text = subtitle,
+                    text = nuvioCStop106(subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = NuvioTheme.colors.TextSecondary
                 )
@@ -808,7 +808,7 @@ internal fun SettingsToggleRow(
                 if (!subtitle.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
                     Text(
-                        text = subtitle,
+                        text = nuvioCStop106(subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                         maxLines = if (expandSubtitleOnFocus && isFocused) 8 else 3,
@@ -911,7 +911,7 @@ internal fun SettingsActionRow(
                 if (!subtitle.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
                     Text(
-                        text = subtitle,
+                        text = nuvioCStop106(subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                         maxLines = 3,
@@ -1018,7 +1018,7 @@ internal fun <T> SettingsSingleChoiceDialog(
                                 if (!option.description.isNullOrBlank()) {
                                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xs))
                                     Text(
-                                        text = option.description,
+                                        text = nuvioCStop106(option.description),
                                         color = NuvioTheme.colors.TextSecondary,
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -1140,7 +1140,7 @@ internal fun <T> SettingsMultiChoiceDialog(
                                     if (!option.description.isNullOrBlank()) {
                                         Spacer(modifier = Modifier.height(NuvioTheme.spacing.xs))
                                         Text(
-                                            text = option.description,
+                                            text = nuvioCStop106(option.description),
                                             color = NuvioTheme.colors.TextSecondary,
                                             style = MaterialTheme.typography.bodySmall
                                         )
@@ -1329,3 +1329,7 @@ internal fun SettingsTogglePill(
         )
     }
 }
+
+/** [fork] round 106 SETTINGS_STOPS_106: descriptions end with a full stop, official's and ours alike, in every language. */
+internal fun nuvioCStop106(text: String): String =
+    if (com.nuvio.tv.NuvioCFeatures.SETTINGS_STOPS_106) com.nuvio.tv.core.nuvioc.NuvioCRound106Rules.fullStop(text) else text

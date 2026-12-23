@@ -1427,7 +1427,11 @@ class TmdbMetadataService(
                     movieCredits = nuvioCPick?.movies ?: movieCredits, // [fork]
                     tvCredits = nuvioCPick?.tv ?: tvCredits, // [fork]
                     nuvioCRoleLines = nuvioCPick?.roleLines.orEmpty(), // [fork]
-                    nuvioCDates = nuvioCPick?.dates.orEmpty() // [fork]
+                    nuvioCDates = nuvioCPick?.dates.orEmpty(), // [fork]
+                    nuvioCVotes = nuvioCPick?.extra?.votes.orEmpty(), // [fork] round 106
+                    nuvioCCreditIds = nuvioCPick?.extra?.creditIds.orEmpty(),
+                    nuvioCEpisodeCounts = nuvioCPick?.extra?.episodeCounts.orEmpty(),
+                    nuvioCJobLabels = nuvioCPick?.extra?.jobLabels.orEmpty()
                 )
                 personCache[cacheKey] = detail
                 detail
@@ -1436,6 +1440,18 @@ class TmdbMetadataService(
                 null
             }
         }
+
+    /** [fork] round 106 FILMOGRAPHY_106: season and episode numbers one TV credit covers; null when TMDB can't be reached. */
+    suspend fun nuvioCCreditEpisodes(creditId: String): List<Pair<Int, Int>>? = withContext(ioDispatcher) {
+        try {
+            tmdbApi.getCredit(creditId, TMDB_API_KEY).body()?.media?.episodes.orEmpty()
+                .mapNotNull { e -> e.seasonNumber?.let { s -> e.episodeNumber?.let { s to it } } }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
 
     private fun shouldPreferCrewCredits(knownForDepartment: String?): Boolean {
         val department = knownForDepartment?.trim()?.lowercase() ?: return false

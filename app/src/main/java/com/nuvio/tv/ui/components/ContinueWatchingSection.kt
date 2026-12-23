@@ -658,6 +658,7 @@ fun ContinueWatchingCard(
     val bgCardColor = NuvioTheme.colors.BackgroundCard
     val backgroundPainter = remember(bgCardColor) { androidx.compose.ui.graphics.painter.ColorPainter(bgCardColor) }
 
+    val nuvioCGlide = LocalNuvioCGlide106.current // [fork] round 106 FOCUS_GLIDE_106
     LightweightCard(
         onClick = {
             if (longPressTriggered) {
@@ -769,9 +770,10 @@ fun ContinueWatchingCard(
                             Modifier
                         }
                     )
+                    .then(if (nuvioCGlide != null && textBelowArtwork) Modifier.nuvioCGlideRing106(nuvioCGlide, isFocused, NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), cwClipShape) else Modifier) // [fork] round 106
                     .clip(cwClipShape)
                     .then(
-                        if (textBelowArtwork && isFocused) {
+                        if (textBelowArtwork && isFocused && nuvioCGlide == null) {
                             Modifier.border(
                                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
                                 shape = cwClipShape

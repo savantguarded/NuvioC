@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: episode row, Calendar, Library layout, player look; taken: official's episode start position on return, its 300 ms wait before the details placeholder, Library sort and episode card work. Our Calendar and details hero stay (`*_B7` switches). 765 switches, 5 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
+Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: episode row, Calendar, Library layout, player look; taken: official's episode start position on return, its 300 ms wait before the details placeholder, Library sort and episode card work. Our Calendar and details hero stay (`*_B7` switches). 781 switches, 5 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -25,13 +25,14 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: epis
 - Sync results remembered per profile, title and file (add-on subtitles on ExoPlayer), restored lightly once the player is ready (`SYNC_*`, `player/NuvioCSyncMemory.kt`).
 
 - Settings page in four groups (Choosing, Sync, Look, Advanced); one Sound descriptions choice for the two SDH switches; Default source Built-in / Add-on per profile: with Add-on the built-in one shows until the add-on is ready, your own choice is never replaced (`SUB_SETTINGS_105`, `SUB_SOURCE_105`, `ui/screens/settings/NuvioCSubtitleSettings105.kt`, `core/nuvioc/NuvioCRound105Rules.kt`).
+- Add-on subtitle by default: taken as soon as one in your first language arrives; the built-in one stays on screen until it is loaded and synced, and stays for good if it doesn't fit (`SUB_HOLD_106`, `player/NuvioCSubHold106.kt`; ExoPlayer only). Sync message fainter and HDR-dimmed from the start (`SYNC_NOTE_SOFT_106`).
 
 ## Audio and HDR
 - Per-format passthrough switches per profile (off formats decode to multichannel PCM, others keep passing through), track pick ignores the switch, night mode with schedule (`PASSTHROUGH_*`, `NIGHT_*`, `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`). Never touch decoder selection.
 - 60% dim of subtitles and controls during HDR / HLG / DV, detected read-only from filename, official detection and the video header (`HDR_*`, `player/NuvioCHdrDim.kt`, `NuvioCSpsColor.kt`).
 
 ## Loading, pause, playback flow
-- Quiet loading screen (provider, filename, ratings, synopsis; text levels `LOADING_CLEAR_105`). Pause screen after 8 s with a fixed dark shade and an accent progress line; it never copies the video frame (froze the TCL) (`PAUSE_*`, `player/NuvioCPauseScreen.kt`).
+- Loading screen: one left column, slow logo fade, small quiet facts, synopsis (3 lines), file name (`LOADING_LEFT_106`, `player/NuvioCLoadingLeft106.kt`). Pause screen after 8 s with a fixed dark shade and an accent progress line; it never copies the video frame (froze the TCL) (`PAUSE_*`, `player/NuvioCPauseScreen.kt`).
 - Next without countdown, episode titles from the meta add-on, last-played stream marked and jumped to (`ui/components/NuvioCStreamMarkTab80.kt`), next episode's sources searched and unlocked ~1 min into playback (`NEXT_*`, `player/NuvioCNextUp76.kt`).
 - Parental guide: 10 s in severity colours on a soft corner shade, drawn from one clock (no redraw while it holds), fades at once when the controls open, waits 5 s on HDR for the TV's badge (`PARENTAL_*`, `player/NuvioCParentalGuide105.kt`, `ParentalGuideOverlay.kt`).
 
@@ -56,6 +57,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: epis
 - Featured layout: full-screen carousel. Order: context line (live status in accent, network part soft white), logo, TMDB tagline (no gap when there is none; badges and taglines of the title on screen first, with retries, `FEATURED_READY_105`), ratings | quality badges (no scores = badges at the left edge), 3-line synopsis, age chip then year · seasons / length · genres; Play pill names the episode.
 - Featured start: opens on the last set saved on the TV per profile; the fresh set takes over at the next slide change (`FEATURED_*`, `TAGS_*`, `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`).
 - Modern rows: Starring line, logos that grow into free height, rows fade under the hero, sidebar Home returns to the top without clipping Continue Watching (`STARRING_*`, `LOGO_*`, `HOME_*`, `ModernHomeContent.kt`, `ModernHomeHero.kt`).
+- Focus movement, Fixed or Gliding (Settings > Layout, per profile, synced): the focused card draws its ring and glow travelling from the last card (`FOCUS_GLIDE_106`, `ui/components/NuvioCFocusGlide106.kt`, hook in `ui/components/LightweightCard.kt`).
 - Continue Watching / Upcoming cards scroll cut text, premieres only for followed shows; Extra large cards, clock, offline card, poster glow, Grid hidden (`CW_*`, `CARD_SIZE_XL`, `NO_GRID_LAYOUT`, `ui/components/NuvioCCardSize.kt`).
 
 ## Search
@@ -72,14 +74,15 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: epis
 - Activity page after Library: play history by day in Calendar's List look, side card with clearlogo (a late logo fades in over the name, `ACTIVITY_LATE_LOGO_93`), filter and month jump, Hide / Remove, play log on this TV; Library's Watched list retired; whole-history profiles (Nuvio Sync only) merge by id index off the main thread (`ACTIVITY_FAST_103`) (`ACTIVITY_*`, `LIBRARY_NO_WATCHED`, `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`).
 
 ## Taste
-- Per-profile stats: Overview / Discover / Stats / Wrapped, scope pills, every card opens a page, faces open a list (`TASTE_*`, `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`). Strictly per profile.
+- Called Insights on screen (`INSIGHTS_106`; code and data keep the name Taste). Per profile: Overview / Stats / Wrapped, range pills, every card opens a page, faces open a list; the old Discover opens from "Picks for you"; list titles share one size on one line (`TASTE_*`, `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`). Background blurred once (`INSIGHTS_BACKDROP_106`).
 
 ## Library, Collections, Cast
 - Official status tabs since beta.7, plus Random pick, poster fallback, TMDB names for nameless history titles (`LIBRARY_*`, `data/nuvioc/NuvioCTitleNames.kt`).
 - Library page (`ui/screens/library/NuvioCLibraryBar95.kt`): fixed header above the poster grid (title line "Library  <source> · <list>" with Saved / Cloud right; List, Type, Sort, Genre, Year, Watched pills on one row; labelled Random pick / Sync / Manage lists under them), so focus never moves the page;
 - Library grid: 6 posters across, each filling its column, focused title with its year on one line (`LIBRARY_TITLE_105`); Down from the bar lands on the first poster (`LIBRARY_DOWN_FIRST_105`); opening the page focuses the first poster; held keys stop at bar ends and grid edges (`LIBRARY_SLIM_95`, `LIBRARY_STATIC_97`, `LIBRARY_GRID7_97`, `LIBRARY_FOCUS_FIRST_97`).
+- Library and Explore See all share one header: title, pills, then the focused name with year and genre left and buttons right (`GRID_HEADER_106`, `NuvioCFocusedTitle106`). Library: Back from a poster goes to the List pill, Back again leaves (`LIBRARY_BACK_106`); Cloud Refresh is a pill (`CLOUD_REFRESH_PILL_106`).
 - Add-to-lists panel: source pill tabs on top (Library source first, accent dot, tick count), one list column that scrolls in its own box past five, "In N lists", focus opens on the first list (`LIST_PICKER_95`, `ui/components/posteroptions/NuvioCListPicker95.kt`). Collections: add-on meta first, watched ticks on TMDB-sourced posters (`ui/screens/collection/FolderDetailViewModel.kt`).
-- Cast page: acting credits with characters, Movies / Shows tabs, undated first (`ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt`).
+- Cast page: acting credits with characters, undated first; small photo and biography, type pills, Sort pill, one info line (year, role, "S1 E3" for guest parts), bigger posters (`FILMOGRAPHY_106`, `ui/screens/cast/NuvioCCast106.kt`, `core/tmdb/NuvioCFilmography.kt`). Landscape-poster mode keeps the older page.
 
 ## Service health (Add-ons page)
 - Card opening a summary page: your add-ons, debrid, trackers, websites as Working / Down; sources in order (status pages you add, This TV last), held 5 min per profile; own locked-down HTTP client (`HEALTH_*`, `ADDON_HEALTH`, `core/nuvioc/health/`, `ui/screens/addon/NuvioCHealth*.kt`).
@@ -88,12 +91,15 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Kept ours at that merge: epis
 - Sidebar styles Classic / Modern / Fade (compact, darker) (`SIDEBAR_*`, `src/NuvioCFadeSidebar.kt`). Modern is Prism in the code; official's own Modern is no longer offered (`SIDEBAR_MODERN_IS_PRISM_105`). Prism: the proposed official Modern rework (issue #5304) ported whole: one glass surface morphs page pill <-> menu, accent focused item, profile header opens an in-sidebar picker (PIN prompt, Add Profile), see-through grey or optional GPU blur (`:sidebar-renderer` module), no header clock, sidebar pages switch with no transition (`SIDEBAR_PRISM`, `src/NuvioCPrism*.kt`).
 - Prism round 102: no Supporter+ badge (`PRISM_NO_BADGE_102`); picker focus ring outside the avatar, others dimmed, name in accent, spacing so rings never touch (`PRISM_PICKER_RING_102`); blur only while open, closed pill grey (`PRISM_BLUR_OPEN_ONLY_102`); rows move in layout / draw, no shadow mid-morph (`PRISM_LIGHT_FRAMES_102`); quarter-size first blur step (`PRISM_BLUR_LITE_102`).
 - Prism round 105: glass drawn from values read while drawing (`PRISM_GLASS_DRAW_105`, `src/NuvioCPrismGlass105.kt`), profile switch behind a fading cover with no spinner (`PRISM_SWITCH_SMOOTH_105`), brighter picker (`PRISM_PICKER_BRIGHT_105`).
+- Prism at rest is a 22 dp icon in the side margin, level with the page titles, no label; Left grows it into the menu (`PILL_MARGIN_106`). Page titles show again and Settings has one (`PAGE_TITLES_106`).
+- Settings descriptions get a closing full stop when drawn (`SETTINGS_STOPS_106`). "Add-on" and "show" wording for official's English texts: `app/src/full/res/values/nuvio_c_wording.xml`, written by `scripts/nuvio-c-wording.py` (rerun after a merge).
 - Profile screen: one background picture per profile per app start (`PROFILE_BG_LOCK_105`); profiles in a left column, TMDB background per profile with Netflix-style dithered shade, weather pill left of the clock in its look (Open-Meteo; city from the Calendar zone or Settings > Appearance), title block on the clock's edge (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`).
 - Start-up: official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`). Home waits for sync and pictures before showing (round 33 settle; the round 96 fast start is switched off).
 - App fonts, logo sizing and contrast lift, focus rings matching shapes, 40 dp page margin (one rule in `ui/components/NuvioCPageMargin.kt`, `PAGE_MARGIN_105`), held keys stop at edges (`ui/theme/Type.kt`, `ui/components/NuvioCLogoSize.kt`, `ui/components/NuvioCHoldStops.kt`).
 
 ## Performance
 - Player memory trim, fast player exit, start-up job queue, details rows cache window, OSD icon warm-up, named trace slices for perfetto (`core/NuvioCPerf.kt`, `core/NuvioCPlayerMemory.kt`, `core/nuvioc/NuvioCStartupQueue.kt`).
+- Home: watched marks merged off the main thread (`WATCHED_OFF_MAIN_106`), background rows shown in batches (`HOME_BATCH_106`), no catalogue reload during a film (`HOME_HOLD_PLAYER_106`) (`ui/screens/home/NuvioCHomeLight106.kt`).
 
 ## Switched off (reverted, code still present: cleanup candidates)
 - `DETAIL_FOCUS_LOG`: diagnostics only; turn on to trace a details focus bug over adb.

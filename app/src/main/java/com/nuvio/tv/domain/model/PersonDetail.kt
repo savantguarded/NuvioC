@@ -17,5 +17,10 @@ data class PersonDetail(
     /** [fork] Nuvio C: line under each title (character or "Director · Writer"), keyed "movie:<id>" / "tv:<id>". */
     val nuvioCRoleLines: Map<String, String> = emptyMap(),
     /** [fork] Nuvio C: full release / first-air date per title (same keys), for newest-first order. */
-    val nuvioCDates: Map<String, String> = emptyMap()
+    val nuvioCDates: Map<String, String> = emptyMap(),
+    /** [fork] round 106 FILMOGRAPHY_106 (same keys): TMDB vote counts, credit ids, episodes per show, and which role lines are jobs. */
+    val nuvioCVotes: Map<String, Int> = emptyMap(),
+    val nuvioCCreditIds: Map<String, List<String>> = emptyMap(),
+    val nuvioCEpisodeCounts: Map<String, Int> = emptyMap(),
+    val nuvioCJobLabels: Set<String> = emptySet()
 )

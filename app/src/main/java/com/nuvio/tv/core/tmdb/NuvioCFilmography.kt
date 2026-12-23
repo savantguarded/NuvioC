@@ -103,8 +103,31 @@ internal object NuvioCFilmography {
         val movies: List<MetaPreview>,
         val tv: List<MetaPreview>,
         val roleLines: Map<String, String>,
-        val dates: Map<String, String>
+        val dates: Map<String, String>,
+        val extra: Extra106 = Extra106() // [fork] round 106
     )
+
+    /** [fork] round 106 FILMOGRAPHY_106: what the sort and the info line need, per "movie:<id>" / "tv:<id>". */
+    class Extra106(
+        val votes: Map<String, Int> = emptyMap(),
+        val creditIds: Map<String, List<String>> = emptyMap(),
+        val episodeCounts: Map<String, Int> = emptyMap(),
+        val jobLabels: Set<String> = emptySet()
+    )
+
+    /** One credit row for [extra106]: map key, votes, credit id, episodes. */
+    data class Row106(val key: String, val votes: Int?, val creditId: String?, val episodes: Int?)
+
+    fun extra106(rows: List<Row106>, jobLabels: Set<String> = emptySet()): Extra106 {
+        val by = rows.groupBy { it.key }
+        return Extra106(
+            votes = by.mapValues { (_, r) -> r.maxOf { it.votes ?: 0 } },
+            creditIds = by.filterKeys { it.startsWith("tv:") }.mapValues { (_, r) -> r.mapNotNull { it.creditId?.takeIf(String::isNotBlank) }.distinct() },
+            // two parts (or two jobs) in one show can share episodes, so the larger number is the honest one
+            episodeCounts = by.filterKeys { it.startsWith("tv:") }.mapValues { (_, r) -> r.maxOf { it.episodes ?: 0 } }.filterValues { it > 0 },
+            jobLabels = jobLabels
+        )
+    }
 
     /** Full release / first-air date ("yyyy-mm-dd") per title, for newest-first ordering. */
     fun releaseDates(pairs: List<Triple<String?, Int, String?>>): Map<String, String> {
@@ -152,10 +175,13 @@ internal object NuvioCFilmography {
             }
             return if (useCrew) {
                 Pick(crewMovies, crewTv, jobLines(crew),
-                    releaseDates(crew.map { Triple(it.mediaType, it.id, it.releaseDate ?: it.firstAirDate) }))
+                    releaseDates(crew.map { Triple(it.mediaType, it.id, it.releaseDate ?: it.firstAirDate) }),
+                    crew.filter { jobLabel(it.department, it.job) != null }.map { Row106(key(it.mediaType, it.id), it.voteCount, it.creditId, it.episodeCount) }
+                        .let { extra106(it, jobLines(crew).values.toSet()) })
             } else {
                 Pick(castMovies, castTv, characterLines(cast),
-                    releaseDates(cast.map { Triple(it.mediaType, it.id, it.releaseDate ?: it.firstAirDate) }))
+                    releaseDates(cast.map { Triple(it.mediaType, it.id, it.releaseDate ?: it.firstAirDate) }),
+                    extra106(cast.map { Row106(key(it.mediaType, it.id), it.voteCount, it.creditId, it.episodeCount) }))
             }
         }
 

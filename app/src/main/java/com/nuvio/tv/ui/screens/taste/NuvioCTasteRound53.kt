@@ -102,6 +102,11 @@ private val C_AMBER = Color(0xFFF6B44B)
 private val C_ROSE = Color(0xFFF47C8C)
 private val C_VIOLET = Color(0xFFA78BFA)
 private const val STATS_MIN = 10
+private val V106 get() = com.nuvio.tv.NuvioCFeatures.INSIGHTS_106 // [fork] round 106
+
+/** [fork] round 106: Insights uses the app's accent only, in place of a colour per card. */
+@Composable
+private fun tint53(own: Color): Color = if (V106) LocalTasteAccent65.current else own
 private val C_EDGE = Color.White.copy(alpha = 0.07f) // [fork] round 57 taste_v3: hairline card edge
 
 private enum class Tab53(val label: String) { OVERVIEW("Overview"), DISCOVER("Discover"), STATS("Stats"), WRAPPED("Wrapped") }
@@ -136,7 +141,7 @@ internal fun NuvioCTasteTabsV2(
     val empty = all == null || all.empty
     val tabs = buildList {
         add(Tab53.OVERVIEW)
-        if (!empty) add(Tab53.DISCOVER)
+        if (!empty && !V106) add(Tab53.DISCOVER) // [fork] round 106: opens from the Picks for you card
         if (!empty) add(Tab53.STATS)
         if (years.isNotEmpty()) add(Tab53.WRAPPED)
     }
@@ -175,6 +180,7 @@ internal fun NuvioCTasteTabsV2(
     LaunchedEffect(all != null, nuvioCShown) {
         if (all == null || !nuvioCShown) return@LaunchedEffect
         if (current == Tab53.DISCOVER && viewModel.discoverFocusKey != null) return@LaunchedEffect
+        if (V106 && viewModel.discoverOpen) return@LaunchedEffect // [fork] round 106: Picks for you places its own focus
         if (viewModel.openCard != null) return@LaunchedEffect // [fork] round 65: the open card page holds focus
         // [fork] round 63 taste_return_focus: a row is taking focus back; only if it can't (list changed) does the tab get it
         if (com.nuvio.tv.NuvioCFeatures.TASTE_RETURN_FOCUS && NuvioCTasteReturn.key != null) {
@@ -204,10 +210,15 @@ internal fun NuvioCTasteTabsV2(
             // [fork] round 57b `BACKDROP_SMOOTH`: decoded large enough and smoothly scaled (with a soft blur on Android 12+);
             // the 320 x 180 decode stretched over the screen looked pixelated
             val smooth = com.nuvio.tv.NuvioCFeatures.BACKDROP_SMOOTH
-            val req = remember(backdropUrl) { ImageRequest.Builder(bgContext).data(backdropUrl).size(if (smooth) 960 else 320, if (smooth) 540 else 180).build() }
+            // [fork] round 106 INSIGHTS_BACKDROP_106: blurred once when the picture loads and kept; the live blur below ran for every frame drawn
+            val once = com.nuvio.tv.NuvioCFeatures.INSIGHTS_BACKDROP_106 && smooth
+            val req = remember(backdropUrl) {
+                ImageRequest.Builder(bgContext).data(backdropUrl).size(if (once) 480 else if (smooth) 960 else 320, if (once) 270 else if (smooth) 540 else 180)
+                    .apply { if (once) transformations(com.nuvio.tv.ui.util.BlurTransformation(radius = 7, downscale = 1)) }.build()
+            }
             AsyncImage(req, null, contentScale = ContentScale.Crop, alpha = 0.42f,
                 filterQuality = if (smooth) androidx.compose.ui.graphics.FilterQuality.High else androidx.compose.ui.graphics.drawscope.DrawScope.DefaultFilterQuality,
-                modifier = Modifier.fillMaxSize().then(if (smooth && android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(10.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier))
+                modifier = Modifier.fillMaxSize().then(if (smooth && !once && android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(10.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xB30B0B0F), Color(0xE00B0B0F), Color(0xF20B0B0D)))))
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0x660B0B0F), Color.Transparent, Color(0x660B0B0F)))))
         }
@@ -231,7 +242,7 @@ internal fun NuvioCTasteTabsV2(
             else -> "All time"
         }
         val nuvioCOpenCard: ((com.nuvio.tv.data.nuvioc.NuvioCTasteCard, String?, String) -> Unit)? = if (!com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) null else { card, hint, returnKey ->
-            viewModel.openTasteCard(card, hint, crumb = current.label, wrapped = current == Tab53.WRAPPED, scopeLabel = nuvioCScopeLabel, returnKey = returnKey,
+            viewModel.openTasteCard(card, hint, crumb = if (V106 && viewModel.discoverOpen) "Picks for you" else current.label, wrapped = current == Tab53.WRAPPED, scopeLabel = nuvioCScopeLabel, returnKey = returnKey,
                 wrappedYear = yearData?.year) // [fork] round 66: the Wrapped year on screen
         }
         androidx.compose.runtime.CompositionLocalProvider(
@@ -240,27 +251,30 @@ internal fun NuvioCTasteTabsV2(
             LocalTasteAccent65 provides accent,
             LocalTastePerson65 provides onOpenPerson
         ) {
-        Column(Modifier.fillMaxSize().graphicsLayer { alpha = nuvioCFade.value }.padding(start = 40.dp, end = 40.dp, top = 18.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                tabs.forEachIndexed { i, tab ->
-                    // OK picks a tab; passing over it only moves focus, so Right reaches the scope pills
-                    Pill53(
-                        label = tab.label,
-                        selected = tab == current,
-                        accent = accent,
-                        modifier = Modifier.padding(end = 6.dp).focusRequester(tabFocus.getValue(tab)).focusProperties { down = downTarget }
-                    ) { viewModel.tasteTab = i; menu = Menu53.NONE }
-                }
-                Spacer(Modifier.weight(1f))
+        // [fork] round 106 INSIGHTS_106: Picks for you (the old Discover page) opens over the tabs; Back returns to its card
+        if (V106 && viewModel.discoverOpen && all != null) {
+            BackHandler { viewModel.discoverOpen = false; viewModel.discoverFocusKey = null; NuvioCTasteReturn.key = "card|PICKS" }
+            LaunchedEffect(Unit) { if (viewModel.discoverFocusKey == null) spinFocus.requestFocusAfterFrames() }
+            Column(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 24.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Picks for you", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+                Discover53(
+                    viewModel = viewModel, all = all, people = (scope?.stats ?: all).let { s -> s.people.ifEmpty { s.morePeople } }.take(8), rows = rows, accent = accent,
+                    spinFocus = spinFocus, upTarget = FocusRequester.Cancel,
+                    onSpin = { spin(all.genres.firstOrNull()?.name, all.topDecade) }, onOpenTitle = onOpenTitle, onOpenPerson = onOpenPerson
+                )
+            }
+            return@CompositionLocalProvider
+        }
+        val scopePills: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
                 if (current == Tab53.WRAPPED) {
                     val y = yearData?.year
                     if (y != null) Pill53("$y  ▾", menu == Menu53.WRAPPED_YEAR, accent,
-                        Modifier.focusRequester(wrappedPill).focusProperties { down = FocusRequester.Cancel; right = FocusRequester.Cancel }) {
+                        Modifier.focusRequester(wrappedPill).focusProperties { down = if (V106) tabFocus.getValue(current) else FocusRequester.Cancel; right = FocusRequester.Cancel }) {
                         menu = if (menu == Menu53.WRAPPED_YEAR) Menu53.NONE else Menu53.WRAPPED_YEAR
                     }
                 } else if (!empty) {
                     Row(Modifier.background(C_CARD, RoundedCornerShape(50)).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        val m = Modifier.focusProperties { down = downTarget }
+                        val m = Modifier.focusProperties { down = if (V106) tabFocus.getValue(current) else downTarget }
                         if (!com.nuvio.tv.NuvioCFeatures.TASTE_V58) Pill53("All time", key == "all", accent, m, quiet = true) { viewModel.tasteScopeKey = "all"; menu = Menu53.NONE }
                         if (com.nuvio.tv.NuvioCFeatures.TASTE_V58) Pill53( // [fork] round 58: Month first, "This month" when it is
                             if (key == thisMonthKey) "This month  ▾" else if (key.startsWith("m:")) runCatching { YearMonth.parse(key.drop(2)) }.getOrNull()?.let { monthLabel(it) + "  ▾" } ?: "Month  ▾" else "Month  ▾",
@@ -276,6 +290,34 @@ internal fun NuvioCTasteTabsV2(
                         ) { menu = if (menu == Menu53.MONTH) Menu53.NONE else Menu53.MONTH }
                     }
                 }
+        }
+        val tabPills: @Composable () -> Unit = {
+                tabs.forEachIndexed { i, tab ->
+                    // OK picks a tab; passing over it only moves focus, so Right reaches the scope pills
+                    Pill53(
+                        label = tab.label,
+                        selected = tab == current,
+                        accent = accent,
+                        modifier = Modifier.padding(end = 6.dp).focusRequester(tabFocus.getValue(tab)).focusProperties {
+                            down = downTarget
+                            // [fork] round 106: the range pills sit above, at the far right
+                            if (V106) up = if (empty) FocusRequester.Cancel else if (current == Tab53.WRAPPED) (if (yearData?.year != null) wrappedPill else FocusRequester.Cancel) else monthPill
+                        }
+                    ) { viewModel.tasteTab = i; menu = Menu53.NONE }
+                }
+        }
+        Column(Modifier.fillMaxSize().graphicsLayer { alpha = nuvioCFade.value }.padding(start = 40.dp, end = 40.dp, top = if (V106) 20.dp else 18.dp, bottom = if (V106) 14.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(if (V106) 12.dp else 14.dp)) {
+            if (V106) { // [fork] round 106: the page title with the range on the right, the tabs on their own row, as Library
+                Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_insights), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+                    Spacer(Modifier.weight(1f))
+                    scopePills()
+                }
+                Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) { tabPills() }
+            } else Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                tabPills()
+                Spacer(Modifier.weight(1f))
+                scopePills()
             }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 val sc = scope
@@ -287,6 +329,7 @@ internal fun NuvioCTasteTabsV2(
                             sc == null -> Center53("Reading your history")
                             sc.overview.empty && com.nuvio.tv.NuvioCFeatures.TASTE_V58 && key == thisMonthKey -> EarlyMonth58(accent, earlyPill, tabFocus.getValue(current)) { viewModel.tasteScopeKey = "m:" + YearMonth.now().minusMonths(1) }
                             sc.overview.empty -> Center53("Nothing watched in ${scopeName(key)}")
+                            V106 -> Overview106(sc.overview, (sc.stats.people.ifEmpty { sc.stats.morePeople }).ifEmpty { all.people }, rows.firstOrNull { it.items.isNotEmpty() }, onOpenTitle) { viewModel.discoverFocusKey = null; viewModel.discoverOpen = true }
                             else -> Overview53(sc.overview, accent, overviewFirstRow, tabFocus.getValue(Tab53.OVERVIEW), onOpenTitle)
                         }
                         tab == Tab53.STATS -> when {
@@ -361,15 +404,15 @@ private fun Pill53(label: String, selected: Boolean, accent: Color, modifier: Mo
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) (if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) Color.White.copy(alpha = 0.16f) else accent.copy(alpha = 0.22f)) else if (quiet) Color.Transparent else Color(0xFF1F2027),
-            contentColor = if (selected) Color.White else Color.White.copy(alpha = 0.86f),
-            focusedContainerColor = if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) accent else Color.White,
-            focusedContentColor = if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) (if (accent.luminance() > 0.6f) Color.Black else Color.White) else Color.Black
+            containerColor = if (selected) (if (V106) Color.White.copy(alpha = 0.92f) else if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) Color.White.copy(alpha = 0.16f) else accent.copy(alpha = 0.22f)) else if (quiet) Color.Transparent else Color(0xFF1F2027),
+            contentColor = if (selected) (if (V106) Color.Black else Color.White) else Color.White.copy(alpha = 0.86f),
+            focusedContainerColor = if (V106) Color.White else if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) accent else Color.White,
+            focusedContentColor = if (V106) Color.Black else if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) (if (accent.luminance() > 0.6f) Color.Black else Color.White) else Color.Black
         ),
         border = ClickableSurfaceDefaults.border(
             border = if (selected && !com.nuvio.tv.NuvioCFeatures.TASTE_V57) Border(BorderStroke(1.5.dp, accent), shape = RoundedCornerShape(50)) else Border.None,
             // [fork] round 57 taste_v3: white pill with an accent ring just outside it (same shape)
-            focusedBorder = if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) Border.None
+            focusedBorder = if (com.nuvio.tv.NuvioCFeatures.TASTE_V57 && !V106) Border.None
                 else Border(NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(50))
         )
     ) {
@@ -485,6 +528,7 @@ private fun FitColumn53(modifier: Modifier = Modifier, gap: androidx.compose.ui.
 /** Card heading: colour dot and a bold title. */
 @Composable
 private fun Heading53(text: String, color: Color) {
+    if (V106) { Text(text, style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 17.sp), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, softWrap = false); return } // [fork] round 106
     if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) { Label53(text, color); return } // [fork] round 57 taste_v3: one quiet caps label style on every card
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
@@ -496,6 +540,7 @@ private fun Heading53(text: String, color: Color) {
 /** Section label: a colour dot and short caps. */
 @Composable
 private fun Label53(text: String, color: Color) {
+    if (V106) { Text(text, style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 14.sp), fontWeight = FontWeight.Normal, color = C_MUTE, maxLines = 1, softWrap = false); return } // [fork] round 106: no dots, no capitals
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) 7.dp else 6.dp).background(color, CircleShape))
         Spacer(Modifier.width(if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) 8.dp else 6.dp))
@@ -560,6 +605,160 @@ private fun Overview53(o: NuvioCTasteOverview, accent: Color, firstRow: FocusReq
             } else {
             List53(Modifier.weight(1f).fillMaxHeight(), "Recently finished", "Films & shows", o.recentFinished, "Nothing finished yet", accent)
             List53(Modifier.weight(1f).fillMaxHeight(), "Binges", "Most eps in a day", o.binges, "No binge days yet", C_AMBER)
+            }
+        }
+    }
+}
+
+/** [fork] round 106: the largest size, from [max] down to [min], at which the longest of [texts] fits [width] on one line, so a
+ * page's titles all share one size and none wraps. Anything still too long at [min] is cut and scrolls while focused. */
+@Composable
+private fun fitSp106(texts: List<String>, width: androidx.compose.ui.unit.Dp, max: Float, min: Float, weight: FontWeight = FontWeight.Normal): Float {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val style = MaterialTheme.typography.bodySmall.copy(fontSize = max.sp, fontWeight = weight)
+    return remember(texts, width, density) {
+        val longest = texts.maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0
+        val room = with(density) { width.toPx() }
+        if (longest <= room) max else (kotlin.math.floor(max * room / longest * 2f) / 2f).coerceIn(min, max)
+    }
+}
+
+/**
+ * [fork] round 106 INSIGHTS_106: every Overview card, regrouped. The month's top show as a picture with the four numbers beside
+ * it; Biggest day, Shows, New releases and Picks for you; then Recently finished, Binges, On this day and the faces.
+ */
+@Composable
+private fun Overview106(
+    o: NuvioCTasteOverview,
+    people: List<com.nuvio.tv.data.nuvioc.NuvioCTastePersonStat>,
+    picks: com.nuvio.tv.data.nuvioc.NuvioCTasteRow?,
+    onOpen: (String, String) -> Unit,
+    onPicks: () -> Unit
+) {
+    val accent = LocalTasteAccent65.current
+    val gap = Arrangement.spacedBy(10.dp)
+    Column(Modifier.fillMaxSize(), verticalArrangement = gap) {
+        Row(Modifier.fillMaxWidth().height(144.dp), horizontalArrangement = gap) {
+            TopShow106(o, Modifier.weight(1f).fillMaxHeight(), onOpen)
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
+                val delta = o.prevMinutes?.takeIf { it > 0 }?.let { p ->
+                    val pct = ((o.minutes - p) * 100.0 / p).toInt()
+                    (if (pct >= 0) "+$pct%" else "$pct%") + " vs ${o.prevLabel?.let { l -> if (l.all { it.isDigit() }) l else l.take(3) }}"
+                }
+                Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = gap) {
+                    Tile106("Watch time", hm53(o.minutes), delta ?: "${o.daysWatched} active days", Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.WATCH_TIME, enabled = o.minutes > 0))
+                    Tile106("Titles", "%,d".format(o.titles), "${o.films} films · ${o.shows} shows", Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.TITLES, enabled = o.titles > 0))
+                }
+                Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = gap) {
+                    Tile106("Episodes", "%,d".format(o.episodes), if (o.shows > 0) "${o.shows} shows" else "No shows", Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.EPISODES, enabled = o.episodes > 0))
+                    Tile106("Active days", "%,d".format(o.daysWatched), "of ${o.daysInRange} · best run ${o.longestStreak}", Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.ACTIVE_DAYS, enabled = o.daysWatched > 0))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(67.dp), horizontalArrangement = gap) {
+            val b = o.biggestDay
+            Tile106("Biggest day", b?.let { hm53(it.minutes) } ?: "–", b?.let { listOfNotNull(it.date.dayOfWeek.nuvioC3() + " " + day53(it.date), it.topTitle).joinToString(" · ") } ?: "",
+                Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.BIGGEST_DAY, hint = b?.date?.toString(), enabled = b != null))
+            val shows = o.finishedShows + o.inProgressShows + o.upToDateShows
+            Tile106("Shows", if (shows == 0) "–" else "${o.finishedShows} finished", if (shows == 0) "" else "${o.inProgressShows} ongoing · ${o.upToDateShows} caught up",
+                Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.SHOWS, enabled = shows > 0))
+            Tile106("New releases", o.freshPercent?.let { "$it%" } ?: "–", o.oldest?.let { "Oldest: ${it.first}, ${it.second}" } ?: "",
+                Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.NEW_RELEASES, enabled = o.freshPercent != null))
+            Tile106("Picks for you", picks?.let { "${it.items.size} unseen" } ?: "Shuffle", picks?.title ?: "Picks appear after a few more titles",
+                Modifier.tasteOpen65(null, returnKey = "PICKS", action = onPicks))
+        }
+        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = gap) {
+            val otd = o.onThisDay
+            // a quarter of the page, less the card's and the row's padding, the poster and its gap
+            val titleSp = fitSp106((o.recentFinished.take(3) + o.binges.take(3) + otd?.lines.orEmpty().take(3)).map { it.name }, 146.dp, 12f, 10f)
+            val card = Modifier.weight(1f).fillMaxHeight()
+            Rows57(card, "Recently finished", null, o.recentFinished, "Nothing finished yet", accent, accent, first = null, up = null, titleSp = titleSp, onOpen = onOpen) { l -> l.sub + " · " + day53(l.date) }
+            Rows57(card, "Binges", null, o.binges, "No binge days yet", accent, accent, first = null, up = null, titleSp = titleSp, onOpen = onOpen) { l -> l.sub + " · " + day53(l.date) }
+            if (otd != null) Rows57(card, "On this day", null, otd.lines, "Nothing watched a year ago", accent, accent, first = null, up = null, lastColumn = people.isEmpty(), titleSp = titleSp, onOpen = onOpen) { l ->
+                when (otd.kind) {
+                    com.nuvio.tv.data.nuvioc.NuvioCTasteOnThisDayKind.WEEK_YEAR_AGO -> l.sub + " · " + day53(l.date) + " " + l.date.year
+                    com.nuvio.tv.data.nuvioc.NuvioCTasteOnThisDayKind.TWO_YEARS_AGO -> l.sub + " · 2 years ago"
+                    else -> l.sub + " · a year ago"
+                }
+            }
+            Faces106(people.take(4), card)
+        }
+    }
+}
+
+@Composable
+private fun TopShow106(o: NuvioCTasteOverview, modifier: Modifier, onOpen: (String, String) -> Unit) {
+    val ms = o.mostShow
+    val shape = RoundedCornerShape(14.dp)
+    Box(modifier.tasteOpen65(null, enabled = ms?.id != null, returnKey = "TOP_SHOW") { ms?.id?.let { onOpen(it, "series") } }.clip(shape).background(C_CARD).border(1.dp, C_EDGE, shape)) {
+        val picture = ms?.backdrop
+        if (picture != null) {
+            val context = LocalContext.current
+            val r = remember(picture) { ImageRequest.Builder(context).data(picture).size(870, 490).build() }
+            AsyncImage(r, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.1f to Color.Transparent, 0.5f to Color.Black.copy(alpha = 0.42f), 1f to Color.Black.copy(alpha = 0.92f))))
+        }
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text("Top show", style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 14.sp), color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+            val name = ms?.name ?: "No shows yet"
+            val size = fitSp106(listOf(name), 400.dp, 22f, 14f, FontWeight.Bold)
+            Text(name, style = MaterialTheme.typography.titleLarge.copy(fontSize = size.sp, lineHeight = 27.sp), fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (ms != null) Text("${ms.episodes} episodes · ${hm53(ms.minutes)}", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 15.sp), fontWeight = FontWeight.Normal, color = Color.White.copy(alpha = 0.76f), maxLines = 1)
+        }
+    }
+}
+
+/** Label, number, note: three single lines that always fit the card's height. */
+@Composable
+private fun RowScope.Tile106(label: String, value: String, note: String, open: Modifier) {
+    Column(
+        Modifier.weight(1f).fillMaxHeight().then(open).background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Label53(label, C_MUTE)
+        Text(value, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 21.sp, fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(note, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp), fontWeight = FontWeight.Normal, color = C_MUTE, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun Faces106(people: List<com.nuvio.tv.data.nuvioc.NuvioCTastePersonStat>, modifier: Modifier) {
+    val open = LocalTasteOpen65.current
+    val words = LocalTasteScopeWords68.current
+    val accent = LocalTasteAccent65.current
+    val context = LocalContext.current
+    Column(modifier.background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 12.dp)) {
+        Box(Modifier.padding(start = 4.dp, bottom = 6.dp)) { Heading53("Faces you watch most", accent) }
+        if (people.isEmpty()) Text("Not enough data yet", style = MaterialTheme.typography.bodySmall, color = C_MUTE, modifier = Modifier.padding(horizontal = 4.dp))
+        people.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                pair.forEachIndexed { column, p ->
+                    var focused by remember { mutableStateOf(false) }
+                    val key = "FACE_O_${p.person.id}"
+                    val req = remember { FocusRequester() }
+                    if (NuvioCTasteReturn.key == "card|$key") LaunchedEffect(Unit) { if (runCatching { req.requestFocusAfterFrames(3) }.getOrDefault(false)) NuvioCTasteReturn.key = null }
+                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
+                        Surface(
+                            onClick = { open?.invoke(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.FACE, com.nuvio.tv.data.nuvioc.tasteFaceHint(p.person.id, p.director, words), key) },
+                            modifier = Modifier.focusRequester(req).size(40.dp).onFocusChanged { focused = it.isFocused }
+                                .focusProperties { if (column == pair.lastIndex) right = FocusRequester.Cancel },
+                            shape = ClickableSurfaceDefaults.shape(CircleShape),
+                            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                            colors = ClickableSurfaceDefaults.colors(containerColor = C_INNER, focusedContainerColor = C_INNER),
+                            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.5.dp, accent), shape = CircleShape))
+                        ) {
+                            val photo = p.person.photo
+                            if (photo != null) {
+                                val r = remember(photo) { ImageRequest.Builder(context).data(photo).size(96, 96).build() }
+                                AsyncImage(r, p.person.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                            } else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(p.person.name.take(1), style = MaterialTheme.typography.titleSmall, color = C_MUTE) }
+                        }
+                        FocusMarqueeText(text = p.person.name, focused = focused, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.Normal),
+                            color = if (focused) Color.White else C_MUTE, textAlign = TextAlign.Center)
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -678,16 +877,19 @@ private fun Stats53(s: NuvioCTasteStats, f: com.nuvio.tv.data.nuvioc.NuvioCTaste
             Card53(Modifier.weight(2f).fillMaxHeight().tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.VIEWING_HOURS, enabled = f.byHour.any { it > 0 })) {
                 val peakHour = f.byHour.indices.maxByOrNull { f.byHour[it] }?.takeIf { f.byHour[it] > 0 }
                 val peakDay = com.nuvio.tv.data.nuvioc.tastePeakWeekday(f.byWeekday)
-                Title53("Viewing hours", C_TEAL, listOfNotNull(peakHour?.let { if (com.nuvio.tv.NuvioCFeatures.TASTE_V66) "Peak " + com.nuvio.tv.data.nuvioc.nuvioCHour12(it) else "Peak %02d:00".format(it) }, peakDay?.nuvioC3()).joinToString(" · "))
+                Title53("Viewing hours", tint53(C_TEAL), listOfNotNull(peakHour?.let { if (com.nuvio.tv.NuvioCFeatures.TASTE_V66) "Peak " + com.nuvio.tv.data.nuvioc.nuvioCHour12(it) else "Peak %02d:00".format(it) }, peakDay?.nuvioC3()).joinToString(" · "))
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    // [fork] round 106: both charts use the same label row, so their bars stand on one line
+                    if (V106) Bars53(f.byHour, peakHour, List(24) { h -> if (h == 0 || h == 6 || h == 12 || h == 18 || h == 23) com.nuvio.tv.data.nuvioc.nuvioCHour12(h) else "" },
+                        Modifier.weight(3f).fillMaxHeight(), tint53(C_TEAL)) else
                     Column(Modifier.weight(3f).fillMaxHeight()) {
-                        Bars53(f.byHour, peakHour, null, Modifier.fillMaxWidth().weight(1f), C_TEAL)
+                        Bars53(f.byHour, peakHour, null, Modifier.fillMaxWidth().weight(1f), tint53(C_TEAL))
                         Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             (if (com.nuvio.tv.NuvioCFeatures.TASTE_V68) listOf(0, 6, 12, 18, 23).map { com.nuvio.tv.data.nuvioc.nuvioCHour12(it) } // [fork] round 68: 12am 6am 12pm 6pm 11pm
                                 else listOf("00", "06", "12", "18", "23")).forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = C_MUTE) }
                         }
                     }
-                    Bars53(f.byWeekday, f.byWeekday.indices.maxByOrNull { f.byWeekday[it] }, listOf("M", "T", "W", "T", "F", "S", "S"), Modifier.weight(2f).fillMaxHeight(), C_TEAL)
+                    Bars53(f.byWeekday, f.byWeekday.indices.maxByOrNull { f.byWeekday[it] }, listOf("M", "T", "W", "T", "F", "S", "S"), Modifier.weight(2f).fillMaxHeight(), tint53(C_TEAL))
                 }
             }
             Card53(Modifier.weight(1f).fillMaxHeight().tasteOpen65(if (s.ratingCounts.sum() > 0) com.nuvio.tv.data.nuvioc.NuvioCTasteCard.RATINGS else com.nuvio.tv.data.nuvioc.NuvioCTasteCard.COMPLETION, enabled = s.ratingCounts.sum() > 0 || s.finishedPercent != null)) {
@@ -713,48 +915,48 @@ private fun Stats53(s: NuvioCTasteStats, f: com.nuvio.tv.data.nuvioc.NuvioCTaste
         }
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Card53(Modifier.weight(1f).fillMaxHeight().tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.GENRES, enabled = s.genres.isNotEmpty())) {
-                Title53("Genres", C_VIOLET, "Titles")
+                Title53("Genres", tint53(C_VIOLET), "Titles")
                 val top = s.genres.take(5)
                 val max = top.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
-                val palette = listOf(C_VIOLET, C_ROSE, C_AMBER, C_TEAL, accent)
+                val palette = if (V106) listOf(accent) else listOf(C_VIOLET, C_ROSE, C_AMBER, C_TEAL, accent)
                 FitColumn53(Modifier.fillMaxWidth().weight(1f)) { top.forEachIndexed { i, g -> HBar53(g.name, "%,d".format(g.count), g.count.toFloat() / max, palette[i % palette.size]) } }
             }
             Card53(Modifier.weight(1f).fillMaxHeight().tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.DECADES, enabled = s.decades.isNotEmpty())) {
                 val decades = s.decades.takeLast(8)
-                Title53("Decades", C_AMBER, null)
+                Title53("Decades", tint53(C_AMBER), null)
                 Bars53(decades.map { it.second }, decades.indices.maxByOrNull { decades[it].second },
-                    decades.map { "${it.first % 100}".padStart(2, '0') + "s" }, Modifier.fillMaxWidth().weight(1f), C_AMBER, values = true)
+                    decades.map { "${it.first % 100}".padStart(2, '0') + "s" }, Modifier.fillMaxWidth().weight(1f), tint53(C_AMBER), values = true)
             }
             Card53(Modifier.weight(1f).fillMaxHeight().tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.STUDIOS, enabled = f.studios.isNotEmpty())) {
-                Title53("Studios & networks", C_ROSE, null)
+                Title53("Studios & networks", tint53(C_ROSE), null)
                 val max = f.studios.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
                 if (f.studios.isEmpty()) Text("Not enough data yet", style = MaterialTheme.typography.bodySmall, color = C_MUTE)
-                FitColumn53(Modifier.fillMaxWidth().weight(1f)) { f.studios.forEach { (name, n) -> HBar53(name, n.toString(), n.toFloat() / max, C_ROSE) } }
+                FitColumn53(Modifier.fillMaxWidth().weight(1f)) { f.studios.forEach { (name, n) -> HBar53(name, n.toString(), n.toFloat() / max, tint53(C_ROSE)) } }
             }
             if (com.nuvio.tv.NuvioCFeatures.TASTE_V58) Card53(Modifier.weight(1f).fillMaxHeight().tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.LANGUAGES, enabled = strip.languages.isNotEmpty())) { // [fork] round 58: Languages gets its own card
-                Title53("Languages", C_TEAL, "Share of titles")
+                Title53("Languages", tint53(C_TEAL), "Share of titles")
                 val lang = strip.languages
                 val max = lang.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
                 if (lang.isEmpty()) Text("Not enough data yet", style = MaterialTheme.typography.bodySmall, color = C_MUTE)
-                FitColumn53(Modifier.fillMaxWidth().weight(1f)) { lang.forEach { (name, pct) -> HBar53(name, "$pct%", pct.toFloat() / max, C_TEAL) } }
+                FitColumn53(Modifier.fillMaxWidth().weight(1f)) { lang.forEach { (name, pct) -> HBar53(name, "$pct%", pct.toFloat() / max, tint53(C_TEAL)) } }
             }
         }
         if (com.nuvio.tv.NuvioCFeatures.TASTE_V59) Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { // [fork] round 59: four cards under the four above
-            StripCard59("Countries", strip.countries.takeIf { it > 0 }?.toString(), strip.topCountries.takeIf { it.isNotEmpty() }?.joinToString(" · "), C_AMBER,
+            StripCard59("Countries", strip.countries.takeIf { it > 0 }?.toString(), strip.topCountries.takeIf { it.isNotEmpty() }?.joinToString(" · "), tint53(C_AMBER),
                 Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.COUNTRIES, enabled = strip.countries > 0, hintLabel = false))
-            StripCard59("Avg film", strip.avgFilmMinutes?.let { hm53(it) }, strip.longestFilm?.let { "Longest ${hm53(it.second)}" }, C_ROSE,
+            StripCard59("Avg film", strip.avgFilmMinutes?.let { hm53(it) }, strip.longestFilm?.let { "Longest ${hm53(it.second)}" }, tint53(C_ROSE),
                 Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.AVG_FILM, enabled = strip.avgFilmMinutes != null, hintLabel = false))
-            StripCard59("Avg episode", strip.avgEpisodeMinutes?.let { hm53(it) }, strip.showCount.takeIf { it > 0 }?.let { "Across %,d shows".format(it) }, C_VIOLET,
+            StripCard59("Avg episode", strip.avgEpisodeMinutes?.let { hm53(it) }, strip.showCount.takeIf { it > 0 }?.let { "Across %,d shows".format(it) }, tint53(C_VIOLET),
                 Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.AVG_EPISODE, enabled = strip.avgEpisodeMinutes != null, hintLabel = false))
             StripCard59("vs TMDB", s.vsCrowd?.let { "%+.1f".format(it) }, s.vsCrowd?.let { if (it >= 0) "You rate higher" else "You rate lower" } ?: "Needs 10 ratings", accent,
                 Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.VS_TMDB, enabled = s.vsCrowd != null, hintLabel = false))
         } else
         Row(Modifier.fillMaxWidth().height(64.dp).background(C_CARD, RoundedCornerShape(14.dp)).padding(vertical = 10.dp)) {
             val lang = strip.languages
-            if (!com.nuvio.tv.NuvioCFeatures.TASTE_V58) StripFact53("Language", lang.firstOrNull()?.let { "${it.second}% ${it.first}" }, lang.drop(1).takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "+ ") { it.first }, C_TEAL, first = true)
-            StripFact53("Countries", strip.countries.takeIf { it > 0 }?.toString(), strip.topCountries.takeIf { it.isNotEmpty() }?.joinToString(" · "), C_AMBER, first = com.nuvio.tv.NuvioCFeatures.TASTE_V58)
-            StripFact53("Avg film", strip.avgFilmMinutes?.let { hm53(it) }, strip.longestFilm?.let { "Longest ${hm53(it.second)}" }, C_ROSE)
-            StripFact53("Avg episode", strip.avgEpisodeMinutes?.let { hm53(it) }, null, C_VIOLET)
+            if (!com.nuvio.tv.NuvioCFeatures.TASTE_V58) StripFact53("Language", lang.firstOrNull()?.let { "${it.second}% ${it.first}" }, lang.drop(1).takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "+ ") { it.first }, tint53(C_TEAL), first = true)
+            StripFact53("Countries", strip.countries.takeIf { it > 0 }?.toString(), strip.topCountries.takeIf { it.isNotEmpty() }?.joinToString(" · "), tint53(C_AMBER), first = com.nuvio.tv.NuvioCFeatures.TASTE_V58)
+            StripFact53("Avg film", strip.avgFilmMinutes?.let { hm53(it) }, strip.longestFilm?.let { "Longest ${hm53(it.second)}" }, tint53(C_ROSE))
+            StripFact53("Avg episode", strip.avgEpisodeMinutes?.let { hm53(it) }, null, tint53(C_VIOLET))
             StripFact53("vs TMDB", s.vsCrowd?.let { "%+.1f".format(it) }, s.vsCrowd?.let { if (it >= 0) "You rate higher" else "You rate lower" } ?: "Needs 10 ratings", accent)
         }
     }
@@ -1193,12 +1395,13 @@ private fun Rows57(
     rightOut: FocusRequester? = null,
     lastColumn: Boolean = false,
     numbered: Boolean = false,
+    titleSp: Float = 12f, // [fork] round 106: one size for every title on the page
     onOpen: (String, String) -> Unit,
     meta: (NuvioCTasteLine) -> String
 ) {
     Column(modifier.background(C_CARD, RoundedCornerShape(14.dp)).border(1.dp, C_EDGE, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label53(title, color)
+            Heading53(title, color)
             Spacer(Modifier.weight(1f))
             if (!sub.isNullOrBlank()) Text(sub, style = MaterialTheme.typography.labelSmall, color = C_MUTE, maxLines = 1, softWrap = false)
         }
@@ -1217,7 +1420,7 @@ private fun Rows57(
                     val returnReq = if (returning) remember { FocusRequester() } else null
                     if (returnReq != null) LaunchedEffect(Unit) { if (runCatching { returnReq.requestFocusAfterFrames(3) }.getOrDefault(false)) NuvioCTasteReturn.key = null }
                     Row57(
-                        line = l, index = if (numbered) i + 1 else null, meta = meta(l), accent = accent, rankColor = color,
+                        line = l, index = if (numbered) i + 1 else null, meta = meta(l), accent = accent, rankColor = color, titleSp = titleSp,
                         // [fork] round 61 taste_top_stack: fixed rows from the top, never stretched apart
                         modifier = Modifier.fillMaxWidth().then(if (com.nuvio.tv.NuvioCFeatures.TASTE_TOP_STACK) Modifier.height(40.dp) else Modifier.weight(1f))
                             .then(if (i == 0 && first != null) Modifier.focusRequester(first) else Modifier)
@@ -1237,7 +1440,7 @@ private fun Rows57(
 }
 
 @Composable
-private fun Row57(line: NuvioCTasteLine, index: Int?, meta: String, accent: Color, rankColor: Color, modifier: Modifier, onOpen: (String, String) -> Unit) {
+private fun Row57(line: NuvioCTasteLine, index: Int?, meta: String, accent: Color, rankColor: Color, modifier: Modifier, titleSp: Float = 12f, onOpen: (String, String) -> Unit) {
     val context = LocalContext.current
     var rowFocused by remember { mutableStateOf(false) } // [fork] round 60 marquee_more
     Surface(
@@ -1260,7 +1463,7 @@ private fun Row57(line: NuvioCTasteLine, index: Int?, meta: String, accent: Colo
             } else Box(Modifier.width(20.dp).height(30.dp).clip(RoundedCornerShape(4.dp)).background(C_INNER))
             if (com.nuvio.tv.NuvioCFeatures.TASTE_V59) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) { // [fork] round 59: title line + details line
                 if (com.nuvio.tv.NuvioCFeatures.MARQUEE_MORE) com.nuvio.tv.ui.components.NuvioCTurnMarquee( // [fork] round 60 marquee_more: both lines scroll in turn when cut
-                    first = com.nuvio.tv.ui.components.NuvioCMarqueeSpec(line.name, MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Normal), Color.White),
+                    first = com.nuvio.tv.ui.components.NuvioCMarqueeSpec(line.name, MaterialTheme.typography.bodySmall.copy(fontSize = titleSp.sp, lineHeight = 15.sp, fontWeight = FontWeight.Normal), Color.White),
                     second = com.nuvio.tv.ui.components.NuvioCMarqueeSpec(meta, MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp, fontFeatureSettings = "tnum", fontWeight = FontWeight.Normal), C_MUTE),
                     focused = rowFocused
                 ) else {
@@ -1279,7 +1482,7 @@ private fun Row57(line: NuvioCTasteLine, index: Int?, meta: String, accent: Colo
 @Composable
 private fun Ledger57(modifier: Modifier, title: String, color: Color, lines: List<Pair<String, String?>>, lineOpens: List<Modifier> = emptyList()) {
     Card53(modifier) {
-        Label53(title, color)
+        Heading53(title, color)
         Spacer(Modifier.height(6.dp))
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val shown = lines.take((maxHeight / 26.dp).toInt().coerceAtLeast(1))
@@ -1302,10 +1505,11 @@ private fun Ledger57(modifier: Modifier, title: String, color: Color, lines: Lis
 @Composable
 private fun Wrapped58(y: NuvioCTasteYear, accent: Color, firstRow: FocusRequester?, tab: FocusRequester?, onOpen: (String, String) -> Unit, soFar: Boolean) {
     val person65 = LocalTastePerson65.current // [fork] round 65
+    val titleSp = if (V106) fitSp106((y.topShows + y.topFilms).map { it.name }, 200.dp, 12f, 10f) else 12f // [fork] round 106
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().weight(0.42f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Card53(Modifier.weight(1f).fillMaxHeight().tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.YOUR_YEAR, enabled = y.titles > 0)) {
-                Label53("Your ${y.year}" + if (soFar) " so far" else "", C_VIOLET)
+                Heading53("Your ${y.year}" + if (soFar) " so far" else "", tint53(C_VIOLET))
                 Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.SpaceEvenly) {
                     Row(Modifier.fillMaxWidth()) { Num57("%,d".format(y.hours), "hours watched", Modifier.weight(1f)); Num57("%,d".format(y.titles), "titles", Modifier.weight(1f)) }
                     Row(Modifier.fillMaxWidth()) { Num57("%,d".format(y.films), "films", Modifier.weight(1f)); Num57("%,d".format(y.episodes), "episodes", Modifier.weight(1f)) }
@@ -1316,7 +1520,7 @@ private fun Wrapped58(y: NuvioCTasteYear, accent: Color, firstRow: FocusRequeste
                 Title53("Hours by month", accent, peak?.let { java.time.Month.of(it + 1).nuvioC3() + " peak" })
                 Bars53(y.byMonth.map { it / 60 }, peak, listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"), Modifier.fillMaxWidth().weight(1f), accent, values = true)
             }
-            Ledger57(Modifier.weight(1f).fillMaxHeight(), "Firsts", C_VIOLET, lineOpens = if (!com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) emptyList() else listOf(
+            Ledger57(Modifier.weight(1f).fillMaxHeight(), "Firsts", tint53(C_VIOLET), lineOpens = if (!com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) emptyList() else listOf(
                 Modifier.tasteOpen65(null, enabled = y.firstRef != null, returnKey = "W_FIRST", radius = 6, hintLabel = false) { y.firstRef?.let { onOpen(it.first, it.second) } },
                 Modifier.tasteOpen65(null, enabled = y.lastRef != null, returnKey = "W_LAST", radius = 6, hintLabel = false) { y.lastRef?.let { onOpen(it.first, it.second) } },
                 Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.NEW_SHOWS, enabled = y.newShows > 0, radius = 6, hintLabel = false),
@@ -1330,11 +1534,11 @@ private fun Wrapped58(y: NuvioCTasteYear, accent: Color, firstRow: FocusRequeste
         }
         Row(Modifier.fillMaxWidth().weight(0.58f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val showsFirst = y.topShows.isNotEmpty()
-            Rows57(Modifier.weight(1f).fillMaxHeight(), "Top shows", "By episodes", y.topShows, "No shows this year", C_TEAL, accent,
-                first = if (showsFirst) firstRow else null, up = if (com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) null else tab, numbered = true, onOpen = onOpen) { it.sub }
-            Rows57(Modifier.weight(1f).fillMaxHeight(), "Top films", "By rating", y.topFilms, "No films this year", C_AMBER, accent,
-                first = if (!showsFirst && y.topFilms.isNotEmpty()) firstRow else null, up = if (com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) null else tab, numbered = true, onOpen = onOpen) { it.sub }
-            Ledger57(Modifier.weight(1f).fillMaxHeight(), "Highlights", C_ROSE, lineOpens = if (!com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) emptyList() else listOf(
+            Rows57(Modifier.weight(1f).fillMaxHeight(), "Top shows", "By episodes", y.topShows, "No shows this year", tint53(C_TEAL), accent,
+                first = if (showsFirst) firstRow else null, up = if (com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) null else tab, numbered = true, titleSp = titleSp, onOpen = onOpen) { it.sub }
+            Rows57(Modifier.weight(1f).fillMaxHeight(), "Top films", "By rating", y.topFilms, "No films this year", tint53(C_AMBER), accent,
+                first = if (!showsFirst && y.topFilms.isNotEmpty()) firstRow else null, up = if (com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) null else tab, numbered = true, titleSp = titleSp, onOpen = onOpen) { it.sub }
+            Ledger57(Modifier.weight(1f).fillMaxHeight(), "Highlights", tint53(C_ROSE), lineOpens = if (!com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN) emptyList() else listOf(
                 Modifier.tasteOpen65(com.nuvio.tv.data.nuvioc.NuvioCTasteCard.GENRES, hint = y.topGenre, enabled = y.topGenre != null, returnKey = "W_GENRE", radius = 6, hintLabel = false),
                 Modifier.tasteOpen65(null, enabled = y.topFaceId != null && person65 != null, returnKey = "W_FACE", radius = 6, hintLabel = false) {
                     val id = y.topFaceId; val f = y.topFace; if (id != null && f != null) person65?.invoke(id, f.first, false)
@@ -1363,7 +1567,7 @@ private fun Wrapped57(y: NuvioCTasteYear, accent: Color, firstRow: FocusRequeste
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().weight(0.42f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Card53(Modifier.weight(1f).fillMaxHeight()) {
-                Label53("Your ${y.year}" + if (soFar) " so far" else "", C_VIOLET)
+                Heading53("Your ${y.year}" + if (soFar) " so far" else "", C_VIOLET)
                 Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.SpaceEvenly) {
                     Row(Modifier.fillMaxWidth()) { Num57("%,d".format(y.hours), "hours watched", Modifier.weight(1f)); Num57("%,d".format(y.titles), "titles", Modifier.weight(1f)) }
                     Row(Modifier.fillMaxWidth()) { Num57("%,d".format(y.films), "films", Modifier.weight(1f)); Num57("%,d".format(y.episodes), "episodes", Modifier.weight(1f)) }
@@ -1413,9 +1617,12 @@ internal fun NuvioCTasteLoading57(state: com.nuvio.tv.data.nuvioc.NuvioCTasteSta
     val pulse by t.animateFloat(0.5f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(900), androidx.compose.animation.core.RepeatMode.Reverse), label = "taste57p")
     val sk = Color(0xFF1F2026)
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 18.dp, bottom = 20.dp).graphicsLayer { alpha = pulse }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(92, 92, 72, 90).forEach { w -> Box(Modifier.width(w.dp).height(34.dp).background(sk, RoundedCornerShape(50))) }
+        Column(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = if (V106) 20.dp else 18.dp, bottom = if (V106) 14.dp else 20.dp).graphicsLayer { alpha = pulse }, verticalArrangement = Arrangement.spacedBy(if (V106) 12.dp else 14.dp)) {
+            if (V106) Box(Modifier.height(42.dp), contentAlignment = Alignment.CenterStart) { // [fork] round 106: the title is there from the start
+                Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_insights), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+            }
+            Row(Modifier.fillMaxWidth().height(if (V106) 32.dp else 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (if (V106) listOf(92, 72, 90) else listOf(92, 92, 72, 90)).forEach { w -> Box(Modifier.width(w.dp).height(if (V106) 32.dp else 34.dp).background(sk, RoundedCornerShape(50))) }
             }
             Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 repeat(2) {

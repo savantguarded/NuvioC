@@ -1193,6 +1193,14 @@ class HomeViewModel @Inject constructor(
         jobToCancel?.cancel()
     }
 
+    /** [fork] round 106 HOME_BATCH_106: only the quiet background loads are going; no row on screen is waited for. */
+    @Volatile internal var nuvioCAskedLoadAt106 = 0L
+    private var nuvioCBatchWaiting106 = false
+    private fun nuvioCSweepOnly106(): Boolean =
+        com.nuvio.tv.NuvioCFeatures.HOME_BATCH_106 && hasRenderedFirstCatalog && nuvioCCatalogSweepJob?.isActive == true &&
+            pendingCatalogLoads <= 1 && !_uiState.value.isLoading &&
+            android.os.SystemClock.uptimeMillis() - nuvioCAskedLoadAt106 > 15_000L // a row you scrolled to came or is coming: show it at once
+
     internal fun scheduleUpdateCatalogRows(
         immediate: Boolean = false,
         fromFollowUp: Boolean = false
@@ -1210,7 +1218,9 @@ class HomeViewModel @Inject constructor(
                 return
             }
             preEmptPlaceholderForFirstRender = !hasRenderedFirstCatalog && hasRenderableCatalogRows()
-            if (!immediate && pendingCatalogLoads > 0 && !preEmptPlaceholderForFirstRender) {
+            // [fork] round 106 HOME_BATCH_106: a waiting batch of background rows takes this one along; anything else cuts it short
+            if (nuvioCBatchWaiting106 && !immediate && nuvioCSweepOnly106()) return
+            if (!nuvioCBatchWaiting106 && !immediate && pendingCatalogLoads > 0 && !preEmptPlaceholderForFirstRender) {
                 return
             }
             previousDeadlineMs = catalogUpdateDeadlineMs
@@ -1223,6 +1233,7 @@ class HomeViewModel @Inject constructor(
         val isFirstCatalogRender = (!hasRenderedFirstCatalog || wasFirstCatalogRenderPending) && marksFirstCatalog
         val rawDebounceMs = when {
             immediate -> 0L
+            nuvioCSweepOnly106() -> NUVIO_C_SWEEP_BATCH_MS_106 // [fork] round 106
             // All eager catalogs finished while Home is still behind the startup loader:
             // publish immediately without an extra post-completion wait.
             pendingCatalogLoads == 0 && (_uiState.value.isLoading || isFirstCatalogRender) && marksFirstCatalog -> 0L
@@ -1243,6 +1254,7 @@ class HomeViewModel @Inject constructor(
         } else {
             rawDebounceMs
         }
+        nuvioCBatchWaiting106 = debounceMs == NUVIO_C_SWEEP_BATCH_MS_106 // [fork] round 106
         catalogUpdateDeadlineMs = if (debounceMs > 0L) nowMs + debounceMs else 0L
         if (isFirstCatalogRender) {
             hasRenderedFirstCatalog = true
@@ -1257,6 +1269,7 @@ class HomeViewModel @Inject constructor(
             if (hasRenderableCatalogRows()) {
                 hasRenderedFirstCatalog = true
             }
+            nuvioCBatchWaiting106 = false // [fork] round 106
             catalogUpdateDeadlineMs = 0L
             catalogUpdateComputing = true
             catalogUpdateDirty = false
@@ -1302,6 +1315,7 @@ class HomeViewModel @Inject constructor(
             return
         }
         val (addon, catalog) = pair
+        nuvioCAskedLoadAt106 = android.os.SystemClock.uptimeMillis() // [fork] round 106
         val generation = catalogLoadGeneration
         pendingCatalogLoads = (pendingCatalogLoads + 1)
         loadCatalogPipeline(addon, catalog, generation)

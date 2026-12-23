@@ -98,7 +98,7 @@ internal object NuvioCSyncMemory {
         if (!file.exists()) return false
         val saved = runCatching { NuvioCRound70Rules.decodeSyncTiming(file.readText()) }.getOrNull()?.takeIf { it.key == key } ?: return false
         if (!runtime.startSidecarAddonSubtitle(subtitle)) return false
-        runtime._exoPlayer?.let { p ->
+        if (runtime.nuvioCSubHold106 == null) runtime._exoPlayer?.let { p -> // [fork] round 106
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         }
         val run = AutoSyncSyncedSubtitle.start(subtitle.url)
@@ -133,7 +133,7 @@ internal object NuvioCSyncMemory {
         val file = fileFor(runtime.context, key)
         if (!file.exists()) return false
         if (!runtime.startSidecarAddonSubtitle(subtitle)) return false
-        runtime._exoPlayer?.let { p ->
+        if (runtime.nuvioCSubHold106 == null) runtime._exoPlayer?.let { p -> // [fork] round 106
             val params = p.trackSelectionParameters
             if (C.TRACK_TYPE_TEXT !in params.disabledTrackTypes) {
                 p.trackSelectionParameters = params.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()

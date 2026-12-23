@@ -1,0 +1,157 @@
+package com.nuvio.tv.ui.screens.player
+
+// [fork] Nuvio C round 106 LOADING_LEFT_106 (canvas "Nuvio C: Round 106", Loading A): the loading screen as one column on
+// the left, where the details page keeps its logo, so opening a title doesn't throw the eye across the screen. Only the logo
+// moves: one slow breath (full, half, full in 2.6 s) read while drawing. The words are small and quiet and stand still; they
+// come from NuvioCLoadingText106. The same picture is used while a source is being found, so the hand-over doesn't jump.
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import com.nuvio.tv.R
+import com.nuvio.tv.ui.components.LoadingIndicator
+import com.nuvio.tv.ui.components.MDBListRatingsRow
+import com.nuvio.tv.ui.util.isRtlLayout
+
+private val LEFT = 40.dp
+private val LOGO_W = 225.dp
+private val LOGO_H = 100.dp
+/** Where the words start; the logo stands on the line 12 dp above. */
+private val WORDS_TOP = 284.dp
+private const val BREATH_MS = 1_300 // half a breath
+private val BREATH_EASE = CubicBezierEasing(0.45f, 0f, 0.55f, 1f)
+
+@Composable
+internal fun NuvioCLoadingLeft106(backdropUrl: String?, logoUrl: String?, title: String?, message: String?, progress: Float?) {
+    val context = LocalContext.current
+    val rtl = isRtlLayout()
+    var logoFailed by remember(logoUrl) { mutableStateOf(false) }
+    val showLogo = !logoUrl.isNullOrBlank() && !logoFailed
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, tween(320)) }
+    val breath = rememberInfiniteTransition(label = "loadingBreath106").animateFloat(
+        initialValue = 1f, targetValue = 0.5f,
+        animationSpec = infiniteRepeatable(tween(BREATH_MS, easing = BREATH_EASE), RepeatMode.Reverse), label = "breath"
+    )
+    val shade = remember(rtl) {
+        val stops = listOf(0f to Color.Black.copy(alpha = 0.88f), 0.38f to Color.Black.copy(alpha = 0.64f), 0.74f to Color.Black.copy(alpha = 0.16f), 1f to Color.Black.copy(alpha = 0.10f))
+        val across = Brush.horizontalGradient(*(if (rtl) stops.map { (at, c) -> 1f - at to c }.reversed() else stops).toTypedArray())
+        val up = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.16f), 0.70f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))
+        across to up
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (!backdropUrl.isNullOrBlank()) {
+            val request = remember(backdropUrl) { ImageRequest.Builder(context).data(backdropUrl).crossfade(true).build() }
+            AsyncImage(model = request, contentDescription = stringResource(R.string.cd_loading_backdrop), modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop, alignment = Alignment.TopEnd)
+        }
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(shade.first); drawRect(shade.second) })
+
+        Box(Modifier.padding(start = LEFT).height(WORDS_TOP - 12.dp), contentAlignment = Alignment.BottomStart) {
+            val pulse = Modifier.graphicsLayer { alpha = appear.value * (if (progress != null && showLogo) 0.25f else breath.value) }
+            when {
+                showLogo -> Box(Modifier.size(LOGO_W, LOGO_H)) {
+                    val request = remember(logoUrl) { ImageRequest.Builder(context).data(logoUrl).build() }
+                    AsyncImage(model = request, contentDescription = stringResource(R.string.cd_loading_logo), onError = { logoFailed = true },
+                        modifier = Modifier.fillMaxSize().then(pulse), contentScale = ContentScale.Fit, alignment = Alignment.BottomStart)
+                    if (progress != null) { // official's "fill the logo as it buffers", when that is on
+                        val fill by animateFloatAsState(progress.coerceIn(0f, 1f), tween(if (progress >= 0.999f) 160 else 400, easing = LinearEasing), label = "loadingFill106")
+                        AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
+                            modifier = Modifier.fillMaxSize().drawWithContent {
+                                val w = size.width * fill
+                                if (w > 0f) clipRect(right = w) { this@drawWithContent.drawContent() }
+                            })
+                    }
+                }
+                !title.isNullOrBlank() -> Text(title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 25.sp, lineHeight = 30.sp), fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.92f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 400.dp).then(pulse))
+                else -> LoadingIndicator()
+            }
+        }
+        if (!message.isNullOrBlank()) Text(
+            message, style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal),
+            color = Color.White.copy(alpha = 0.55f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = LEFT, top = WORDS_TOP).widthIn(max = 400.dp)
+        )
+    }
+}
+
+/** The words: year or episode and rating, the synopsis (three lines at most), and the file name along the bottom. */
+@Composable
+internal fun NuvioCLoadingText106(
+    line: String,
+    episodeRating: String?,
+    filmRatings: com.nuvio.tv.domain.model.MDBListRatings?,
+    order: List<String>,
+    synopsis: String?,
+    filename: String?,
+    status: String?,
+    alpha: () -> Float
+) {
+    Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha() }) {
+        Column(Modifier.padding(start = LEFT, top = WORDS_TOP).width(410.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.height(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                if (line.isNotBlank()) Text(
+                    line, style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal),
+                    color = Color.White.copy(alpha = 0.66f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+                )
+                Box(Modifier.graphicsLayer { this.alpha = 0.72f }) {
+                    if (episodeRating != null) com.nuvio.tv.ui.components.NuvioCImdbRating(episodeRating)
+                    else if (filmRatings != null) MDBListRatingsRow(ratings = filmRatings, order = order, maxItems = 2)
+                }
+            }
+            if (!synopsis.isNullOrBlank()) Text(
+                synopsis, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 16.sp),
+                color = Color.White.copy(alpha = 0.52f), maxLines = 3, overflow = TextOverflow.Ellipsis
+            )
+        }
+        Column(Modifier.align(Alignment.BottomStart).padding(start = LEFT, end = LEFT, bottom = 26.dp).widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            val small = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 13.sp, letterSpacing = 0.15.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")
+            if (status != null) Text(status, style = small, color = Color.White.copy(alpha = 0.50f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (filename != null) Text(filename, style = small, color = Color.White.copy(alpha = 0.42f), maxLines = 1, softWrap = false, overflow = TextOverflow.MiddleEllipsis)
+        }
+    }
+}

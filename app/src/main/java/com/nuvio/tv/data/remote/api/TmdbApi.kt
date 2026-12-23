@@ -148,6 +148,13 @@ interface TmdbApi {
         @Query("language") language: String? = null
     ): Response<TmdbPersonCreditsResponse>
 
+    /** [fork] round 106 FILMOGRAPHY_106: one credit, with the episodes it covers. */
+    @GET("credit/{credit_id}")
+    suspend fun getCredit(
+        @Path("credit_id") creditId: String,
+        @Query("api_key") apiKey: String
+    ): Response<TmdbCreditResponse>
+
     @GET("company/{company_id}")
     suspend fun getCompanyDetails(
         @Path("company_id") companyId: Int,
@@ -741,7 +748,22 @@ data class TmdbPersonCreditCast(
     @Json(name = "vote_average") val voteAverage: Double? = null,
     @Json(name = "vote_count") val voteCount: Int? = null,
     @Json(name = "overview") val overview: String? = null,
-    @Json(name = "genre_ids") val genreIds: List<Int>? = null
+    @Json(name = "genre_ids") val genreIds: List<Int>? = null,
+    @Json(name = "credit_id") val creditId: String? = null, // [fork] round 106
+    @Json(name = "episode_count") val episodeCount: Int? = null // [fork] round 106
+)
+
+/** [fork] round 106: which episodes one TV credit covers. */
+@JsonClass(generateAdapter = true)
+data class TmdbCreditResponse(@Json(name = "media") val media: TmdbCreditMedia? = null)
+
+@JsonClass(generateAdapter = true)
+data class TmdbCreditMedia(@Json(name = "episodes") val episodes: List<TmdbCreditEpisode>? = null)
+
+@JsonClass(generateAdapter = true)
+data class TmdbCreditEpisode(
+    @Json(name = "season_number") val seasonNumber: Int? = null,
+    @Json(name = "episode_number") val episodeNumber: Int? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -761,7 +783,9 @@ data class TmdbPersonCreditCrew(
     @Json(name = "vote_count") val voteCount: Int? = null,
     @Json(name = "overview") val overview: String? = null,
     @Json(name = "genre_ids") val genreIds: List<Int>? = null,
-    @Json(name = "department") val department: String? = null // [fork] Nuvio C filmography (Creator / Directing / Writing)
+    @Json(name = "department") val department: String? = null, // [fork] Nuvio C filmography (Creator / Directing / Writing)
+    @Json(name = "credit_id") val creditId: String? = null, // [fork] round 106
+    @Json(name = "episode_count") val episodeCount: Int? = null // [fork] round 106
 )
 
 @JsonClass(generateAdapter = true)

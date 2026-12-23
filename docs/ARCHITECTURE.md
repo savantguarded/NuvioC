@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (round 105 on official `1.2.0-beta.9`), 2026-12-22.
+Last verified against: branch `nuvio-c` (round 106 on official `1.2.0-beta.9`), 2026-12-23.
 
 ## 1. What this is
 
@@ -160,7 +160,9 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Explore | `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`, settings `NuvioCExploreSettings.kt` |
 | Calendar, Upcoming row | `core/calendar/`, `ui/screens/calendar/`, `ui/screens/home/HomeComingUp.kt`, settings `CalendarSettingsSection.kt`, `NuvioCCalendarSettings78.kt` |
 | Activity | `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`, `NuvioCActivityStore.kt` |
-| Taste | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt` |
+| Insights (Taste in the code) | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt` |
+| Focus ring on Home rows (Fixed / Gliding) | `ui/components/LightweightCard.kt`, `ui/components/NuvioCFocusGlide106.kt`, row scroll in `ui/screens/home/ModernHomeRows.kt` |
+| Loading screen | `ui/screens/player/NuvioCLoadingLeft106.kt`, `ui/screens/player/NuvioCLoadingInfo.kt` |
 | Library bar, add-to-lists panel | `ui/screens/library/NuvioCLibraryBar95.kt`, `ui/components/posteroptions/NuvioCListPicker95.kt` |
 | Collections, Cast | `ui/screens/collection/FolderDetailViewModel.kt`, `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
 | Service health | `core/nuvioc/health/`, `ui/screens/addon/NuvioCHealth*.kt`, `AddonManagerScreen.kt` |

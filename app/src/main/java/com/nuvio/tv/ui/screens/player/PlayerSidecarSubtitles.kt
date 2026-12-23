@@ -211,6 +211,7 @@ internal fun PlayerRuntimeController.stopSidecarAddonSubtitle(
     clearAutoSync: Boolean = true,
     clearLibassExternalTrack: Boolean = true,
 ) {
+    nuvioCSubHold106 = null // [fork] round 106
     sidecarSubtitleJob?.cancel()
     sidecarSubtitleJob = null
     activeSidecarSubtitleKey = null
@@ -467,6 +468,7 @@ internal fun PlayerRuntimeController.renderSidecarCuesAtCurrentPosition() {
 }
 
 private fun PlayerRuntimeController.showSidecarCues(view: SubtitleView, cues: List<Cue>) {
+    if (nuvioCSubHold106 != null) return // [fork] round 106 SUB_HOLD_106: ready but not drawn yet
     view.setCues(presentExoCues(cues))
     subtitleCueTracker.update(cues)
 }

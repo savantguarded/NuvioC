@@ -618,6 +618,8 @@ class PlayerRuntimeController(
     internal var lastActiveSkipType: String? = null
     internal var autoSubtitleSelected: Boolean = false
     internal var nuvioCAutoInternalUrl: String? = null // [fork] round 105 SUB_SOURCE_105: the stream whose built-in subtitle was picked by itself
+    internal var nuvioCSubHold106: NuvioCSubHold106? = null // [fork] round 106 SUB_HOLD_106: the built-in subtitle on screen while the add-on one gets ready
+    internal var nuvioCSubHoldArming106: Boolean = false
     internal var isUserExplicitSubtitleSelection: Boolean = false
     internal var lastSubtitlePreferredLanguage: String? = null
     internal var lastSubtitleSecondaryLanguage: String? = null

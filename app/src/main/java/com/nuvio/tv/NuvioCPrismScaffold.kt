@@ -487,12 +487,13 @@ internal fun NuvioCPrismScaffold(
             returnToMenu()
         }
     }
-    val canShowCompactPill = !sidebarCollapsed && selectedDrawerRoute != Screen.Search.route
+    val margin106 = com.nuvio.tv.NuvioCFeatures.PILL_MARGIN_106 && com.nuvio.tv.NuvioCFeatures.PRISM_GLASS_DRAW_105 // [fork] round 106: the icon in the side margin
+    val canShowCompactPill = !sidebarCollapsed && (margin106 || selectedDrawerRoute != Screen.Search.route) // round 106: the margin is free on Search too
     var lastVisibleMenuState by remember { mutableStateOf(PrismMenuState.Pill) }
     val target = when {
         showProfilePicker && showSidebar -> PrismMenuState.Pill
         isSidebarExpanded && showSidebar -> PrismMenuState.Expanded
-        showSidebar && canShowCompactPill -> if (showFloatingPillAsCircle) PrismMenuState.Circle else PrismMenuState.Pill
+        showSidebar && canShowCompactPill -> if (margin106 || showFloatingPillAsCircle) PrismMenuState.Circle else PrismMenuState.Pill
         lastVisibleMenuState == PrismMenuState.Expanded -> PrismMenuState.HiddenAfterExpanded
         else -> PrismMenuState.Hidden
     }
@@ -528,7 +529,7 @@ internal fun NuvioCPrismScaffold(
     val circleProgress by transition.animateFloat(
         transitionSpec = { prismMorphSpring(25f, 185f, .005f) },
         label = "compactCircle"
-    ) { if (it == PrismMenuState.Circle) 1f else 0f }
+    ) { if (it == PrismMenuState.Circle || (margin106 && canShowCompactPill && it != PrismMenuState.Pill)) 1f else 0f } // round 106: open and closed share the margin geometry, so the glass grows in one straight move
     // The compact title has an additional independent ease-out envelope.
     // This is separate from the spring opacity of the entire compact content.
     val compactFade by animateFloatAsState(
@@ -708,7 +709,8 @@ internal fun NuvioCPrismScaffold(
         ) {
             CompositionLocalProvider(
                 LocalSidebarExpanded provides (isSidebarExpanded || profileOverlayOwnsFocus || pendingContentFocusTransfer),
-                LocalContentFocusRequester provides contentFocusRequester
+                LocalContentFocusRequester provides contentFocusRequester,
+                com.nuvio.tv.ui.components.LocalNuvioCPageTitle106 provides com.nuvio.tv.NuvioCFeatures.PAGE_TITLES_106 // [fork] round 106
             ) {
                 NuvioNavHost(
                     navController = navController,
@@ -751,7 +753,8 @@ internal fun NuvioCPrismScaffold(
                 PrismGlass105(
                     expand = { sidebarExpandProgress }, pill = { pillOpacity }, circle = { circleProgress },
                     material = { backgroundOpacity }, scaleProgress = { pillScaleProgress },
-                    pillWidth = compactWidth, expandedHeight = expandedHeight, unit = glassUnit
+                    pillWidth = compactWidth, expandedHeight = expandedHeight, unit = glassUnit,
+                    margin = { if (margin106) circleProgress else 0f }
                 )
             }
             val panelNeeded105 by remember { derivedStateOf { sidebarExpandProgress > 0.005f } }
@@ -763,10 +766,11 @@ internal fun NuvioCPrismScaffold(
             val panelOffsetState = rememberUpdatedState(listOffset)
             val panelProgressProvider: () -> Float = if (live105) remember(glass105) { { glass105.progress() } } else if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelProgressState.value } } else { { panelProgressState.value } }
             val panelScaleProvider: () -> Float = if (live105) remember(glass105) { { (glass105.width() / 358f).coerceIn(0.1f, 1f) } } else if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelScaleState.value } } else { { panelScaleState.value } }
+            val panelOffsetYProvider: () -> Float = remember(glass105) { { 35f - glass105.insetY() } } // [fork] round 106
             val panelOffsetProvider: () -> Float = if (live105) remember(glass105) { { 35f - glass105.inset() } } else if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelOffsetState.value } } else { { panelOffsetState.value } }
 
             if (live105) {
-                if (!profilePinVisible) PrismChevron105(glass105)
+                if (!profilePinVisible && !margin106) PrismChevron105(glass105)
             } else if (!profilePinVisible) {
                 PrismPillChevron(
                     referenceScale = glassUnit,
@@ -790,7 +794,7 @@ internal fun NuvioCPrismScaffold(
                         restingExpanded = target == PrismMenuState.Expanded,
                         material = gpuMaterial,
                         translucentFallback = translucentFallback,
-                        shadow = !transition.isRunning,
+                        shadow = !transition.isRunning && !(margin106 && target == PrismMenuState.Circle), // round 106: no shadow under the small icon
                         modifier = Modifier.fillMaxSize()
                     ) else
                     PrismMorphSurface(
@@ -869,6 +873,7 @@ internal fun NuvioCPrismScaffold(
                         sidebarExpandProgress = panelProgressProvider,
                         listScale = panelScaleProvider,
                         listOffset = panelOffsetProvider,
+                        listOffsetY = if (margin106) panelOffsetYProvider else panelOffsetProvider, // [fork] round 106
                         referenceScale = glassUnit,
                         drawerItemFocusRequesters = drawerItemFocusRequesters,
                         profileHeaderFocusRequester = profileHeaderFocusRequester,
@@ -908,7 +913,17 @@ internal fun NuvioCPrismScaffold(
                     }
                     // Keep the compact title in the same composition slot while
                     // it fades, but never enable a hit target during handoff.
-                    if (live105) PrismCompact105(
+                    if (margin106) PrismMarginIcon106( // [fork] round 106
+                        glass = glass105,
+                        item = selectedDrawerItem,
+                        interactive = target.isCompact && !transition.isRunning &&
+                            !pendingContentFocusTransfer && !profileOverlayOwnsFocus && !pickerAnimating,
+                        onExpand = {
+                            showProfilePicker = false
+                            openSidebar()
+                        }
+                    )
+                    if (live105 && (!margin106 || target == PrismMenuState.Pill || profileGridAnimationActive)) PrismCompact105(
                         glass = glass105,
                         item = compactItem,
                         contentFade = { compactFade },
@@ -919,7 +934,7 @@ internal fun NuvioCPrismScaffold(
                             showProfilePicker = false
                             openSidebar()
                         }
-                    ) else PrismCompactContent(
+                    ) else if (!live105) PrismCompactContent(
                             item = compactItem,
                             referenceScale = glassUnit,
                             opacity = compactOpacity,

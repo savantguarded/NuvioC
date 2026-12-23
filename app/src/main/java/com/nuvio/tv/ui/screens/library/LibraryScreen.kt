@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.focusable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.DropdownMenu
@@ -349,6 +350,15 @@ fun LibraryScreen(
             } finally { nuvioCToFirst[0] = false }
         }
     }
+    // [fork] round 106 LIBRARY_BACK_106: Back inside the grid goes up to the List pill (Cloud: its pill), Back there leaves
+    var nuvioCGridFocus106 by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = NuvioCFeatures.LIBRARY_BACK_106 && NuvioCFeatures.LIBRARY_STATIC_97 && nuvioCGridFocus106 && expandedPicker == null) {
+        scope.launch {
+            runCatching { gridState.scrollToItem(0) }
+            val top = if (viewMode == LibraryViewMode.Saved) selectorFocusRequester else primaryFocusRequester
+            requestLibraryFocus(attempts = 4, retryDelayMs = 24) { top.requestFocus() }
+        }
+    }
     val nuvioCPosterFocus95 = remember { booleanArrayOf(false) } // [fork] round 95: focus is on a poster
 
     val globalLandscape = com.nuvio.tv.ui.components.LocalLandscapePosterMode.current
@@ -375,7 +385,17 @@ fun LibraryScreen(
                         selectedViewMode = mode
                         expandedPicker = null
                     },
-                    trailing = if (viewMode == LibraryViewMode.Cloud) {
+                    trailing = if (viewMode == LibraryViewMode.Cloud && NuvioCFeatures.CLOUD_REFRESH_PILL_106) {
+                        { // [fork] round 106: same pill as Random pick and Sync
+                            NuvioCRoundAction95(
+                                painter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Default.Sync),
+                                label = stringResource(if (uiState.cloudLibrary.isRefreshing) R.string.library_syncing_btn else R.string.cloud_library_refresh),
+                                enabled = !uiState.cloudLibrary.isRefreshing,
+                                onClick = viewModel::refreshCloudLibrary,
+                                alwaysLabel = true
+                            )
+                        }
+                    } else if (viewMode == LibraryViewMode.Cloud) {
                         {
                             Button(
                                 onClick = viewModel::refreshCloudLibrary,
@@ -437,7 +457,11 @@ fun LibraryScreen(
                         focusedTitle = if (!NuvioCFeatures.LIBRARY_TITLE_105 || !below) null else {
                             {
                                 nuvioCShownKey.value?.let { visibleItemIndexByKey[it] }?.let { uiState.visibleItems.getOrNull(it) }
-                                    ?.let { entry -> entry.name to entry.releaseInfo?.let { NUVIO_C_LIBRARY_YEAR_105.find(it)?.value } }
+                                    ?.let { entry ->
+                                        val year = entry.releaseInfo?.let { NUVIO_C_LIBRARY_YEAR_105.find(it)?.value }
+                                        entry.name to if (!NuvioCFeatures.GRID_HEADER_106) year // [fork] round 106: year and first genre
+                                            else listOfNotNull(year, entry.genres.firstOrNull()?.let { com.nuvio.tv.ui.util.localizedGenreLabel(activityContext, it) }).joinToString(" · ").ifBlank { null }
+                                    }
                             }
                         },
                         lastRowModifier = if (below) Modifier.nuvioCDownToFirst(arm = { nuvioCToFirst[0] = it }, missing = nuvioCBuildFirst) { firstVisibleCardKey?.let { posterFocusRequesters[it] } } else Modifier,
@@ -455,7 +479,7 @@ fun LibraryScreen(
     Column(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
     if (static97) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = NuvioTheme.spacing.xl),
+            modifier = Modifier.fillMaxWidth().padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = if (NuvioCFeatures.GRID_HEADER_106) 20.dp else NuvioTheme.spacing.xl), // round 106: the title's middle is 41 dp down, like every page
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             nuvioCHeader97()
@@ -477,6 +501,7 @@ fun LibraryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
+            .onFocusChanged { nuvioCGridFocus106 = it.hasFocus } // [fork] round 106
             .restoreGridFocus(direct = { nuvioCToFirst[0] }) {
                 val key = lastFocusedPosterKey?.takeIf { it in visibleItemIndexByKey } ?: firstVisibleCardKey
                 key?.let { posterFocusRequesters[it] }

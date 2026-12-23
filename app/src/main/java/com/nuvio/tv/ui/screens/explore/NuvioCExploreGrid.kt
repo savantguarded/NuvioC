@@ -44,9 +44,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -112,30 +114,15 @@ internal fun ExploreGrid(
     }
     LaunchedEffect(ui.grid.isEmpty(), ui.gridLoading) { if (ui.grid.isEmpty() && !ui.gridLoading) headerFocus.requestFocusAfterFrames() }
     val noun = exploreNoun(ui.type)
-    Column(Modifier.fillMaxSize().padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = 28.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = com.nuvio.tv.ui.components.nuvioCPageSide105, end = com.nuvio.tv.ui.components.nuvioCPageSide105, top = if (NuvioCFeatures.GRID_HEADER_106) 23.dp else 28.dp)) {
         // header
         var chipIndex by remember { mutableStateOf(0) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (!NuvioCFeatures.EXPLORE_START_TIGHT) {
-                Icon(Icons.Default.Explore, contentDescription = null, tint = NuvioTheme.colors.TextPrimary, modifier = Modifier.size(26.dp))
-                Spacer(Modifier.width(10.dp))
-            }
-            Text(stringResource(R.string.nuvio_c_explore_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary)
-            Spacer(Modifier.width(14.dp))
-            val total = ui.gridTotal
-            Text(
-                when {
-                    total > NuvioCExploreQuery.MAX_REACHABLE -> stringResource(R.string.nuvio_c_explore_grid_big, exploreNumber(total), noun, exploreNumber(NuvioCExploreQuery.MAX_REACHABLE))
-                    ui.about -> stringResource(R.string.nuvio_c_explore_grid_about, exploreNumber(total), noun)
-                    total == 1 -> stringResource(R.string.nuvio_c_explore_grid_count_one, exploreNumber(total), exploreNoun(ui.type, 1))
-                    else -> stringResource(R.string.nuvio_c_explore_grid_count, exploreNumber(total), noun)
-                },
-                style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+        // [fork] round 106 GRID_HEADER_106: the same header as Library (title and count, pills, then name left and buttons right)
+        val same106 = NuvioCFeatures.GRID_HEADER_106 && NuvioCFeatures.EXPLORE_GRID_BIG
+        val buttons: @Composable () -> Unit = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.nuvioCHoldStops { setOfNotNull(NuvioCHoldDir.LEFT.takeIf { chipIndex == 0 }, NuvioCHoldDir.RIGHT.takeIf { chipIndex == 2 }, NuvioCHoldDir.UP) }
+                modifier = Modifier.nuvioCHoldStops { setOfNotNull(NuvioCHoldDir.LEFT.takeIf { chipIndex == 0 }, NuvioCHoldDir.RIGHT.takeIf { chipIndex == 2 }, NuvioCHoldDir.UP.takeIf { !same106 }) }
             ) {
                 ExploreToggleChip(
                     stringResource(R.string.nuvio_c_explore_shuffle_these), on = false, onClick = vm::shuffleThese, plain = true,
@@ -153,6 +140,26 @@ internal fun ExploreGrid(
                 )
             }
         }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = if (same106) Modifier.height(36.dp) else Modifier) {
+            if (!NuvioCFeatures.EXPLORE_START_TIGHT) {
+                Icon(Icons.Default.Explore, contentDescription = null, tint = NuvioTheme.colors.TextPrimary, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(stringResource(R.string.nuvio_c_explore_title), style = if (same106) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary)
+            Spacer(Modifier.width(14.dp))
+            val total = ui.gridTotal
+            Text(
+                when {
+                    total > NuvioCExploreQuery.MAX_REACHABLE -> stringResource(R.string.nuvio_c_explore_grid_big, exploreNumber(total), noun, exploreNumber(NuvioCExploreQuery.MAX_REACHABLE))
+                    ui.about -> stringResource(R.string.nuvio_c_explore_grid_about, exploreNumber(total), noun)
+                    total == 1 -> stringResource(R.string.nuvio_c_explore_grid_count_one, exploreNumber(total), exploreNoun(ui.type, 1))
+                    else -> stringResource(R.string.nuvio_c_explore_grid_count, exploreNumber(total), noun)
+                },
+                style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (!same106) buttons()
+        }
         // set filters as pills (OK removes one)
         val ids = ui.filters.setIds(ui.type)
         // [fork] round 86 EXPLORE_INLINE_UNDO: after a pill is removed, Undo is the first pill (focus lands on it)
@@ -163,6 +170,8 @@ internal fun ExploreGrid(
             var pillIndex by remember { mutableStateOf(0) }
             val lastPill = ids.size - (if (undo == null) 1 else 0)
             val shift = if (undo != null) 1 else 0
+            // [fork] round 106: Down from a pill goes to the buttons on the right, named because they aren't under it
+            val down106 = if (same106) Modifier.focusProperties { down = headerFocus } else Modifier
             LazyRow(
                 // [fork] round 86: the row reaches 8 dp into the margin with matching padding, so a focused pill's
                 // 1.05 scale isn't clipped at the left edge
@@ -176,14 +185,14 @@ internal fun ExploreGrid(
                     ExploreToggleChip(
                         if (removed != null) stringResource(R.string.nuvio_c_explore_undo_removed, exploreFilterName(removed)) else stringResource(R.string.nuvio_c_explore_undo_clear),
                         on = false, onClick = { vm.undo(); placed = false }, plain = true, icon = Icons.AutoMirrored.Filled.Undo,
-                        modifier = Modifier.focusRequester(undoFocus).onFocusChanged { if (it.isFocused) pillIndex = 0 }
+                        modifier = down106.focusRequester(undoFocus).onFocusChanged { if (it.isFocused) pillIndex = 0 }
                     )
                 }
                 itemsIndexed(ids, key = { _, id -> id.name }) { i, id ->
                     val text = exploreFilterName(id) + ": " + exploreValue(id, ui.filters, ui.type)
                     Surface(
                         onClick = { vm.removeFilter(id); placed = false },
-                        modifier = Modifier.height(30.dp).onFocusChanged { if (it.isFocused) { pillFocused = id; pillIndex = i + shift } else if (pillFocused == id) pillFocused = null },
+                        modifier = down106.height(30.dp).onFocusChanged { if (it.isFocused) { pillFocused = id; pillIndex = i + shift } else if (pillFocused == id) pillFocused = null },
                         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
                         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
                         colors = ClickableSurfaceDefaults.colors(
@@ -213,14 +222,22 @@ internal fun ExploreGrid(
             }
             else -> null
         }
-        if (NuvioCFeatures.EXPLORE_GRID_BIG) Row(Modifier.padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.Bottom) {
+        if (same106) Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.nuvio.tv.ui.screens.library.NuvioCFocusedTitle106(
+                { if (pillFocused != null) info?.let { it to null } else posterFocused?.let { it.item.name to info } },
+                Modifier.weight(1f).padding(end = 16.dp)
+            )
+            buttons()
+        } else if (NuvioCFeatures.EXPLORE_GRID_BIG) Row(Modifier.padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.Bottom) {
             // [fork] round 86: the focused poster's name large, then its details, one line
             val name = posterFocused?.item?.name.takeIf { pillFocused == null }
             if (name != null) Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 420.dp).padding(end = 12.dp))
             Text(info ?: " ", style = MaterialTheme.typography.bodyLarge, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 2.dp))
         } else Text(info ?: " ", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
         // the grid
-        val style = remember { if (NuvioCFeatures.EXPLORE_GRID_BIG) PosterCardStyle(width = 126.dp, height = 189.dp) else PosterCardStyle(width = 112.dp, height = 168.dp) }
+        // [fork] round 106 GRID_HEADER_106: posters fill their column, the same size as the Library's
+        val cell106 = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - com.nuvio.tv.ui.components.nuvioCPageSide105 * 2 - 12.dp * (COLUMNS - 1)) / COLUMNS
+        val style = remember(cell106) { if (same106) PosterCardStyle(width = cell106, height = cell106 * 1.5f) else if (NuvioCFeatures.EXPLORE_GRID_BIG) PosterCardStyle(width = 126.dp, height = 189.dp) else PosterCardStyle(width = 112.dp, height = 168.dp) }
         when {
             ui.grid.isEmpty() && ui.gridLoading -> Text(stringResource(R.string.nuvio_c_refine_matches_counting), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextTertiary, modifier = Modifier.padding(top = 24.dp))
             ui.grid.isEmpty() && ui.gridError -> Row(Modifier.padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -236,7 +253,12 @@ internal fun ExploreGrid(
                     state = gridState,
                     // [fork] round 86: reaches 12 dp into the left margin (matching padding) and ends with room below the
                     // last row, so focused posters are never cut at the side or the bottom
-                    modifier = Modifier.offset(x = if (NuvioCFeatures.EXPLORE_GRID_BIG) (-12).dp else 0.dp).fillMaxSize()
+                    modifier = (if (same106) Modifier.layout { measurable, constraints ->
+                        // 12 dp of room on both sides for the focus ring, the posters themselves on the page's lines
+                        val room = 12.dp.roundToPx()
+                        val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * room, maxWidth = constraints.maxWidth + 2 * room))
+                        layout(constraints.maxWidth, placeable.height) { placeable.place(-room, 0) }
+                    } else Modifier.offset(x = if (NuvioCFeatures.EXPLORE_GRID_BIG) (-12).dp else 0.dp)).fillMaxSize()
                         .onFocusChanged { gridHasFocus = it.hasFocus }.nuvioCHoldStops {
                         val col = focusedIndex % COLUMNS
                         setOfNotNull(
@@ -246,9 +268,9 @@ internal fun ExploreGrid(
                             NuvioCHoldDir.DOWN.takeIf { focusedIndex + COLUMNS > last && ui.gridEnd }
                         )
                     },
-                    contentPadding = if (NuvioCFeatures.EXPLORE_GRID_BIG) PaddingValues(top = 12.dp, bottom = 56.dp, start = 12.dp, end = 8.dp) else PaddingValues(top = 10.dp, bottom = 32.dp, start = 4.dp, end = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(if (NuvioCFeatures.EXPLORE_GRID_BIG) 16.dp else 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (NuvioCFeatures.EXPLORE_GRID_BIG) 20.dp else 16.dp)
+                    contentPadding = if (same106) PaddingValues(top = 12.dp, bottom = 56.dp, start = 12.dp, end = 12.dp) else if (NuvioCFeatures.EXPLORE_GRID_BIG) PaddingValues(top = 12.dp, bottom = 56.dp, start = 12.dp, end = 8.dp) else PaddingValues(top = 10.dp, bottom = 32.dp, start = 4.dp, end = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (same106) 12.dp else if (NuvioCFeatures.EXPLORE_GRID_BIG) 16.dp else 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (same106) 14.dp else if (NuvioCFeatures.EXPLORE_GRID_BIG) 20.dp else 16.dp)
                 ) {
                     gridItemsIndexed(ui.grid, key = { _, t -> t.key }) { i, t ->
                         Box {

@@ -226,7 +226,7 @@ private fun SliderSettingsItemLayout(
                     if (subtitle != null) {
                         Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
                         Text(
-                            text = subtitle,
+                            text = nuvioCStop106(subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                             maxLines = 3,

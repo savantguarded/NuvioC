@@ -1760,4 +1760,38 @@ object NuvioCFeatures {
     const val PANEL_TAGS_105 = true
     /** Appearance settings: Weather in its own card. Off = inside Profile background. */
     const val WEATHER_CARD_105 = true
+
+    // ---- Round 106: owner's asks (2026-12-23, canvas "Nuvio C: Round 106") ----
+    /** Modern sidebar at rest: a small icon in the side margin, level with the page title, with no label and no arrow; Left turns that same glass into the menu. Needs PRISM_GLASS_DRAW_105. Off = the pill with a label. */
+    const val PILL_MARGIN_106 = true
+    /** Page titles show with the Modern sidebar (they were hidden under the pill), and Settings gets one. Off = hidden while the pill is on. */
+    const val PAGE_TITLES_106 = true
+    /** Library and Explore See all: pills on top, then the focused title with year and genre on the left and the buttons on the right. Off = round 105 Library, round 86 Explore. */
+    const val GRID_HEADER_106 = true
+    /** Library: Back from a poster goes to the List pill at the top; Back again leaves. Off = Back leaves at once. */
+    const val LIBRARY_BACK_106 = true
+    /** Library, Cloud view: Refresh looks like the pills beside it. Off = official's button. */
+    const val CLOUD_REFRESH_PILL_106 = true
+    /** Filmography page: smaller photo and biography, bigger posters without captions, one info line with the role and the episode, type pills and a Sort pill. Off = official page + rounds 60-77. */
+    const val FILMOGRAPHY_106 = true
+    /** Taste is called Insights, with three tabs (Overview, Stats, Wrapped); Discover opens from a Picks for you card. Off = Taste with four tabs. */
+    const val INSIGHTS_106 = true
+    /** Insights: the picture behind the page is blurred once and reused, not on every frame. Off = live blur. */
+    const val INSIGHTS_BACKDROP_106 = true
+    /** Loading screen: one left column (logo, facts, synopsis, file name) in small quiet text; only the logo moves, a slow fade. Off = centred logo with the band below. */
+    const val LOADING_LEFT_106 = true
+    /** Default add-on subtitle: starts on the first match in your first language, and the built-in subtitle stays on screen until the add-on one is loaded and synced. Off = waits for every add-on, with a gap at the swap. */
+    const val SUB_HOLD_106 = true
+    /** Player corner messages (sync): fainter, and dimmed for HDR from their first frame. Off = round 74 look. */
+    const val SYNC_NOTE_SOFT_106 = true
+    /** Settings: every description ends with a full stop. Off = as written. */
+    const val SETTINGS_STOPS_106 = true
+    /** Home rows: a "Focus movement" setting, Fixed (the row slides under the focus, default) or Gliding (the focus moves to the next poster, the row only at the edge); per profile, synced. Off = Fixed, no setting. */
+    const val FOCUS_GLIDE_106 = true
+    /** Home: watched marks are worked out off the main thread, and only rows that changed are replaced. Off = on the main thread. */
+    const val WATCHED_OFF_MAIN_106 = true
+    /** Home: rows that arrive while the page is still filling are shown in batches. Off = a redraw per catalogue. */
+    const val HOME_BATCH_106 = true
+    /** Home: an add-on change during playback reloads the rows after you leave the player. Off = at once, behind the film. */
+    const val HOME_HOLD_PLAYER_106 = true
 }

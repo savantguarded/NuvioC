@@ -1304,7 +1304,7 @@ open class MainActivity : ComponentActivity() {
                     val strNavSettings = stringResource(R.string.nav_settings)
                     val strNavCalendar = stringResource(R.string.nav_calendar)
                     val strNavShuffle = stringResource(R.string.nuvio_c_explore_title) // [fork] round 85: the sidebar says Explore
-                    val strNavTaste = stringResource(R.string.nuvio_c_taste) // [fork] round 39 taste_page
+                    val strNavTaste = stringResource(if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_106) R.string.nuvio_c_insights else R.string.nuvio_c_taste) // [fork] round 39 taste_page
                     val strNavActivity = stringResource(R.string.nuvio_c_activity) // [fork] round 84
                     val drawerItems = remember(
                         strNavActivity,
@@ -1516,7 +1516,7 @@ open class MainActivity : ComponentActivity() {
                             CompositionLocalProvider(LocalNavViewModelStoreOwner provides navViewModelStoreOwner) {
                                 val nuvioCFadeSidebar by com.nuvio.tv.ui.components.NuvioCSidebarStyle.fade.collectAsState() // [fork] round 69
                                 val nuvioCStyleContext = androidx.compose.ui.platform.LocalContext.current
-                                LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCStyleContext) }
+                                LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCStyleContext); com.nuvio.tv.ui.components.NuvioCFocusMove106.reload(nuvioCStyleContext) }
                                 val nuvioCPrism by com.nuvio.tv.ui.components.NuvioCSidebarStyle.prism.collectAsState() // [fork] round 101
                                 if (modernSidebarEnabled && com.nuvio.tv.NuvioCFeatures.SIDEBAR_PRISM && nuvioCPrism) {
                                     NuvioCPrismScaffold( // [fork] round 101 SIDEBAR_PRISM
@@ -1530,7 +1530,7 @@ open class MainActivity : ComponentActivity() {
                                         selectedDrawerItem = selectedDrawerItem,
                                         sidebarCollapsed = sidebarCollapsed,
                                         modernSidebarBlurEnabled = modernSidebarBlurEnabled,
-                                        hideBuiltInHeaders = hideBuiltInHeadersForFloatingPill,
+                                        hideBuiltInHeaders = hideBuiltInHeadersForFloatingPill && !com.nuvio.tv.NuvioCFeatures.PAGE_TITLES_106, // [fork] round 106: nothing covers the titles any more
                                         activeProfileName = activeProfile?.name ?: "",
                                         activeProfileColorHex = activeProfile?.avatarColorHex ?: "#1E88E5",
                                         activeProfileAvatarImageUrl = activeProfileAvatarImageUrl,

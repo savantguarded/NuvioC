@@ -154,7 +154,8 @@ internal fun HomeViewModel.observeTmdbSettingsPipeline() {
 internal fun HomeViewModel.observeInstalledAddonsPipeline() {
     viewModelScope.launch {
         combine(
-            addonRepository.getInstalledAddons(),
+            // [fork] round 106 HOME_HOLD_PLAYER_106: an add-on change while a film plays waits until you are back
+            addonRepository.getInstalledAddons().let { if (com.nuvio.tv.NuvioCFeatures.HOME_HOLD_PLAYER_106) it.nuvioCHoldWhilePlaying106() else it },
             addonRepository.installedAddonsLoaded,
             serverCatalog.addons
         ) { installed, installedLoaded, servers ->
@@ -1177,6 +1178,11 @@ internal fun HomeViewModel.reconcilePosterStatusObserversPipeline(
             movieWatchedBatchJob = viewModelScope.launch {
                 watchProgressRepository.observeWatchedMovieIds()
                     .collectLatest { watchedIds ->
+                        if (com.nuvio.tv.NuvioCFeatures.WATCHED_OFF_MAIN_106) { // [fork] round 106 (idea from ysosrs123's Arc)
+                            val status = withContext(Dispatchers.Default) { allMovieItemsByKey.mapValues { (_, contentId) -> contentId in watchedIds } }
+                            nuvioCApplyWatched106(desiredMovieKeys, status)
+                            return@collectLatest
+                        }
                         val movieStatus = buildMap(allMovieItemsByKey.size) {
                             allMovieItemsByKey.forEach { (statusKey, contentId) ->
                                 put(statusKey, contentId in watchedIds)
@@ -1231,6 +1237,10 @@ internal fun HomeViewModel.reconcilePosterStatusObserversPipeline(
                                 put(statusKey, contentId in effectiveFullyWatched)
                             }
                         }
+                    }
+                    if (com.nuvio.tv.NuvioCFeatures.WATCHED_OFF_MAIN_106) { // [fork] round 106
+                        nuvioCApplyWatched106(desiredSeriesKeys, seriesStatus)
+                        return@collectLatest
                     }
                     _uiState.update { state ->
                         val merged = state.movieWatchedStatus

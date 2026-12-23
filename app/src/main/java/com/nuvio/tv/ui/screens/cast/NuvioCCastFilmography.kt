@@ -58,7 +58,7 @@ private val MARQUEE_VELOCITY = 45.dp // per second, as official FocusMarqueeText
 private const val MARQUEE_DELAY_MS = 1_200L // official basicMarquee start / repeat delay
 private const val MARQUEE_ROUNDS = 3 // official MarqueeIterations
 
-private fun nuvioCKey(item: MetaPreview): String? {
+internal fun nuvioCKey(item: MetaPreview): String? {
     val tmdbId = item.id.removePrefix("tmdb:").toIntOrNull() ?: return null
     val media = if (item.type == ContentType.SERIES) "tv" else "movie"
     return "$media:$tmdbId"
@@ -186,7 +186,7 @@ private fun NuvioCTurnTakingLines(title: String, role: String?, focused: Boolean
                 style = titleStyle,
                 color = NuvioTheme.colors.TextPrimary,
                 scrolling = focused && moving == 1,
-                offsetPx = titleOffset.value,
+                offsetPx = { titleOffset.value }, // [fork] round 106: read while drawing, not on every rebuild
                 gapPx = gapPx,
                 modifier = Modifier.padding(top = NuvioTheme.spacing.sm)
             )
@@ -196,7 +196,7 @@ private fun NuvioCTurnTakingLines(title: String, role: String?, focused: Boolean
                     style = roleStyle,
                     color = ROLE_COLOR,
                     scrolling = focused && moving == 2,
-                    offsetPx = roleOffset.value,
+                    offsetPx = { roleOffset.value },
                     gapPx = gapPx,
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -211,7 +211,7 @@ private fun NuvioCMarqueeLine(
     style: TextStyle,
     color: Color,
     scrolling: Boolean,
-    offsetPx: Float,
+    offsetPx: () -> Float,
     gapPx: Float,
     modifier: Modifier = Modifier
 ) {
@@ -233,7 +233,7 @@ private fun NuvioCMarqueeLine(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .wrapContentWidth(align = Alignment.Start, unbounded = true)
-                .graphicsLayer { translationX = offsetPx }
+                .graphicsLayer { translationX = offsetPx() }
         ) {
             Text(text = text, style = style, color = color, maxLines = 1, softWrap = false)
             Spacer(modifier = Modifier.width(gapDp))

@@ -22,17 +22,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusEventModifierNode
 import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.KeyEvent
@@ -46,6 +51,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.SemanticsModifierNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.invalidatePlacement
+import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -161,6 +167,7 @@ private fun buildLightweightCardModifier(
     }
 
     val bridge = remember { LightweightCardFocusBridge() }
+    val nuvioCGlide = LocalNuvioCGlide106.current // [fork] round 106 FOCUS_GLIDE_106: set by a Home row when the focus glides
 
     return modifier
         .then(
@@ -179,7 +186,8 @@ private fun buildLightweightCardModifier(
                 glowBlurRadiusPx = glowBlurRadiusPx,
                 glowColor = glowColor,
                 focusedScale = focusedScale,
-                suppressFocusChrome = suppressFocusChrome
+                suppressFocusChrome = suppressFocusChrome,
+                nuvioCGlide = nuvioCGlide // [fork]
             )
         )
         .background(containerColor, shape)
@@ -345,7 +353,8 @@ private data class LightweightCardVisualElement(
     val glowBlurRadiusPx: Float,
     val glowColor: Color,
     val focusedScale: Float,
-    val suppressFocusChrome: State<Boolean>?
+    val suppressFocusChrome: State<Boolean>?,
+    val nuvioCGlide: NuvioCGlide106? = null // [fork]
 ) : ModifierNodeElement<LightweightCardVisualNode>() {
     override fun create() = LightweightCardVisualNode(
         bridge = bridge,
@@ -356,9 +365,10 @@ private data class LightweightCardVisualElement(
         glowColor = glowColor,
         focusedScale = focusedScale,
         suppressFocusChrome = suppressFocusChrome
-    )
+    ).also { it.nuvioCGlide = nuvioCGlide } // [fork]
 
     override fun update(node: LightweightCardVisualNode) {
+        node.nuvioCGlide = nuvioCGlide // [fork]
         node.update(
             bridge = bridge,
             shape = shape,
@@ -389,6 +399,7 @@ private class LightweightCardVisualNode(
     DrawModifierNode,
     Modifier.Node() {
 
+    var nuvioCGlide: NuvioCGlide106? = null // [fork] round 106
     private var focused: Boolean = false
     private var pressed: Boolean = false
     private var chromeEpoch: Int = 0
@@ -478,6 +489,14 @@ private class LightweightCardVisualNode(
 
     private fun applyZIndexTarget(nowFocused: Boolean) {
         val zTarget = if (nowFocused) FOCUSED_Z_INDEX else NON_FOCUSED_Z_INDEX
+        if (nuvioCGlide != null) { // [fork] round 106: the travelling ring must be on top from its first frame
+            zIndexJob?.cancel()
+            zIndexJob = null
+            zIndexAnimatable = null
+            directZIndex = if (nowFocused) 1f else NON_FOCUSED_Z_INDEX
+            if (isAttached) invalidatePlacement()
+            return
+        }
         val needsZSpring = focusedScale != 1f || hasEligibleGlow || zIndexAnimatable != null
         if (needsZSpring) {
             if (isAttached) {
@@ -582,6 +601,7 @@ private class LightweightCardVisualNode(
         }
 
         applyZIndexTarget(nowFocused)
+        if (nowFocused && isAttached) nuvioCGlide?.let { g -> runCatching { requireLayoutCoordinates() }.getOrNull()?.let(g::land) } // [fork]
 
         if (isAttached && (focusedScale != 1f || scaleAnimatable != null)) {
             val scaleTarget = if (nowFocused && !pressed) focusedScale else 1f
@@ -629,6 +649,16 @@ private class LightweightCardVisualNode(
         val suppressed = hasFocusOrPress && suppressFocusChrome?.value == true
         val showGlow = focused && !pressed && !suppressed && hasEligibleGlow
         val showBorder = hasFocusOrPress && !suppressed && focusedBorder != Border.None
+        // [fork] round 106 FOCUS_GLIDE_106: on its way from the last card, the ring and glow are drawn where they have got to
+        val glide = nuvioCGlide
+        val glideX = if (glide != null && hasFocusOrPress) glide.offsetX() else 0f
+        if (glide != null && kotlin.math.abs(glideX) > 0.5f) {
+            drawContent()
+            val glideWidth = glide.width(size.width)
+            if (showGlow) glowPaint?.let { drawGlidingGlow(it, glideX, glideWidth) }
+            if (showBorder) drawGlidingBorder(glideX, glideWidth)
+            return
+        }
 
         if (showGlow) {
             glowPaint?.let { drawGlowOutline(it) }
@@ -638,6 +668,28 @@ private class LightweightCardVisualNode(
 
         if (showBorder) {
             drawBorderOutline()
+        }
+    }
+
+    /** [fork] round 106: the glow as a halo only; the inside is left out so the posters it passes over keep their colours. */
+    private fun DrawScope.drawGlidingGlow(paint: Paint, x: Float, width: Float) {
+        val outline = shape.createOutline(Size(width, size.height), layoutDirection, this)
+        val hole = Path().apply { addOutline(outline) }
+        translate(left = x) {
+            clipPath(hole, ClipOp.Difference) { drawIntoCanvas { it.drawOutline(outline, paint) } }
+        }
+    }
+
+    private fun DrawScope.drawGlidingBorder(x: Float, width: Float) {
+        val border = focusedBorder
+        val borderShape = if (border.shape == DefaultBorderShape) shape else border.shape
+        val out = border.inset.toPx()
+        translate(left = x - out, top = -out) {
+            drawOutline(
+                outline = borderShape.createOutline(Size(width + 2 * out, size.height + 2 * out), layoutDirection, this),
+                brush = border.border.brush,
+                style = Stroke(width = border.border.width.toPx(), cap = StrokeCap.Round)
+            )
         }
     }
 

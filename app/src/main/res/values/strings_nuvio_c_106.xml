@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- [fork] Nuvio C round 106 -->
+    <string name="nuvio_c_filmo_shows">Shows</string>
+    <string name="nuvio_c_filmo_as">as %1$s</string>
+    <string name="nuvio_c_filmo_newest">Newest</string>
+    <string name="nuvio_c_filmo_oldest">Oldest</string>
+    <string name="nuvio_c_filmo_best_known">Best known</string>
+    <string name="nuvio_c_filmo_highest">Highest rated</string>
+    <string name="nuvio_c_filmo_az">A to Z</string>
+    <plurals name="nuvio_c_filmo_episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <string name="nuvio_c_insights">Insights</string>
+    <string name="nuvio_c_focus_move">Focus movement</string>
+    <string name="nuvio_c_focus_move_sub">How the focus travels along Home rows. This profile, on every TV.</string>
+    <string name="nuvio_c_focus_fixed">Fixed</string>
+    <string name="nuvio_c_focus_fixed_desc">The focus stays on the left and the row slides under it.</string>
+    <string name="nuvio_c_focus_gliding">Gliding</string>
+    <string name="nuvio_c_focus_gliding_desc">The focus glides to the next poster, and the row moves only at its edge.</string>
+</resources>

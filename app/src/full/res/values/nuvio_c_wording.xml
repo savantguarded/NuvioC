@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nuvio C: written by scripts/nuvio-c-wording.py, don't edit by hand -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="type_series">Show</string>
+    <string name="type_series_plural">Shows</string>
+    <string name="web_manage_addons_title">Manage Add-ons</string>
+    <string name="web_manage_addons_subtitle">Manage add-ons, catalogs, and collections</string>
+    <string name="web_add_addon_url">Add add-on by URL</string>
+    <string name="web_installed_addons">Installed Add-ons</string>
+    <string name="web_no_addons">No add-ons installed</string>
+    <string name="web_error_addon_exists">This add-on is already in the list</string>
+    <string name="web_status_msg_addon_updated">Your add-on configuration has been updated on the TV.</string>
+    <string name="web_tab_addons">Add-ons</string>
+    <string name="home_no_addons">No add-ons installed. Add one to get started.</string>
+    <string name="home_no_catalog_addons">No catalog add-ons installed. Install a catalog add-on to see content.</string>
+    <string name="error_state_issue_no_metadata_any_addon">This id could not load details because none of the installed add-ons returned metadata.</string>
+    <string name="error_state_fix_no_metadata_any_addon">try another add-on, disable \"Prefer external meta add-on\" in Layout settings, or confirm an installed add-on supports this id.</string>
+    <string name="error_state_prefix_no_supported_metadata">No installed add-on supports metadata for </string>
+    <string name="error_state_prefix_no_addon_for_id">No installed add-on could provide metadata for id=</string>
+    <string name="error_state_fix_no_supported_metadata">install or update an add-on that supports this content type, then retry.</string>
+    <string name="error_state_prefix_tried_meta_addons">Tried meta add-ons:</string>
+    <string name="error_state_fix_tried_meta_addons">install an add-on that supports this id, or reconfigure/update the add-on and retry.</string>
+    <string name="error_state_fix_missing_metadata_for_id">open this id from a different add-on, disable \"Prefer external meta add-on\", or check that the add-on supports this id.</string>
+    <string name="error_state_fix_addon_unreachable">check your internet connection, verify the add-on URL still works, then retry.</string>
+    <string name="error_state_fix_addon_connection_failed">make sure the add-on server is online and reachable, then retry.</string>
+    <string name="error_state_fix_addon_timeout">retry in a moment, or try a different add-on if this keeps happening.</string>
+    <string name="error_state_fix_addon_cleartext">switch the add-on URL to HTTPS or update the add-on configuration.</string>
+    <string name="error_state_fix_addon_generic">retry, update or reinstall the add-on, or try a different add-on.</string>
+    <string name="error_meta_no_supported_addon">No installed add-on supports metadata for \"%1$s\".</string>
+    <string name="error_meta_no_addon_for_id">No installed add-on could provide metadata for id=%1$s (type=%2$s).</string>
+    <string name="error_meta_tried_none">Tried meta add-ons: %1$s. None of them provided metadata for id=%2$s (type=%3$s).</string>
+    <string name="error_meta_tried_generic">Tried meta add-ons: %1$s. Metadata could not be loaded for id=%2$s (type=%3$s).</string>
+    <string name="error_meta_tried_issues">Tried meta add-ons: %1$s. Metadata could not be loaded for id=%2$s (type=%3$s). Issues: %4$s.</string>
+    <string name="error_stream_no_supported_addon">No installed add-on supports streams for \"%1$s\".</string>
+    <string name="error_stream_tried_none">Tried stream add-ons: %1$s. None of them returned streams for id=%2$s (type=%3$s).</string>
+    <string name="error_stream_tried_generic">Tried stream add-ons: %1$s. Streams could not be loaded for id=%2$s (type=%3$s).</string>
+    <string name="error_stream_tried_issues">Tried stream add-ons: %1$s. Streams could not be loaded for id=%2$s (type=%3$s). Issues: %4$s.</string>
+    <string name="account_stat_addons">add-ons</string>
+    <string name="playback_external_forward_subtitles_sub">Fetch subtitles in your preferred language from add-ons and pass them to the external player.</string>
+    <string name="audio_autoplay_trailers_sub_direct_only">Automatically play trailers on detail and post-play screens. Requires a meta add-on that returns direct trailer streams, YouTube trailers are not supported in this version.</string>
+    <string name="sub_org_by_addon">By add-on</string>
+    <string name="sub_org_none_desc">Show subtitles in default add-on result order.</string>
+    <string name="sub_org_by_addon_desc">Group subtitles by add-on source.</string>
+    <string name="autoplay_post_play_recommendations_sub">Show recommendations near the end of movies and shows.</string>
+    <string name="autoplay_scope_addons">Installed add-ons only</string>
+    <string name="autoplay_timeout_sub">Wait time for add-ons before selecting.</string>
+    <string name="autoplay_allowed_addons">Allowed Add-ons</string>
+    <string name="autoplay_all_addons">All installed add-ons</string>
+    <string name="autoplay_scope_all_desc">Auto-play can use both installed add-ons and enabled plugins.</string>
+    <string name="autoplay_scope_addons_desc">Auto-play only considers streams coming from your installed add-ons.</string>
+    <string name="layout_addon_name">Show Add-on Name</string>
+    <string name="layout_catalog_type_sub">Show type suffix next to catalog name (Movie/Show).</string>
+    <string name="layout_show_premieres_in_cw_sub">Show the first episode of new shows from your library in Continue Watching.</string>
+    <string name="layout_prefer_external_meta">Prefer meta from external add-on</string>
+    <string name="layout_prefer_external_meta_sub">Use metadata from external add-on instead of catalog add-on.</string>
+    <string name="layout_autoplay_trailer_sub_direct_only">Play trailer preview for focused content when available. Requires a meta add-on that returns direct trailer streams, YouTube trailers are not supported in this version.</string>
+    <string name="layout_autoplay_trailer_expanded_sub_direct_only">Play trailer inside expanded backdrop when available. Requires a meta add-on that returns direct trailer streams, YouTube trailers are not supported in this version.</string>
+    <string name="layout_always_show_landscape_clearlogo_sub">Ignore landscape poster from add-on and use backdrop with clearlogo overlay instead.</string>
+    <string name="settings_stream_addon_logo_title">Add-on logo</string>
+    <string name="settings_stream_addon_logo_description">Show add-on logo and name next to stream sources.</string>
+    <string name="tmdb_enable_subtitle">Use TMDB as a metadata source to enhance add-on data</string>
+    <string name="profile_use_primary_addons">Use primary profile\'s add-ons</string>
+    <string name="profile_addons">add-ons</string>
+    <string name="profile_copy_settings_details">Existing API keys are kept. OAuth, add-ons, plugins, home layout, PIN, history, library, downloads, and device-specific settings stay unchanged.</string>
+    <string name="profile_copy_settings_exclusions">OAuth, add-ons, plugins, home layout, PIN, history, library, downloads, and device-specific settings stay unchanged.</string>
+    <string name="essential_addon_setup_subtitle">Install one add-on to start streaming. You can add more later from Add-ons.</string>
+    <string name="addon_title">Add-ons</string>
+    <string name="addon_readonly_notice">Using primary profile\'s add-ons and can\'t be changed</string>
+    <string name="addon_install_title">Install add-on</string>
+    <string name="addon_tracking_consent_title">Tracking add-on</string>
+    <string name="addon_tracking_consent_body">%1$s is a tracking add-on. Nuvio will send it your activity: what you play, pause and stop with the playback position, what you add to or remove from your library, and what you mark as watched or unwatched. This data leaves Nuvio and is handled by the add-on\'s developer and the service it connects to.</string>
+    <string name="addon_tracking_consent_checkbox">I agree to share my watch activity and library with this add-on</string>
+    <string name="addon_error_invalid_url">Enter a valid add-on URL</string>
+    <string name="addon_error_invalid_scheme">Add-on URL must start with http or https</string>
+    <string name="addon_empty">No add-ons installed. Add one to get started.</string>
+    <string name="addon_delete_confirm_title">Delete add-on?</string>
+    <string name="addon_manage_from_phone_subtitle">Scan a QR code to manage add-ons, catalogs, and collections from your phone</string>
+    <string name="addon_qr_scan_instruction">Scan with your phone to manage add-ons, catalogs, and collections</string>
+    <string name="addon_confirm_title">Confirm add-on &amp; catalog changes</string>
+    <string name="addon_refresh_action">Refresh Add-ons</string>
+    <string name="addon_refresh_default_subtitle">Pull latest add-on changes for current profile</string>
+    <string name="addon_refresh_done_subtitle">Add-ons refreshed just now</string>
+    <string name="addon_confirm_total_addons">Total add-ons: %1$d</string>
+    <string name="catalog_order_follow_addons">Follow add-ons order</string>
+    <string name="catalog_order_follow_addons_desc">Catalogs follow add-on manifest order. Collections can still be moved between add-ons.</string>
+    <string name="stream_no_streams_hint">Try installing more add-ons to find streams</string>
+    <string name="player_loading_subtitles_from">Fetching subtitles from %1$d add-ons…</string>
+    <string name="subtitle_timing_select_addon_first">Select an add-on subtitle track first.</string>
+    <string name="subtitle_auto_sync_select_addon_track">Select an add-on subtitle track to use Auto Sync.</string>
+    <string name="stream_info_subtitle_source_addon">Add-on</string>
+    <string name="subtitle_loading_addon">Loading subtitles from add-ons\u2026</string>
+    <string name="subtitle_tab_addons">Add-ons</string>
+    <string name="search_placeholder">Search movies &amp; shows</string>
+    <string name="search_error_no_catalogs">No searchable catalogs found in installed add-ons</string>
+    <string name="account_sync_description">Sync your library, watch progress, add-ons, and plugins across devices.</string>
+    <string name="account_sign_out_confirm_subtitle">You will need to sign in again to sync library, watch progress, add-ons, and plugins on this device.</string>
+    <string name="sync_claim_success">Device linked successfully! Your add-ons and plugins will now sync.</string>
+    <string name="profile_delete_confirm_subtitle">This will permanently delete this profile and all its data including library, watch history, and add-on settings. This cannot be undone.</string>
+    <string name="account_sign_in_description">Sign in to sync your library, watch progress, add-ons, and plugins across devices. Library sync uses Nuvio Sync when Trakt is not connected, and watch progress can use either Trakt or Nuvio Sync.</string>
+    <string name="nav_addons">Add-ons</string>
+    <string name="nav_series">Shows</string>
+    <string name="addon_error_not_found">Add-on not found</string>
+    <string name="home_error_no_addons">No add-ons installed</string>
+    <string name="home_error_no_catalog_addons">No catalog add-ons installed</string>
+    <string name="collections_import_description">Import collections from JSON. Catalogs from add-ons you don\'t have installed will show a warning.</string>
+    <string name="collections_editor_addon_missing">Add-on not installed: %1$s</string>
+    <string name="search_error_load_addons_failed">Failed to load add-ons</string>
+    <string name="meta_error_detail_addon_unreachable">could not reach the add-on server</string>
+    <string name="meta_error_detail_addon_connection_failed">connection to the add-on failed</string>
+    <string name="meta_error_detail_addon_timeout">the add-on request timed out</string>
+    <string name="meta_error_detail_addon_cleartext_blocked">the add-on uses an insecure HTTP connection blocked by Android</string>
+    <string name="meta_error_detail_addon_request_failed">the add-on request failed</string>
+    <string name="stream_error_detail_addon_unreachable">could not reach the add-on server</string>
+    <string name="stream_error_detail_addon_connection_failed">connection to the add-on failed</string>
+    <string name="stream_error_detail_addon_timeout">the add-on request timed out</string>
+    <string name="stream_error_detail_addon_cleartext_blocked">the add-on uses an insecure HTTP connection blocked by Android</string>
+    <string name="stream_error_detail_addon_request_failed">the add-on request failed</string>
+    <string name="layout_random_episode_sub">Shuffle episodes from any show. Turning this off pauses shuffle.</string>
+</resources>

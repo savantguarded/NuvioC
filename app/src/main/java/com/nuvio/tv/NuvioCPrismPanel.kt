@@ -180,6 +180,7 @@ internal fun NuvioCPrismPanel(
     sidebarExpandProgress: () -> Float, // [fork] round 102 PRISM_LIGHT_FRAMES_102: read in layout / draw, not composition
     listScale: () -> Float,
     listOffset: () -> Float,
+    listOffsetY: () -> Float = listOffset, // [fork] round 106 PILL_MARGIN_106: the glass starts at a different height than its side inset
     referenceScale: Float,
     drawerItemFocusRequesters: Map<String, FocusRequester>,
     profileHeaderFocusRequester: FocusRequester,
@@ -203,7 +204,7 @@ internal fun NuvioCPrismPanel(
         Row(
             modifier = Modifier
                 .wrapContentSize(Alignment.TopStart, unbounded = true)
-                .offset { IntOffset(((29f + listOffset()) * referenceScale).dp.roundToPx(), ((24f + listOffset()) * referenceScale).dp.roundToPx()) }
+                .offset { IntOffset(((29f + listOffset()) * referenceScale).dp.roundToPx(), ((24f + listOffsetY()) * referenceScale).dp.roundToPx()) }
                 .layout { measurable, _ ->
                     val w = ((358f * listScale() - listOffset() - 58f).coerceAtLeast(1f) * referenceScale).dp.roundToPx()
                     val h = (60 * referenceScale).dp.roundToPx()
@@ -273,7 +274,7 @@ internal fun NuvioCPrismPanel(
                         .align(Alignment.TopStart)
                         .wrapContentSize(Alignment.TopStart, unbounded = true)
                         .offset {
-                            val rowY = listOffset() + 82f + (54f + index * 76f) * listScale()
+                            val rowY = listOffsetY() + 82f + (54f + index * 76f) * listScale()
                             IntOffset(((listOffset() + 19f) * referenceScale).dp.roundToPx(), (rowY * referenceScale).dp.roundToPx())
                         }
                         .width((320f * referenceScale).dp)

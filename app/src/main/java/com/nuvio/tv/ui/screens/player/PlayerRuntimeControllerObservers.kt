@@ -143,6 +143,11 @@ internal fun PlayerRuntimeController.fetchAddonSubtitles() {
                 onSubtitlesEmitted = { currentList ->
                     com.nuvio.tv.ui.screens.player.audiosync.AudioSyncFallback.offerSubtitles(this@fetchAddonSubtitles, currentList)
                     _uiState.update { it.copy(addonSubtitles = currentList) }
+                    // [fork] round 106 SUB_HOLD_106: "Default source: Add-on" doesn't wait for the slowest add-on. A choice
+                    // remembered for this title keeps the old order (it is restored once the list is complete).
+                    if (com.nuvio.tv.NuvioCFeatures.SUB_HOLD_106 && pendingRestoredAddonSubtitle == null && persistedTrackPreference == null &&
+                        currentList.isNotEmpty() && com.nuvio.tv.core.nuvioc.NuvioCPrefs.addonSubsFirst(context)
+                    ) scope.launch { if (_uiState.value.isLoadingAddonSubtitles) tryAutoSelectPreferredSubtitleFromAvailableTracks() }
                 }
             )
             com.nuvio.tv.ui.screens.player.audiosync.AudioSyncFallback.offerSubtitles(this@fetchAddonSubtitles, subtitles)

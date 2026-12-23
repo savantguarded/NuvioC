@@ -3,10 +3,14 @@
 // rebuilt the whole menu block; here the block is composed once and only laid out and drawn again while it moves.
 package com.nuvio.tv
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -15,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -23,10 +28,19 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp as lerpFloat
+import androidx.tv.material3.Icon
 import com.nuvio.tv.sidebar.render.SidebarGpuMaterial
 import com.nuvio.tv.sidebar.render.sidebarGpuBackdrop
+
+/** Round 106: the resting icon, in the same units (2 = 1 dp on a 960 x 540 dp screen): 22 dp, 9 dp from the edge, centred on the page titles (41 dp down). */
+internal const val PRISM_MARGIN_SIZE_106 = 44f
+internal const val PRISM_MARGIN_X_106 = 18f
+internal const val PRISM_MARGIN_TOP_106 = 60f
 
 /** Where the glass is right now, in the sidebar's reference units. Every function reads the running animation. */
 @Stable
@@ -38,27 +52,36 @@ internal class PrismGlass105(
     private val scaleProgress: () -> Float,
     private val pillWidth: Float,
     private val expandedHeight: Float,
-    val unit: Float
+    val unit: Float,
+    // [fork] round 106 PILL_MARGIN_106: 1 = the small icon in the side margin, 0 = the pill's place (only "Switch profile" uses it then)
+    private val margin: () -> Float = { 0f },
+    private val marginTop: () -> Float = { PRISM_MARGIN_TOP_106 }
 ) {
+    fun marginAmount() = margin().coerceIn(0f, 1f)
+    fun compactSize() = lerpFloat(PRISM_COMPACT_HEIGHT, PRISM_MARGIN_SIZE_106, marginAmount())
+    fun compactX() = lerpFloat(PRISM_PILL_INSET, PRISM_MARGIN_X_106, marginAmount())
+    fun compactY() = lerpFloat(PRISM_PILL_INSET, marginTop(), marginAmount())
     fun progress() = expand().coerceIn(0f, 1f)
     fun pillOpacity() = pill().coerceIn(0f, 1f)
     fun circleProgress() = circle()
     fun materialOpacity() = material().coerceIn(0f, 1f)
     fun scale() = 0.8f + 0.2f * scaleProgress().coerceIn(0f, 1f)
-    fun inset() = PRISM_PILL_INSET - 24f * progress()
-    fun indicatorWidth() = prismCompactIndicatorWidth(pillWidth, circle())
+    fun inset() = lerpFloat(compactX(), PRISM_PILL_INSET - 24f, progress())
+    fun insetY() = lerpFloat(compactY(), PRISM_PILL_INSET - 24f, progress())
+    fun indicatorWidth() = lerpFloat(pillWidth, compactSize(), circle().coerceIn(0f, 1f))
     fun width() = prismSurfaceWidth(progress(), pillOpacity(), indicatorWidth())
-    fun height() = PRISM_COMPACT_HEIGHT + (expandedHeight - PRISM_COMPACT_HEIGHT) * progress()
-    fun corner() = PRISM_COMPACT_HEIGHT / 2f + 22f * progress()
+    fun height() = lerpFloat(compactSize(), expandedHeight, progress())
+    fun corner() = lerpFloat(compactSize() / 2f, PRISM_COMPACT_HEIGHT / 2f + 22f, progress())
 }
 
 /** Insets and sizes the glass in the layout pass. */
 internal fun Modifier.prismGlassBounds105(glass: PrismGlass105): Modifier = layout { measurable, constraints ->
     val inset = (glass.inset() * glass.unit).dp.roundToPx()
+    val insetY = (glass.insetY() * glass.unit).dp.roundToPx()
     val w = (glass.width() * glass.unit).dp.roundToPx().coerceIn(0, (constraints.maxWidth - inset).coerceAtLeast(0))
-    val h = (glass.height() * glass.unit).dp.roundToPx().coerceIn(0, (constraints.maxHeight - inset).coerceAtLeast(0))
+    val h = (glass.height() * glass.unit).dp.roundToPx().coerceIn(0, (constraints.maxHeight - insetY).coerceAtLeast(0))
     val placeable = measurable.measure(Constraints.fixed(w, h))
-    layout(w + inset, h + inset) { placeable.placeRelative(inset, inset) }
+    layout(w + inset, h + insetY) { placeable.placeRelative(inset, insetY) }
 }
 
 internal fun Modifier.prismGlassClip105(glass: PrismGlass105): Modifier = graphicsLayer {
@@ -133,7 +156,8 @@ internal fun BoxScope.PrismCompact105(
     interactive: Boolean,
     onExpand: () -> Unit
 ) {
-    val offset = ((PRISM_PILL_INSET - glass.inset()) * glass.unit).dp
+    val offset = ((glass.compactX() - glass.inset()) * glass.unit).dp
+    val offsetY = ((glass.compactY() - glass.insetY()) * glass.unit).dp // [fork] round 106
     PrismCompactContent(
         item = item,
         referenceScale = glass.unit,
@@ -144,9 +168,41 @@ internal fun BoxScope.PrismCompact105(
         pivotX = if (rtl) 1f else 0f,
         pivotY = (glass.height() / PRISM_COMPACT_HEIGHT * 0.5f).coerceAtLeast(0f),
         modifier = Modifier.align(Alignment.TopStart)
-            .offset(x = offset, y = offset)
+            .offset(x = offset, y = offsetY)
             .requiredWidth((glass.indicatorWidth() * glass.unit).dp),
         interactive = interactive,
         onExpand = onExpand
     )
+}
+
+/** [fork] round 106 PILL_MARGIN_106: the page's icon inside the small glass. It rides in the glass's corner and fades out as
+ * the menu fades in; going to another page fades one icon into the next. Alpha is read while drawing only. */
+@Composable
+internal fun BoxScope.PrismMarginIcon106(
+    glass: PrismGlass105,
+    item: DrawerItem,
+    interactive: Boolean,
+    onExpand: () -> Unit
+) {
+    Box(
+        modifier = Modifier.align(Alignment.TopStart)
+            .size((PRISM_MARGIN_SIZE_106 * glass.unit).dp)
+            .graphicsLayer {
+                // gone by 40% of the way open, so it never sits over the menu's first row
+                alpha = glass.marginAmount() * glass.materialOpacity() * (1f - glass.progress() * 2.5f).coerceIn(0f, 1f)
+            }
+            .focusProperties { canFocus = false }
+            .clickable(enabled = interactive, onClick = onExpand)
+            .semantics { contentDescription = item.label },
+        contentAlignment = Alignment.Center
+    ) {
+        Crossfade(targetState = item, animationSpec = tween(180), label = "marginIcon") { shown ->
+            val iconModifier = Modifier.size((25f * glass.unit).dp)
+            if (shown.icon != null) {
+                Icon(imageVector = shown.icon, contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = iconModifier)
+            } else if (shown.iconRes != null) {
+                Icon(painter = rememberRawSvgPainter(shown.iconRes), contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = iconModifier)
+            }
+        }
+    }
 }

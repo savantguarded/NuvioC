@@ -718,7 +718,11 @@ internal fun ModernRowSection(
             if (pendingRowFocusKey.value != row.key) return@LaunchedEffect
             val targetIndex = (pendingRowFocusIndex.value ?: 0)
                 .coerceIn(0, (row.items.list.size - 1).coerceAtLeast(0))
-            if (!rowListState.isScrollInProgress) {
+            // [fork] round 106: gliding, a card that is already in full view stays where it is
+            val nuvioCInView = com.nuvio.tv.ui.components.NuvioCFocusMove106.gliding.value && rowListState.layoutInfo.let { info ->
+                info.visibleItemsInfo.any { it.index == targetIndex && it.offset >= 0 && it.offset + it.size <= info.viewportEndOffset - info.afterContentPadding }
+            }
+            if (!rowListState.isScrollInProgress && !nuvioCInView) {
                 runCatching { rowListState.scrollToItem(targetIndex) }
             }
         }
@@ -900,12 +904,14 @@ internal fun ModernRowSection(
 
         val layoutDirection = LocalLayoutDirection.current
         val isRtl = layoutDirection == LayoutDirection.Rtl
-        val horizontalBringIntoViewSpec = remember(density, defaultBringIntoViewSpec, rowStartPadding, isRtl) {
+        val nuvioCGlide = com.nuvio.tv.ui.components.rememberNuvioCGlide106() // [fork] round 106 FOCUS_GLIDE_106: null = Fixed
+        val horizontalBringIntoViewSpec = remember(density, defaultBringIntoViewSpec, rowStartPadding, isRtl, nuvioCGlide != null) {
             val parentStartOffsetPx = with(density) { rowStartPadding.roundToPx() }
             @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
             object : BringIntoViewSpec {
                 override val scrollAnimationSpec: AnimationSpec<Float> =
-                    defaultBringIntoViewSpec.scrollAnimationSpec
+                    if (nuvioCGlide != null) tween(com.nuvio.tv.ui.components.GLIDE_MS_106, easing = androidx.compose.animation.core.LinearOutSlowInEasing) // [fork] same time and easing as the ring
+                    else defaultBringIntoViewSpec.scrollAnimationSpec
 
                 override fun calculateScrollDistance(
                     offset: Float,
@@ -913,6 +919,9 @@ internal fun ModernRowSection(
                     containerSize: Float
                 ): Float {
                     val childSize = abs(size)
+                    if (nuvioCGlide != null) return com.nuvio.tv.core.nuvioc.NuvioCRound106Rules.glideScroll( // [fork] round 106
+                        offset, childSize, containerSize, parentStartOffsetPx.toFloat(), isRtl
+                    )
                     if (isRtl) {
                         val childSmallerThanParent = childSize <= containerSize
                         val initialTarget = containerSize - parentStartOffsetPx.toFloat()
@@ -986,7 +995,7 @@ internal fun ModernRowSection(
                 }
         }
 
-        CompositionLocalProvider(LocalBringIntoViewSpec provides horizontalBringIntoViewSpec) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides horizontalBringIntoViewSpec, com.nuvio.tv.ui.components.LocalNuvioCGlide106 provides nuvioCGlide) {
             val usesPlaceholderShimmer = row.showsPlaceholderShimmer()
             val placeholderShimmerOffsetState = if (usesPlaceholderShimmer) {
                 sharedPlaceholderShimmerOffsetState
@@ -998,6 +1007,7 @@ internal fun ModernRowSection(
                 state = rowListState,
                 modifier = Modifier
                     .recompositionHighlighter()
+                    .then(if (nuvioCGlide != null) Modifier.onFocusChanged { if (!it.hasFocus) nuvioCGlide.clear() } else Modifier) // [fork] round 106
                     .focusRequester(rowFocusRequester)
                     .focusProperties {
                         onEnter = {
@@ -1638,8 +1648,10 @@ private fun ModernCarouselCard(
     }
 
     if (showLabels) {
+        val nuvioCGliding = com.nuvio.tv.ui.components.LocalNuvioCGlide106.current != null // [fork] round 106: the travelling ring stays above the next poster
         Column(
             modifier = modifier
+                .then(if (nuvioCGliding && nuvioCMarqueeFocused.value) Modifier.zIndex(1f) else Modifier)
                 .animatedWidth(animatedCardWidthState)
                 .recompositionHighlighter()
         ) {

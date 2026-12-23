@@ -40,3 +40,6 @@ val nuvioCListHeadingInset: Dp
 /** Side margin of Library, collections, Cast, Explore and Search (was 48 dp; Search's history was 52). */
 val nuvioCPageSide105: Dp
     get() = if (NuvioCFeatures.PAGE_MARGIN_105) NUVIO_C_PAGE_MARGIN else NuvioTheme.spacing.xxxl
+
+/** [fork] round 106 PAGE_TITLES_106: true under the Modern sidebar, where Settings shows its own title beside the margin icon. */
+val LocalNuvioCPageTitle106 = androidx.compose.runtime.staticCompositionLocalOf { false }
