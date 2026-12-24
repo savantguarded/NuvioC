@@ -14,7 +14,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 // [fork] Nuvio C: IMDb trailer lookup, used only as a backup when YouTube rate-limits
-// (see NuvioCTrailerBackup.kt). First ported from ysosrs123/NuvioTV-Fork (ImdbTrailerResolver.kt,
+// (see NuvioCTrailerBackup.kt). First ported from the first version (ImdbTrailerResolver.kt,
 // GPL-3.0), which loaded the IMDb title page in a hidden WebView to pass IMDb's bot check.
 //
 // Round 14 (2026-10-21, `imdb_no_browser`): the hidden WebView is gone. Its renderer is a separate

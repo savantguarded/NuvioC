@@ -1,6 +1,6 @@
 package com.nuvio.tv.ui.screens.home
 
-// [fork] Nuvio C round 106: three ways Home does less work on a 2 GB TV (ideas from ysosrs123's Arc, written for our pipeline).
+// [fork] Nuvio C round 106: three ways Home does less work on a 2 GB TV (written for our pipeline).
 //  - WATCHED_OFF_MAIN_106: the watched marks for every poster are merged off the main thread; the page is only told when a
 //    mark really changed.
 //  - HOME_BATCH_106: rows loaded quietly further down (NuvioCHomeCatalogSweep) are shown together, one rebuild a second at

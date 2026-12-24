@@ -1,6 +1,6 @@
 # Nuvio C
 
-A personal Android TV fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV): everything in the official app, plus daily picks, Live TV, a deeper calendar, viewing stats and a reworked player.
+A personal Android TV app built on [Nuvio TV](https://github.com/NuvioMedia/NuvioTV): everything in the official app, plus daily picks, Live TV, a deeper calendar, viewing stats and a reworked player.
 
 **[Download the latest release](https://github.com/savantguarded/NuvioC/releases/latest)** · Based on official 1.2.0-beta.9
 
@@ -14,7 +14,7 @@ A personal Android TV fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV):
 |---|---|
 | **Concierge** | Films and shows picked for each profile every day, each with the reason why. Has its own page and a bar on Home. |
 | **Explore** | Build a pick from genre, theme, year, rating, language, runtime and more, then shuffle one or see them all. Filters can be saved. |
-| **Live TV** *(new)* | Bring your own Xtream, M3U or Stalker provider: channels, guide, sports and Multiview. No channels are included. |
+| **Live TV** *(new)* | Bring your own Xtream, M3U or Stalker provider: channels, guide, a sports page for any day, and Multiview. No channels are included. |
 | **Next episode, ready early** | The next episode's sources are found and unlocked while you watch, so pressing Next doesn't start a new search. |
 | **Calendar** | Upcoming episodes and films from your library and lists, with reminders, Coming Soon and an Upcoming row on Home. |
 | **Insights** | Your viewing by month, year or all time: habits, genres, people, and a Wrapped for every year. |
@@ -26,8 +26,9 @@ A personal Android TV fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV):
 ### Player
 - **Remembers your stream.** The source list opens on the release you last played.
 - **Smarter skipping.** Intro and credit times from five sources, in your order; when two agree, that answer wins.
-- **Useful waiting screens.** Synopsis and file name while loading; title details when paused.
-- **Stream info, two ways.** A plain-language page first, full stats for nerds one press away.
+- **See where you're going.** Hold Left or Right for pictures from the film itself, made on the TV; OK plays from there.
+- **Calm waiting screens.** The title's logo while loading, with the story if it takes a while; title details when paused.
+- **Stream info, two ways.** Picture, sound, subtitles, source and file on one tidy page, full stats for nerds one press away.
 - **Watch Party.** People, code and controls in one panel, with a small pill showing whether everyone is in sync.
 
 ### Sound, subtitles and HDR
@@ -63,8 +64,6 @@ A personal Android TV fork of [Nuvio TV](https://github.com/NuvioMedia/NuvioTV):
 - English only.
 - This is an unofficial personal project. Please report Nuvio C problems [here](https://github.com/savantguarded/NuvioC/issues), not to the Nuvio team.
 
-## Credits and licence
+## Licence
 
-Built on [Nuvio TV](https://github.com/NuvioMedia/NuvioTV) by the Nuvio team. Live TV includes the Stalker portal client from [Nuvio + IPTV](https://github.com/homelessbrian/NuvioPlusIPTV) by ghbarker, homelessbrian and contributors, whose fork also guided how odd playlists and guides are read. The calendar started from ysosrs123's Nuvio fork, which also inspired the gliding focus. Some skip times come from [SkipDB](https://skipdb.tv) (ODbL) and [TheIntroDB](https://theintrodb.org).
-
-Licensed under the [GNU GPL v3.0](./LICENSE). How the fork is put together: [architecture](./docs/ARCHITECTURE.md) and [fork changes](./docs/FORK_CHANGES.md).
+[GNU GPL v3.0](./LICENSE). Third-party notices: [NOTICE.md](./NOTICE.md). How it is put together: [architecture](./docs/ARCHITECTURE.md) and [changes](./docs/FORK_CHANGES.md).

@@ -133,7 +133,7 @@ internal fun buildModernHomePresentation(
             cache.upcomingRow = null
         }
 
-        // [fork] library_calendar: the Calendar's row (ysosrs123's "Coming up"), in official Upcoming's place and named
+        // [fork] library_calendar: the Calendar's row (the first version's "Coming up"), in official Upcoming's place and named
         // like it, built like it from Continue Watching cards. Official's Upcoming row is not drawn while this one has
         // cards; the episodes it would still hold (no release date) go at the end, so there is only ever one Upcoming row.
         val strComingUpTitle = localizedContext.getString(R.string.calendar_coming_up_title)

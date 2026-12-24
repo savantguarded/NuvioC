@@ -172,7 +172,7 @@ class DefaultCalendarRefreshInputs @Inject constructor(
         for (id in ids) {
             val result = try {
                 withTimeoutOrNull(ART_FETCH_MS) {
-                    // [nuvio c] ysosrs123 tags this call for his add-on rate guard (MetaCaller); official has none.
+                    // [nuvio c] the first version tags this call for an add-on rate guard (MetaCaller); official has none.
                     metaRepository.getMetaFromAllAddons(type, id).first { it !is NetworkResult.Loading }
                 }
             } catch (cancelled: CancellationException) {
@@ -188,7 +188,7 @@ class DefaultCalendarRefreshInputs @Inject constructor(
     override suspend fun lookupIds(type: CalendarTitleType, contentId: String): CalendarIds? {
         val result = try {
             withTimeoutOrNull(ART_FETCH_MS) {
-                // [nuvio c] ysosrs123 tags this call for his add-on rate guard (MetaCaller); official has none.
+                // [nuvio c] the first version tags this call for an add-on rate guard (MetaCaller); official has none.
                 run {
                     val kind = if (type == CalendarTitleType.MOVIE) "movie" else "series"
                     metaRepository.getMetaFromAllAddons(kind, contentId).first { it !is NetworkResult.Loading }

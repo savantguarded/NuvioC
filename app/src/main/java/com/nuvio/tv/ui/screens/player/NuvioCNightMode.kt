@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 import kotlin.math.pow
 
-// [fork] Nuvio C round 31 (switch `night_mode`): ysosrs123's night mode. Off / Light / Medium / Strong lift
+// [fork] Nuvio C round 31 (switch `night_mode`): the first version's night mode. Off / Light / Medium / Strong lift
 // quiet moments while loud ones stay as they were mixed (PcmDynamics, in GainAudioProcessor for ExoPlayer and
 // an acompressor + alimiter chain for mpv).
 //

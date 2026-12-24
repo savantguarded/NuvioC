@@ -1551,7 +1551,7 @@ fun PlayerScreen(
                 if (kotlin.math.abs((b - nuvioCHudBottom).value) > 1f) nuvioCHudBottom = b
             }
             if (!(com.nuvio.tv.NuvioCFeatures.HUD_FIT && uiState.showPauseOverlay)) // [fork] round 35: hidden behind the pause screen
-            NuvioCStatsPanel( // [fork] stats_panel_right: ysosrs123's layout, on the right
+            NuvioCStatsPanel( // [fork] stats_panel_right: the first version's layout, on the right
                 viewModel = viewModel,
                 modifier = Modifier
                     .align(Alignment.TopEnd)

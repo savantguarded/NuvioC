@@ -149,7 +149,7 @@ fun CalendarScreen(
     val nuvioCBrake = rememberNuvioCEdgeBrake() // [fork] calendar_edge_brake
 
     val backdrop = focus?.details?.backdrop ?: focus?.row?.backdrop
-    // [nuvio c] ysosrs123's v2 page artwork (HeroBackdropState.selectPageArtwork) only runs with his v2 look.
+    // [nuvio c] the first version's v2 page artwork (HeroBackdropState.selectPageArtwork) only runs with its v2 look.
 
     val open: (CalendarRow) -> Unit = { row ->
         HeroBackdropState.update(viewModel.focus.value?.takeIf { it.row.titleKey == row.titleKey }?.details?.backdrop ?: row.backdrop)

@@ -75,7 +75,7 @@ data class CalendarComingUpText(
     val tomorrow: String,
     val cinema: String,
     val digital: String,
-    /** [fork] Nuvio C: official's "In %d Days" card text; null keeps ysosrs123's weekday labels. */
+    /** [fork] Nuvio C: official's "In %d Days" card text; null keeps the first version's weekday labels. */
     val inDays: ((Int) -> String)? = null
 ) {
     companion object {

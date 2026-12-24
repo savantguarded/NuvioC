@@ -1414,7 +1414,7 @@ private fun PlaybackNavHost(
             } // [fork] sidebar_page_smooth
         }
 
-        // [fork] calendar_page: ysosrs123's Calendar page (classic look).
+        // [fork] calendar_page: the first version's Calendar page (classic look).
         composable(Screen.Calendar.route) {
             com.nuvio.tv.ui.components.NuvioCSidebarSettleGate { // [fork] sidebar_page_smooth
             com.nuvio.tv.ui.screens.calendar.CalendarScreen(

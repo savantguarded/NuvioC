@@ -155,7 +155,7 @@ class TraktLibraryService @Inject constructor(
             .onStart { ensureFreshAsync() }
     }
 
-    /** [fork] library_calendar (from ysosrs123): entries already loaded, null until the first load for this profile has worked. */
+    /** [fork] library_calendar (from the first version): entries already loaded, null until the first load for this profile has worked. */
     fun currentItemsOrNull(): List<LibraryEntry>? = snapshotState.value.takeIf { it.updatedAtMs > 0L }?.allEntries
 
     fun observeIsRefreshing(): Flow<Boolean> {

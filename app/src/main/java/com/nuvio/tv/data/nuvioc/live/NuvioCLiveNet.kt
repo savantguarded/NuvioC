@@ -1,7 +1,7 @@
 package com.nuvio.tv.data.nuvioc.live
 
 // [fork] Nuvio C round 111 LIVE_TV_111: Live TV's own web client (its DNS choice never touches the rest of the app) and the
-// Stalker portal connection. The Stalker client itself (com.nuvio.stalker) is from Nuvio + IPTV by ghbarker and homelessbrian (GPL v3).
+// Stalker portal connection. The Stalker client itself is com.nuvio.stalker (licence and origin: NOTICE.md).
 
 import android.content.Context
 import com.nuvio.stalker.StalkerClient

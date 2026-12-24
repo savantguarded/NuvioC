@@ -10,7 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-// [fork] Nuvio C round 27 `home_catalog_sweep` (idea from ysosrs123/NuvioTV-Fork, "reserved-headroom sweep").
+// [fork] Nuvio C round 27 `home_catalog_sweep` ("reserved-headroom sweep").
 // Official loads the first 4 catalogs in addon order and the rest only when their row scrolls into view (Classic
 // looks one row ahead, and only after scrolling has stopped for 240 ms), so rows further down sat shimmering.
 // Here the first 8 load in the order the rows appear on Home, and the rest load quietly in the background, top

@@ -109,7 +109,7 @@ class CalendarViewModel internal constructor(
             .flowOn(computeDispatcher)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), CalendarUiState())
 
-    private val _viewMode = MutableStateFlow((viewPrefs?.openingMode() ?: data.settings.value?.viewMode.toCalendarViewMode()).nuvioCNoWeek()) // [fork] calendar_start_view; off = ysosrs123's remembered view; round 31 calendar_no_week
+    private val _viewMode = MutableStateFlow((viewPrefs?.openingMode() ?: data.settings.value?.viewMode.toCalendarViewMode()).nuvioCNoWeek()) // [fork] calendar_start_view; off = the first version's remembered view; round 31 calendar_no_week
     val viewMode: StateFlow<CalendarViewMode> = _viewMode.asStateFlow()
 
     private val _month = MutableStateFlow(CalendarMonthState())

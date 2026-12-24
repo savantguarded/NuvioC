@@ -75,7 +75,7 @@ abstract class CalendarModule {
         @Provides
         @Singleton
         @Named("tvdb")
-        fun provideTvdbRetrofit(okHttpClient: OkHttpClient, moshi: Moshi): Retrofit = // [nuvio c] ysosrs123 uses his "validated" client; official has the plain one
+        fun provideTvdbRetrofit(okHttpClient: OkHttpClient, moshi: Moshi): Retrofit = // [nuvio c] the first version uses a "validated" client; official has the plain one
             Retrofit.Builder()
                 .baseUrl("https://api4.thetvdb.com/v4/")
                 .client(okHttpClient)

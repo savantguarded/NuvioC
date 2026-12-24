@@ -1,6 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
-// [fork] Nuvio C placeholder check (idea from ysosrs123's fork, lighter rules). Debrid services and
+// [fork] Nuvio C placeholder check (lighter rules). Debrid services and
 // scrapers sometimes answer with a short playable "error" clip (not cached, downloading, service
 // unavailable) instead of the film. Official already stops those clips marking the title watched or
 // chaining auto-play, but still plays them. Nuvio C pauses such a clip as soon as its length is

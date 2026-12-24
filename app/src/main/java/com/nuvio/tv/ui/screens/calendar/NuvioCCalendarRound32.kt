@@ -5,7 +5,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 
-// [fork] Nuvio C round 32. Own file so ysosrs123's calendar files only carry short hook lines.
+// [fork] Nuvio C round 32. Own file so the first version's calendar files only carry short hook lines.
 // - calendar_month_keys: Left / Right stay in the week's row (no wrapping to the line above / below); Right on the
 //   last column stays (OK opens the day list); Left on the first column leaves to the sidebar on a single press,
 //   held Left stays; Up from the top week goes to the nearer month arrow; Back in the day list returns to the grid.

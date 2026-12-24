@@ -20,7 +20,7 @@ import com.nuvio.tv.NuvioCFeatures
 // - Back from anywhere in the view jumps to the button of the view you're in; Back there leaves as before.
 // - Focus arriving on the buttons from below (Up) always lands on the current view's button.
 // - Down from the buttons goes back to the card you left (focus restorer on the view).
-// Kept in its own file so ysosrs123's calendar files only carry three hook lines.
+// Kept in its own file so the first version's calendar files only carry three hook lines.
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 /** On the row of view buttons. [selected] = the current view's button, [content] = the view below. */

@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-// [fork] Nuvio C round 52 `calendar_streaming_estimates` (ysosrs123 243c909, matched on the network name because the
+// [fork] Nuvio C round 52 `calendar_streaming_estimates` (the first version 243c909, matched on the network name because the
 // fork's records keep no "streaming" flag): New York time at which a service puts out new episodes, for the services
 // that keep to one hour. Netflix, Prime Video, Disney+, Apple TV and HBO Max vary too much to guess.
 private val USUAL_RELEASE_NEW_YORK = mapOf(

@@ -13,7 +13,7 @@ enum class NuvioCCalendarStart { LAST_USED, LIST, WEEK, MONTH }
 
 /**
  * [fork] Nuvio C calendar_start_view: the "Start in" choice and the last view used, kept in a small file of their own
- * so ysosrs123's calendar settings stay as he wrote them. Default: open in the last view used (Week the first time).
+ * so the first version's calendar settings stay as they were. Default: open in the last view used (Week the first time).
  */
 interface NuvioCCalendarViewPrefs {
     val start: StateFlow<NuvioCCalendarStart>

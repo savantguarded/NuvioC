@@ -141,7 +141,7 @@ data class NuvioCCalendarTmdbSeason(
     @Json(name = "episodes") val episodes: List<TmdbEpisodeToAir>? = null
 )
 
-/** Same shape as ysosrs123's TmdbEpisodeToAir (TmdbApi.kt there), so the ported calendar code is unchanged. */
+/** Same shape as the first version's TmdbEpisodeToAir (TmdbApi.kt there), so the ported calendar code is unchanged. */
 @JsonClass(generateAdapter = true)
 data class TmdbEpisodeToAir(
     @Json(name = "name") val name: String? = null,

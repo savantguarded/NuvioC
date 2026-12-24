@@ -1,8 +1,8 @@
 package com.nuvio.tv.core.nuvioc.live
 
 // [fork] Nuvio C round 111 LIVE_TV_111: M3U, XMLTV and Xtream readers. All read as the data arrives and hand each entry over
-// at once, so a 200 MB guide never sits in memory. The playlist quirks handled here (Kodi headers, quoted VLC options, stray
-// tags, guides cut off half way) follow Nuvio + IPTV by homelessbrian and contributors (GPL v3).
+// at once, so a 200 MB guide never sits in memory. Odd playlists are handled too (Kodi headers, quoted VLC options, stray
+// tags, guides cut off half way). Origin: NOTICE.md.
 
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken

@@ -40,7 +40,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-// [fork] Nuvio C round 31 (switch `stats_panel_right`): the stats HUD laid out like ysosrs123's playback
+// [fork] Nuvio C round 31 (switch `stats_panel_right`): the stats HUD laid out like the first version's playback
 // stats panel: a 380 dp panel on the right, grouped into Playback, Source, Video, Audio, Network and System
 // under small headers. Source names the server the file actually streams from (the host the player was
 // redirected to, which official's RedirectReportingDataSource already reports), so you can see where a
@@ -349,7 +349,7 @@ internal fun NuvioCStatsPanel(viewModel: PlayerViewModel, modifier: Modifier = M
                         maxLines = 1,
                         softWrap = !row.marquee,
                         overflow = if (row.marquee) TextOverflow.Clip else TextOverflow.Ellipsis,
-                        // [fork] round 34: the filename scrolls like ysosrs123's (3 rounds, 2 s wait, 20 dp/s)
+                        // [fork] round 34: the filename scrolls like the first version's (3 rounds, 2 s wait, 20 dp/s)
                         modifier = if (row.marquee) Modifier.weight(1f).basicMarquee(iterations = 3, velocity = 20.dp, initialDelayMillis = 2000) else Modifier
                     )
                 }

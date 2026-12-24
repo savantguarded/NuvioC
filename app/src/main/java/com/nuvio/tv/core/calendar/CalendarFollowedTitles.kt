@@ -46,7 +46,7 @@ data class CalendarFollowRules(
     val datedFirst: Boolean = com.nuvio.tv.NuvioCFeatures.CALENDAR_DATED_FIRST,
     /** [fork] calendar_old_films_out: films released before this year are left out unless dated or belled; null = off. */
     val oldFilmsBefore: Int? = null,
-    /** [fork] calendar_library_wins: off = ysosrs123's rules (tests of his behaviour pass false). */
+    /** [fork] calendar_library_wins: off = the first version's rules (tests of that behaviour pass false). */
     val libraryWins: Boolean = com.nuvio.tv.NuvioCFeatures.CALENDAR_LIBRARY_WINS
 )
 

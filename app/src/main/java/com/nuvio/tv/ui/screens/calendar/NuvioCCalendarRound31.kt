@@ -5,7 +5,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 
-// [fork] Nuvio C round 31. Kept in its own file so ysosrs123's calendar files only carry short hook lines.
+// [fork] Nuvio C round 31. Kept in its own file so the first version's calendar files only carry short hook lines.
 // - calendar_no_week: Week view removed; List and Month only. A saved or chosen Week opens Month.
 // - calendar_month_wide: only the month on show (other months' days are blank), the grid sits between the
 //   month arrows and is wider, the day list is 15% narrower, and moving around never leaves the month

@@ -1178,7 +1178,7 @@ internal fun HomeViewModel.reconcilePosterStatusObserversPipeline(
             movieWatchedBatchJob = viewModelScope.launch {
                 watchProgressRepository.observeWatchedMovieIds()
                     .collectLatest { watchedIds ->
-                        if (com.nuvio.tv.NuvioCFeatures.WATCHED_OFF_MAIN_106) { // [fork] round 106 (idea from ysosrs123's Arc)
+                        if (com.nuvio.tv.NuvioCFeatures.WATCHED_OFF_MAIN_106) { // [fork] round 106
                             val status = withContext(Dispatchers.Default) { allMovieItemsByKey.mapValues { (_, contentId) -> contentId in watchedIds } }
                             nuvioCApplyWatched106(desiredMovieKeys, status)
                             return@collectLatest

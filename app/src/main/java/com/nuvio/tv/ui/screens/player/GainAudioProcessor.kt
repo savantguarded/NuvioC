@@ -28,7 +28,7 @@ internal class GainAudioProcessor : BaseAudioProcessor() {
     }
 
     // [fork] Nuvio C round 31 night_mode: while a night mode level is on, the samples go through
-    // ysosrs123's PcmDynamics (gain, compressor that only lifts, limiter). Off = the official path below,
+    // the first version's PcmDynamics (gain, compressor that only lifts, limiter). Off = the official path below,
     // byte for byte.
     private val nuvioCDynamics = PcmDynamics()
     @Volatile private var nuvioCNight: com.nuvio.tv.data.local.NightModeLevel = com.nuvio.tv.data.local.NightModeLevel.OFF
@@ -174,7 +174,7 @@ internal class GainAudioProcessor : BaseAudioProcessor() {
         return 10.0.pow(db / 20.0).toFloat()
     }
 
-    // [fork] night_mode: ysosrs123's frame loop, so all channels share one detector and gain.
+    // [fork] night_mode: the first version's frame loop, so all channels share one detector and gain.
     private fun nuvioCProcess(inputBuffer: ByteBuffer, outputBuffer: ByteBuffer) {
         inputBuffer.order(ByteOrder.nativeOrder())
         outputBuffer.order(ByteOrder.nativeOrder())

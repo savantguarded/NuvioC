@@ -1,7 +1,7 @@
 package com.nuvio.tv.ui.screens.player
 
 // [fork] Nuvio C: while the loading screen is up, the release filename sits bottom centre (same
-// place as ysosrs123's fork) in a soft pill, in full (wraps after dots / underscores, extension
+// place as the first version) in a soft pill, in full (wraps after dots / underscores, extension
 // dimmed), so a wrong pick can be spotted before it starts. Official loading screen untouched.
 // Switch: NuvioCFeatures.LOADING_FILENAME.
 

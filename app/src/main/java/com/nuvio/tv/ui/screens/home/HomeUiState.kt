@@ -23,7 +23,7 @@ data class HomeUiState(
     val upcomingItems: List<ContinueWatchingItem> = emptyList(),
     /** [fork] library_calendar: the Calendar's row (From Your Library), empty while the row is switched off. */
     val comingUpItems: List<ContinueWatchingItem> = emptyList(),
-    /** [fork] library_calendar: true while that row is on: dated Upcoming episodes move into it (ysosrs123's behaviour). */
+    /** [fork] library_calendar: true while that row is on: dated Upcoming episodes move into it. */
     val upcomingInComingUp: Boolean = false,
     val isLoading: Boolean = true,
     val layoutPreferencesReady: Boolean = false,

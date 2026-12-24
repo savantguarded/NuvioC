@@ -23,7 +23,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 
-// [fork] Nuvio C round 26. Kept in its own file so ysosrs123's calendar files only carry short hook lines.
+// [fork] Nuvio C round 26. Kept in its own file so the first version's calendar files only carry short hook lines.
 // - calendar_refresh_button: the round refresh button after Week / List / Month.
 // - calendar_week_edges: room around Week rows, a peek of the next card, scrolling that keeps both.
 // - calendar_edge_brake: Left that runs onto the first item stops there; one more press goes on to the sidebar.

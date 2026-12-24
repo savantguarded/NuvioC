@@ -1,4 +1,4 @@
-// [fork] Nuvio C round 31 night_mode: copied verbatim from ysosrs123/NuvioTV-Fork (GPL-3.0) @ 2b51aba.
+// [fork] Nuvio C round 31 night_mode (licence and origin: NOTICE.md).
 package com.nuvio.tv.data.local
 
 enum class NightModeLevel(val key: String) {

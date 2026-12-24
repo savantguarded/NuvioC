@@ -2,14 +2,14 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-24. Published: round 117 (run 51480631618), after 114, 115 and 116 together (run 51473062006). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-24. Published: round 118, after 117 (run 51480631618). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Round 117 (canvas "Nuvio C: Round 117"): `SEEK_OK_117`, `LIVE_NAMES_117`, `WATCH_FIT_117`; Sports asks ESPN one New York day at a time (ranges answer 400 since December 2026), no switch. The seek library was rebuilt: two downloads at once. Tests: `NuvioCRound117Test.kt`. Diagnostics shows Last seek picture (load and make time): ask for it before changing anything there.
-- Round 116 (canvas "Nuvio C: Round 116"): six switches ending in `_116`. Without a switch: the new Live TV errors, the wider Add a channel, Multiview beside Search, the round controls, the line without a guide, the name About. Tests: `NuvioCRound116Test.kt`.
-- Round 116, two causes NOT PROVEN: the skipped first source (faults fixed: no second try, clock started too early, a fallback was remembered as the preferred release) and the pause after a few seconds (subtitle matching reads up to 24 MB of the same file; it now waits). Settings, Diagnostics shows Last skipped source and Last rebuffer: ask for those first.
-- Rounds 114 and 115: switches ending in `_114`, and `SEEK_THUMBS_115`.
-- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 117.
+- Round 118 (canvas "Nuvio C: Round 118", plan in project doc `round118-plan`): ten switches ending in `_118`. Without a switch: the details page, player and player events cut into parts (see Performance in FORK_CHANGES), On top gone from Multiview, credits moved from README and comments to `NOTICE.md` (the licences need them: keep that file). Tests: `NuvioCRound118Test.kt`.
+- Proven for 118: that it compiles; function sizes are printed by the build. Not proven: smoothness on a TV, and why Upcoming was skipped (two causes reasoned, both fixed).
+- Rounds 114 to 117: switches ending in the round's number. Sports asks ESPN one New York day at a time (ranges answer 400).
+- Round 116, two causes NOT PROVEN: the skipped first source and the pause after a few seconds. Settings, Diagnostics shows Last skipped source, Last rebuffer and Last seek picture: ask for those first.
+- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 118.
 - Round 112 (canvas "Nuvio C: Round 112"): switches ending in `_112`. Live TV changes, corners (6 / 10 / 16 dp in fork files) and " · " in place of the round dot have no switch. Tests: `NuvioCRound112Test.kt`, `NuvioCLiveTvTest.kt`.
 - Round 113 (canvas "Nuvio C: Round 113"): five switches ending in `_113`. Tests: `NuvioCRound113Test.kt`.
 - Not proven, only reasoned: smoothness of the details page and Live TV, the Cast focus fix, the profile text jump. The details page still reads one big state; splitting it is the next step if it is not smooth enough.
@@ -29,14 +29,16 @@ Updated: 2026-12-24. Published: round 117 (run 51480631618), after 114, 115 and 
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
-## Still to check on the TV (round 116)
-- Auto play with fallback on: the first source plays, or a message says why not. The start no longer stops after a few seconds, with add-on subtitles on; they still get synced, a little later.
-- Live TV: playlist button (Up from the first group), two providers, Choose groups; a dead channel's page and its buttons; Add a channel; no-guide channel's line; focus circle fills the pill.
-- Sources: 4K badge width, Playing in the corner. About: Story, five posters.
+## Still to check on the TV (round 118), riskiest first
+- Details of a title never opened before, holding Down: smooth, focus returns after Sources, player, cast. The player: every panel opens, Back closes one at a time, skip intro, next episode, errors.
+- Hold Left / Right right after the start, on 1080p, 4K and in a Watch Party: the box has the film's shape, OK lands there, Back returns. mpv and the software decoder too.
+- Sports: Day and Filter, the short last line, a game that starts while highlighted. Multiview: words fade, any key brings them back.
+- Loading: slow and quick starts, an episode, a title without a logo. Stream info with subtitles off. Concierge "How was it?" with and without a tracker.
+- Home: Down from Continue Watching stops on Upcoming.
 
-## Still to check on the TV (rounds 115 and 117)
-- Hold Left / Right on 1080p, 4K HDR and 4K Dolby Vision, controls open and hidden: pauses, picture stays after letting go, more presses move it, OK lands there and plays, Back returns and plays. Paused before, in a Watch Party, near the end, ExoPlayer and mpv. A tap still skips at once. Torrents and playlists seek as before. No crash or black screen on the 2 GB TCL.
-- Sports today, tomorrow and Saturday; Guide names, No schedule line, channel rows without a guide; Where to watch with one, three and six services.
+## Still to check on the TV (rounds 115 to 117)
+- Auto play with fallback on; the start no longer stops after a few seconds with add-on subtitles.
+- Live TV: playlist button, two providers, a dead channel's page; Guide names. Sources: badge width, Playing in the corner.
 
 ## Still to check on the TV (rounds 112 and 113), riskiest first
 - Open a title never opened before and hold Down at once: no jumps, focus stays on its row, late rows fill in after you stop.
@@ -52,7 +54,7 @@ Updated: 2026-12-24. Published: round 117 (run 51480631618), after 114, 115 and 
 - Rounds 109 to 111: see this file at commit `59d0f77`. Rounds 107 and 108: at `8b0605d`.
 - Rounds 104 to 106 and beta.9: see this file at commit `d5b60db`. DV Profile 7 remuxes on Auto are the riskiest.
 - Rounds 97 to 103: see this file at commit `5a4dc46`.
-- Older checks (88 to 95): see this file at commit `fb76fcb`.
+- Rounds 88 to 95: at `fb76fcb`. Rounds 115 to 117 in full: at `7050d6a`.
 
 ## Open ideas (not approved)
 - Home rows editor (rename, shape, ranked rows, moving fixed rows): parked 2026-12-23, project doc `round113-plan`.

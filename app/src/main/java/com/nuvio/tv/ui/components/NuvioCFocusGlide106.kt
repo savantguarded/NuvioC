@@ -1,6 +1,6 @@
 package com.nuvio.tv.ui.components
 
-// [fork] Nuvio C round 106 FOCUS_GLIDE_106 (idea from ysosrs123's Arc; drawn our own way): "Focus movement", Fixed or
+// [fork] Nuvio C round 106 FOCUS_GLIDE_106 (drawn our own way): "Focus movement", Fixed or
 // Gliding, per profile and synced. Fixed is what Home always did: the focus stays on the left and the row slides under it.
 // Gliding: the ring and its glow travel to the next poster, and the row moves only when that poster is past its edge.
 //

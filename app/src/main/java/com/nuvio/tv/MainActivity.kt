@@ -366,7 +366,7 @@ open class MainActivity : ComponentActivity() {
     @Inject
     lateinit var nuvioCPrismLocks: com.nuvio.tv.data.local.ProfileLockStateDataStore // [fork] round 101 SIDEBAR_PRISM
 
-    // [fork] library_calendar / calendar_page / calendar_bells (ysosrs123's Calendar). The refresher and the
+    // [fork] library_calendar / calendar_page / calendar_bells (the first version's Calendar). The refresher and the
     // episode resolver are only built when something asks for them.
     @Inject
     lateinit var calendarSettingsDataStore: com.nuvio.tv.core.calendar.CalendarSettingsDataStore
@@ -1690,7 +1690,7 @@ open class MainActivity : ComponentActivity() {
                             // [fork] round 111 LIVE_TV_111: Live TV reminders, a line at the top of any page
                             if (com.nuvio.tv.NuvioCFeatures.LIVE_TV_111) NuvioCLiveReminders { nuvioCLive.get() }
 
-                            // [fork] calendar_bells: ysosrs123's reminder card and corner message.
+                            // [fork] calendar_bells: the first version's reminder card and corner message.
                             if (com.nuvio.tv.NuvioCFeatures.LIBRARY_CALENDAR && com.nuvio.tv.NuvioCFeatures.CALENDAR_BELLS) {
                                 val ambientShowing by ambientIdleController.isShowing.collectAsState()
                                 com.nuvio.tv.ui.screens.calendar.CalendarReminderHost(

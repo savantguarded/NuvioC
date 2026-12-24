@@ -36,7 +36,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.ui.theme.NuvioTheme
 
-// [fork] library_calendar (round 15): the Calendar screens are ysosrs123's files, copied as they are.
+// [fork] library_calendar (round 15): the Calendar screens are the first version's files, copied as they are.
 // His screens draw a "classic" look and, when his v2 appearance is switched on, a glass look on top.
 // This app has no v2 appearance, so here the v2 pieces are stand-ins that never turn on:
 // LocalV2Appearance is always null, so every `if (v2)` branch is skipped and the classic look is drawn.

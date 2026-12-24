@@ -8,7 +8,7 @@ import retrofit2.http.Header
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-// [fork] library_calendar: Trakt's calendar and next-episode calls (in TraktApi in ysosrs123's fork). Own
+// [fork] library_calendar: Trakt's calendar and next-episode calls (in TraktApi in the first version). Own
 // interface on the same "trakt" Retrofit, so official's TraktApi.kt is untouched.
 interface NuvioCCalendarTraktApi {
     @GET("calendars/my/shows/{start_date}/{days}")
@@ -25,7 +25,7 @@ interface NuvioCCalendarTraktApi {
         @Query("extended") extended: String = "full"
     ): Response<TraktCalendarEpisodeDto>
 
-    /** [fork] round 52 calendar_trakt_times (ysosrs123 243c909): a season's episodes with Trakt's air times. */
+    /** [fork] round 52 calendar_trakt_times : a season's episodes with Trakt's air times. */
     @GET("shows/{id}/seasons/{season}")
     suspend fun getShowSeasonEpisodes(
         @Path("id") id: String,

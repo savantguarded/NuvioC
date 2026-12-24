@@ -155,7 +155,7 @@ class CalendarTitleFetcher(
             return record
         }
         if (com.nuvio.tv.NuvioCFeatures.CALENDAR_TRAKT_TIMES) {
-            // [fork] round 52 calendar_trakt_times (ysosrs123 243c909): Trakt's times for every coming episode that only
+            // [fork] round 52 calendar_trakt_times : Trakt's times for every coming episode that only
             // has a date (its season lists, two seasons at most, no specials), then the next episode when that gives
             // the first one no time
             val dateOnly = record.sources[CalendarSource.TVMAZE].orEmpty()

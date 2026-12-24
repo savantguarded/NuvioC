@@ -200,17 +200,17 @@ object NuvioCFeatures {
     const val FEATURED_TOP3_RATINGS = true
     /** Featured carousel: five-dot page indicator that slides along (edge dots smaller) instead of one dash per title. */
     const val FEATURED_DOTS_FIVE = true
-    /** Calendar (ported from ysosrs123's fork): follows the titles in your library, fetches episode and release dates (Trakt, TVmaze, TMDB) and fills the Upcoming row ("Calendar in Upcoming"). Off = none of the calendar runs. */
+    /** Calendar: follows the titles in your library, fetches episode and release dates (Trakt, TVmaze, TMDB) and fills the Upcoming row ("Calendar in Upcoming"). Off = none of the calendar runs. */
     const val LIBRARY_CALENDAR = true
     /** Calendar page in the sidebar (needs LIBRARY_CALENDAR). */
     const val CALENDAR_PAGE = true
     /** Calendar bells: per-title reminders shown as a card on Home and a corner message (needs LIBRARY_CALENDAR). */
     const val CALENDAR_BELLS = true
-    /** Upcoming row cards from the Calendar read like official's: Today/Tonight with the time, Tomorrow, In 2 Days to In 7 Days, then the date. Off = ysosrs123's weekday names. */
+    /** Upcoming row cards from the Calendar read like official's: Today/Tonight with the time, Tomorrow, In 2 Days to In 7 Days, then the date. Off = the first version's weekday names. */
     const val CALENDAR_IN_DAYS = true
-    /** Calendar "Start in" setting (Settings > Layout > Calendar): Last used (default), List, Week or Month. Off = always Week, as in ysosrs123's fork. */
+    /** Calendar "Start in" setting (Settings > Layout > Calendar): Last used (default), List, Week or Month. Off = always Week, as in the first version. */
     const val CALENDAR_START_VIEW = true
-    /** Calendar: Back from any card jumps to the List / Week / Month buttons (Back again leaves), Up onto the buttons always lands on the current view's button, Down from them returns to the card you left. Off = ysosrs123's focus. */
+    /** Calendar: Back from any card jumps to the List / Week / Month buttons (Back again leaves), Up onto the buttons always lands on the current view's button, Down from them returns to the card you left. Off = the first version's focus. */
     const val CALENDAR_TAB_FOCUS = true
     /** Calendar Week view: no star rating in the info block above the days (genre, network, runtime stay). Since round 18 also covers the List view's info panel. */
     const val CALENDAR_WEEK_NO_RATING = true
@@ -222,7 +222,7 @@ object NuvioCFeatures {
     const val UPDATE_REOPEN = true
 
     // ---- Round 18 (2026-10-21) ----
-    /** Calendar reminder popup (one title): Watch now / Open show / Later take the width their text needs, in a full-width row under the poster and text, so no label is cut off. The several-titles popup's Show / Film button gets a minimum width too. Off = ysosrs123's layout. */
+    /** Calendar reminder popup (one title): Watch now / Open show / Later take the width their text needs, in a full-width row under the poster and text, so no label is cut off. The several-titles popup's Show / Film button gets a minimum width too. Off = the first version's layout. */
     const val CALENDAR_REMINDER_BUTTONS = true
 
     // ---- Round 19 (2026-10-22) ----
@@ -234,7 +234,7 @@ object NuvioCFeatures {
     const val RATING_STARS = true
     /** Rate dialog: "Sync to Simkl" for movies and shows (Simkl stores your 1-10 score; a title not yet on your Simkl list is added to it). The details page star also lights up for titles you rated on Simkl. */
     const val RATING_SIMKL = true
-    /** Calendar: only dated releases. List view drops the "No date yet" group (returning / in production shows), and List, Week and Month drop cinema-only film rows (films show from their digital release). Off = ysosrs123's lists. */
+    /** Calendar: only dated releases. List view drops the "No date yet" group (returning / in production shows), and List, Week and Month drop cinema-only film rows (films show from their digital release). Off = the first version's lists. */
     const val CALENDAR_DATED_ONLY = true
     /** Search: the empty screen says "Enter at least 2 characters" without "Discover is disabled." in front. */
     const val SEARCH_NO_DISCOVER_COPY = true
@@ -264,18 +264,18 @@ object NuvioCFeatures {
     const val HDR_DIM_ISOLATED = true
 
     // ---- Round 23 (2026-10-23) ----
-    /** Calendar: MDBList's own release calendar (Settings > Layout > Calendar > "Use my MDBList calendar", on by default) when signed in to MDBList. Its titles (from Preferences > Calendar on mdblist.com) are followed and its dates used; TVmaze still adds air times. Asked every 6 h and a few seconds after anything is added to or removed from a library. Off = ysosrs123's sources only. */
+    /** Calendar: MDBList's own release calendar (Settings > Layout > Calendar > "Use my MDBList calendar", on by default) when signed in to MDBList. Its titles (from Preferences > Calendar on mdblist.com) are followed and its dates used; TVmaze still adds air times. Asked every 6 h and a few seconds after anything is added to or removed from a library. Off = the first version's sources only. */
     const val CALENDAR_MDBLIST = true
     // ---- Round 30 (2026-10-26) ----
     /** Calendar: a "coming soon" list from TMDB (Settings > Layout > Calendar > "Show coming soon titles", on by default), for films and shows, no MDBList needed. Window of 30 days from tomorrow; films with a cinema or digital release in your region and some buzz; English-language new shows and season premieres, without kids, news, reality, soap and talk shows. Calendar only, never the Upcoming row. A title MDBList's calendar also lists is shown once. Asked every 6 h. Off = no coming-soon titles. */
     const val CALENDAR_TMDB_SOON = true
-    /** Calendar: a title saved in a library (or listed by MDBList's calendar) is never dropped for being removed from Continue Watching or for an old watch; over the 300-title cap, titles with something still ahead and saved ones go first. MDBList's saved data is loaded before it is read. Off = ysosrs123's rules. */
+    /** Calendar: a title saved in a library (or listed by MDBList's calendar) is never dropped for being removed from Continue Watching or for an old watch; over the 300-title cap, titles with something still ahead and saved ones go first. MDBList's saved data is loaded before it is read. Off = the first version's rules. */
     const val CALENDAR_LIBRARY_WINS = true
     /** Calendar: one log block (tag CalendarRefresher, "followed N") naming every followed title and where it came from, written only when that list changes. Off = no block. */
     const val CALENDAR_ORIGIN_LOG = true
-    /** Upcoming row: only releases still to come; an episode or film that is out leaves the row (the Calendar's Just aired still lists it). Off = ysosrs123's "New" cards for the last 7 days first. */
+    /** Upcoming row: only releases still to come; an episode or film that is out leaves the row (the Calendar's Just aired still lists it). Off = the first version's "New" cards for the last 7 days first. */
     const val UPCOMING_FUTURE_ONLY = true
-    /** Calendar press-and-hold menu (List and Week views): the same buttons as Home's poster menu. Off = ysosrs123's pill rows. */
+    /** Calendar press-and-hold menu (List and Week views): the same buttons as Home's poster menu. Off = the first version's pill rows. */
     const val CALENDAR_OFFICIAL_DIALOG = true
 
     // ---- Round 24 (2026-10-23) ----
@@ -305,7 +305,7 @@ object NuvioCFeatures {
     const val CALENDAR_REFRESH_BUTTON = true
     /** Calendar: held or fast Left stops on the first card of a Week row, the week strip and the view buttons; one more press opens the sidebar. Off = Left runs straight into the sidebar. */
     const val CALENDAR_EDGE_BRAKE = true
-    /** Calendar Month: Up / Down stay in the month (Up from the top row goes to the month arrows, then the view buttons); Left / Right wrap rows, only Left on the 1st or Right on the last day turns the month (held keys stop there); Right on the last column still goes to the day's list. Off = ysosrs123's moves. */
+    /** Calendar Month: Up / Down stay in the month (Up from the top row goes to the month arrows, then the view buttons); Left / Right wrap rows, only Left on the 1st or Right on the last day turns the month (held keys stop there); Right on the last column still goes to the day's list. Off = the first version's moves. */
     const val CALENDAR_MONTH_NAV = true
     /** Library: changing the list (or genre, year, watched filter) goes to the top and focuses the first poster, as a sort change does. Off = focus goes back to a poster remembered from the previous list. */
     const val LIBRARY_LIST_FIRST = true
@@ -343,7 +343,7 @@ object NuvioCFeatures {
     const val STARTUP_STATIC = true
     /** Start-up: when the last launch went to the profile screen, the app opens straight onto it (black while the saved profiles load, at most 2 s), with no start-up screen flashing first; the start-up screen comes after the pick. Off = official (start-up screen first). */
     const val STARTUP_TO_PROFILES = true
-    /** Home: the first 8 catalogs load in the order the rows appear (official: the first 4 in addon order), then the rest load quietly in the background, one at a time, never ahead of a row you're looking at; Classic looks 3 rows ahead. Idea from ysosrs123's fork. Off = official lazy loading. */
+    /** Home: the first 8 catalogs load in the order the rows appear (official: the first 4 in addon order), then the rest load quietly in the background, one at a time, never ahead of a row you're looking at; Classic looks 3 rows ahead. Idea from the first version. Off = official lazy loading. */
     const val HOME_CATALOG_SWEEP = true
     /** Stream badges: once start-up has settled (and whenever the pack changes) every imported badge logo is fetched and decoded once, so the sources list shows them all at once and nothing downloads during playback; badges use the app's TV-tuned connection (16 at a time, IPv4 first) and a failed one is tried again instead of staying blank. Off = official on-demand loading. */
     const val BADGE_PREFETCH = true
@@ -367,9 +367,9 @@ object NuvioCFeatures {
     const val PLAYING_TAG_MATCH = true
     /** Rate dialog: the Sync to Trakt / MDBList / Simkl lines show only for services that are connected. Off = round 19 lines. */
     const val RATE_CONNECTED_ONLY = true
-    /** Player stats HUD redrawn as ysosrs123's panel: on the right, grouped into Playback, Source (with the server the file streams from), Video, Audio, Network and System. Same HUD button. Off = the small list top left. */
+    /** Player stats HUD redrawn as the first version's panel: on the right, grouped into Playback, Source (with the server the file streams from), Video, Audio, Network and System. Same HUD button. Off = the small list top left. */
     const val STATS_PANEL_RIGHT = true
-    /** Night mode (ysosrs123's compressor): Off / Light / Medium / Strong in the player's Audio panel and Settings > Playback > Audio; lifts quiet moments, loud ones stay as mixed, limiter on peaks. With passthrough, choosing a level plays that title through the app's own audio decoding at the same spot (Off goes back to passthrough). His Dialogue boost is not included. Off = no night mode. */
+    /** Night mode: Off / Light / Medium / Strong in the player's Audio panel and Settings > Playback > Audio; lifts quiet moments, loud ones stay as mixed, limiter on peaks. With passthrough, choosing a level plays that title through the app's own audio decoding at the same spot (Off goes back to passthrough). His Dialogue boost is not included. Off = no night mode. */
     const val NIGHT_MODE = true
     /** Player Start over button: first press starts over and the button's label offers "Previous episode" for 8 s; a second press in that time opens the previous episode. Films and first episodes only start over. Off = start over only. */
     const val START_OVER_PREVIOUS = true
@@ -383,7 +383,7 @@ object NuvioCFeatures {
     const val LOADING_SYNOPSIS = true
     /** Player Episodes panel: the episode's IMDb rating on its date line. Off = date only. */
     const val PLAYER_EPISODE_RATINGS = true
-    /** Calendar Month: only the month on show (no peek of the next), wider grid inside the header arrows, day list 15% narrower; OK on a day moves to the day list. Off = ysosrs123's month layout. */
+    /** Calendar Month: only the month on show (no peek of the next), wider grid inside the header arrows, day list 15% narrower; OK on a day moves to the day list. Off = the first version's month layout. */
     const val CALENDAR_MONTH_WIDE = true
     /** Calendar: Back no longer jumps to the List / Month buttons; Up from the top reaches them, Back leaves. Off = round 17 behaviour. */
     const val CALENDAR_BACK_LEAVES = true
@@ -752,9 +752,9 @@ object NuvioCFeatures {
     const val DETAILS_FOCUS_FIX = true
     /** Details: the trailer's letterbox check also waits while the page is still gliding after a key press (it already waited during key presses). Images there were already decoded at their drawn size. Off = round 51. */
     const val DETAILS_SMOOTH = true
-    /** Calendar (ysosrs123 243c909): Trakt's real times for every coming episode that only has a date (season lists, two seasons at most), not just the next one. Off = next episode only. */
+    /** Calendar : Trakt's real times for every coming episode that only has a date (season lists, two seasons at most), not just the next one. Off = next episode only. */
     const val CALENDAR_TRAKT_TIMES = true
-    /** Calendar (ysosrs123 243c909): a dated Hulu / Peacock / Paramount+ episode with no time shows the service's usual hour, marked "~". Off = no time. */
+    /** Calendar : a dated Hulu / Peacock / Paramount+ episode with no time shows the service's usual hour, marked "~". Off = no time. */
     const val CALENDAR_STREAMING_ESTIMATES = true
     /** Calendar sources: TheTVDB's air time first when the key is set, then Trakt's; plain dates from TMDB before TVmaze. Off = newest timed source wins. */
     const val CALENDAR_SOURCES = true

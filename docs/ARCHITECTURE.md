@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 117, on official `1.2.0-beta.9`), 2026-12-24.
+Last verified against: branch `nuvio-c` (rounds 114 to 118, on official `1.2.0-beta.9`), 2026-12-24.
 
 ## 1. What this is
 
@@ -38,7 +38,7 @@ Root (skip anything marked "ignore"):
 |---|---|
 | `app/` | The whole app. Almost every task lives here. |
 | `app/src/main/java/com/nuvio/tv/` | Source root (about 1,500 Kotlin files). Called `src/` below. |
-| `app/src/test/java/` | JVM unit tests (about 720 files, 105 are `NuvioC*Test`). |
+| `app/src/test/java/` | JVM unit tests (about 720 files, 106 are `NuvioC*Test`). |
 | `app/src/full/java/com/nuvio/tv/updater/` | In-app updater (fork: `NuvioCUpdateBuild.kt`, `NuvioCUpdatedReceiver.kt`). |
 | `app/src/main/res/`, `app/src/main/assets/` | Resources. Fork files are prefixed `nuvio_c_` (icons, fonts, `assets/nuvio_c_subfonts/`). |
 | `app/libs/` | Prebuilt AARs (Media3, libass, QuickJS, Nuvio engine). Ignore unless changing a decoder. |
@@ -125,6 +125,7 @@ Start: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f for
 - **Keep official files lean**: put fork logic in a `NuvioC*` file and call it from the official file with a small hook. Fewer edited lines = easier upstream merges.
 - **Commits**: `Nuvio C: <what>` or `Nuvio C round N: <what>`; upstream merges as `Merge official <tag> into Nuvio C`. One commit per item where possible.
 - **Git**: upstream's `.gitignore` ignores `docs/` and `scripts/*`, so new files there need `git add -f`.
+- **Function size**: Android never compiles a function over 10,000 instructions (it then runs in slow mode on every device). Wrap parts of a large screen in `NuvioCPart118 { }` and large `remember` bodies in `nuvioCMade118 { }` (`ui/util/NuvioCPart118.kt`); the build's "Function sizes" step (`scripts/nuvio-c-dex-sizes.py`) lists them.
 - **Tests**: fork tests are `NuvioC*Test.kt` mirroring the source package.
 - **Per profile**: anything personal (Taste, ratings, Explore filters and spins) must be keyed by profile and work for Nuvio-Sync-only profiles.
 - **Never**: touch decoder selection for fork features; change official sync payloads; ship partial builds of an approved round.
@@ -145,7 +146,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | First seconds: retry, skipped source, calm start | `ui/screens/player/NuvioCStart116.kt`, rules `core/nuvioc/NuvioCRound116Rules.kt` |
 | Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, keys while looking `NuvioCSeekLook117.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, engine `native/seekthumbs/` |
 | Playback start, sources | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
-| Stream info HUD, message spot | `player/NuvioCStatsPanel.kt`, `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
+| Stream info, HUD, message spot | `player/NuvioCStreamInfo118.kt`, `NuvioCStatsPanel.kt`, `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
 | Home rows, hero | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`), `ui/components/HeroCarousel.kt` |
 | Featured carousel | `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`, rules `core/nuvioc/NuvioCRound88Rules.kt`, `NuvioCRound90Rules.kt`, `NuvioCRound91Rules.kt` |
 | Card sizes, posters | `ui/components/NuvioCCardSize.kt`, `ContentCard.kt`, `PosterCardDefaults.kt` |
