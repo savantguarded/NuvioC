@@ -104,6 +104,7 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
     val holder = remember { FocusRequester() }
     val keys = remember { LiveKeys() }
     var menu by remember { mutableStateOf("") }
+    var touched by remember { mutableStateOf(0) } // round 118: every key press, so Multiview's words come back
     val config by NuvioCLivePrefs.config.collectAsState()
     LaunchedEffect(vm.closed) { if (vm.closed) onClose() }
     LaunchedEffect(Unit) { NuvioCLiveTime.h24 = android.text.format.DateFormat.is24HourFormat(context); holder.requestFocusAfterFrames() }
@@ -150,6 +151,7 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
     Box(
         Modifier.fillMaxSize().background(Color.Black).focusRequester(holder)
             .onKeyEvent { e ->
+                if (vm.multi && e.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) touched++
                 keys.on(e.nativeKeyEvent, ::move, ::ok, hold = { if (vm.multi) menu = "pane" else if (vm.over == NuvioCLiveOver.NONE || vm.over == NuvioCLiveOver.BANNER) menu = "versions" }) { code ->
                     when (code) {
                         KeyEvent.KEYCODE_CHANNEL_UP -> { if (!vm.multi) vm.zap(1); true }
@@ -161,7 +163,7 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
                 }
             }.focusable()
     ) {
-        if (vm.multi) Multi(vm) else Full(vm, config.favourites, failAt)
+        if (vm.multi) Multi(vm, touched, menu.isNotEmpty()) else Full(vm, config.favourites, failAt)
         vm.message?.let { LiveMessage(it) }
     }
 
@@ -229,9 +231,9 @@ private fun Layouts(vm: NuvioCLivePlayerViewModel) {
                     val boxes = NuvioCLiveNav.layout(n, kind)
                     Box(Modifier.size(64.dp, 36.dp).drawBehind {
                         val k = size.width / 960f; val line = 1.2.dp.toPx(); val gap = 1.dp.toPx()
-                        boxes.forEachIndexed { i, b ->
+                        boxes.forEach { b ->
                             val at = Offset(b[0] * k + gap, b[1] * k + gap); val s = Size(b[2] * k - 2 * gap, b[3] * k - 2 * gap); val r = CornerRadius(2.dp.toPx())
-                            if (i > 0 && kind == NuvioCLiveNav.Layout.TOP) drawRoundRect(ink, at, s, r) else drawRoundRect(ink.copy(alpha = 0.85f), at, s, r, style = Stroke(line))
+                            drawRoundRect(ink.copy(alpha = 0.85f), at, s, r, style = Stroke(line))
                         }
                     })
                     androidx.tv.material3.Text(NuvioCLiveNav.name(kind, n), Modifier.padding(top = 6.dp), style = live(12, if (on) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1, softWrap = false)
@@ -254,7 +256,7 @@ private fun SoundDelay(start: Int, set: (Int) -> Unit, onDismiss: () -> Unit) {
 // ---- the picture ----
 
 @Composable
-private fun Picture(engine: NuvioCLiveEngine, shape: Int, modifier: Modifier, tall: Boolean = true, onTop: Boolean = false) {
+private fun Picture(engine: NuvioCLiveEngine, shape: Int, modifier: Modifier, tall: Boolean = true) {
     val context = LocalContext.current
     val state by engine.state.collectAsState()
     val view = remember(engine) {
@@ -263,7 +265,6 @@ private fun Picture(engine: NuvioCLiveEngine, shape: Int, modifier: Modifier, ta
             descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
             setShutterBackgroundColor(android.graphics.Color.BLACK)
-            if (onTop) (videoSurfaceView as? android.view.SurfaceView)?.setZOrderMediaOverlay(true) // above the big picture it lies on; only takes hold before the view is shown
             player = engine.player
         }
     }
@@ -434,41 +435,48 @@ private fun QuickRow(vm: NuvioCLivePlayerViewModel, i: Int) {
 
 // ---- Multiview ----
 
+private const val WORDS_MS_118 = 4_000L
+
 @Composable
-private fun BoxScope.Multi(vm: NuvioCLivePlayerViewModel) {
+private fun BoxScope.Multi(vm: NuvioCLivePlayerViewModel, touched: Int, menuOpen: Boolean) {
+    // round 118 MULTI_CLEAN_118: names, hint and focus ring step aside after a few seconds; any key brings them back
+    val clean = com.nuvio.tv.NuvioCFeatures.MULTI_CLEAN_118
+    var words by remember { mutableStateOf(true) }
+    LaunchedEffect(touched, menuOpen, vm.panes.size, vm.layout) { words = true; if (clean && !menuOpen) { delay(WORDS_MS_118); words = false } }
     val n = vm.panes.size
     val kind = vm.layout
     val boxes = NuvioCLiveNav.layout(n, kind)
     vm.panes.forEachIndexed { i, p ->
         val b = boxes.getOrNull(i) ?: return@forEachIndexed
-        val onTop = kind == NuvioCLiveNav.Layout.TOP && i > 0
-        key(p.id, onTop) {
+        key(p.id) {
             Box(Modifier.offset(b[0].dp, b[1].dp).size(b[2].dp, b[3].dp).background(Color(0xFF0D121A)).clipToBounds(), contentAlignment = Alignment.Center) {
                 val ch = p.channel
                 if (ch == null || p.engine == null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Line("+", live(30), NuvioTheme.colors.Secondary); Line("Add a channel", live(14, FontWeight.Medium), Color.White)
                 } else {
                     val s by p.engine.state.collectAsState()
-                    Picture(p.engine, 0, Modifier.fillMaxSize(), tall = false, onTop = onTop)
+                    Picture(p.engine, 0, Modifier.fillMaxSize(), tall = false)
                     when {
                         s.fail != null -> Note(ch, s.fail!!.title, "The others keep playing. OK to try again.")
                         !s.playing -> Box(Modifier.fillMaxSize().background(Color(0xB8000000)), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(24.dp)) }
                     }
-                    if (s.fail == null) Row(
-                        Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDB000000)))).padding(start = 12.dp, end = 12.dp, top = 22.dp, bottom = 10.dp),
+                    AnimatedVisibility(words && s.fail == null, Modifier.align(Alignment.BottomStart), enter = fadeIn(tween(160)), exit = fadeOut(tween(420))) { Row(
+                        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDB000000)))).padding(start = 12.dp, end = 12.dp, top = 22.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ChannelTile(ch, 42.dp, 25.dp)
                         Line(vm.on(ch)?.title ?: ch.name, live(12, FontWeight.Medium), Color.White, Modifier.weight(1f).padding(horizontal = 8.dp))
                         if (i == vm.pane) Icon(NuvioCLiveIcons.audio, null, Modifier.size(17.dp), tint = Color.White)
-                    }
+                    } }
                 }
-                if (i == vm.pane) Box(Modifier.fillMaxSize().border(3.dp, NuvioTheme.focusRing.brush(), RoundedCornerShape(0.dp)))
+                if (i == vm.pane) AnimatedVisibility(words || ch == null, enter = fadeIn(tween(160)), exit = fadeOut(tween(420))) { Box(Modifier.fillMaxSize().border(3.dp, NuvioTheme.focusRing.brush(), RoundedCornerShape(0.dp))) }
             }
         }
     }
     // the words stand in the black only, never on a picture
     val top = boxes.minOf { it[1] }; val bottom = 540 - boxes.maxOf { it[1] + it[3] }
-    if (top >= 60) Line("Multiview", live(20, FontWeight.Medium), Color.White, Modifier.offset(x = 40.dp, y = ((top - 26) / 2).dp))
-    if (bottom >= 40) Line("Sound follows the picture you are on. OK for full screen, hold OK for layouts and more.", live(13), Color(0xFFA0A6AF), Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = ((bottom - 17) / 2).dp))
+    if (!clean && top >= 60) Line("Multiview", live(20, FontWeight.Medium), Color.White, Modifier.offset(x = 40.dp, y = ((top - 26) / 2).dp))
+    AnimatedVisibility(words && bottom >= 40, Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = (maxOf(0, bottom - 17) / 2).dp), enter = fadeIn(tween(160)), exit = fadeOut(tween(420))) {
+        Line("Sound follows the picture you are on. OK for full screen, hold OK for layouts and more.", live(13), Color(0xFFA0A6AF))
+    }
 }

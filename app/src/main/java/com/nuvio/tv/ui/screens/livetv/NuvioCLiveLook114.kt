@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +52,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.nuvio.tv.core.nuvioc.NuvioCRound114Rules
+import com.nuvio.tv.core.nuvioc.NuvioCRound118Rules
 import com.nuvio.tv.core.nuvioc.live.LiveChannel
 import com.nuvio.tv.core.nuvioc.live.LiveProgram
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav
@@ -65,7 +68,12 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val ROW = Color(0xFF121317)
+/** Round 118 LIVE_COLOURS_118: the theme's own card colour (was a fixed near-black in every theme). */
+private val ROW: Color @Composable get() = if (com.nuvio.tv.NuvioCFeatures.LIVE_COLOURS_118) NuvioTheme.colors.BackgroundCard else Color(0xFF121317)
+/** The Guide: on now stands out from what comes later. */
+private val LATER118: Color @Composable get() = if (com.nuvio.tv.NuvioCFeatures.LIVE_COLOURS_118) NuvioTheme.colors.BackgroundCard.copy(alpha = 0.55f).compositeOver(NuvioTheme.colors.Background) else Color(0xFF121317)
+private val NOW118: Color @Composable get() = if (com.nuvio.tv.NuvioCFeatures.LIVE_COLOURS_118) NuvioTheme.colors.BackgroundCard else Color(0xFF22252C)
+private val HERE118: Color @Composable get() = if (com.nuvio.tv.NuvioCFeatures.LIVE_COLOURS_118) NuvioTheme.colors.FocusBackground else Color(0xFF1D4470)
 private val SOFT = Color(0xFFC0C4CB)
 private val DIM = Color(0xFF959BA5)
 private val QUIET117 = live(11, line = 15)
@@ -256,7 +264,7 @@ private fun BoxScope.Cells114(vm: NuvioCLiveViewModel, ch: LiveChannel, rowOn: B
             return
         }
         Column(
-            Modifier.offset(x = TIMES114 + x).width(w).height(42.dp).liveCard(on, 9.dp, when { on -> Color(0xFF1D4470); live -> Color(0xFF22252C); else -> ROW }).padding(horizontal = if (w > 34.dp) 10.dp else 3.dp),
+            Modifier.offset(x = TIMES114 + x).width(w).height(42.dp).liveCard(on, 9.dp, when { on -> HERE118; live -> NOW118; else -> LATER118 }).padding(horizontal = if (w > 34.dp) 10.dp else 3.dp),
             verticalArrangement = Arrangement.Center
         ) {
             if (w > 38.dp) {
@@ -303,6 +311,7 @@ private fun Days114(vm: NuvioCLiveViewModel, focused: Boolean, hide: Boolean) {
 
 @Composable
 internal fun BoxScope.Sports114(vm: NuvioCLiveViewModel, focused: Boolean, hide: Boolean) {
+    if (NuvioCLiveNav.GRID) { SportsGrid118(vm, focused, hide); return }
     val pos = vm.pos
     val onNow = vm.liveGames(); val later = vm.laterGames()
     Days114(vm, focused, hide)
@@ -381,4 +390,68 @@ private fun LaterGame114(vm: NuvioCLiveViewModel, g: LiveGame, on: Boolean, hide
         if (where.isNotEmpty()) Line(where, live(11, line = 15), if (ch.isNullOrEmpty()) DIM else Color(0xFFB4BAC3))
     }
     if (!over && vm.hasBell(g.start, g.title)) Icon(NuvioCLiveIcons.bell, null, Modifier.padding(start = 8.dp).size(15.dp), tint = NuvioTheme.colors.Secondary)
+}
+
+// ---- Sports, round 118 SPORTS_GRID_118 ----
+
+/** "Today, Thu 24 December". */
+internal fun nuvioCLiveDayName(i: Int): String {
+    val d = LocalDate.now().plusDays(i.toLong())
+    return when (i) { 0 -> "Today, "; 1 -> "Tomorrow, "; else -> "" } + d.format(if (i < 2) DAY118 else LONG_DAY)
+}
+private val DAY118 = DateTimeFormatter.ofPattern("EEE d MMMM", Locale.ENGLISH)
+
+/** One Day button, one Filter button, and every game of that day as the same card: live, then to come, then finished. */
+@Composable
+private fun BoxScope.SportsGrid118(vm: NuvioCLiveViewModel, focused: Boolean, hide: Boolean) {
+    val at by remember { derivedStateOf { if (vm.pos.zone == Zone.DAYS) vm.pos.pill else -1 } }
+    val inGrid by remember { derivedStateOf { vm.pos.zone == Zone.LATER } }
+    val config by vm.config.collectAsState()
+    val games by remember(config.teams) { derivedStateOf { vm.laterGames() } }
+    Row(Modifier.offset(x = SIDE, y = 69.dp).width(880.dp).height(29.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        LivePill(nuvioCLiveDayName(vm.day), on = true, focused = focused && at == NuvioCLiveNav.DAY, icon = NuvioCLiveIcons.down)
+        LivePill(listOfNotNull("Filter", if (vm.mine) "My teams" else null, if (hide) "Scores hidden" else null).joinToString(" \u00B7 "), on = vm.mine || hide, focused = focused && at == NuvioCLiveNav.FILTER)
+        Line(NuvioCRound118Rules.count(games.map { it.state }), live(12), DIM, Modifier.weight(1f), androidx.compose.ui.text.style.TextAlign.End)
+    }
+    if (games.isEmpty()) {
+        if (!vm.gamesReady) LoadingIndicator(Modifier.offset(x = 460.dp, y = 250.dp).size(34.dp))
+        else Text(if (vm.gamesFailed) "The scores service is not answering. Trying again every half minute." else if (vm.mine) "None of your teams play. Turn off My teams in Filter to see every game." else "No games in your leagues that day. Choose more leagues in Settings, Live TV.", Modifier.offset(x = SIDE, y = 122.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
+        return
+    }
+    val across = NuvioCLiveNav.ACROSS
+    LiveList({ vm.pos.later / across }, (games.size + across - 1) / across, 136.dp, 3, Modifier.offset(x = SIDE - 4.dp, y = 111.dp).width(888.dp).height(429.dp).clipToBounds()) { r ->
+        Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (c in 0 until across) games.getOrNull(r * across + c)?.let { g ->
+                val here by remember(r, c) { derivedStateOf { vm.pos.later == r * across + c } }
+                key(g.id) { GameCard118(vm, g, focused && inGrid && here, hide) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GameCard118(vm: NuvioCLiveViewModel, g: LiveGame, on: Boolean, hide: Boolean) {
+    val away = g.second
+    val over = g.state == "post"
+    Column(Modifier.width(211.dp).height(125.dp).liveCard(on, 11.dp, if (on) NuvioTheme.colors.FocusBackground else ROW).padding(horizontal = 13.dp, vertical = 11.dp)) {
+        Row(Modifier.height(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            LiveScroll(g.league, on, live(12, line = 16), Color(0xFFB4BAC3), Modifier.weight(1f))
+            if (g.state == "pre" && vm.hasBell(g.start, g.title)) Icon(NuvioCLiveIcons.bell, null, Modifier.size(12.dp), tint = NuvioTheme.colors.Secondary)
+            Line(if (g.live) (if (hide) "Live" else g.clock) else if (over) "Finished" else nuvioCLiveClock(g.start), live(12, FontWeight.SemiBold, 16), if (g.live) Color(0xFFFF6B6B) else if (over) DIM else NuvioTheme.colors.TextPrimary)
+        }
+        if (away == null) Text(g.home.name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium.merge(live(14, FontWeight.Medium, 18)), color = NuvioTheme.colors.TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        else { Side118(g.first, on, hide, g.state != "pre", 9.dp); Side118(away, on, hide, g.state != "pre", 6.dp) }
+        Spacer(Modifier.weight(1f))
+        val ch = vm.gameChannels[g.id]
+        // guides cover a few days at most, so from the third day on a missing channel says nothing yet
+        val where = when { over -> ""; ch == null -> "Looking for the channel"; ch.size == 1 -> ch[0].name; ch.isNotEmpty() -> "${ch[0].name} and ${ch.size - 1} more"; vm.day >= 2 -> "Channel shows once your guide lists it"; else -> "Not on your channels" }
+        LiveScroll(where, on, live(11, line = 14), if (ch.isNullOrEmpty()) DIM else Color(0xFFD4D7DC))
+    }
+}
+
+@Composable
+private fun Side118(t: LiveTeam, on: Boolean, hide: Boolean, scores: Boolean, top: androidx.compose.ui.unit.Dp) = Row(Modifier.padding(top = top).height(24.dp), verticalAlignment = Alignment.CenterVertically) {
+    TeamDisc(t, 24.dp)
+    LiveScroll(t.short, on, live(14, FontWeight.Medium, 18), NuvioTheme.colors.TextPrimary, Modifier.weight(1f).padding(horizontal = 8.dp))
+    if (scores) Line(if (hide) "\u2013" else t.score, live(17, FontWeight.Bold, 21), NuvioTheme.colors.TextPrimary)
 }

@@ -18,7 +18,13 @@ object NuvioCLiveNav {
     /** Sports' day pills: round 114 LIVE_LOOK_114 today and the 14 days after it, else three. Then My teams and Hide scores. */
     val DAY_PILLS = if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) 15 else 3
     val MINE = DAY_PILLS
-    val DAYS = DAY_PILLS + 2
+    /** Round 118 SPORTS_GRID_118: one Day button and one Filter button, then every game of the day in one grid ([Zone.LATER]). */
+    val GRID = com.nuvio.tv.NuvioCFeatures.SPORTS_GRID_118 && com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114
+    const val DAY = 0
+    const val FILTER = 1
+    val DAYS = if (GRID) 2 else DAY_PILLS + 2
+    /** Games side by side. */
+    val ACROSS = if (GRID) 4 else 2
 
     data class Pos(
         val tab: Int = CHANNELS, val zone: Zone = Zone.LIST, val head: Int = 0, val group: Int = 0, val row: Int = 0,
@@ -87,14 +93,14 @@ object NuvioCLiveNav {
             else -> p
         }
         Zone.LATER -> when {
-            dx < 0 && p.later % 2 == 0 -> if (held) p else null
+            dx < 0 && p.later % ACROSS == 0 -> if (held) p else null
             dx < 0 -> p.copy(later = p.later - 1)
-            dx > 0 -> if (p.later % 2 == 0 && p.later + 1 < page.later) p.copy(later = p.later + 1) else p
-            dy < 0 && p.later < 2 -> if (held && page.live == 0) p else p.copy(zone = if (page.live > 0) Zone.LIVE else Zone.DAYS)
-            dy < 0 -> p.copy(later = p.later - 2)
-            p.later + 2 < page.later -> p.copy(later = p.later + 2)
-            // an odd last game sits under the left column: Down from the right column still reaches it
-            p.later % 2 == 1 && p.later + 1 < page.later -> p.copy(later = p.later + 1)
+            dx > 0 -> if (p.later % ACROSS < ACROSS - 1 && p.later + 1 < page.later) p.copy(later = p.later + 1) else p
+            dy < 0 && p.later < ACROSS -> if (held && page.live == 0) p else p.copy(zone = if (page.live > 0) Zone.LIVE else Zone.DAYS)
+            dy < 0 -> p.copy(later = p.later - ACROSS)
+            p.later + ACROSS < page.later -> p.copy(later = p.later + ACROSS)
+            // the last line may be shorter: Down from past its end still reaches its last game
+            p.later / ACROSS < (page.later - 1) / ACROSS -> p.copy(later = page.later - 1)
             else -> p
         }
     }
@@ -142,18 +148,18 @@ object NuvioCLiveNav {
 
     // ---- Multiview ----
 
-    /** How the pictures share the screen: all alike, one large with the rest beside it, under it, or small on top of it. */
-    enum class Layout(val label: String) { SAME("Same size"), BIG("One big"), BELOW("Two below"), TOP("On top") }
+    /** How the pictures share the screen: all alike, or one large with the rest beside it or under it. */
+    enum class Layout(val label: String) { SAME("Same size"), BIG("One big"), BELOW("Two below") }
 
     /** The ones that make sense for [n] pictures. */
-    fun layouts(n: Int): List<Layout> = if (n <= 2) listOf(Layout.SAME, Layout.BIG, Layout.TOP) else listOf(Layout.BIG, Layout.SAME, Layout.BELOW, Layout.TOP)
+    fun layouts(n: Int): List<Layout> = if (n <= 2) listOf(Layout.SAME, Layout.BIG) else listOf(Layout.BIG, Layout.SAME, Layout.BELOW)
     fun usual(n: Int): Layout = if (n == 3) Layout.BIG else Layout.SAME
     fun name(l: Layout, n: Int): String = if (l == Layout.BELOW && n == 4) "Three below" else l.label
 
     private fun row(n: Int, w: Int, h: Int, y: Int, gap: Int = 4): List<IntArray> { val x = (960 - n * w - (n - 1) * gap) / 2; return List(n) { intArrayOf(x + it * (w + gap), y, w, h) } }
     private fun column(n: Int, w: Int, h: Int, x: Int, y: Int, gap: Int): List<IntArray> = List(n) { intArrayOf(x, y + it * (h + gap), w, h) }
 
-    /** Pictures as left, top, width, height on a 960 x 540 screen. The first is the big one; with [Layout.TOP] the others lie on it. */
+    /** Pictures as left, top, width, height on a 960 x 540 screen. The first is the big one. */
     fun layout(n: Int, kind: Layout): List<IntArray> {
         val rest = n - 1
         return when (kind) {
@@ -168,7 +174,6 @@ object NuvioCLiveNav {
                 else -> listOf(intArrayOf(0, 73, 700, 394)) + column(3, 256, 144, 704, 50, 4)
             }
             Layout.BELOW -> if (n <= 3) listOf(intArrayOf(160, 0, 640, 360)) + row(rest, 313, 176, 364) else listOf(intArrayOf(120, 0, 720, 405)) + row(rest, 233, 131, 409)
-            Layout.TOP -> listOf(intArrayOf(0, 0, 960, 540)) + (if (n <= 3) column(rest, 268, 151, 668, 520 - rest * 151 - (rest - 1) * 6, 6) else column(rest, 232, 130, 708, 520 - rest * 130 - (rest - 1) * 6, 6))
         }
     }
 

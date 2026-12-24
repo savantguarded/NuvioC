@@ -562,6 +562,14 @@ jobs:
           done
           echo "::error::Tests job did not finish within an hour: not publishing."; exit 1
 
+      - name: Function sizes
+        # [fork] round 118: Android never compiles a function of more than 10,000 code units (details page, player)
+        if: steps.plan.outputs.build == 'true'
+        continue-on-error: true
+        run: |
+          apk="$(find app/build/outputs/apk/full/release -name "*${ABI}*.apk" | head -1)"
+          [ -f scripts/nuvio-c-dex-sizes.py ] && python3 scripts/nuvio-c-dex-sizes.py "$apk"
+
       - name: Keep the APK as a run artifact (no release)
         if: steps.plan.outputs.build == 'true' && inputs.publish == false
         uses: actions/upload-artifact@v4

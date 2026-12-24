@@ -134,6 +134,9 @@ class NuvioCConciergeViewModel @Inject constructor(
     fun notToday(f: Fact) { viewModelScope.launch { concierge.hide(f.key, 30); say("Resting for 30 days") } }
     fun notForMe(f: Fact) { viewModelScope.launch { concierge.hide(f.key, null); say("Got it. You\u2019ll see fewer like this.") } }
 
+    /** Round 118: already saved by the app's rating panel; the card leaves the row. */
+    fun rated(f: Fact, score: Int) { viewModelScope.launch { concierge.rated(f); say("Saved your $score. Tomorrow\u2019s picks will use it.") } }
+
     fun rate(f: Fact, score: Int) {
         viewModelScope.launch {
             if (concierge.rate(f, score, stays = false)) say("Saved your $score. Tomorrow\u2019s picks will use it.") else say("Couldn\u2019t save your score. Try again in a moment.")

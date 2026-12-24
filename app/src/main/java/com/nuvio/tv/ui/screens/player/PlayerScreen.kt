@@ -280,6 +280,7 @@ fun PlayerScreen(
     val nuvioCFocus = remember { NuvioCFocusMemory() } // [fork] focus returns to the button that opened a panel
     SideEffect { nuvioCFocus.moreRowOpen = uiState.showMoreDialog } // [fork]
     val nuvioCHdr = rememberNuvioCHdrDim(viewModel, uiState) // [fork] 60% subtitles + controls in HDR
+    com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
     if (com.nuvio.tv.NuvioCFeatures.STATS_PANEL_FULL) { // [fork] round 34: counters for the stream info panel
         val nuvioCStatsPlayer = viewModel.exoPlayer
         DisposableEffect(nuvioCStatsPlayer) {
@@ -305,6 +306,7 @@ fun PlayerScreen(
             onDispose { runCatching { nuvioCLogPlayer?.removeAnalyticsListener(log) } }
         }
     }
+    } // [fork] round 118 part
     val nuvioCOsdAnchor = remember { NuvioCOsdAnchor() } // [fork] where the seek bar is, for Skip Intro
     val nuvioCCast = remember { NuvioCOsdCastState() } // [fork] round 28 osd_cast
     androidx.compose.runtime.DisposableEffect(Unit) { NuvioCSimpleInfo112.open = false; onDispose { NuvioCSimpleInfo112.open = false } } // [fork] round 112
@@ -418,6 +420,7 @@ fun PlayerScreen(
         }
     }
 
+    com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
     LaunchedEffect(uiState.playbackIssueReportStatus, uiState.playbackIssueReportId) {
         if (uiState.playbackIssueReportStatus == PlaybackIssueReportStatus.Sent &&
             !uiState.playbackIssueReportId.isNullOrBlank()
@@ -431,6 +434,7 @@ fun PlayerScreen(
             reportCodeVisible = false
         }
     }
+    } // [fork] round 118 part
 
     val handleBackPress = handleBackPress@{
         if (externalHandoffInProgress) return@handleBackPress
@@ -504,6 +508,7 @@ fun PlayerScreen(
         }
     }
 
+    com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
     BackHandler {
         handleBackPress()
     }
@@ -616,9 +621,11 @@ fun PlayerScreen(
             }
         }
     }
+    } // [fork] round 118 part
 
     // Frame rate matching lifecycle.
     val activity = LocalContext.current as? android.app.Activity
+    com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
     LaunchedEffect(activity) {
         viewModel.attachHostActivity(activity)
         viewModel.startInitialPlaybackIfNeeded()
@@ -760,9 +767,11 @@ fun PlayerScreen(
             restoreStreamInfoFocus = false
         }
     }
+    } // [fork] round 118 part
     val moreDialogOpen by rememberUpdatedState(uiState.showMoreDialog)
     val controlsVisibleForMoreBack by rememberUpdatedState(uiState.showControls)
     val playerHasError by rememberUpdatedState(uiState.error != null)
+    com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
     LaunchedEffect(focusPlayAfterMoreBack) {
         if (!focusPlayAfterMoreBack) return@LaunchedEffect
         runCatching { playPauseFocusRequester.requestFocus() }
@@ -772,6 +781,7 @@ fun PlayerScreen(
         }
         focusPlayAfterMoreBack = false
     }
+    } // [fork] round 118 part
 
     val transparentLetterbox = uiState.transparentLetterbox &&
         uiState.internalPlayerEngine != InternalPlayerEngine.MVP_PLAYER
@@ -1261,6 +1271,7 @@ fun PlayerScreen(
                 }
             )
 
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         if (!exitDispatched &&
             !postPlayRecommendationState.isTrailerPlaying &&
             (!postPlayRecommendationState.isVisible || !postPlayRecommendationState.hasAutoPlayedTrailer)
@@ -1381,7 +1392,9 @@ fun PlayerScreen(
                 }
             }
         }
+        } // [fork] round 118 part
 
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         if (!exitDispatched) {
             PostPlayRecommendationOverlay(
                 state = postPlayRecommendationState,
@@ -1469,9 +1482,11 @@ fun PlayerScreen(
                     .zIndex(2.4f)
             )
         }
+        } // [fork] round 118 part
 
         val nuvioCPauseVisible = uiState.showPauseOverlay && uiState.error == null && // [fork]
             !uiState.showLoadingOverlay && !postPlayRecommendationState.isVisible
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         if (com.nuvio.tv.NuvioCFeatures.PAUSE_SCREEN_C) NuvioCPauseScreen( // [fork] Nuvio C pause screen replaces official's
             visible = nuvioCPauseVisible,
             liftState = nuvioCLift,
@@ -1607,8 +1622,10 @@ fun PlayerScreen(
                 onBack = exitPlayerFromError
             )
         }
+        } // [fork] round 118 part
 
         val endPromptEpisode = nextEpisodeForEndPrompt.takeIf { shouldConfirmNextEpisodeOnEnd }
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         if (endPromptEpisode != null) {
             NextEpisodeEndPromptOverlay(
                 nextEpisode = endPromptEpisode,
@@ -1617,6 +1634,7 @@ fun PlayerScreen(
                 modifier = Modifier.nuvioCHdrDim(nuvioCHdr) // [fork] HDR dim
             )
         }
+        } // [fork] round 118 part
 
         val skipButtonBottomPaddingState = animateDpAsState(
             targetValue = nuvioCAboveSeekBar(nuvioCOsdAnchor, uiState.showControls, if (uiState.showControls) 122.dp else 30.dp, leftSide = true), // [fork] was if (showControls) 122.dp else 30.dp
@@ -1627,6 +1645,7 @@ fun PlayerScreen(
         // [fork] round 69 SUB_SYNC_PILL: quiet subtitle sync status, bottom-left, hidden while anything covers the corner
         val nuvioCPillOverBar = com.nuvio.tv.NuvioCFeatures.SUB_PILL_OVER_BAR && uiState.showControls // [fork] round 69b: over the seek bar while the controls show
         val nuvioCPillBarBottom = nuvioCAboveSeekBar(nuvioCOsdAnchor, true, 122.dp, leftSide = true)
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         NuvioCSubSyncPill(
             overBar = nuvioCPillOverBar,
             barBottom = nuvioCPillBarBottom,
@@ -1638,11 +1657,13 @@ fun PlayerScreen(
             lift = if (uiState.activeSkipInterval != null && !uiState.skipIntervalDismissed) 64.dp else 0.dp,
             modifier = Modifier.zIndex(if (nuvioCPillOverBar) 3.1f else 2.5f)
         )
+        } // [fork] round 118 part
 
         // Skip Intro button (bottom-left, lifted when controls are visible)
         val skipIntroCanFocus = isSkipIntroCanFocus(
             subtitleOverlayVisible = uiState.showSubtitleOverlay,
         )
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         SkipIntroButton(
             interval = if (uiState.showPauseOverlay || uiState.showLoadingOverlay || postPlayRecommendationState.isVisible ||
                 (com.nuvio.tv.NuvioCFeatures.SKIP_INTRO_PANEL_HIDE && (uiState.showSubtitleOverlay || uiState.showAudioOverlay || // [fork] round 71: no Skip Intro over an open panel
@@ -1719,10 +1740,12 @@ fun PlayerScreen(
                 .nuvioCHdrDim(nuvioCHdr, overflow = 16.dp) // [fork] room for the focus zoom
                 .reportSubtitleClearance(subtitleClearanceGapPx) { postPlayClearancePx = it },
         )
+        } // [fork] round 118 part
 
         val nuvioCGuideUi82 = androidx.compose.runtime.rememberUpdatedState(uiState) // [fork] round 82
         val nuvioCGuideOnScreen = remember { mutableStateOf(false) } // [fork] round 105 PARENTAL_GUIDE_105
         // Parental guide overlay (shows when video first starts playing)
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         ParentalGuideOverlay(
             nuvioCControls = uiState.showControls || (com.nuvio.tv.NuvioCFeatures.PARENTAL_RETURN_108 && // [fork] round 105: opening the controls sends it away; round 108: so does anything else over the picture
                 (uiState.showPauseOverlay || uiState.showSubtitleOverlay || uiState.showSubtitleStylePanel || uiState.showSpeedDialog || uiState.showMoreDialog ||
@@ -1758,6 +1781,7 @@ fun PlayerScreen(
                 .zIndex(2.2f)
                 .nuvioCHdrDim(nuvioCHdr) // [fork] HDR dim
         )
+        } // [fork] round 118 part
 
         // [fork] Top-left logo waits a few seconds after a title/episode starts, and while the
         // parental guide or display-mode (Dolby Vision/HDR) popups are up, so it never clashes
@@ -1791,6 +1815,7 @@ fun PlayerScreen(
             !uiState.showDisplayModeInfo &&
             !postPlayRecommendationState.isVisible
 
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         AnimatedVisibility(
             visible = showClockOverlay,
             enter = fadeIn(animationSpec = tween(150)),
@@ -1808,9 +1833,11 @@ fun PlayerScreen(
             )
             } // [fork]
         }
+        } // [fork] round 118 part
 
         // Controls overlay
         val nuvioCControlsVisible = playerControlsVisible // [fork] also drives the Nuvio C subtitle lift
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         NuvioCOsdWarmup() // [fork] round 64 osd_warmup
         LaunchedEffect(nuvioCControlsVisible) { com.nuvio.tv.core.NuvioCPerf.mark(if (nuvioCControlsVisible) "OSD open" else "OSD close") } // [fork] round 64b trace_labels
         NuvioCSubtitleLiftEffect(viewModel, nuvioCControlsVisible, nuvioCLift, uiState.subtitleStyle, pauseShown = com.nuvio.tv.NuvioCFeatures.PAUSE_SCREEN_C && nuvioCPauseVisible, officialLiftPx = if (com.nuvio.tv.NuvioCFeatures.PLAYER_LIFT_LIGHT) 0f else nuvioCOfficialLiftKey, officialLift = if (com.nuvio.tv.NuvioCFeatures.PLAYER_LIFT_LIGHT) nuvioCOfficialLiftRead else null) // [fork] subtitles clear the OSD / the pause screen's progress line
@@ -1955,7 +1982,9 @@ fun PlayerScreen(
         ) {
             StreamSourceIndicator(text = uiState.streamSourceIndicatorText)
         }
+        } // [fork] round 118 part
 
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         partyState.party?.let { party ->
             val waitingNames = if (partyPlayback?.paused == true && partyPlayback?.waiting == true) {
                 PartySync.waitingMemberIds(party, emptySet())
@@ -2118,9 +2147,11 @@ fun PlayerScreen(
                 }
             }
         }
+        } // [fork] round 118 part
 
         // [fork] round 28 osd_cast: cast panel (its own window, built only while open); keeps the controls up
         // while it's open and puts focus back on the Cast button when it closes.
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         if (nuvioCCast.open || NuvioCSimpleInfo112.open) {
             LaunchedEffect(Unit) {
                 while (true) {
@@ -2346,8 +2377,10 @@ fun PlayerScreen(
                     .background(Color.Black.copy(alpha = 0.35f))
             )
         }
+        } // [fork] round 118 part
 
         // Subtitle style panel
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         AnimatedVisibility(
             visible = uiState.showSubtitleStylePanel && uiState.error == null,
             enter = slideInVertically(
@@ -2447,9 +2480,11 @@ fun PlayerScreen(
                 .zIndex(2.6f)
                 .nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork] own layer (hdr_dim_isolated)
         )
+        } // [fork] round 118 part
 
         var lastSubtitleSyncPanel by remember { mutableStateOf<SubtitleSyncPanelState?>(null) }
         uiState.subtitleSyncPanel?.let { lastSubtitleSyncPanel = it }
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         if (NuvioCSyncPanelB7.on) { // [fork] beta.7 SYNC_PANEL_B7: the panel in our Modern look, where Subtitles was
             AnimatedVisibility(
                 visible = uiState.subtitleSyncPanel != null && uiState.showSubtitleOverlay && uiState.error == null,
@@ -2502,7 +2537,9 @@ fun PlayerScreen(
                 }
             }
         }
+        } // [fork] round 118 part
 
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         PlayerOverlayScaffold(
             visible = uiState.showSubtitleTimingDialog &&
                 uiState.error == null &&
@@ -2559,6 +2596,7 @@ fun PlayerScreen(
                 nuvioCDim = nuvioCHdr // [fork]
             )
         }
+        } // [fork] round 118 part
     }
 }
 

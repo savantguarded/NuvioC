@@ -120,7 +120,7 @@ internal fun NuvioCRatingPanelContent(
             focusRequester = starsFocus
         )
         Spacer(Modifier.height(16.dp))
-        Text(
+        if (state.connected.isNotEmpty()) Text( // [fork] round 118: nothing to sync to, nothing said
             stringResource(R.string.nuvio_c_rate_sync_label),
             style = MaterialTheme.typography.bodySmall,
             color = NuvioTheme.colors.TextTertiary

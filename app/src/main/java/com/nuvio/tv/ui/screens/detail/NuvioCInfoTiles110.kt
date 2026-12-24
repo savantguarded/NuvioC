@@ -43,11 +43,13 @@ import com.nuvio.tv.R
 import com.nuvio.tv.core.nuvioc.NuvioCRound110Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound112Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound117Rules
+import com.nuvio.tv.core.nuvioc.NuvioCRound118Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound114Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.WatchProvider
 import com.nuvio.tv.ui.theme.NuvioTheme
 
-private val TILE = Color(0xFF17181C)
+/** Round 118 INFO_PLAIN_118: the theme's own card colour (was a fixed grey in every theme). */
+private val TILE: Color @Composable get() = if (NuvioCFeatures.INFO_PLAIN_118) NuvioTheme.colors.BackgroundCard else Color(0xFF17181C)
 private val TILE_SHAPE = RoundedCornerShape(10.dp)
 private val TILE_GAP = 12.dp
 private const val NONE = "\u2013"
@@ -130,7 +132,7 @@ private fun SideBySide(facts: @Composable () -> Unit, watch: (@Composable () -> 
 @Composable
 private fun Inside(title: Int, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium), color = NuvioTheme.colors.Secondary, maxLines = 1)
+        if (!NuvioCFeatures.INFO_PLAIN_118) Text(stringResource(title), style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium), color = NuvioTheme.colors.Secondary, maxLines = 1)
         content()
     }
 }
@@ -207,6 +209,17 @@ private fun Facts114(info: NuvioCDetailInfo) {
     }
 }
 
+/** [fork] round 118 INFO_PLAIN_118: the logos alone, larger. */
+@Composable
+private fun Services118(services: List<NuvioCRound112Rules.Service>) {
+    val logo = 40.dp
+    val px = with(LocalDensity.current) { logo.roundToPx() }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fit = ((maxWidth + 12.dp) / (logo + 12.dp)).toInt().coerceAtLeast(1)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { services.take(fit).forEach { s -> WatchLogo107(s.name, s.provider.logoPath, px, logo) } }
+    }
+}
+
 /** [fork] round 117 WATCH_FIT_117: the services side by side with one gap between them, as many as fit whole. */
 @Composable
 private fun Services117(services: List<NuvioCRound112Rules.Service>, iconPx: Int) {
@@ -237,6 +250,7 @@ private fun Services117(services: List<NuvioCRound112Rules.Service>, iconPx: Int
 private fun Services114(info: NuvioCDetailInfo) {
     val services = remember(info.watch) { NuvioCRound112Rules.services(info.watch.orEmpty()).take(if (NuvioCFeatures.WATCH_FIT_117) 8 else 3) }
     val iconPx = with(LocalDensity.current) { 26.dp.roundToPx() }
+    if (NuvioCFeatures.INFO_PLAIN_118 && services.isNotEmpty()) { Services118(services); return }
     if (NuvioCFeatures.WATCH_FIT_117 && services.isNotEmpty()) { Services117(services, iconPx); return }
     Row(Modifier.fillMaxWidth().height(31.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (info.watch == null) { Text(NONE, style = value(), color = none()); return@Row } // the lookup failed: nothing is claimed
@@ -263,7 +277,8 @@ private fun Awards114(wins: List<Pair<String, String>>, checked: Boolean) {
         wins.forEach { (name, what) ->
             Column {
                 Text(name, style = value().copy(fontSize = 12.5.sp, lineHeight = 16.5.sp, fontWeight = FontWeight.Medium), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(NuvioCRound114Rules.awards(what), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (NuvioCFeatures.INFO_PLAIN_118) Text(NuvioCRound118Rules.awards(what), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 16.sp), color = NuvioTheme.colors.TextSecondary) // every award, on as many lines as it takes
+                else Text(NuvioCRound114Rules.awards(what), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

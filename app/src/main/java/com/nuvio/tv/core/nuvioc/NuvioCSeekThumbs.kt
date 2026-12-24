@@ -3,12 +3,14 @@ package com.nuvio.tv.core.nuvioc
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.nuvio.tv.NuvioCFeatures
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -21,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,10 +43,12 @@ internal object NuvioCSeekThumbsNative {
     /** [headers] alternates names and values. */
     @JvmStatic external fun open(url: String, headers: Array<String>, width: Int): Long
     @JvmStatic external fun times(handle: Long): LongArray
+    /** How tall this file's pictures are; the width is the one given to [open]. */
+    @JvmStatic external fun height(handle: Long): Int
     /** Downloads one picture's data; two threads may be in here at once. */
     @JvmStatic external fun fetch(handle: Long, index: Int)
-    /** The JPEG of a picture fetched before. Puts the calling thread below playback for good. */
-    @JvmStatic external fun render(handle: Long, index: Int): ByteArray
+    /** The JPEG of a picture fetched before. Puts the calling thread below playback, far below when the film is [playing]. */
+    @JvmStatic external fun render(handle: Long, index: Int, playing: Boolean): ByteArray
     /** Forgets a fetched picture that is no longer wanted. */
     @JvmStatic external fun discard(handle: Long, index: Int)
     /** Frees the decoders until the next picture. */
@@ -55,7 +60,7 @@ internal object NuvioCSeekThumbsNative {
  * The pictures of one file; the newest place asked for always wins. Round 117: up to two downloads at once, and the next
  * one runs while a picture is being made (it was one step after the other, too slow for 4K on a TV).
  */
-internal class NuvioCSeekThumbs(context: Context, private val url: String, private val headers: Map<String, String>) {
+internal class NuvioCSeekThumbs(context: Context, private val url: String, private val headers: Map<String, String>, private val playing: () -> Boolean) {
     class Picture(val image: ImageBitmap, val timeMs: Long)
 
     var picture by mutableStateOf<Picture?>(null)
@@ -67,6 +72,13 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
     var usable by mutableStateOf(false)
         private set
 
+    /** Round 118: no pictures for this file, for good. */
+    var gaveUp by mutableStateOf(false)
+        private set
+    /** Round 118: width over height of this file's pictures, known as soon as the index is read. */
+    var shape by mutableStateOf<Float?>(null)
+        private set
+
     private sealed interface Event {
         data object Prepare : Event
         data object Want : Event
@@ -76,6 +88,12 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
 
     /** The newest place asked for; -1 once seeking ended: a picture still on its way is kept, not shown. */
     @Volatile private var latest = -1L
+    /** Round 118: [latest] is the exact place, not a stop on the way of a held key; and which way it last moved. */
+    @Volatile private var exact = true
+    @Volatile private var way = 1
+    private var asked = -1L
+    private var askedAt = 0L
+    private var settling: Job? = null
     /** Given up for this file. */
     @Volatile private var over = false
     private val app = context.applicationContext
@@ -89,13 +107,40 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
 
     fun want(ms: Long) {
         if (over) return
+        if (NuvioCFeatures.SEEK_FAST_118) { settle(ms.coerceAtLeast(0L)); return }
         latest = ms.coerceAtLeast(0L)
         loading = true
         events.trySend(Event.Want)
     }
 
+    /**
+     * Round 118 SEEK_FAST_118: while a held key runs, only pictures a minute apart are asked for (each is a download); the
+     * exact one follows as soon as the key rests.
+     */
+    private fun settle(ms: Long) {
+        val now = SystemClock.uptimeMillis()
+        val moving = now - askedAt < NuvioCRound118Rules.MOVING_MS
+        askedAt = now
+        if (asked >= 0 && ms != asked) way = if (ms > asked) 1 else -1
+        asked = ms
+        settling?.cancel()
+        exact = !moving
+        latest = if (moving) NuvioCRound118Rules.stop(ms) else ms
+        loading = true
+        events.trySend(Event.Want)
+        if (moving) settling = scope.launch(Dispatchers.Default) {
+            delay(NuvioCRound118Rules.MOVING_MS)
+            exact = true
+            latest = ms
+            loading = true
+            events.trySend(Event.Want)
+        }
+    }
+
     /** Seeking is over: the next one must not open on this one's last picture. */
     fun clear() {
+        settling?.cancel()
+        asked = -1L
         latest = -1L
         loading = false
         picture = null
@@ -119,6 +164,7 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         var fetchMs = 0L
         var making: Int? = null
         var failed = -1
+        var ahead = -1 // round 118: the next one in the same direction, fetched while you look; never shown by itself
         val kept = object : LinkedHashMap<Int, ByteArray>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>) = size > KEPT
         }
@@ -135,6 +181,7 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
             val message = e.message.orEmpty()
             val stop = NuvioCSeekThumbRules.givesUp(message, opened = handle != 0L, failures)
             Log.i(TAG, if (stop) "no more pictures for this file: $message" else "picture failed ($failures): $message")
+            if (stop) gaveUp = true
             if (stop) lastMade = "None: ${message.substringBefore("http").trim().trimEnd(':').take(60)}"
             return stop
         }
@@ -152,7 +199,7 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                 when (e) {
                     is Event.Fetched -> {
                         fetching.remove(e.index)
-                        if (e.error == null) { fetched.add(e.index); fetchMs = e.ms } else { failed = e.index; if (failure(e.error)) return }
+                        if (e.error == null) { fetched.add(e.index); fetchMs = e.ms } else if (e.index != ahead) { failed = e.index; if (failure(e.error)) return }
                     }
                     is Event.Made -> {
                         making = null
@@ -160,8 +207,8 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                             failures = 0
                             kept[e.index] = e.jpeg
                             lastMade = NuvioCSeekThumbRules.timing(fetchMs, e.ms)
-                            show(e.index, e.jpeg, newest = false)
-                        } else if (e.error != null) { failed = e.index; if (failure(e.error)) return }
+                            if (e.index != ahead) show(e.index, e.jpeg, newest = false)
+                        } else if (e.error != null && e.index != ahead) { failed = e.index; if (failure(e.error)) return }
                     }
                     else -> Unit
                 }
@@ -169,6 +216,7 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                     if (System.nanoTime() / 1_000_000 < retryAt) { loading = false; continue }
                     try {
                         handle = NuvioCSeekThumbsNative.open(url, headers.flatMap { listOf(it.key, it.value) }.toTypedArray(), WIDTH)
+                        shape = NuvioCSeekThumbsNative.height(handle).takeIf { it > 0 }?.let { WIDTH / it.toFloat() }
                         times = NuvioCSeekThumbsNative.times(handle)
                         usable = times.isNotEmpty()
                         failures = 0
@@ -185,16 +233,20 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                 if (index != failed) failed = -1
                 if (index >= 0) {
                     val ready = kept[index]
-                    if (ready != null) show(index, ready, newest = true)
+                    if (ready != null) {
+                        show(index, ready, newest = true)
+                        if (NuvioCFeatures.SEEK_FAST_118 && exact && making == null && fetching.isEmpty() && fetched.isEmpty()) {
+                            val next = NuvioCSeekThumbRules.closest(times, NuvioCRound118Rules.ahead(ms, way))
+                            if (next != index && next != ahead && kept[next] == null && !shortOfMemory()) {
+                                ahead = next
+                                fetching[next] = fetch(jobs, handle, next)
+                            }
+                        }
+                    }
                     else if (index == failed) loading = false
                     else if (shortOfMemory()) loading = false
                     else if (NuvioCSeekThumbRules.fetchNow(index, fetching.keys, fetched, making)) {
-                        val file = handle
-                        fetching[index] = jobs.launch(Dispatchers.IO) {
-                            val from = System.nanoTime()
-                            val error = try { NuvioCSeekThumbsNative.fetch(file, index); null } catch (x: IOException) { x }
-                            events.trySend(Event.Fetched(index, (System.nanoTime() - from) / 1_000_000, error))
-                        }
+                        fetching[index] = fetch(jobs, handle, index)
                     }
                 }
                 if (making == null && fetched.isNotEmpty()) {
@@ -210,7 +262,7 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                         jobs.launch(renderer) {
                             val from = System.nanoTime()
                             var error: IOException? = null
-                            val jpeg = try { NuvioCSeekThumbsNative.render(file, pick) } catch (x: IOException) { error = x; null }
+                            val jpeg = try { NuvioCSeekThumbsNative.render(file, pick, playing()) } catch (x: IOException) { error = x; null }
                             events.trySend(Event.Made(pick, (System.nanoTime() - from) / 1_000_000, jpeg, error))
                         }
                     }
@@ -227,6 +279,12 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         }
     }
 
+    private fun fetch(jobs: CoroutineScope, file: Long, index: Int): Job = jobs.launch(Dispatchers.IO) {
+        val from = System.nanoTime()
+        val error = try { NuvioCSeekThumbsNative.fetch(file, index); null } catch (x: IOException) { x }
+        events.trySend(Event.Fetched(index, (System.nanoTime() - from) / 1_000_000, error))
+    }
+
     private fun shortOfMemory(): Boolean = runCatching {
         val info = ActivityManager.MemoryInfo()
         (app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
@@ -238,7 +296,8 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         @Volatile var lastMade: String? = null
 
         private const val TAG = "NuvioCSeekThumbs"
-        private const val WIDTH = 640
+        /** Round 118: the box is 320 dp wide; 480 is enough for it and lighter to make and keep (was 640). */
+        private val WIDTH = if (NuvioCFeatures.SEEK_FAST_118) 480 else 640
         /** JPEGs kept for going back, about 40 KB each. */
         private const val KEPT = 64
         private const val IDLE_MS = 8_000L

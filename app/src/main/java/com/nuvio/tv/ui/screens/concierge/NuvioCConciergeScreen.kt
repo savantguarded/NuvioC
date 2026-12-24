@@ -71,6 +71,7 @@ import com.nuvio.tv.ui.components.NuvioCConciergeIcon
 import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.ui.components.nuvioCHomeMargin
 import com.nuvio.tv.ui.components.nuvioCPageTitleSpacing107
+import com.nuvio.tv.ui.screens.detail.NuvioCRateTitle118
 import com.nuvio.tv.ui.screens.detail.NuvioCStarBar
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.screens.home.nuvioCRoleName
@@ -122,7 +123,8 @@ fun NuvioCConciergeScreen(
         )
     }
     rating?.let { f ->
-        RateDialog(f, onDismiss = { rating = null }) { score -> rating = null; viewModel.rate(f, score) }
+        if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_RATE_118) NuvioCRateTitle118(f, onDismiss = { rating = null }, onRated = { score -> rating = null; viewModel.rated(f, score) }, onNoTracker = { score -> rating = null; viewModel.rate(f, score) })
+        else RateDialog(f, onDismiss = { rating = null }) { score -> rating = null; viewModel.rate(f, score) }
     }
 }
 

@@ -164,3 +164,8 @@
 
 # [fork] round 115: called by name from libnuvio_c_seekthumbs.so
 -keep class com.nuvio.tv.core.nuvioc.NuvioCSeekThumbsNative { native <methods>; }
+
+# [fork] Nuvio C round 118: keeps the parts of large functions apart (see NuvioCPart118.kt). Merged back into one they
+# pass 10,000 instructions, which Android never compiles.
+-keepclassmembers,allowobfuscation,allowshrinking class com.nuvio.tv.ui.util.NuvioCPart118Kt { <methods>; }
+-keepclassmembers,allowobfuscation,allowshrinking class com.nuvio.tv.ui.screens.player.PlayerRuntimeControllerPlaybackEventsKt { *** nuvioCOnEvent118*(...); }

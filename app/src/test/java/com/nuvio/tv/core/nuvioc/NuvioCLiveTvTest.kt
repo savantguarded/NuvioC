@@ -215,8 +215,7 @@ http://s/stray""".reader().buffered()) { got += it }
             val b = NuvioCLiveNav.layout(n, kind)
             assertEquals(n, b.size)
             b.forEach { assertTrue(it[0] >= 0 && it[1] >= 0 && it[0] + it[2] <= 960 && it[1] + it[3] <= 540) }
-            val from = if (kind == NuvioCLiveNav.Layout.TOP) 1 else 0 // the small ones lie on the big one, never on each other
-            for (i in from until n) for (j in from until i) assertTrue(b[i][0] >= b[j][0] + b[j][2] || b[j][0] >= b[i][0] + b[i][2] || b[i][1] >= b[j][1] + b[j][3] || b[j][1] >= b[i][1] + b[i][3])
+            for (i in 0 until n) for (j in 0 until i) assertTrue(b[i][0] >= b[j][0] + b[j][2] || b[j][0] >= b[i][0] + b[i][2] || b[i][1] >= b[j][1] + b[j][3] || b[j][1] >= b[i][1] + b[i][3])
             val seen = hashSetOf(0); var more = true
             while (more) more = seen.toList().flatMap { f -> listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1).map { (x, y) -> NuvioCLiveNav.pane(n, f, x, y, kind) } }.map { seen.add(it) }.any { it }
             assertEquals((0 until n).toSet(), seen)

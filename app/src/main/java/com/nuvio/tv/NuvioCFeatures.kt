@@ -1936,4 +1936,26 @@ object NuvioCFeatures {
     const val LIVE_NAMES_117 = true
     /** Details, Where to watch: the same gap between the services, as many as fit whole. */
     const val WATCH_FIT_117 = true
+
+    // ---- Round 118 (2026-12-24) ----
+    /** Live TV, Sports: one Day button and one Filter button instead of a strip of pills, and every game of the day as the same card, four across. */
+    const val SPORTS_GRID_118 = true
+    /** Live TV: cards take the theme's own colours. */
+    const val LIVE_COLOURS_118 = true
+    /** Multiview: no title; names, hint and focus ring fade after 4 s and come back on any key. */
+    const val MULTI_CLEAN_118 = true
+    /** Seek pictures: the index is read as the film starts, a hold before that waits in the box, the download starts before the box shows, a held key asks for one picture a minute, the next one is fetched while you look, and the box has the film's shape from the start. */
+    const val SEEK_FAST_118 = true
+    /** Details, Information: the theme's card colour, no headings, service logos alone and larger, every award. */
+    const val INFO_PLAIN_118 = true
+    /** Loading: the logo breathes in the middle, year or episode and ratings under it; the synopsis only when it takes longer than 4 s. */
+    const val LOADING_CENTRE_118 = true
+    /** Stream info: four blocks with every fact named on its own line, nothing scrolls. */
+    const val STREAM_INFO_118 = true
+    /** Concierge: "How was it?" opens the app's own rating panel. */
+    const val CONCIERGE_RATE_118 = true
+    /** Home, the Concierge bar: a pick stays lit for 7 s (was 3.4). */
+    const val CONCIERGE_CALM_118 = true
+    /** Home: a press held a moment too long is one step, and letting go lands on the nearest row, so Upcoming is not skipped. */
+    const val HOME_LANDING_118 = true
 }

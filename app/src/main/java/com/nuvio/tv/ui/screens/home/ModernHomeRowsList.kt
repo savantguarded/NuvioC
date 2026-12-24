@@ -330,6 +330,7 @@ internal fun ModernHomeRowsList(
                 .dpadVerticalFastScroll(
                     scrollableState = verticalRowListState,
                     onFastScrollingChanged = onFastScrollingChanged,
+                    startAtRepeat = if (com.nuvio.tv.NuvioCFeatures.HOME_LANDING_118) 4 else 1, // [fork] round 118
                     shouldHaltForward = {
                         val info = verticalRowListState.layoutInfo
                         val lastIdx = carouselRows.list.size - 1
@@ -354,6 +355,9 @@ internal fun ModernHomeRowsList(
                         val targetRowIndex = when {
                             lastRowAtBottom -> lastIdx
                             upwardTopRow != null -> upwardTopRow.index
+                            // [fork] round 118: the nearest row, not the next one when a row has only just gone past the top
+                            com.nuvio.tv.NuvioCFeatures.HOME_LANDING_118 && visibleItems.isNotEmpty() ->
+                                visibleItems[com.nuvio.tv.core.nuvioc.NuvioCRound118Rules.landing(visibleItems.map { it.offset }, visibleItems.map { it.size })].index
                             else ->
                                 visibleItems.firstOrNull { it.offset >= 0 }?.index
                                     ?: visibleItems.firstOrNull()?.index

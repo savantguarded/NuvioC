@@ -338,9 +338,9 @@ private fun WhereToWatchLine(providers: List<com.nuvio.tv.core.nuvioc.NuvioCRoun
  * service's first letter stands in its place.
  */
 @Composable
-internal fun WatchLogo107(name: String, logoPath: String?, px: Int) {
+internal fun WatchLogo107(name: String, logoPath: String?, px: Int, size: androidx.compose.ui.unit.Dp = 22.dp) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(size * 0.24f)
     val tries = androidx.compose.runtime.remember(logoPath) { androidx.compose.runtime.mutableIntStateOf(0) }
     val failed = androidx.compose.runtime.remember(logoPath) { androidx.compose.runtime.mutableStateOf(false) }
     val attempt = tries.intValue
@@ -351,17 +351,17 @@ internal fun WatchLogo107(name: String, logoPath: String?, px: Int) {
             failed.value = false
         }
     }
-    Box(Modifier.size(22.dp).clip(shape).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(shape).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
         if (logoPath == null || failed.value) {
-            Text(name.take(1).uppercase(), style = slotStyle().copy(fontSize = 11.sp), color = NuvioTheme.colors.TextPrimary, maxLines = 1)
+            Text(name.take(1).uppercase(), style = slotStyle().copy(fontSize = (size.value / 2f).sp), color = NuvioTheme.colors.TextPrimary, maxLines = 1)
         } else {
             // the last try asks for another size, in case the small file itself is missing
             val model = androidx.compose.runtime.remember(logoPath, attempt, px) {
                 coil3.request.ImageRequest.Builder(context)
-                    .data("https://image.tmdb.org/t/p/" + (if (attempt == 2) "w154" else "w92") + logoPath).size(px, px).build()
+                    .data("https://image.tmdb.org/t/p/" + (if (attempt == 2 || size > 30.dp) "w154" else "w92") + logoPath).size(px, px).build()
             }
             androidx.compose.runtime.key(attempt) {
-                coil3.compose.AsyncImage(model = model, contentDescription = null, onError = { failed.value = true }, modifier = Modifier.size(22.dp))
+                coil3.compose.AsyncImage(model = model, contentDescription = null, onError = { failed.value = true }, modifier = Modifier.size(size))
             }
         }
     }

@@ -41,6 +41,7 @@ class NuvioCRound114RulesTest {
 
     @Test
     fun `sports reaches the fourteenth day, then the two switches, and stops`() {
+        if (NuvioCLiveNav.GRID) return // round 118: NuvioCRound118Test
         val page = Page(1, 1, 0, 4, 0, 126 * 60_000L, { emptyList() })
         var p = Pos(tab = NuvioCLiveNav.SPORTS, zone = Zone.DAYS)
         repeat(14) { p = NuvioCLiveNav.move(p, page, 1, 0, false)!! }

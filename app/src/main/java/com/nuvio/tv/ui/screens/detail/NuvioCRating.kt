@@ -284,6 +284,41 @@ internal fun rememberNuvioCRating(meta: Meta, starFocusRequester: FocusRequester
     return NuvioCRatingHandle(state.available, state.display != null, viewModel::open, state.display)
 }
 
+/**
+ * [fork] round 118 CONCIERGE_RATE_118: the details page's rating panel for a title that is not open (Concierge). [onRated] once
+ * the trackers have the score; [onNoTracker] when none is connected, so the caller keeps it on this TV.
+ */
+@Composable
+internal fun NuvioCRateTitle118(fact: com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Fact, onDismiss: () -> Unit, onRated: (Int) -> Unit, onNoTracker: (Int) -> Unit) {
+    val viewModel: NuvioCRatingViewModel = hiltViewModel(key = "nuvio_c_rate_118")
+    val target = remember(fact.key) { NuvioCRatingTarget(fact.show, fact.imdb, fact.tmdb) }
+    var alone by remember(fact.key) { androidx.compose.runtime.mutableStateOf(false) }
+    var own by remember(fact.key) { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    var sent by remember(fact.key) { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    LaunchedEffect(target) {
+        viewModel.bind(target)
+        val ready = viewModel.state.first { it.target == target && (it.connected.isNotEmpty() || it.checked) }
+        if (ready.available) viewModel.open() else alone = true
+    }
+    val state by viewModel.state.collectAsState()
+    var wasOpen by remember(fact.key) { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(state.open) {
+        if (state.open) wasOpen = true
+        else if (wasOpen) sent?.let(onRated) ?: onDismiss()
+    }
+    if (alone) NuvioCRatingPanelDialog(
+        label = stringResource(R.string.rating_your_rating), title = fact.name, subtitle = null,
+        // no tracker is listed; the one ticked only lets Save work, nothing is sent
+        state = NuvioCRatingUiState(target = target, open = true, score = own, ticked = setOf(NuvioCTracker.TRAKT)),
+        onPick = { own = it }, onToggle = {}, onSave = { own?.let(onNoTracker) }, onRemove = {}, onDismiss = onDismiss
+    ) else if (state.open && state.target == target) NuvioCRatingPanelDialog(
+        label = stringResource(R.string.rating_your_rating), title = fact.name, subtitle = null, state = state,
+        onPick = viewModel::pick, onToggle = viewModel::toggle,
+        onSave = { sent = state.score; viewModel.save() }, onRemove = { sent = null; viewModel.save(remove = true) },
+        onDismiss = { sent = null; viewModel.close() }
+    )
+}
+
 @Composable
 private fun NuvioCRatingDialog(
     title: String,

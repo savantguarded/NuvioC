@@ -52,11 +52,13 @@ import androidx.tv.material3.Text
 import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.core.nuvioc.NuvioCPrefs
+import com.nuvio.tv.core.nuvioc.NuvioCRound118Rules
 import com.nuvio.tv.core.nuvioc.NuvioCSeekThumbRules
 import com.nuvio.tv.core.nuvioc.NuvioCSeekThumbs
 import com.nuvio.tv.core.nuvioc.NuvioCSeekThumbsNative
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** [fork] round 115: what the seek bar and the picture tell each other. One player at a time, so one of these. */
 internal object NuvioCSeekThumbUi {
@@ -123,9 +125,10 @@ internal fun NuvioCSeekThumbHost(
     val context = LocalContext.current
     val url = uiState.currentStreamUrl
     val usable = NuvioCSeekThumbRules.canUse(url, uiState.isLive, uiState.isTorrentStream)
+    val plays = rememberUpdatedState(uiState.isPlaying) // a Watch Party plays on while you look
     val thumbs = remember(url, usable) {
         if (usable && url != null && NuvioCPrefs.seekThumbs(context) && NuvioCSeekThumbsNative.loaded)
-            NuvioCSeekThumbs(context, url, viewModel.getCurrentHeaders()) else null
+            NuvioCSeekThumbs(context, url, viewModel.getCurrentHeaders()) { plays.value } else null
     }
     DisposableEffect(thumbs) {
         thumbs?.start()
@@ -137,36 +140,46 @@ internal fun NuvioCSeekThumbHost(
         }
     }
     if (thumbs == null) return
-    LaunchedEffect(thumbs, thumbs.usable) { NuvioCSeekThumbUi.ready = thumbs.usable }
+    val fast = NuvioCFeatures.SEEK_FAST_118
+    // round 118: a hold before the index is read waits in the picture box; only a file that has no pictures seeks as before
+    val able = if (fast) !thumbs.gaveUp else thumbs.usable
+    LaunchedEffect(thumbs, able) {
+        NuvioCSeekThumbUi.ready = able
+        if (fast && !able) viewModel.controller.nuvioCEndLook117(play = true)
+    }
     LaunchedEffect(uiState.pendingPreviewSeekPosition == null) { // round 117: something else moved the film while looking
         if (uiState.pendingPreviewSeekPosition == null && viewModel.controller.pendingPreviewSeekPosition == null) viewModel.controller.nuvioCEndLook117(play = false)
     }
 
     LaunchedEffect(thumbs, playing) {
         if (!playing) return@LaunchedEffect
-        delay(INDEX_AFTER_MS) // late enough that reading the index never slows the start
+        if (fast) withTimeoutOrNull(START_AT_MOST_MS) { // round 118: as soon as the film has some seconds in hand
+            while (viewModel.playbackTimeline.value.let { it.bufferedPosition - it.currentPosition } < START_AHEAD_MS) delay(200)
+        } else delay(INDEX_AFTER_MS) // late enough that reading the index never slows the start
         thumbs.prepare()
     }
 
     val pending = uiState.pendingPreviewSeekPosition
     var holding by remember(thumbs) { mutableStateOf(false) }
+    var early by remember(thumbs) { mutableStateOf(false) } // round 118: longer than a tap: the download starts before the box shows
     var pointer by remember(thumbs) { mutableLongStateOf(0L) }
     LaunchedEffect(thumbs, pending != null) {
         if (pending != null) {
             NuvioCSeekThumbUi.originMs = viewModel.controller.currentPlaybackPositionMs() ?: -1L
             NuvioCSeekThumbUi.cancelled = false
-            delay(HOLD_MS)
+            if (fast) { thumbs.prepare(); delay(EARLY_MS); early = true; delay(HOLD_MS - EARLY_MS) } else delay(HOLD_MS)
             holding = true
         } else if (holding) {
             if (!NuvioCSeekThumbUi.cancelled) delay(LINGER_MS) // the film needs a moment to arrive at the same picture
             holding = false
         }
+        if (pending == null) { if (early && !holding) thumbs.clear(); early = false }
     }
-    LaunchedEffect(thumbs, pending, holding) {
+    LaunchedEffect(thumbs, pending, holding || early) {
         if (pending != null) pointer = pending
-        if (holding && pending != null) thumbs.want(pending)
+        if ((holding || early) && pending != null) thumbs.want(pending)
     }
-    val looking = NuvioCFeatures.SEEK_OK_117 && thumbs.usable && pending != null
+    val looking = NuvioCFeatures.SEEK_OK_117 && able && pending != null
     val shown = holding && barVisible && (thumbs.picture != null || looking) // round 117: a box with a spinner until the first one is there
     LaunchedEffect(shown) { NuvioCSeekThumbUi.shown = shown }
     LaunchedEffect(thumbs, holding) {
@@ -190,6 +203,8 @@ internal fun NuvioCSeekThumbHost(
     CompositionLocalProvider(LocalNuvioCHdrDim provides hdrDim, LocalLayoutDirection provides LayoutDirection.Ltr) {
         AnimatedVisibility(shown, Modifier.fillMaxSize(), enter = fadeIn(tween(120)), exit = fadeOut(tween(FADE_MS))) {
             val image = if (pending == null || thumbs.picture != null) last?.image else null // never one from an earlier hold
+            // round 118: the film's own shape from the first moment: the file's index, else the player, else 16:9
+            val ratio = if (fast) thumbs.shape ?: NuvioCRound118Rules.ratio(viewModel.controller.currentVideoWidth, viewModel.controller.currentVideoHeight) else null
             val tall = if (NuvioCFeatures.SEEK_OK_117) 180.dp else 135.dp
             Box(Modifier.fillMaxSize()) {
                 val shape = RoundedCornerShape(10.dp)
@@ -197,8 +212,8 @@ internal fun NuvioCSeekThumbHost(
                     Modifier
                         .layout { measurable, constraints ->
                             val ui = NuvioCSeekThumbUi
-                            val w = image?.width ?: 16
-                            val h = image?.height ?: 9
+                            val w = ratio ?: (image?.width ?: 16).toFloat()
+                            val h = if (ratio != null) 1f else (image?.height ?: 9).toFloat()
                             val scale = minOf((tall * (16f / 9f)).toPx() / w, tall.toPx() / h)
                             val p = measurable.measure(Constraints.fixed((w * scale).roundToInt(), (h * scale).roundToInt()))
                             layout(constraints.maxWidth, constraints.maxHeight) {
@@ -244,6 +259,9 @@ internal fun NuvioCSeekThumbHost(
 }
 
 private const val INDEX_AFTER_MS = 5_000L
+private const val START_AHEAD_MS = 8_000L
+private const val START_AT_MOST_MS = 4_000L
+private const val EARLY_MS = 150L
 /** A tap is about 100 ms and a remote repeats from about 400 ms, so this is a held key. */
 private const val HOLD_MS = 250L
 private const val LINGER_MS = 700L

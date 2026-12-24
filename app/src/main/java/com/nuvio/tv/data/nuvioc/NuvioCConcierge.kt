@@ -859,6 +859,9 @@ class NuvioCConcierge @Inject constructor(
         return true
     }
 
+    /** Round 118: rated elsewhere (the trackers have the score): only takes the card out of its row. */
+    suspend fun rated(fact: Fact) { drop(fact.key) { it } }
+
     /** First visit: five favourites give it somewhere to start. */
     suspend fun startFrom(loved: List<Fact>) {
         val now = System.currentTimeMillis()

@@ -2027,14 +2027,17 @@ private fun MetaDetailsContent(
         pendingRestoreCompanyId = companyId
     }
 
+    com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
     LaunchedEffect(heroRestoreToken) {
         if (heroRestoreToken > 0) {
             markHeroRestore()
             restoreFocusToken += 1
         }
     }
+    } // [fork] round 118 part
 
     val childOverlayVisible = LocalDetailChildOverlayVisible.current
+    com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
     fun launchPendingFocusRestore() {
         if (childOverlayVisible) return
         if (!restoreOnNextResume || pendingRestoreType == null) return
@@ -2274,6 +2277,7 @@ private fun MetaDetailsContent(
             )
         )
     }
+    } // [fork] round 118 part
 
     // Track if scrolled past hero (first item)
     val isScrolledPastHero by remember {
@@ -2291,13 +2295,13 @@ private fun MetaDetailsContent(
     )
 
     // Pre-compute cast members to avoid recomputation in lazy scope
-    val castMembersToShow = remember(meta.castMembers, meta.cast) {
+    val castMembersToShow = remember(meta.castMembers, meta.cast) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         if (meta.castMembers.isNotEmpty()) {
             meta.castMembers
         } else {
             meta.cast.map { name -> MetaCastMember(name = name) }
         }
-    }
+    } }
 
     fun isLeadCreditRole(role: String?): Boolean {
         val r = role?.trim().orEmpty()
@@ -2306,7 +2310,7 @@ private fun MetaDetailsContent(
             r.equals("Writer", ignoreCase = true)
     }
 
-    val directorWriterMembers = remember(castMembersToShow) {
+    val directorWriterMembers = remember(castMembersToShow) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         val creators = castMembersToShow.filter { it.character.equals("Creator", ignoreCase = true) }
         val directors = castMembersToShow.filter { it.character.equals("Director", ignoreCase = true) }
         val writers = castMembersToShow.filter { it.character.equals("Writer", ignoreCase = true) }
@@ -2315,9 +2319,9 @@ private fun MetaDetailsContent(
             directors.isNotEmpty() -> directors
             else -> writers
         }
-    }
+    } }
 
-    val normalCastMembers = remember(castMembersToShow, directorWriterMembers) {
+    val normalCastMembers = remember(castMembersToShow, directorWriterMembers) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         val leadingKeys = directorWriterMembers.map {
             listOf(
                 it.tmdbId?.toString().orEmpty(),
@@ -2332,7 +2336,7 @@ private fun MetaDetailsContent(
                 it.character.orEmpty().trim().lowercase()
             ).joinToString("|") in leadingKeys
         }
-    }
+    } }
     val isTvShow = remember(meta.type, meta.apiType) {
         meta.type == ContentType.SERIES ||
             meta.type == ContentType.TV ||
@@ -2347,13 +2351,13 @@ private fun MetaDetailsContent(
         detailImdbRatingsVisibility,
         episodeProgressMap,
         watchedEpisodes
-    ) {
+    ) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         episodeImdbRatings.filterKeys { episodeKey ->
             val isWatched = episodeProgressMap[episodeKey]?.isCompleted() == true ||
                 watchedEpisodes.contains(episodeKey)
             detailImdbRatingsVisibility.showEpisodeRating(isWatched)
         }
-    }
+    } }
     val showStandardOverallRatings = overallRatingsVisibility
         .showStandardDetailRatings(isMdbListRatingsActive)
     val visibleMdbListRatings = mdbListRatings.takeIf { isMdbListRatingsActive }
@@ -2384,7 +2388,7 @@ private fun MetaDetailsContent(
         trailerTabFocusRequester,
         collectionTabFocusRequester,
         collectionName
-    ) {
+    ) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         buildList {
             if (hasCastSection) {
                 add(
@@ -2432,7 +2436,7 @@ private fun MetaDetailsContent(
                 )
             }
         }
-    }
+    } }
     val availablePeopleTabs = remember(peopleTabItems) { peopleTabItems.map { it.tab } }
     val shouldSplitCollection = (com.nuvio.tv.NuvioCFeatures.COLLECTION_OWN_ROW || peopleTabItems.size > 3) && peopleTabItems.any { it.tab == PeopleSectionTab.COLLECTION } // [fork] collection always its own row
     val visiblePeopleTabItems = if (shouldSplitCollection) peopleTabItems.filterNot { it.tab == PeopleSectionTab.COLLECTION } else peopleTabItems
@@ -2445,7 +2449,7 @@ private fun MetaDetailsContent(
         seasons,
         hasVisiblePeopleSection,
         hasVisiblePeopleTabs
-    ) {
+    ) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         var index = 1
         if (isSeries && seasons.isNotEmpty()) {
             index += 2
@@ -2459,7 +2463,7 @@ private fun MetaDetailsContent(
             if (hasRatingsSection) index += 1
         }
         index
-    }
+    } }
     val initialPeopleTab = when {
         availablePeopleTabs.contains(PeopleSectionTab.CAST) -> PeopleSectionTab.CAST
         availablePeopleTabs.isNotEmpty() -> availablePeopleTabs.first()
@@ -2467,7 +2471,7 @@ private fun MetaDetailsContent(
     }
     var activePeopleTab by rememberSaveable(meta.id) { mutableStateOf(initialPeopleTab) }
     var seasonOptionsDialogSeason by remember { mutableStateOf<Int?>(null) }
-    val seasonPosterStyle = remember(seasonPostersEnabled, meta, seasons) {
+    val seasonPosterStyle = remember(seasonPostersEnabled, meta, seasons) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         if (!seasonPostersEnabled) {
             null
         } else {
@@ -2477,10 +2481,11 @@ private fun MetaDetailsContent(
                 )
             }
         }
-    }
+    } }
     // Tracks whether the initial auto-scroll to the "next to play" episode has fired.
     // Once it fires, no more auto-scrolls happen for the lifetime of this detail screen.
     var initialEpisodeScrollDone by remember(meta.id) { mutableStateOf(false) }
+    com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
     LaunchedEffect(entryEpisodeFocusPending, entryFocusEpisode?.id, entryFocusSeason, selectedSeason, episodesForSeason) {
         if (!entryEpisodeFocusPending) return@LaunchedEffect
         val targetId = entryFocusEpisode?.id
@@ -2506,8 +2511,9 @@ private fun MetaDetailsContent(
         markEpisodeRestore(targetId, restoreOnResume = false)
         restoreFocusToken += 1
     }
+    } // [fork] round 118 part
     val episodeFocusRequestersBySeason = remember(meta.id) { mutableMapOf<Int, MutableMap<String, FocusRequester>>() }
-    val seasonEpisodeFocusRequesters = remember(selectedSeason, episodesForSeason) {
+    val seasonEpisodeFocusRequesters = remember(selectedSeason, episodesForSeason) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         val byEpisodeId = episodeFocusRequestersBySeason.getOrPut(selectedSeason) { mutableMapOf() }
         episodesForSeason.forEach { episode ->
             if (!byEpisodeId.containsKey(episode.id)) {
@@ -2518,7 +2524,7 @@ private fun MetaDetailsContent(
         // page rebuilt dropped the one its card still held)
         if (!com.nuvio.tv.NuvioCFeatures.EPISODE_REQUESTER_LIVE) byEpisodeId.keys.retainAll(episodesForSeason.map { it.id }.toSet())
         byEpisodeId
-    }
+    } }
     // [fork] detail_section_smooth: one stable entry point into the episodes row (NuvioCEpisodeEntry) picks the
     // episode when focus arrives, so the page no longer reads the last-focused episode (rebuilt on every focus).
     val nuvioCEpisodeEntry = remember(meta.id) { FocusRequester() }
@@ -2599,6 +2605,7 @@ private fun MetaDetailsContent(
         if (commentsMode == CommentsMode.EPISODE) commentsEpisodeModeFocusRequester else commentsTitleModeFocusRequester
 
     val visiblePeopleTabsList = visiblePeopleTabItems.map { it.tab }
+    com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
     LaunchedEffect(visiblePeopleTabsList, pendingRestoreType, shouldSplitCollection) {
         if (visiblePeopleTabsList.isEmpty() || activePeopleTab in visiblePeopleTabsList) return@LaunchedEffect
         if (pendingRestoreType == RestoreTarget.MORE_LIKE_THIS) return@LaunchedEffect
@@ -2622,6 +2629,7 @@ private fun MetaDetailsContent(
             else -> Unit
         }
     }
+    } // [fork] round 118 part
 
     // Backdrop alpha for crossfade
     val backgroundColor = NuvioTheme.colors.Background
@@ -2686,6 +2694,7 @@ private fun MetaDetailsContent(
         }
     }
 
+    com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
     LaunchedEffect(commentsEntryFocusToken, shouldShowCommentsSection, commentsItemIndex) {
         if (commentsEntryFocusToken <= 0 || !shouldShowCommentsSection) return@LaunchedEffect
         listState.animateScrollToItem(commentsItemIndex)
@@ -2717,6 +2726,7 @@ private fun MetaDetailsContent(
             }
         }
     }
+    } // [fork] round 118 part
 
     // Pre-compute screen dimensions to avoid BoxWithConstraints subcomposition overhead
     val configuration = LocalConfiguration.current
@@ -2741,7 +2751,7 @@ private fun MetaDetailsContent(
         seedBackdropUrl,
         backdropWidthPx,
         backdropHeightPx
-    ) {
+    ) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         seedBackdropUrl?.let {
             ImageRequest.Builder(localContext)
                 .data(it)
@@ -2749,7 +2759,7 @@ private fun MetaDetailsContent(
                 .size(width = backdropWidthPx, height = backdropHeightPx)
                 .build()
         }
-    }
+    } }
     val backdropRequest = remember(
         localContext,
         backdropDataUrl,
@@ -2758,7 +2768,7 @@ private fun MetaDetailsContent(
         heroBackdropRequest,
         backdropWidthPx,
         backdropHeightPx
-    ) {
+    ) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         if (shouldReuseSeedBackdrop && heroBackdropRequest != null) {
             heroBackdropRequest
         } else {
@@ -2768,9 +2778,9 @@ private fun MetaDetailsContent(
                 .size(width = backdropWidthPx, height = backdropHeightPx)
                 .build()
         }
-    }
+    } }
 
-    val leftGradientBitmap = remember(backgroundColor, backdropWidthPx, backdropHeightPx, isRtl) {
+    val leftGradientBitmap = remember(backgroundColor, backdropWidthPx, backdropHeightPx, isRtl) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         val w = backdropWidthPx.coerceAtLeast(1)
         val h = backdropHeightPx.coerceAtLeast(1)
         val transparent = backgroundColor.copy(alpha = 0f).toArgb()
@@ -2816,8 +2826,8 @@ private fun MetaDetailsContent(
             this.shader = shader
         })
         bmp.asImageBitmap()
-    }
-    val bottomGradientBitmap = remember(backgroundColor, backdropWidthPx, backdropHeightPx) {
+    } }
+    val bottomGradientBitmap = remember(backgroundColor, backdropWidthPx, backdropHeightPx) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         val w = backdropWidthPx.coerceAtLeast(1)
         val h = backdropHeightPx.coerceAtLeast(1)
         val transparent = backgroundColor.copy(alpha = 0f).toArgb()
@@ -2844,7 +2854,7 @@ private fun MetaDetailsContent(
             this.shader = shader
         })
         bmp.asImageBitmap()
-    }
+    } }
 
     // Animated gradient alpha (moved outside subcomposition scope)
 
@@ -2864,6 +2874,7 @@ private fun MetaDetailsContent(
     ) {
         // [fork] any overlay pauses the background trailer and its countdown: the in-page overlays below,
         // plus every popup (they are all dialog windows, so the page window loses focus while one is open)
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         val nuvioCPageWindowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
         val nuvioCOverlayOpen = !nuvioCPageWindowFocused || selectedComment != null || showSynopsisOverlay ||
             showHeroPlayOptionsDialog || showRandomEpisodeOverlay || seasonOptionsDialogSeason != null
@@ -2908,8 +2919,10 @@ private fun MetaDetailsContent(
             fullScreenTrailer = isTrailerPlaying,
             backgroundTrailer = nuvioCTrailer.featureOn && isBackgroundTrailerPlaying
         )
+        } // [fork] round 118 part
 
         // Single scrollable column with hero + content
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         CompositionLocalProvider(
             LocalNuvioCTrailerIdle provides nuvioCTrailer.idle, // [fork] round 105: Play reports its focus here
             // The hero grows to full height during a trailer; keep the list from
@@ -3863,7 +3876,9 @@ private fun MetaDetailsContent(
             }
         }
         }
+        } // [fork] round 118 part
 
+        com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         seasonOptionsDialogSeason?.let { season ->
             val hasPreviousSeasons = remember(season, seasons) {
                 seasons.any { it != 0 && it < season }
@@ -4087,6 +4102,7 @@ private fun MetaDetailsContent(
         if (randomEpisodePlaybackPending) {
             PlaybackHandoffBackdrop(backdropUrl = heroBackdropUrl ?: meta.backdropUrl)
         }
+        } // [fork] round 118 part
     }
 }
 

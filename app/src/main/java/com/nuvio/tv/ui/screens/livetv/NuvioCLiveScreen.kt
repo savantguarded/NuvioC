@@ -125,6 +125,8 @@ private sealed interface Open {
     data object Search : Open
     data object Playlist : Open
     data object Groups : Open
+    data object Day : Open
+    data object Filter : Open
 }
 
 @Composable
@@ -148,7 +150,7 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
                 val p = vm.here()
                 if (pos.tab == NuvioCLiveNav.GUIDE && p != null && p.start > vm.now) vm.bell(p.start, p.title, ch.key) else play(ch, null)
             }
-            Zone.DAYS -> vm.pill(pos.pill)
+            Zone.DAYS -> if (!NuvioCLiveNav.GRID) vm.pill(pos.pill) else open = if (pos.pill == NuvioCLiveNav.DAY) Open.Day else Open.Filter
             Zone.LIVE -> vm.liveGames().getOrNull(pos.live)?.let { open = Open.Game(it) }
             Zone.LATER -> vm.laterGames().getOrNull(pos.later)?.let { g -> if (g.state == "pre" && g.start > vm.now) vm.bell(g.start, g.title, vm.gameChannels[g.id]?.firstOrNull()?.key.orEmpty()) else open = Open.Game(g) }
         }
@@ -210,6 +212,12 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
             val first = remember { FocusRequester() }
             Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) { NuvioCLiveChooseGroups(vm.repo, first) { open = null } }
         }
+        // round 118: what the row of day pills was
+        Open.Day -> LiveMenu("Day", null, List(NuvioCLiveNav.DAY_PILLS) { i -> LiveOption(nuvioCLiveDayName(i), current = i == vm.day) { vm.toDay(i) } }, onDismiss = { open = null })
+        Open.Filter -> LiveMenu("Filter", "Leagues and teams are chosen in Settings, Live TV.", listOf(
+            LiveOption("My teams only", if (vm.mine) "On" else "Off", current = vm.mine) { vm.onlyMine(!vm.mine) },
+            LiveOption("Hide scores", if (config.hideScores) "On" else "Off", current = config.hideScores) { vm.hideScores(!config.hideScores) }
+        ), onDismiss = { open = null })
         Open.Search -> LiveFinder("Search Live TV", "Channel or programme", "", { t -> vm.results(t, play) }, "Nothing found. Try fewer letters.") { open = null }
     }
 }

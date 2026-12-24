@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.core.nuvioc.NuvioCRound118Rules
 import com.nuvio.tv.core.nuvioc.live.LiveChannel
 import com.nuvio.tv.core.nuvioc.live.LiveGroup
 import com.nuvio.tv.core.nuvioc.live.LiveProgram
@@ -149,7 +150,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     }
     private var landed = false
 
-    fun page() = NuvioCLiveNav.Page(groups.size, rows.size, liveGames().size, laterGames().size, now, SPAN) { r -> rows.getOrNull(r)?.let { programs[it.key] }.orEmpty() }
+    fun page() = NuvioCLiveNav.Page(groups.size, rows.size, if (NuvioCLiveNav.GRID) 0 else liveGames().size, laterGames().size, now, SPAN) { r -> rows.getOrNull(r)?.let { programs[it.key] }.orEmpty() }
 
     /** Null = let the sidebar have it. */
     fun move(dx: Int, dy: Int, held: Boolean): Boolean {
@@ -269,7 +270,15 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     fun day(): LocalDate = LocalDate.now().plusDays(day.toLong())
     private fun shown() = NuvioCLiveSports.order(games.filter { !mine || NuvioCLiveSports.isMine(it, config.value.teams) }, config.value.teams)
     fun liveGames(): List<LiveGame> = if (pos.tab != NuvioCLiveNav.SPORTS) emptyList() else shown().filter { it.live }
-    fun laterGames(): List<LiveGame> = if (pos.tab != NuvioCLiveNav.SPORTS) emptyList() else shown().filter { !it.live }.sortedBy { if (it.state == "post") 1 else 0 }
+    /** Round 118: with the grid this is every game: live, then to come, then finished. */
+    fun laterGames(): List<LiveGame> = if (pos.tab != NuvioCLiveNav.SPORTS) emptyList()
+        else if (NuvioCLiveNav.GRID) shown().sortedBy { NuvioCRound118Rules.turn(it.state) }
+        else shown().filter { !it.live }.sortedBy { if (it.state == "post") 1 else 0 }
+
+    fun toDay(i: Int) { if (day != i) { pos = pos.copy(later = 0); day = i; games = emptyList(); gameChannels = emptyMap(); gamesReady = false; readGames() } }
+    /** False when no team is followed yet. */
+    fun onlyMine(on: Boolean): Boolean { if (on && config.value.teams.isEmpty()) { say("Hold OK on a game to follow a team, or add teams in Settings, Live TV."); return false }; mine = on; pos = NuvioCLiveNav.fit(pos, page()); return true }
+    fun hideScores(on: Boolean) = NuvioCLivePrefs.flag(context, "scores", on)
 
     fun pill(i: Int) {
         when (i) {
@@ -300,7 +309,10 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
                     answered += got.values.count { it != null }
                     val gone = got.filterValues { it != null }.keys.map { it.id }.toSet() // no answer keeps what was there
                     val all = games.filter { it.leagueId !in gone } + got.values.filterNotNull().flatten()
+                    val under = if (NuvioCLiveNav.GRID && pos.zone == Zone.LATER) laterGames().getOrNull(pos.later)?.id else null
                     games = all.sortedWith(compareBy({ g -> leagues.indexOfFirst { it.id == g.leagueId }.takeIf { g.live } ?: 0 }, { it.start }))
+                    // round 118: a game that starts moves to the front; the highlight stays on the game it was on
+                    if (under != null) laterGames().indexOfFirst { it.id == under }.takeIf { it >= 0 }?.let { pos = pos.copy(later = it) }
                     pos = NuvioCLiveNav.fit(pos, page())
                 }
                 if (list.size == leagues.size) gamesFailed = answered == 0 && leagues.isNotEmpty()

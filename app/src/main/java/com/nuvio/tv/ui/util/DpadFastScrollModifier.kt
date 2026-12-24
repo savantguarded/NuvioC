@@ -101,6 +101,7 @@ fun Modifier.dpadVerticalFastScroll(
     endTimeoutMs: Long = DEFAULT_END_TIMEOUT_MS,
     maxFrameDtSec: Float = DEFAULT_MAX_FRAME_DT_SEC,
     throttleHorizontalRepeats: Boolean = true,
+    startAtRepeat: Int = 1, // [fork] round 118 HOME_LANDING_118: earlier repeats of a held key are swallowed
 ): Modifier = composed {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -174,6 +175,9 @@ fun Modifier.dpadVerticalFastScroll(
             if (modeRef.get() != FastScrollMode.None) endFastScroll()
             return@onPreviewKeyEvent false
         }
+
+        // [fork] round 118: a press held a moment too long is still one step
+        if (native.repeatCount < startAtRepeat && modeRef.get() == FastScrollMode.None) return@onPreviewKeyEvent true
 
         // Vertical repeat: enter or extend fast-scroll drag mode.
         val sign = if (kc == KeyEvent.KEYCODE_DPAD_UP) -1 else 1

@@ -4,19 +4,22 @@
 use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use aiostreams_container::Options;
-use aiostreams_thumbs::{Renderer, Settings, Source, priority};
+use aiostreams_thumbs::{Renderer, Settings, Source};
 use jni::JNIEnv;
 use jni::objects::{JClass, JObjectArray, JString};
-use jni::sys::{jbyteArray, jint, jlong, jlongArray};
+use jni::sys::{jboolean, jbyteArray, jint, jlong, jlongArray};
 
 pub struct File {
     /// One per download that may run at the same time.
     sources: Vec<Mutex<Source>>,
     times: Vec<i64>,
     renderer: Mutex<Renderer>,
+    /// Whether the decoders were made while the film played.
+    playing: AtomicBool,
     /// Keyframes downloaded and not yet made, by their index.
     packets: Mutex<HashMap<usize, Vec<u8>>>,
 }
@@ -39,12 +42,18 @@ impl File {
             sources: vec![Mutex::new(source), Mutex::new(second)],
             times,
             renderer: Mutex::new(renderer),
+            playing: AtomicBool::new(false),
             packets: Mutex::new(HashMap::new()),
         })
     }
 
     pub fn times(&self) -> &[i64] {
         &self.times
+    }
+
+    /// How tall every picture of this file is; the width is the one asked for.
+    pub fn height(&self) -> usize {
+        lock(&self.renderer).height()
     }
 
     /// Downloads one keyframe and keeps it for `render`. Two threads may be in here at once.
@@ -62,6 +71,14 @@ impl File {
     pub fn render(&self, index: usize) -> Result<Vec<u8>, String> {
         let packet = lock(&self.packets).remove(&index).ok_or("nothing fetched")?;
         lock(&self.renderer).render(&packet).map_err(text)
+    }
+
+    /// Sets the calling thread's priority, and the decoders' with it.
+    pub fn yield_to_playback(&self, playing: bool) {
+        below_playback(playing);
+        if self.playing.swap(playing, Ordering::Relaxed) != playing {
+            lock(&self.renderer).release();
+        }
     }
 
     /// Forgets a keyframe that is no longer wanted.
@@ -83,6 +100,15 @@ fn text(e: aiostreams_thumbs::Error) -> String {
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Just below playback while the film is paused, far below it while it plays on (a Watch Party): with a software video
+/// decoder both share the processor. The decoders' own threads take the priority of the thread that makes them.
+fn below_playback(playing: bool) {
+    #[cfg(unix)]
+    unsafe {
+        libc::setpriority(libc::PRIO_PROCESS, 0, if playing { 17 } else { 4 });
+    }
 }
 
 /// Hands freed memory back to the system at once (M_PURGE; ignored before Android 9).
@@ -140,19 +166,26 @@ pub extern "system" fn Java_com_nuvio_tv_core_nuvioc_NuvioCSeekThumbsNative_time
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuvio_tv_core_nuvioc_NuvioCSeekThumbsNative_height(
+    mut env: JNIEnv, _class: JClass, handle: jlong,
+) -> jint {
+    guarded(&mut env, 0, |_| Ok(file(handle)?.height() as jint))
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_nuvio_tv_core_nuvioc_NuvioCSeekThumbsNative_fetch(
     mut env: JNIEnv, _class: JClass, handle: jlong, index: jint,
 ) {
     guarded(&mut env, (), |_| file(handle)?.fetch(index.max(0) as usize))
 }
 
-/// Call on a thread of its own: it moves that thread below playback for good.
+/// Call on a thread of its own: it moves that thread below playback.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_nuvio_tv_core_nuvioc_NuvioCSeekThumbsNative_render(
-    mut env: JNIEnv, _class: JClass, handle: jlong, index: jint,
+    mut env: JNIEnv, _class: JClass, handle: jlong, index: jint, playing: jboolean,
 ) -> jbyteArray {
-    priority::background();
     guarded(&mut env, std::ptr::null_mut(), |env| {
+        file(handle)?.yield_to_playback(playing != 0);
         let jpeg = file(handle)?.render(index.max(0) as usize)?;
         Ok(env.byte_array_from_slice(&jpeg).map_err(|e| format!("file: {e}"))?.into_raw())
     })

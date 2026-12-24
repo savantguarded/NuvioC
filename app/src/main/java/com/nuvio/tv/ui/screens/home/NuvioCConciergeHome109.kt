@@ -6,7 +6,7 @@ package com.nuvio.tv.ui.screens.home
 // inside Home's own rows so focus, glide,
 // scrolling and coming back work as everywhere else.
 // The bar's hero is the pick that is lit: its clearlogo and one sentence, in the same place as any other hero text. It has
-// no film id, so meta add-ons and enrichment never touch it. While the bar is focused the light moves on every 3.4 s; it
+// no film id, so meta add-ons and enrichment never touch it. While the bar is focused the light moves on every 7 s; it
 // stops after three rounds, when focus leaves, and when the app is not in front.
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -219,7 +219,7 @@ internal fun nuvioCConciergeBorder(shape: RoundedCornerShape): Border {
 }
 
 private const val SLANT = 20
-private const val LIGHT_MS = 3_400L
+private val LIGHT_MS = if (NuvioCFeatures.CONCIERGE_CALM_118) 7_000L else 3_400L
 private const val DIM = 0.58f
 
 @Composable

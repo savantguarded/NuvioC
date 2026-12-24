@@ -1952,6 +1952,13 @@ fun PlayerRuntimeController.onEvent(
                 )
             }
         }
+        else -> nuvioCOnEvent118b(event, showPlaybackControls)
+    }
+}
+
+/** [fork] round 118: the rest of [onEvent], in a function of its own so that Android compiles it. */
+internal fun PlayerRuntimeController.nuvioCOnEvent118b(event: PlayerEvent, showPlaybackControls: Boolean) {
+    when (event) {
         is PlayerEvent.OnSetPlaybackSpeed -> {
             if (partyBlocksControl()) return
             partyRateNudge = null
@@ -2203,6 +2210,13 @@ fun PlayerRuntimeController.onEvent(
             loadDiscTitleLanguages()
         }
         is PlayerEvent.OnSelectDiscTitle -> selectDiscTitle(event.name)
+        else -> nuvioCOnEvent118c(event, showPlaybackControls)
+    }
+}
+
+/** [fork] round 118: the rest of [onEvent], in a function of its own so that Android compiles it. */
+internal fun PlayerRuntimeController.nuvioCOnEvent118c(event: PlayerEvent, showPlaybackControls: Boolean) {
+    when (event) {
         PlayerEvent.OnRetry -> {
             cancelStreamFallback()
             hasRenderedFirstFrame = false
@@ -2493,6 +2507,7 @@ fun PlayerRuntimeController.onEvent(
                 }
             }
         }
+        else -> Unit
     }
 }
 

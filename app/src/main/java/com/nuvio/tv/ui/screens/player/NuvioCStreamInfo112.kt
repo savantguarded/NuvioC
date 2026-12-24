@@ -147,8 +147,8 @@ internal fun NuvioCSimpleInfoPanel112(viewModel: PlayerViewModel, hdrDim: Boolea
             AnimatedVisibility(visibleState = shown, enter = NuvioCPanelMotion74.enter(false), modifier = Modifier.align(Alignment.BottomEnd)) {
                 NuvioCPanelContent {
                     Column(
-                        Modifier.padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)).nuvioCHdrDim(hdrDim, isolated = true).then(if (NuvioCFeatures.STREAM_INFO_TILES_114) Modifier.nuvioCPanel70(370.dp, frame = false) else Modifier.nuvioCPanel70(NuvioCPanels69.WIDE)),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                        Modifier.padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)).nuvioCHdrDim(hdrDim, isolated = true).then(if (NuvioCFeatures.STREAM_INFO_118) Modifier.nuvioCPanel70(NUVIO_C_INFO_WIDTH_118, frame = false) else if (NuvioCFeatures.STREAM_INFO_TILES_114) Modifier.nuvioCPanel70(370.dp, frame = false) else Modifier.nuvioCPanel70(NuvioCPanels69.WIDE)),
+                        verticalArrangement = Arrangement.spacedBy(if (NuvioCFeatures.STREAM_INFO_118) 9.dp else 7.dp)
                     ) {
                         Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.cd_stream_info), Modifier.weight(1f).padding(start = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
@@ -161,6 +161,7 @@ internal fun NuvioCSimpleInfoPanel112(viewModel: PlayerViewModel, hdrDim: Boolea
                                 shape = ButtonDefaults.shape(RoundedCornerShape(50))
                             ) { Text(stringResource(R.string.nuvio_c_info112_nerds), fontSize = 13.5.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
                         }
+                        if (NuvioCFeatures.STREAM_INFO_118) { Blocks118(data, visual); return@Column }
                         val with = stringResource(R.string.nuvio_c_info112_played_with)
                         val addon = stringResource(R.string.nuvio_c_info112_sub_addon); val inside = stringResource(R.string.nuvio_c_info112_sub_inside)
                         val embedded = stringResource(R.string.stream_info_subtitle_source_embedded)
@@ -171,6 +172,15 @@ internal fun NuvioCSimpleInfoPanel112(viewModel: PlayerViewModel, hdrDim: Boolea
             }
         }
     }
+}
+
+@Composable
+private fun Blocks118(data: StreamInfoData?, visual: String?) {
+    val none = stringResource(R.string.nuvio_c_info118_off)
+    val addon = stringResource(R.string.nuvio_c_info118_addon); val inside = stringResource(R.string.nuvio_c_info112_sub_inside)
+    val embedded = stringResource(R.string.stream_info_subtitle_source_embedded)
+    val blocks = remember(data, visual) { nuvioCInfoBlocks118(data ?: StreamInfoData(), visual, none, addon, inside, embedded) { languageCodeToName(it) } }
+    NuvioCInfoBlocks118(blocks, data?.filename)
 }
 
 /** [fork] round 114 STREAM_INFO_TILES_114: two a row, the file (its name is long) across the whole panel; an odd one out is wide too. */
