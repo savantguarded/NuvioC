@@ -3959,6 +3959,7 @@ private fun PlayerControlsOverlay(
                                 )
                             }
                             NuvioCOsdButton.PLAY, NuvioCOsdButton.PARTY, NuvioCOsdButton.REPORT -> Unit // [fork] round 32: placed by the loops below
+                            NuvioCOsdButton.QUEUE -> Unit // [fork] round 120: Modern controls only
                         }
                     }
                     val nuvioCPartyButton: @Composable (Boolean) -> Unit = { highlighted ->
