@@ -2,10 +2,7 @@
 <resources>
 
     <!-- Nuvio-test additions -->
-    <string name="nav_calendar">Koledar</string>
-    <string name="calendar_title">Koledar</string>
     <string name="calendar_view_list">Seznam</string>
-    <string name="calendar_view_month">Mesec</string>
     <string name="calendar_view_week">Teden</string>
     <string name="calendar_next_from">Naslednje iz: %1$s</string>
     <string name="calendar_times_in">Časovni pas: %1$s</string>
@@ -53,8 +50,6 @@
         <item quantity="few">Še %1$d naslovi</item>
         <item quantity="other">Še %1$d naslovov</item>
     </plurals>
-    <string name="calendar_empty_title">Še ničesar ne spremljate</string>
-    <string name="calendar_empty_subtitle">Tu bodo prikazane serije, ki jih gledate ali shranite</string>
     <string name="calendar_quiet_title">Zaenkrat mirno</string>
     <plurals name="calendar_quiet_subtitle">
         <item quantity="one">V vaših serijah nič novega v naslednjem dnevu</item>
