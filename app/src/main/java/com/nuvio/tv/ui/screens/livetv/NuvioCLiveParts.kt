@@ -119,7 +119,7 @@ internal fun ChannelTile(ch: LiveChannel, width: Dp, height: Dp, modifier: Modif
     var shown by remember(ch.logo) { mutableStateOf(false) }
     Box(modifier.size(width, height).clip(RoundedCornerShape(6.dp)).background(Color(0xFF1D2530)), contentAlignment = Alignment.Center) {
         if (!shown) {
-            val short = remember(ch.name) { ch.name.split(' ').filter { it.isNotBlank() }.let { w -> if (w.size == 1) w[0].take(6) else w.take(4).joinToString("") { it.take(1) } }.uppercase() }
+            val short = remember(ch.name) { com.nuvio.tv.core.nuvioc.NuvioCRound117Rules.initials(ch.name) }
             Text(short, style = MaterialTheme.typography.bodyMedium.merge(live((height.value * 0.3f).roundToInt().coerceIn(7, 20), FontWeight.SemiBold)), color = Color(0xFFC9D0DA), maxLines = 1)
         }
         if (ch.logo.isNotEmpty()) AsyncImage(model = ch.logo, contentDescription = null, contentScale = ContentScale.Fit, onSuccess = { shown = true }, modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 3.dp))

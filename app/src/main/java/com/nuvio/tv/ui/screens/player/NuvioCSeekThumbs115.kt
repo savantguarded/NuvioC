@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -61,6 +63,10 @@ internal object NuvioCSeekThumbUi {
     /** A picture is on screen: the title block and chapter name step aside, the bar shows its knob and where you were. */
     var shown by mutableStateOf(false)
     var originMs by mutableLongStateOf(-1L)
+    /** Round 117: pictures can be made for this file, so a held key may wait for OK. */
+    @Volatile var ready = false
+    /** Round 117: Back was pressed: the picture goes at once. */
+    @Volatile var cancelled = false
     /** The seek bar on screen (window px). */
     var barLeft by mutableFloatStateOf(0f)
     var barTop by mutableFloatStateOf(0f)
@@ -125,11 +131,16 @@ internal fun NuvioCSeekThumbHost(
         thumbs?.start()
         onDispose {
             thumbs?.stop()
+            NuvioCSeekThumbUi.ready = false
             NuvioCSeekThumbUi.shown = false
             NuvioCSeekThumbUi.originMs = -1L
         }
     }
     if (thumbs == null) return
+    LaunchedEffect(thumbs, thumbs.usable) { NuvioCSeekThumbUi.ready = thumbs.usable }
+    LaunchedEffect(uiState.pendingPreviewSeekPosition == null) { // round 117: something else moved the film while looking
+        if (uiState.pendingPreviewSeekPosition == null && viewModel.controller.pendingPreviewSeekPosition == null) viewModel.controller.nuvioCEndLook117(play = false)
+    }
 
     LaunchedEffect(thumbs, playing) {
         if (!playing) return@LaunchedEffect
@@ -143,10 +154,11 @@ internal fun NuvioCSeekThumbHost(
     LaunchedEffect(thumbs, pending != null) {
         if (pending != null) {
             NuvioCSeekThumbUi.originMs = viewModel.controller.currentPlaybackPositionMs() ?: -1L
+            NuvioCSeekThumbUi.cancelled = false
             delay(HOLD_MS)
             holding = true
         } else if (holding) {
-            delay(LINGER_MS) // the film needs a moment to arrive at the same picture
+            if (!NuvioCSeekThumbUi.cancelled) delay(LINGER_MS) // the film needs a moment to arrive at the same picture
             holding = false
         }
     }
@@ -154,7 +166,8 @@ internal fun NuvioCSeekThumbHost(
         if (pending != null) pointer = pending
         if (holding && pending != null) thumbs.want(pending)
     }
-    val shown = holding && barVisible && thumbs.picture != null
+    val looking = NuvioCFeatures.SEEK_OK_117 && thumbs.usable && pending != null
+    val shown = holding && barVisible && (thumbs.picture != null || looking) // round 117: a box with a spinner until the first one is there
     LaunchedEffect(shown) { NuvioCSeekThumbUi.shown = shown }
     LaunchedEffect(thumbs, holding) {
         if (!holding) {
@@ -170,29 +183,41 @@ internal fun NuvioCSeekThumbHost(
     // the fade out still needs the picture after `clear`
     var last by remember(thumbs) { mutableStateOf<NuvioCSeekThumbs.Picture?>(null) }
     thumbs.picture?.let { last = it }
+    val waiting = NuvioCFeatures.SEEK_OK_117 && thumbs.loading
+    val clear by animateFloatAsState(if (waiting) 0.35f else 1f, tween(if (waiting) 400 else 120), label = "seekThumbWaits")
     val timeAtRight = rememberUpdatedState(uiState.showControls)
 
     CompositionLocalProvider(LocalNuvioCHdrDim provides hdrDim, LocalLayoutDirection provides LayoutDirection.Ltr) {
         AnimatedVisibility(shown, Modifier.fillMaxSize(), enter = fadeIn(tween(120)), exit = fadeOut(tween(FADE_MS))) {
-            val image = last?.image ?: return@AnimatedVisibility
+            val image = if (pending == null || thumbs.picture != null) last?.image else null // never one from an earlier hold
+            val tall = if (NuvioCFeatures.SEEK_OK_117) 180.dp else 135.dp
             Box(Modifier.fillMaxSize()) {
                 val shape = RoundedCornerShape(10.dp)
-                Image(
-                    bitmap = image, contentDescription = null, contentScale = ContentScale.Fit,
-                    colorFilter = nuvioCOsdColorFilter(),
-                    modifier = Modifier
+                Box(
+                    Modifier
                         .layout { measurable, constraints ->
                             val ui = NuvioCSeekThumbUi
-                            val scale = minOf(240.dp.toPx() / image.width, 135.dp.toPx() / image.height)
-                            val p = measurable.measure(Constraints.fixed((image.width * scale).roundToInt(), (image.height * scale).roundToInt()))
+                            val w = image?.width ?: 16
+                            val h = image?.height ?: 9
+                            val scale = minOf((tall * (16f / 9f)).toPx() / w, tall.toPx() / h)
+                            val p = measurable.measure(Constraints.fixed((w * scale).roundToInt(), (h * scale).roundToInt()))
                             layout(constraints.maxWidth, constraints.maxHeight) {
                                 val x = NuvioCSeekThumbRules.place(ui.barLeft + ui.barWidth * fraction, p.width.toFloat(), ui.barLeft, ui.barLeft + ui.barWidth)
                                 p.place(x.roundToInt(), (ui.barTop - 38.dp.toPx()).roundToInt() - p.height)
                             }
                         }
                         .clip(shape)
-                        .border(2.dp, nuvioCOsd(Color.White.copy(alpha = 0.9f)), shape)
-                )
+                        .background(Color(0xFF14161A))
+                        .border(2.dp, nuvioCOsd(Color.White.copy(alpha = 0.9f)), shape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (image != null) Image(
+                        bitmap = image, contentDescription = null, contentScale = ContentScale.Fit, colorFilter = nuvioCOsdColorFilter(),
+                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = clear }
+                    )
+                    // round 117: the old picture dims while the one for this place is on its way
+                    if (waiting && clear < 0.5f) com.nuvio.tv.ui.components.LoadingIndicator(Modifier.size(28.dp))
+                }
                 val chapter = PlayerChapters.indexAt(uiState.chapters, pointer).takeIf { uiState.showChapterTitle && it >= 0 }
                     ?.let { uiState.chapters[it].title ?: stringResource(R.string.player_chapter_number, it + 1) }
                 val jump = NuvioCSeekThumbRules.jump(NuvioCSeekThumbUi.originMs.coerceAtLeast(0L), pointer)

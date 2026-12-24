@@ -15,10 +15,13 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -37,48 +40,72 @@ internal object NuvioCSeekThumbsNative {
     /** [headers] alternates names and values. */
     @JvmStatic external fun open(url: String, headers: Array<String>, width: Int): Long
     @JvmStatic external fun times(handle: Long): LongArray
+    /** Downloads one picture's data; two threads may be in here at once. */
     @JvmStatic external fun fetch(handle: Long, index: Int)
-    /** The JPEG of the picture fetched last. Puts the calling thread below playback for good. */
-    @JvmStatic external fun render(handle: Long): ByteArray
+    /** The JPEG of a picture fetched before. Puts the calling thread below playback for good. */
+    @JvmStatic external fun render(handle: Long, index: Int): ByteArray
+    /** Forgets a fetched picture that is no longer wanted. */
+    @JvmStatic external fun discard(handle: Long, index: Int)
     /** Frees the decoders until the next picture. */
     @JvmStatic external fun release(handle: Long)
     @JvmStatic external fun close(handle: Long)
 }
 
-/** The pictures of one file. One request and one decode at a time; the newest place asked for always wins. */
+/**
+ * The pictures of one file; the newest place asked for always wins. Round 117: up to two downloads at once, and the next
+ * one runs while a picture is being made (it was one step after the other, too slow for 4K on a TV).
+ */
 internal class NuvioCSeekThumbs(context: Context, private val url: String, private val headers: Map<String, String>) {
     class Picture(val image: ImageBitmap, val timeMs: Long)
 
     var picture by mutableStateOf<Picture?>(null)
         private set
+    /** True while the picture for the newest place is still on its way. */
+    var loading by mutableStateOf(false)
+        private set
+    /** The file's index is read and pictures can be made. */
+    var usable by mutableStateOf(false)
+        private set
 
-    /** False once seeking ended: a picture still on its way is kept, not shown. */
-    @Volatile private var seeking = false
+    private sealed interface Event {
+        data object Prepare : Event
+        data object Want : Event
+        class Fetched(val index: Int, val ms: Long, val error: IOException?) : Event
+        class Made(val index: Int, val ms: Long, val jpeg: ByteArray?, val error: IOException?) : Event
+    }
+
+    /** The newest place asked for; -1 once seeking ended: a picture still on its way is kept, not shown. */
+    @Volatile private var latest = -1L
+    /** Given up for this file. */
+    @Volatile private var over = false
     private val app = context.applicationContext
-    private val wants = Channel<Long>(Channel.CONFLATED)
+    private val events = Channel<Event>(Channel.UNLIMITED)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     fun start() { scope.launch { work() } }
 
     /** Reads the file's index, so the first picture only waits for itself. */
-    fun prepare() { wants.trySend(PREPARE) }
+    fun prepare() { events.trySend(Event.Prepare) }
 
     fun want(ms: Long) {
-        seeking = true
-        wants.trySend(ms.coerceAtLeast(0L))
+        if (over) return
+        latest = ms.coerceAtLeast(0L)
+        loading = true
+        events.trySend(Event.Want)
     }
 
     /** Seeking is over: the next one must not open on this one's last picture. */
     fun clear() {
-        seeking = false
-        while (wants.tryReceive().isSuccess) Unit
+        latest = -1L
+        loading = false
         picture = null
     }
 
     fun stop() {
-        seeking = false
+        latest = -1L
         scope.cancel()
         picture = null
+        usable = false
     }
 
     private suspend fun work() {
@@ -87,53 +114,116 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         var warm = false
         var failures = 0
         var retryAt = 0L
+        val fetching = HashMap<Int, Job>()
+        val fetched = ArrayList<Int>() // downloaded, oldest first
+        var fetchMs = 0L
+        var making: Int? = null
+        var failed = -1
         val kept = object : LinkedHashMap<Int, ByteArray>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>) = size > KEPT
         }
+
+        fun show(index: Int, jpeg: ByteArray, newest: Boolean) {
+            if (latest < 0) return
+            if (picture?.timeMs != times[index]) BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.let { picture = Picture(it.asImageBitmap(), times[index]) }
+            if (newest) loading = false
+        }
+
+        /** True = no more pictures for this file. */
+        fun failure(e: IOException): Boolean {
+            failures++
+            val message = e.message.orEmpty()
+            val stop = NuvioCSeekThumbRules.givesUp(message, opened = handle != 0L, failures)
+            Log.i(TAG, if (stop) "no more pictures for this file: $message" else "picture failed ($failures): $message")
+            if (stop) lastMade = "None: ${message.substringBefore("http").trim().trimEnd(':').take(60)}"
+            return stop
+        }
+
+        val jobs = CoroutineScope(scope.coroutineContext + SupervisorJob()) // so the file is closed only after the last call into it
         try {
             while (true) {
-                val ms = if (warm) withTimeoutOrNull(IDLE_MS) { wants.receive() } else wants.receive()
-                if (ms == null) { // nobody has asked for a while: give the decoders' memory back
+                val quiet = warm && making == null && fetching.isEmpty()
+                val e = if (quiet) withTimeoutOrNull(IDLE_MS) { events.receive() } else events.receive()
+                if (e == null) { // nobody has asked for a while: give the decoders' memory back
                     NuvioCSeekThumbsNative.release(handle)
                     warm = false
                     continue
                 }
-                if (System.nanoTime() / 1_000_000 < retryAt) continue
-                if (shortOfMemory()) {
-                    if (warm) NuvioCSeekThumbsNative.release(handle)
-                    warm = false
-                    kept.clear()
-                    continue
+                when (e) {
+                    is Event.Fetched -> {
+                        fetching.remove(e.index)
+                        if (e.error == null) { fetched.add(e.index); fetchMs = e.ms } else { failed = e.index; if (failure(e.error)) return }
+                    }
+                    is Event.Made -> {
+                        making = null
+                        if (e.jpeg != null) {
+                            failures = 0
+                            kept[e.index] = e.jpeg
+                            lastMade = NuvioCSeekThumbRules.timing(fetchMs, e.ms)
+                            show(e.index, e.jpeg, newest = false)
+                        } else if (e.error != null) { failed = e.index; if (failure(e.error)) return }
+                    }
+                    else -> Unit
                 }
-                try {
-                    if (handle == 0L) {
+                if (handle == 0L) {
+                    if (System.nanoTime() / 1_000_000 < retryAt) { loading = false; continue }
+                    try {
                         handle = NuvioCSeekThumbsNative.open(url, headers.flatMap { listOf(it.key, it.value) }.toTypedArray(), WIDTH)
                         times = NuvioCSeekThumbsNative.times(handle)
+                        usable = times.isNotEmpty()
+                        failures = 0
                         Log.i(TAG, "index read: ${times.size} pictures")
+                    } catch (x: IOException) {
+                        if (failure(x)) return
+                        retryAt = System.nanoTime() / 1_000_000 + RETRY_MS
+                        loading = false
+                        continue
                     }
-                    if (ms == PREPARE) continue
-                    val index = NuvioCSeekThumbRules.closest(times, ms)
-                    if (index < 0 || picture?.timeMs == times[index]) continue
-                    val jpeg = kept[index] ?: run {
-                        NuvioCSeekThumbsNative.fetch(handle, index)
+                }
+                val ms = latest
+                val index = if (ms < 0) -1 else NuvioCSeekThumbRules.closest(times, ms)
+                if (index != failed) failed = -1
+                if (index >= 0) {
+                    val ready = kept[index]
+                    if (ready != null) show(index, ready, newest = true)
+                    else if (index == failed) loading = false
+                    else if (shortOfMemory()) loading = false
+                    else if (NuvioCSeekThumbRules.fetchNow(index, fetching.keys, fetched, making)) {
+                        val file = handle
+                        fetching[index] = jobs.launch(Dispatchers.IO) {
+                            val from = System.nanoTime()
+                            val error = try { NuvioCSeekThumbsNative.fetch(file, index); null } catch (x: IOException) { x }
+                            events.trySend(Event.Fetched(index, (System.nanoTime() - from) / 1_000_000, error))
+                        }
+                    }
+                }
+                if (making == null && fetched.isNotEmpty()) {
+                    val pick = if (index in fetched) index else fetched.last()
+                    // the others are older than this one: making them would only hold up the next
+                    fetched.forEach { if (it != pick) NuvioCSeekThumbsNative.discard(handle, it) }
+                    fetched.clear()
+                    if (ms < 0) NuvioCSeekThumbsNative.discard(handle, pick)
+                    else {
+                        making = pick
                         warm = true
-                        withContext(renderer) { NuvioCSeekThumbsNative.render(handle) }.also { kept[index] = it }
+                        val file = handle
+                        jobs.launch(renderer) {
+                            val from = System.nanoTime()
+                            var error: IOException? = null
+                            val jpeg = try { NuvioCSeekThumbsNative.render(file, pick) } catch (x: IOException) { error = x; null }
+                            events.trySend(Event.Made(pick, (System.nanoTime() - from) / 1_000_000, jpeg, error))
+                        }
                     }
-                    if (seeking) BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.let { picture = Picture(it.asImageBitmap(), times[index]) }
-                    failures = 0
-                } catch (e: IOException) {
-                    failures++
-                    val message = e.message.orEmpty()
-                    if (NuvioCSeekThumbRules.givesUp(message, opened = handle != 0L, failures)) {
-                        Log.i(TAG, "no more pictures for this file: $message")
-                        return
-                    }
-                    Log.i(TAG, "picture failed ($failures): $message")
-                    if (handle == 0L) retryAt = System.nanoTime() / 1_000_000 + RETRY_MS
                 }
             }
         } finally {
-            if (handle != 0L) NuvioCSeekThumbsNative.close(handle)
+            over = true
+            usable = false
+            loading = false
+            if (handle != 0L) withContext(NonCancellable) {
+                jobs.coroutineContext[Job]?.children?.toList()?.joinAll()
+                NuvioCSeekThumbsNative.close(handle)
+            }
         }
     }
 
@@ -143,17 +233,19 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         info.lowMemory
     }.getOrDefault(false)
 
-    private companion object {
-        const val TAG = "NuvioCSeekThumbs"
-        const val PREPARE = -1L
-        const val WIDTH = 480
-        /** JPEGs kept for going back, about 25 KB each. */
-        const val KEPT = 64
-        const val IDLE_MS = 8_000L
-        const val RETRY_MS = 10_000L
+    companion object {
+        /** Round 117: how long the last picture took, for Diagnostics; until the app restarts. */
+        @Volatile var lastMade: String? = null
+
+        private const val TAG = "NuvioCSeekThumbs"
+        private const val WIDTH = 640
+        /** JPEGs kept for going back, about 40 KB each. */
+        private const val KEPT = 64
+        private const val IDLE_MS = 8_000L
+        private const val RETRY_MS = 10_000L
 
         /** Pictures are decoded on a thread of their own, because it stays below playback; it ends when unused. */
-        val renderer = ThreadPoolExecutor(1, 1, 15, TimeUnit.SECONDS, LinkedBlockingQueue()) { Thread(it, "nuvio-c-thumbs") }
+        private val renderer = ThreadPoolExecutor(1, 1, 15, TimeUnit.SECONDS, LinkedBlockingQueue()) { Thread(it, "nuvio-c-thumbs") }
             .apply { allowCoreThreadTimeOut(true) }.asCoroutineDispatcher()
     }
 }

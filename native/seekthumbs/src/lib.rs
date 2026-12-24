@@ -1,6 +1,7 @@
 //! JNI for `com.nuvio.tv.core.nuvioc.NuvioCSeekThumbsNative`. Every call blocks and does one thing; which picture is
 //! wanted, when to stop and what to keep is decided in Kotlin (`NuvioCSeekThumbs.kt`).
 
+use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -12,9 +13,12 @@ use jni::objects::{JClass, JObjectArray, JString};
 use jni::sys::{jbyteArray, jint, jlong, jlongArray};
 
 pub struct File {
-    source: Mutex<Source>,
+    /// One per download that may run at the same time.
+    sources: Vec<Mutex<Source>>,
+    times: Vec<i64>,
     renderer: Mutex<Renderer>,
-    packet: Mutex<Option<Vec<u8>>>,
+    /// Keyframes downloaded and not yet made, by their index.
+    packets: Mutex<HashMap<usize, Vec<u8>>>,
 }
 
 impl File {
@@ -29,33 +33,44 @@ impl File {
         // Two decoders only ever hold half a picture each, which takes less memory than one that holds it all.
         let settings = Settings { width, workers: 2, ..Settings::default() };
         let renderer = source.renderer(settings);
-        Ok(File { source: Mutex::new(source), renderer: Mutex::new(renderer), packet: Mutex::new(None) })
+        let times = source.keyframes().entries.iter().map(|k| k.time_ms as i64).collect();
+        let second = source.fork();
+        Ok(File {
+            sources: vec![Mutex::new(source), Mutex::new(second)],
+            times,
+            renderer: Mutex::new(renderer),
+            packets: Mutex::new(HashMap::new()),
+        })
     }
 
-    pub fn times(&self) -> Vec<i64> {
-        lock(&self.source).keyframes().entries.iter().map(|k| k.time_ms as i64).collect()
+    pub fn times(&self) -> &[i64] {
+        &self.times
     }
 
-    /// Downloads one keyframe and keeps it for `render`.
+    /// Downloads one keyframe and keeps it for `render`. Two threads may be in here at once.
     pub fn fetch(&self, index: usize) -> Result<(), String> {
-        *lock(&self.packet) = None;
-        let mut source = lock(&self.source);
-        if index >= source.keyframes().entries.len() {
+        if index >= self.times.len() {
             return Err("no such keyframe".into());
         }
+        let mut source = self.sources.iter().find_map(|s| s.try_lock().ok()).unwrap_or_else(|| lock(&self.sources[0]));
         let packet = source.packet(index).map_err(text)?;
-        *lock(&self.packet) = Some(packet);
+        lock(&self.packets).insert(index, packet);
         Ok(())
     }
 
-    /// The JPEG of the keyframe fetched last.
-    pub fn render(&self) -> Result<Vec<u8>, String> {
-        let packet = lock(&self.packet).take().ok_or("nothing fetched")?;
+    /// The JPEG of a keyframe fetched before.
+    pub fn render(&self, index: usize) -> Result<Vec<u8>, String> {
+        let packet = lock(&self.packets).remove(&index).ok_or("nothing fetched")?;
         lock(&self.renderer).render(&packet).map_err(text)
     }
 
+    /// Forgets a keyframe that is no longer wanted.
+    pub fn discard(&self, index: usize) {
+        lock(&self.packets).remove(&index);
+    }
+
     pub fn release(&self) {
-        *lock(&self.packet) = None;
+        lock(&self.packets).clear();
         lock(&self.renderer).release();
         purge();
     }
@@ -119,7 +134,7 @@ pub extern "system" fn Java_com_nuvio_tv_core_nuvioc_NuvioCSeekThumbsNative_time
     guarded(&mut env, std::ptr::null_mut(), |env| {
         let times = file(handle)?.times();
         let array = env.new_long_array(times.len() as i32).map_err(|e| format!("file: {e}"))?;
-        env.set_long_array_region(&array, 0, &times).map_err(|e| format!("file: {e}"))?;
+        env.set_long_array_region(&array, 0, times).map_err(|e| format!("file: {e}"))?;
         Ok(array.into_raw())
     })
 }
@@ -134,12 +149,22 @@ pub extern "system" fn Java_com_nuvio_tv_core_nuvioc_NuvioCSeekThumbsNative_fetc
 /// Call on a thread of its own: it moves that thread below playback for good.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_nuvio_tv_core_nuvioc_NuvioCSeekThumbsNative_render(
-    mut env: JNIEnv, _class: JClass, handle: jlong,
+    mut env: JNIEnv, _class: JClass, handle: jlong, index: jint,
 ) -> jbyteArray {
     priority::background();
     guarded(&mut env, std::ptr::null_mut(), |env| {
-        let jpeg = file(handle)?.render()?;
+        let jpeg = file(handle)?.render(index.max(0) as usize)?;
         Ok(env.byte_array_from_slice(&jpeg).map_err(|e| format!("file: {e}"))?.into_raw())
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_nuvio_tv_core_nuvioc_NuvioCSeekThumbsNative_discard(
+    mut env: JNIEnv, _class: JClass, handle: jlong, index: jint,
+) {
+    guarded(&mut env, (), |_| {
+        file(handle)?.discard(index.max(0) as usize);
+        Ok(())
     })
 }
 

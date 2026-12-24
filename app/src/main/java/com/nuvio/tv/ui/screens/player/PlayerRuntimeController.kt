@@ -621,6 +621,8 @@ class PlayerRuntimeController(
     internal var nuvioCAutoInternalUrl: String? = null // [fork] round 105 SUB_SOURCE_105: the stream whose built-in subtitle was picked by itself
     internal var nuvioCSubHold106: NuvioCSubHold106? = null // [fork] round 106 SUB_HOLD_106: the built-in subtitle on screen while the add-on one gets ready
     internal var nuvioCSubHoldArming106: Boolean = false
+    internal var nuvioCLook117: Boolean = false // [fork] round 117 SEEK_OK_117: a held seek is waiting for OK or Back
+    internal var nuvioCLookResumes117: Boolean = false
     internal var nuvioCRetriedSource116: String? = null // [fork] round 116 SOURCE_RETRY_116: the source already opened a second time
     internal var nuvioCFallingBack116: Boolean = false // [fork] round 116: the stream being set is a fallback, not a choice
     internal var isUserExplicitSubtitleSelection: Boolean = false

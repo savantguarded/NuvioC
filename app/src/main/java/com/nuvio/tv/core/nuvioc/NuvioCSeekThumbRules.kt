@@ -44,6 +44,13 @@ internal object NuvioCSeekThumbRules {
         return !opened && message.startsWith("file:")
     }
 
+    /** Round 117: at most two downloads at once, and nothing twice. */
+    fun fetchNow(index: Int, fetching: Set<Int>, fetched: List<Int>, making: Int?): Boolean =
+        index !in fetching && index !in fetched && index != making && fetching.size < 2
+
+    /** "Loaded in 0.6 s, made in 1.9 s". */
+    fun timing(fetchMs: Long, makeMs: Long): String = String.format(Locale.US, "Loaded in %.1f s, made in %.1f s", fetchMs / 1000f, makeMs / 1000f)
+
     private val ANSWERED = Regex("answered (\\d{3})")
     const val MAX_FAILURES = 3
 

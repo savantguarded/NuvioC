@@ -266,8 +266,8 @@ http://s/stray""".reader().buffered()) { got += it }
 
     @Test
     fun `the scoreboard day covers the day here`() {
-        assertTrue(NuvioCLiveSports.url("soccer/eng.1", LocalDate.of(2026, 12, 23), ZoneId.of("Africa/Lagos")).endsWith("dates=20261222-20261223"))
-        assertTrue(NuvioCLiveSports.url("soccer/eng.1", LocalDate.of(2026, 12, 23), ZoneId.of("America/New_York")).endsWith("dates=20261223"))
+        assertEquals(listOf("20261222", "20261223"), NuvioCLiveSports.urls("soccer/eng.1", LocalDate.of(2026, 12, 23), ZoneId.of("Africa/Lagos")).map { it.substringAfter("dates=") }) // never a range: ESPN answers 400
+        assertEquals(listOf("20261223"), NuvioCLiveSports.urls("soccer/eng.1", LocalDate.of(2026, 12, 23), ZoneId.of("America/New_York")).map { it.substringAfter("dates=") })
         assertTrue(NuvioCLiveSports.DEFAULT.all { d -> NuvioCLiveSports.LEAGUES.any { it.id == d } })
     }
 }

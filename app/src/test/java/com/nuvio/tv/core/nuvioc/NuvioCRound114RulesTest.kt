@@ -55,7 +55,7 @@ class NuvioCRound114RulesTest {
 
     @Test
     fun `a day two weeks away is asked for by its own date`() {
-        val url = NuvioCLiveSports.url("soccer/eng.1", LocalDate.of(2027, 1, 6), ZoneId.of("Africa/Lagos"))
-        assertTrue(url, url.endsWith("dates=20270105-20270106"))
+        val urls = NuvioCLiveSports.urls("soccer/eng.1", LocalDate.of(2027, 1, 6), ZoneId.of("Africa/Lagos"))
+        assertEquals(listOf("20270105", "20270106"), urls.map { it.substringAfter("dates=") })
     }
 }

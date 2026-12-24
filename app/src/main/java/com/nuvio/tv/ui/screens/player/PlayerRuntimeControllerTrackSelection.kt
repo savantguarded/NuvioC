@@ -34,6 +34,7 @@ internal fun PlayerRuntimeController.showSeekOverlayTemporarily() {
     _uiState.update { it.copy(showSeekOverlay = true) }
     hideSeekOverlayJob = scope.launch {
         delay(1500)
+        if (nuvioCLooking117) return@launch // [fork] round 117: stays until OK or Back
         _uiState.update { it.copy(showSeekOverlay = false) }
     }
 }

@@ -5,15 +5,14 @@ Rewrite this file at the end of every build session (do not append, keep it shor
 Updated: 2026-12-24. Published: rounds 114, 115 and 116 together (run 51473062006), after 112 and 113 (run 51437677793). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- Round 117 (canvas "Nuvio C: Round 117"): `SEEK_OK_117`, `LIVE_NAMES_117`, `WATCH_FIT_117`; Sports asks ESPN one New York day at a time (ranges answer 400 since December 2026), no switch. The seek library was rebuilt: two downloads at once. Tests: `NuvioCRound117Test.kt`. Diagnostics shows Last seek picture (load and make time): ask for it before changing anything there.
 - Round 116 (canvas "Nuvio C: Round 116"): six switches ending in `_116`. Without a switch: the new Live TV errors, the wider Add a channel, Multiview beside Search, the round controls, the line without a guide, the name About. Tests: `NuvioCRound116Test.kt`.
 - Round 116, two causes NOT PROVEN: the skipped first source (faults fixed: no second try, clock started too early, a fallback was remembered as the preferred release) and the pause after a few seconds (subtitle matching reads up to 24 MB of the same file; it now waits). Settings, Diagnostics shows Last skipped source and Last rebuffer: ask for those first.
-- Round 115 (canvas "Nuvio C: Seek thumbnails"): `SEEK_THUMBS_115`. Tests: `NuvioCRound115Test.kt`. Engine tried on a computer, never on a TV.
-- Round 114 (canvas "Nuvio C: Round 114"): ten switches ending in `_114`. Tests: `NuvioCRound114*Test.kt`. Not proven: how far ahead ESPN lists games, and the look on a TV.
-- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 116.
+- Rounds 114 and 115: switches ending in `_114`, and `SEEK_THUMBS_115`.
+- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 117.
 - Round 112 (canvas "Nuvio C: Round 112"): switches ending in `_112`. Live TV changes, corners (6 / 10 / 16 dp in fork files) and " · " in place of the round dot have no switch. Tests: `NuvioCRound112Test.kt`, `NuvioCLiveTvTest.kt`.
-- Round 113 (canvas "Nuvio C: Round 113"): five switches ending in `_113`. Tests: `NuvioCRound113Test.kt`. SkipDB's answer was read from its documentation in the plan, not tried again while building.
+- Round 113 (canvas "Nuvio C: Round 113"): five switches ending in `_113`. Tests: `NuvioCRound113Test.kt`.
 - Not proven, only reasoned: smoothness of the details page and Live TV, the Cast focus fix, the profile text jump. The details page still reads one big state; splitting it is the next step if it is not smooth enough.
-- Left as official has it: accent-filled focused buttons on the Add-ons, Collections and account pages; stream descriptions keep the round dot.
 - Round 111 (canvas and walkthrough "Nuvio C: Live TV", plan in project doc `live-tv-plan`): Live TV, one switch `LIVE_TV_111`. Tests: `NuvioCLiveTvTest.kt`. Written without a provider to try it on: nothing in it has played a real stream yet.
 - Round 110 (canvas "Nuvio C: Concierge round 110", decisions in project doc `concierge-build-status`): 8 switches ending in `_110`. The Concierge page itself was rewritten without a switch (`CONCIERGE_109` off = no page). Tests: `NuvioCRound110Test.kt`.
 - Round 109: Concierge, switches `CONCIERGE_109`, `CONCIERGE_HOME_109`, `SIDEBAR_ORDER_109`. Design, tests and numbers: project doc `concierge-v3-proposal`. Tests: `NuvioCRound109Test.kt`. Age limits do not exist in the app, so Concierge has none.
@@ -35,8 +34,9 @@ Updated: 2026-12-24. Published: rounds 114, 115 and 116 together (run 5147306200
 - Live TV: playlist button (Up from the first group), two providers, Choose groups; a dead channel's page and its buttons; Add a channel; no-guide channel's line; focus circle fills the pill.
 - Sources: 4K badge width, Playing in the corner. About: Story, five posters.
 
-## Still to check on the TV (round 115)
-- Hold Left / Right on 1080p, 4K HDR and 4K Dolby Vision, controls open and hidden: picture and landing agree, film never stutters, no crash or black screen after 10 minutes of it on the 2 GB TCL (`adb logcat -s NuvioCSeekThumbs`). Subtitles stay put. Setting off on one profile, on for another. ExoPlayer and mpv.
+## Still to check on the TV (rounds 115 and 117)
+- Hold Left / Right on 1080p, 4K HDR and 4K Dolby Vision, controls open and hidden: pauses, picture stays after letting go, more presses move it, OK lands there and plays, Back returns and plays. Paused before, in a Watch Party, near the end, ExoPlayer and mpv. A tap still skips at once. Torrents and playlists seek as before. No crash or black screen on the 2 GB TCL.
+- Sports today, tomorrow and Saturday; Guide names, No schedule line, channel rows without a guide; Where to watch with one, three and six services.
 
 ## Still to check on the TV (rounds 112 and 113), riskiest first
 - Open a title never opened before and hold Down at once: no jumps, focus stays on its row, late rows fill in after you stop.

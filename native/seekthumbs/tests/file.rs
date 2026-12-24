@@ -9,13 +9,18 @@ fn makes_a_picture() {
     assert!(times.windows(2).all(|w| w[0] < w[1]));
     let t = std::time::Instant::now();
     for i in [times.len() / 3, times.len() / 2] {
-        file.fetch(i).unwrap();
-        let jpeg = file.render().unwrap();
+        // two downloads at once, and the first is not lost
+        std::thread::scope(|s| {
+            s.spawn(|| file.fetch(i).unwrap());
+            s.spawn(|| file.fetch(i + 1).unwrap());
+        });
+        let jpeg = file.render(i).unwrap();
+        file.discard(i + 1);
         assert_eq!(&jpeg[..2], &[0xFF, 0xD8]);
         std::fs::write(std::env::temp_dir().join("seek.jpg"), jpeg).unwrap();
     }
     println!("{} keyframes, two pictures in {:?}", times.len(), t.elapsed());
-    assert!(file.render().is_err());
+    assert!(file.render(0).is_err());
     file.release();
     assert!(file.fetch(times.len()).is_err());
 }

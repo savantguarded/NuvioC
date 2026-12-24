@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 116, on official `1.2.0-beta.9`), 2026-12-24.
+Last verified against: branch `nuvio-c` (rounds 114 to 117, on official `1.2.0-beta.9`), 2026-12-24.
 
 ## 1. What this is
 
@@ -143,7 +143,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | HDR / Dolby Vision dim | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
 | Next episode ready early | `player/NuvioCNextUp76.kt`, hooks in `PlayerRuntimeControllerStreams.kt` |
 | First seconds: retry, skipped source, calm start | `ui/screens/player/NuvioCStart116.kt`, rules `core/nuvioc/NuvioCRound116Rules.kt` |
-| Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, engine `native/seekthumbs/` |
+| Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, keys while looking `NuvioCSeekLook117.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, engine `native/seekthumbs/` |
 | Playback start, sources | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
 | Stream info HUD, message spot | `player/NuvioCStatsPanel.kt`, `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
 | Home rows, hero | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`), `ui/components/HeroCarousel.kt` |

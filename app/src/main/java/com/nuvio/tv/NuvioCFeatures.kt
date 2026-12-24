@@ -1928,4 +1928,12 @@ object NuvioCFeatures {
     const val KNOWN_FIVE_116 = true
     /** Live TV: a button over the groups chooses which playlist Channels and Guide show (per profile) and opens Choose groups. */
     const val LIVE_PLAYLISTS_116 = true
+
+    // ---- Round 117 (2026-12-24) ----
+    /** Player: holding Left or Right, where seek pictures can be made, pauses and lets you look: letting go keeps the picture, OK plays from there, Back returns. A tap skips at once as before. */
+    const val SEEK_OK_117 = true
+    /** Live TV: wider channel names in the Guide; a channel without a guide shows its name, not a message. */
+    const val LIVE_NAMES_117 = true
+    /** Details, Where to watch: the same gap between the services, as many as fit whole. */
+    const val WATCH_FIT_117 = true
 }

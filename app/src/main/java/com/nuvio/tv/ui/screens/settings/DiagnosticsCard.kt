@@ -220,6 +220,7 @@ internal fun LazyListScope.diagnosticsCardItems(
                 else "0"
             )
             com.nuvio.tv.ui.screens.player.NuvioCPlaybackStats.lastRebuffer?.let { DiagnosticRow("Last rebuffer", it) } // [fork] round 107
+            com.nuvio.tv.core.nuvioc.NuvioCSeekThumbs.lastMade?.let { DiagnosticRow("Last seek picture", it) } // [fork] round 117
             com.nuvio.tv.ui.screens.player.NuvioCStart116.lastSkipped?.let { DiagnosticRow("Last skipped source", it) } // [fork] round 116
             DiagnosticRow(
                 stringResource(R.string.diag_label_result),

@@ -146,7 +146,8 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
 
     /** One league's games on a day here; null when it did not answer. */
     suspend fun scoreboard(league: NuvioCLiveSports.League, day: java.time.LocalDate, zone: java.time.ZoneId): List<LiveGame>? = io {
-        runCatching { NuvioCLiveNet.open(context, NuvioCLiveSports.url(league.id, day, zone), "") { NuvioCLiveSports.parse(it.reader().readText(), league) } }.getOrNull()
+        NuvioCLiveSports.urls(league.id, day, zone).mapNotNull { u -> runCatching { NuvioCLiveNet.open(context, u, "") { NuvioCLiveSports.parse(it.reader().readText(), league) } }.onFailure { Log.w(TAG, "scoreboard ${league.id}: ${(it as? LiveFailure)?.why}") }.getOrNull() }
+            .takeIf { it.isNotEmpty() }?.flatten()?.distinctBy { it.id }
             ?.filter { java.time.Instant.ofEpochMilli(it.start).atZone(zone).toLocalDate() == day || it.live }
     }
 

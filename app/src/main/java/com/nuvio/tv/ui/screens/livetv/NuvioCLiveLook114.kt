@@ -68,6 +68,7 @@ import java.util.Locale
 private val ROW = Color(0xFF121317)
 private val SOFT = Color(0xFFC0C4CB)
 private val DIM = Color(0xFF959BA5)
+private val QUIET117 = live(11, line = 15)
 private val LIVE_RED = Color(0xFFD8343A)
 private val UNDER = 226.dp // where the lists start, below the band
 
@@ -92,14 +93,18 @@ private fun BoxScope.Band114(vm: NuvioCLiveViewModel) {
         }
     }
     val onNow = p != null && p.start <= vm.now && p.end > vm.now
+    val bare = p == null && com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117
     Column(Modifier.offset(x = SIDE, y = 67.dp).width(500.dp)) {
         Row(Modifier.height(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             if (onNow) LiveTag("LIVE", LIVE_RED, Color.White) else if (p != null && vm.hasBell(p.start, p.title)) LiveTag("REMINDER SET", color = NuvioTheme.colors.Secondary)
-            Line(ch.name, live(12, line = 17), SOFT, Modifier.weight(1f, fill = false))
+            // round 117: a channel without a guide is its own title, so its number and group stand here
+            if (bare) LiveTag("LIVE", LIVE_RED, Color.White)
+            Line(if (bare) "${ch.num} \u00B7 ${ch.group}" else ch.name, live(12, line = 17), SOFT, Modifier.weight(1f, fill = false))
             if (p != null) Line(nuvioCLiveRange(p), live(12, line = 17), SOFT)
         }
-        Line(p?.title ?: "No guide for this channel", live(27, FontWeight.SemiBold, 33), NuvioTheme.colors.TextPrimary)
-        val words = p?.text?.ifEmpty { null } ?: art?.text?.ifEmpty { null } ?: if (p == null) "The channel still plays." else ""
+        if (bare) Text(ch.name, style = MaterialTheme.typography.bodyMedium.merge(live(27, FontWeight.SemiBold, 33)), color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        else Line(p?.title ?: "No guide for this channel", live(27, FontWeight.SemiBold, 33), NuvioTheme.colors.TextPrimary)
+        val words = p?.text?.ifEmpty { null } ?: art?.text?.ifEmpty { null } ?: if (p == null && !bare) "The channel still plays." else ""
         Text(words, Modifier.padding(top = 2.dp).height(36.dp), style = MaterialTheme.typography.bodyMedium.merge(live(13, line = 18)), color = SOFT, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (p != null) Row(Modifier.padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             if (onNow) {
@@ -152,21 +157,22 @@ private fun ChannelRow114(vm: NuvioCLiveViewModel, i: Int, listOn: Boolean, favo
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         ChannelTile(ch, 66.dp, 33.dp)
-        Line(ch.num.toString(), live(12), DIM, Modifier.width(32.dp))
+        Line(ch.num.toString(), live(12), DIM, Modifier.width(if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 40.dp else 32.dp))
+        val bare = com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117 && list != null && list.none { it.end > vm.now } // round 117: nothing to say, so the name has the row
         Column(Modifier.weight(1f)) {
             LiveScroll(p?.title ?: ch.name, on, live(15, FontWeight.Medium, 19), NuvioTheme.colors.TextPrimary)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Line(if (p != null) ch.name else if (list != null) "No guide for this channel" else "", live(11, line = 14), DIM, Modifier.weight(1f, fill = false))
+            if (!bare || ch.key in favourites) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Line(if (p != null) ch.name else if (list != null && !bare) "No guide for this channel" else "", live(11, line = 14), DIM, Modifier.weight(1f, fill = false))
                 if (ch.key in favourites) Icon(NuvioCLiveIcons.starOn, null, Modifier.size(9.dp), tint = NuvioTheme.colors.Secondary)
             }
         }
-        Column(Modifier.width(118.dp)) {
+        if (!bare) Column(Modifier.width(118.dp)) {
             if (p != null) {
                 LiveBar(nuvioCLiveDone(p, vm.now), Modifier.fillMaxWidth())
                 Line(nuvioCLiveLeft(p.end, vm.now), live(11, line = 14), Color(0xFFB4BAC3), Modifier.padding(top = 4.dp))
             }
         }
-        Column(Modifier.width(160.dp)) {
+        if (!bare) Column(Modifier.width(160.dp)) {
             if (next != null) {
                 Line("Next \u00B7 ${nuvioCLiveClock(next.start)}", live(11, line = 14), DIM)
                 LiveScroll(next.title, on, live(12, line = 17), Color(0xFFD4D7DC))
@@ -177,8 +183,8 @@ private fun ChannelRow114(vm: NuvioCLiveViewModel, i: Int, listOn: Boolean, favo
 
 // ---- Guide ----
 
-private val NAMES114 = 168.dp
-private val TIMES114 = 220.dp // where the first half hour starts
+private val NAMES114 = if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 218.dp else 168.dp
+private val TIMES114 = if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 270.dp else 220.dp // where the first half hour starts
 private val HALF114 = 175.dp
 
 @Composable
@@ -242,12 +248,19 @@ private fun BoxScope.Cells114(vm: NuvioCLiveViewModel, ch: LiveChannel, rowOn: B
         if (w < 8.dp) return
         val on = rowOn && (if (p == null) true else vm.pos.time >= p.start && vm.pos.time < p.end)
         val live = p != null && p.start <= vm.now && p.end > vm.now
+        if (p == null && !on && com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) { // round 117: a thin line instead of an empty block
+            if (known != null) Row(Modifier.offset(x = TIMES114 + x).width(w).height(42.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Line("No schedule", QUIET117, DIM, Modifier.background(NuvioTheme.colors.Background))
+                Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color(0xFF33373F), Color(0x0033373F)))))
+            }
+            return
+        }
         Column(
             Modifier.offset(x = TIMES114 + x).width(w).height(42.dp).liveCard(on, 9.dp, when { on -> Color(0xFF1D4470); live -> Color(0xFF22252C); else -> ROW }).padding(horizontal = if (w > 34.dp) 10.dp else 3.dp),
             verticalArrangement = Arrangement.Center
         ) {
             if (w > 38.dp) {
-                LiveScroll(p?.title ?: if (known != null) "No guide for this channel" else "", on && p != null, live(13, FontWeight.Medium, 17), if (p == null) NuvioTheme.colors.TextTertiary else NuvioTheme.colors.TextPrimary)
+                LiveScroll(p?.title ?: if (known != null) (if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) "No schedule" else "No guide for this channel") else "", on && p != null, live(13, FontWeight.Medium, 17), if (p == null) NuvioTheme.colors.TextTertiary else NuvioTheme.colors.TextPrimary)
                 if (w > 100.dp && p != null) Line(nuvioCLiveRange(p), live(10, line = 14), if (on) Color(0xFFD3DCEA) else Color(0xFFA3A8B2))
             }
         }
@@ -295,7 +308,7 @@ internal fun BoxScope.Sports114(vm: NuvioCLiveViewModel, focused: Boolean, hide:
     Days114(vm, focused, hide)
     if (onNow.isEmpty() && later.isEmpty()) {
         if (!vm.gamesReady) LoadingIndicator(Modifier.offset(x = 460.dp, y = 230.dp).size(34.dp))
-        else Text(if (vm.mine) "None of your teams play. Turn off My teams to see every game." else "No games in your leagues that day. Choose more leagues in Settings, Live TV.", Modifier.offset(x = SIDE, y = 118.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
+        else Text(if (vm.gamesFailed) "The scores service is not answering. Trying again every half minute." else if (vm.mine) "None of your teams play. Turn off My teams to see every game." else "No games in your leagues that day. Choose more leagues in Settings, Live TV.", Modifier.offset(x = SIDE, y = 118.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
         return
     }
     val title = live(16, FontWeight.SemiBold, 21)

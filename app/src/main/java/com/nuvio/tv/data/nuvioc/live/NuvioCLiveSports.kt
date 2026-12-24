@@ -45,12 +45,15 @@ object NuvioCLiveSports {
     )
     val DEFAULT = setOf("soccer/eng.1", "soccer/uefa.champions", "soccer/esp.1", "soccer/ita.1", "soccer/caf.nations", "soccer/caf.champions", "soccer/fifa.friendly", "basketball/nba", "racing/f1", "mma/ufc")
 
-    /** The scoreboard's days follow New York; this asks for the ones that cover [day] here. */
-    fun url(league: String, day: LocalDate, zone: ZoneId): String {
+    /**
+     * The scoreboard's days follow New York; these cover [day] here. Round 117: one address a day, since ESPN stopped
+     * answering a range of days (error 400), and from Lagos every day touches two of theirs.
+     */
+    fun urls(league: String, day: LocalDate, zone: ZoneId): List<String> {
         val ny = ZoneId.of("America/New_York")
         fun d(i: Instant) = i.atZone(ny).toLocalDate().toString().replace("-", "")
         val a = d(day.atStartOfDay(zone).toInstant()); val b = d(day.plusDays(1).atStartOfDay(zone).toInstant().minusSeconds(60))
-        return "https://site.api.espn.com/apis/site/v2/sports/$league/scoreboard?limit=300&dates=" + if (a == b) a else "$a-$b"
+        return "https://site.api.espn.com/apis/site/v2/sports/$league/scoreboard?limit=300&dates=".let { u -> listOf(a, b).distinct().map { u + it } }
     }
 
     private fun JsonObject.o(k: String) = this[k] as? JsonObject

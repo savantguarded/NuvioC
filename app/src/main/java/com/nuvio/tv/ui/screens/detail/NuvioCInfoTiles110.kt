@@ -42,6 +42,7 @@ import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.core.nuvioc.NuvioCRound110Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound112Rules
+import com.nuvio.tv.core.nuvioc.NuvioCRound117Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound114Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.WatchProvider
 import com.nuvio.tv.ui.theme.NuvioTheme
@@ -206,11 +207,37 @@ private fun Facts114(info: NuvioCDetailInfo) {
     }
 }
 
+/** [fork] round 117 WATCH_FIT_117: the services side by side with one gap between them, as many as fit whole. */
+@Composable
+private fun Services117(services: List<NuvioCRound112Rules.Service>, iconPx: Int) {
+    Layout(
+        content = {
+            services.forEach { s ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WatchLogo107(s.name, s.provider.logoPath, iconPx)
+                    Spacer(Modifier.width(7.dp))
+                    Text(s.name, style = value().copy(fontSize = 12.5.sp, lineHeight = 16.sp), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        },
+        modifier = Modifier.fillMaxWidth().height(31.dp)
+    ) { measurables, constraints ->
+        val gap = 24.dp.roundToPx()
+        val all = measurables.map { it.measure(Constraints(maxWidth = constraints.maxWidth)) }
+        val shown = NuvioCRound117Rules.fits(all.map { it.width }, constraints.maxWidth, gap)
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            var x = 0
+            all.take(shown).forEach { it.placeRelative(x, (constraints.maxHeight - it.height) / 2); x += it.width + gap }
+        }
+    }
+}
+
 /** [fork] round 114: the three most popular services (TMDB's own order; streaming before rent and buy), each in its third. */
 @Composable
 private fun Services114(info: NuvioCDetailInfo) {
-    val services = remember(info.watch) { NuvioCRound112Rules.services(info.watch.orEmpty()).take(3) }
+    val services = remember(info.watch) { NuvioCRound112Rules.services(info.watch.orEmpty()).take(if (NuvioCFeatures.WATCH_FIT_117) 8 else 3) }
     val iconPx = with(LocalDensity.current) { 26.dp.roundToPx() }
+    if (NuvioCFeatures.WATCH_FIT_117 && services.isNotEmpty()) { Services117(services, iconPx); return }
     Row(Modifier.fillMaxWidth().height(31.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (info.watch == null) { Text(NONE, style = value(), color = none()); return@Row } // the lookup failed: nothing is claimed
         if (services.isEmpty()) { Text(stringResource(R.string.nuvio_c_info_not_streaming), style = value().copy(fontSize = 12.5.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1); return@Row }

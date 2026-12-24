@@ -24,6 +24,8 @@ import com.nuvio.tv.data.nuvioc.live.NuvioCLiveSports
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
@@ -70,6 +72,8 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     var games by mutableStateOf<List<LiveGame>>(emptyList()); private set
     var gameChannels by mutableStateOf<Map<String, List<LiveChannel>>>(emptyMap()); private set
     var gamesReady by mutableStateOf(false); private set
+    /** Round 117: no league answered, which is not the same as no games. */
+    var gamesFailed by mutableStateOf(false); private set
     var day by mutableStateOf(0); private set
     var mine by mutableStateOf(false); private set
 
@@ -290,14 +294,18 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
             var found = emptyMap<String, List<LiveChannel>>()
             var known = 0
             suspend fun read(list: List<NuvioCLiveSports.League>) {
+                var answered = 0
                 list.chunked(3).forEach { part ->
-                    val got = part.associateWith { repo.scoreboard(it, date, zone) }
+                    val got = kotlinx.coroutines.coroutineScope { part.map { l -> async { l to repo.scoreboard(l, date, zone) } }.awaitAll().toMap() }
+                    answered += got.values.count { it != null }
                     val gone = got.filterValues { it != null }.keys.map { it.id }.toSet() // no answer keeps what was there
                     val all = games.filter { it.leagueId !in gone } + got.values.filterNotNull().flatten()
                     games = all.sortedWith(compareBy({ g -> leagues.indexOfFirst { it.id == g.leagueId }.takeIf { g.live } ?: 0 }, { it.start }))
                     pos = NuvioCLiveNav.fit(pos, page())
                 }
+                if (list.size == leagues.size) gamesFailed = answered == 0 && leagues.isNotEmpty()
             }
+            gamesFailed = false
             read(leagues)
             gamesReady = true
             while (isActive) {
@@ -305,7 +313,8 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
                 delay(30_000)
                 val t = System.currentTimeMillis()
                 val busy = games.filter { it.live || (it.state == "pre" && it.start < t) }.map { it.leagueId }.toSet()
-                if (busy.isNotEmpty() && pos.tab == NuvioCLiveNav.SPORTS && !repo.playing) read(leagues.filter { it.id in busy })
+                if (gamesFailed && pos.tab == NuvioCLiveNav.SPORTS && !repo.playing) read(leagues)
+                else if (busy.isNotEmpty() && pos.tab == NuvioCLiveNav.SPORTS && !repo.playing) read(leagues.filter { it.id in busy })
             }
         }
     }
@@ -315,7 +324,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
 
     companion object {
         /** The time across the Guide: 2 h 50 min; round 114 LIVE_LOOK_114 2 h 6 min, so more names fit their block. */
-        val SPAN = (if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) 126 else 170) * 60_000L
+        val SPAN = (if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) (if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 117 else 126) else 170) * 60_000L
         private const val BLOCK = 12
     }
 }

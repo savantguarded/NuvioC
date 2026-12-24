@@ -75,7 +75,7 @@ class NuvioCRound115Test {
     fun libraryHasEveryCall() {
         val lib = listOf("app/src/main/jniLibs", "src/main/jniLibs").map { File(it, "armeabi-v7a/libnuvio_c_seekthumbs.so") }.first { it.exists() }
         val text = lib.readBytes().toString(Charsets.ISO_8859_1)
-        listOf("open", "times", "fetch", "render", "release", "close").forEach {
+        listOf("open", "times", "fetch", "render", "discard", "release", "close").forEach {
             assertTrue(it, "Java_com_nuvio_tv_core_nuvioc_NuvioCSeekThumbsNative_$it" in text)
         }
     }

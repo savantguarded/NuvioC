@@ -1520,6 +1520,7 @@ fun PlayerRuntimeController.scheduleHideControls() {
     hideControlsJob?.cancel()
     hideControlsJob = scope.launch {
         delay(NuvioCOsdTimeout.hideDelayMs()) // [fork] was delay(3000): 8 s, 3 s after a seek
+        if (nuvioCLooking117) return@launch // [fork] round 117
         if (_uiState.value.isPlaying && !_uiState.value.showAudioOverlay &&
             !_uiState.value.showSubtitleOverlay && !_uiState.value.showSubtitleStylePanel &&
             !_uiState.value.showSpeedDialog && !_uiState.value.showMoreDialog &&
@@ -1641,7 +1642,7 @@ internal fun PlayerRuntimeController.schedulePauseOverlay() {
             s.showSourcesPanel || s.showChaptersPanel || s.showAudioOverlay || s.showStreamInfoOverlay ||
             s.showSubtitleTimingDialog || s.showSubtitleDelayOverlay || s.showPartyPanel || castPanelOpen
         val nuvioCHudUp = com.nuvio.tv.NuvioCFeatures.PAUSE_IDLE_NOT_OVER_HUD && s.playerStatsHudEnabled && s.playerStatsHudButtonAvailable // [fork] round 69
-        if (!s.isPlaying && s.pauseOverlayEnabled && s.error == null && !anyPanelOpen && !nuvioCHudUp) {
+        if (!s.isPlaying && s.pauseOverlayEnabled && s.error == null && !anyPanelOpen && !nuvioCHudUp && !nuvioCLooking117) { // [fork] round 117: not over a seek that waits for OK
             _uiState.update { it.copy(showPauseOverlay = true, showControls = false) }
         }
     }
@@ -1767,6 +1768,7 @@ fun PlayerRuntimeController.onEvent(
         }
         is PlayerEvent.OnPreviewSeekBy -> {
             if (_playbackTimeline.value.isLive) return
+            nuvioCStartLook117() // [fork] round 117 SEEK_OK_117
             val maxDuration = currentPlaybackDurationMs().takeIf { it >= 0 } ?: Long.MAX_VALUE
             val basePosition = pendingPreviewSeekPosition ?: currentPlaybackPositionMs()?.coerceAtLeast(0L) ?: 0L
             val target = (basePosition + event.deltaMs)
@@ -1783,6 +1785,7 @@ fun PlayerRuntimeController.onEvent(
         }
         PlayerEvent.OnCommitPreviewSeek -> {
             if (_playbackTimeline.value.isLive) return
+            if (nuvioCLooking117) return // [fork] round 117: letting go keeps the picture, OK jumps
             val requested = pendingPreviewSeekPosition
             if (requested != null) {
                 val target = if (isPartyControlLocked) ownSeekTarget(requested) else requested
