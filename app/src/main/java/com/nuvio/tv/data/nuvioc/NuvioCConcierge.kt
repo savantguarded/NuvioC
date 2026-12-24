@@ -694,7 +694,7 @@ class NuvioCConcierge @Inject constructor(
             if (add("because", if (s.score != null) "Because you gave ${s.name} " + (if (s.score == 8 || s.score == 11) "an ${s.score}" else "a ${s.score}") else "Because you watched ${s.name}", l, min = 6)) { seeds[s.key] = today.toString(); break }
         }
         // two favourites, in turn
-        val pairs = if (v119) emptyList() else liked.filter { relatedOf[it.key].orEmpty().size >= 8 }.sortedByDescending { NuvioCConciergeEngine.dayPush("because" + it.key, today) + 0.1 * it.z }.take(2)
+        val pairs = if (v119) emptyList() else pairsOf(liked, relatedOf, today)
         if (pairs.isNotEmpty()) {
             val l = pairs.flatMap { relatedOf[it.key].orEmpty() }.filter { it.votes >= 40 }
             val both = pairs.joinToString(" and ") { it.name }
@@ -724,18 +724,14 @@ class NuvioCConcierge @Inject constructor(
         if (show && (!v119 || today.toEpochDay() % 3 == 0L)) add("mini", "One season and done", byFit(of(discover("mini", type, mapOf("with_type" to "2", "with_status" to "3", "vote_count.gte" to "200", "vote_average.gte" to "7.4",
             "sort_by" to "vote_average.desc", "page" to (1 + today.toEpochDay().mod(4)).toString()), net, now, "mini|" + today.toEpochDay().mod(4)), 20)))
         // people behind your favourites
-        val makers = liked.flatMap { s -> s.makers.map { it to s.z } }.groupBy({ it.first.id }, { it.second }).mapValues { it.value.sum() }.entries
-            .sortedByDescending { it.value + NuvioCConciergeEngine.dayPush("maker${it.key}", today) }.take(5).map { it.key }
+        val makers = makersOf(liked, today)
         if (makers.size >= 2) {
             val l = makers.flatMap { madeBy(it, show, net, now).filter { x -> x.votes >= (if (show) 40 else 120) && x.vote >= 6.4 }.sortedByDescending { x -> NuvioCConciergeEngine.quality(x.vote, x.votes, show) }.take(6) }
             add("makers", if (show) "From the makers of shows you " + (if (rated) "love" else "watch") else if (rated) "More from directors you love" else "Directors you keep coming back to", byFit(of(l, 24)))
         }
         if (!show) {
-            val next = me.source.collections.values.mapNotNull { c ->
-                val seen = c.parts.indices.filter { NuvioCConciergeEngine.keyOf(false, c.parts[it].first) in me.seen }
-                if (seen.isEmpty()) null else c.parts.drop(seen.max() + 1).firstOrNull() ?: c.parts.filterIndexed { i, _ -> i !in seen }.firstOrNull()
-            }.map { Light(it.first) }
-            if (next.size >= 5) add("sets", "The next film in sets you started", of(next.sortedByDescending { NuvioCConciergeEngine.dayPush("set${it.id}", today) }, all = true), min = 5)
+            val next = nextInSets(me, today)
+            if (next.size >= 5) add("sets", "The next film in sets you started", of(next, all = true), min = 5)
         } else if (me.left.size >= 4) {
             val left = facts(true, me.left.take(16).map { it.substringAfter(':').toInt() }, net, now) {}.filter { it.poster != null }
             add("left", "Shows you started and left", left, min = 4, why = "You started this and stopped early on")
@@ -761,6 +757,18 @@ class NuvioCConcierge @Inject constructor(
         mood("old", "Older, and still great") { NuvioCConciergeEngine.passes(it, setOf(Steer.OLDER), today.year) }
         return moods + cut + out
     }
+
+    // [fork] round 119: apart from rows(), which would otherwise pass Android's 10,000 instructions
+    private fun makersOf(liked: List<Signal>, today: LocalDate): List<Int> = liked.flatMap { s -> s.makers.map { it to s.z } }.groupBy({ it.first.id }, { it.second }).mapValues { it.value.sum() }.entries
+        .sortedByDescending { it.value + NuvioCConciergeEngine.dayPush("maker${it.key}", today) }.take(5).map { it.key }
+
+    private fun nextInSets(me: Mine, today: LocalDate): List<Light> = me.source.collections.values.mapNotNull { c ->
+        val seen = c.parts.indices.filter { NuvioCConciergeEngine.keyOf(false, c.parts[it].first) in me.seen }
+        if (seen.isEmpty()) null else c.parts.drop(seen.max() + 1).firstOrNull() ?: c.parts.filterIndexed { i, _ -> i !in seen }.firstOrNull()
+    }.map { Light(it.first) }.sortedByDescending { NuvioCConciergeEngine.dayPush("set${it.id}", today) }
+
+    private fun pairsOf(liked: List<Signal>, relatedOf: Map<String, List<Light>>, today: LocalDate): List<Signal> =
+        liked.filter { relatedOf[it.key].orEmpty().size >= 8 }.sortedByDescending { NuvioCConciergeEngine.dayPush("because" + it.key, today) + 0.1 * it.z }.take(2)
 
     // ---- round 119: the day's subjects ---------------------------------------------------------------------
 
