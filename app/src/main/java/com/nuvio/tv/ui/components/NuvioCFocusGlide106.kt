@@ -68,10 +68,11 @@ private const val GLIDE_MIN_MS = 32
 private const val STEP_MS_110 = 34f
 
 /** One per row. Null in [LocalNuvioCGlide106] = the focus is drawn on the card itself, as always. */
-internal class NuvioCGlide106(private val scope: CoroutineScope, private val steady: Boolean = false) {
+internal class NuvioCGlide106(private val scope: CoroutineScope, private val steady: Boolean = false, private val upDown: Boolean = false) { // [fork] round 119: upDown = also from one line to the next
     private var run: Job? = null
     private val progress = Animatable(1f)
     private var fromX = 0f
+    private var fromY = 0f
     private var fromWidth = 0f
     private var last: LayoutCoordinates? = null
     private var landedAt = 0L
@@ -87,15 +88,16 @@ internal class NuvioCGlide106(private val scope: CoroutineScope, private val ste
         val gap = now - landedAt
         landedAt = now
         val at = if (before == null || before === here || !before.isAttached || !here.isAttached) null
-            else runCatching { here.localPositionOf(before, Offset(offsetX(), 0f)) }.getOrNull()
-        if (before == null || at == null || abs(at.y) > 2f) {
-            fromX = 0f
+            else runCatching { here.localPositionOf(before, Offset(offsetX(), offsetY())) }.getOrNull()
+        if (before == null || at == null || (!upDown && abs(at.y) > 2f)) {
+            fromX = 0f; fromY = 0f
             run?.cancel()
             scope.launch(start = CoroutineStart.UNDISPATCHED) { progress.snapTo(1f) }
             return
         }
         fromWidth = width(before.size.width.toFloat())
         fromX = at.x
+        fromY = if (upDown) at.y else 0f
         val spec = if (gap < GLIDE_MS_106) tween<Float>(gap.toInt().coerceAtLeast(GLIDE_MIN_MS), easing = LinearEasing)
             else tween(GLIDE_MS_106, easing = LinearOutSlowInEasing)
         if (steady) { // [fork] round 110: a frame that took long to prepare moves it on by one step, not past the end
@@ -124,6 +126,9 @@ internal class NuvioCGlide106(private val scope: CoroutineScope, private val ste
     /** Where the ring is, from the focused card's left edge. Read while drawing. */
     fun offsetX(): Float = fromX * (1f - progress.value)
 
+    /** From its top edge; always 0 in a row. */
+    fun offsetY(): Float = if (fromY == 0f) 0f else fromY * (1f - progress.value)
+
     /** The ring's width on its way to a card [own] wide. */
     fun width(own: Float): Float = progress.value.let { if (it >= 1f) own else lerp(fromWidth, own, it) }
 }
@@ -131,11 +136,11 @@ internal class NuvioCGlide106(private val scope: CoroutineScope, private val ste
 internal val LocalNuvioCGlide106 = staticCompositionLocalOf<NuvioCGlide106?> { null }
 
 @Composable
-internal fun rememberNuvioCGlide106(steady: Boolean = false): NuvioCGlide106? {
+internal fun rememberNuvioCGlide106(steady: Boolean = false, upDown: Boolean = false): NuvioCGlide106? {
     if (!NuvioCFeatures.FOCUS_GLIDE_106) return null
     val gliding by NuvioCFocusMove106.gliding.collectAsState()
     val scope = rememberCoroutineScope()
-    return remember(gliding, scope) { if (gliding) NuvioCGlide106(scope, steady) else null }
+    return remember(gliding, scope) { if (gliding) NuvioCGlide106(scope, steady, upDown) else null }
 }
 
 /** The ring of a card whose artwork has text under it (Continue Watching), drawn outside the artwork's clip so it can travel. */
@@ -176,7 +181,7 @@ internal fun Modifier.nuvioCRingOutside112(border: androidx.compose.foundation.B
 private fun DrawScope.glidingRing(glide: NuvioCGlide106, border: androidx.compose.foundation.BorderStroke, shape: Shape) {
     val stroke = border.width.toPx()
     val outline = shape.createOutline(Size((size.width - stroke).coerceAtLeast(0f), (size.height - stroke).coerceAtLeast(0f)), layoutDirection, this)
-    translate(glide.offsetX() + stroke / 2f, stroke / 2f) { drawOutline(outline, border.brush, style = Stroke(stroke)) }
+    translate(glide.offsetX() + stroke / 2f, glide.offsetY() + stroke / 2f) { drawOutline(outline, border.brush, style = Stroke(stroke)) }
 }
 
 // ---- [fork] round 107 FOCUS_GLIDE_MORE_107: the same movement outside Home ----
@@ -245,8 +250,12 @@ internal val nuvioCGlideCards108: Boolean
 
 /** Goes first on such a card: reports where focus landed and draws the ring on its way there. Nothing outside a gliding row. */
 @Composable
-internal fun Modifier.nuvioCGlideCard108(border: androidx.compose.foundation.BorderStroke, shape: Shape): Modifier {
+internal fun Modifier.nuvioCGlideCard108(border: androidx.compose.foundation.BorderStroke, shape: Shape, glow: Boolean = false): Modifier {
     val glide = LocalNuvioCGlide106.current
+    val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusRing
+    val halo = glow && NuvioCFeatures.GLOW_MORE_119 && NuvioCFeatures.POSTER_GLOW
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val paint = remember(accent, density) { density.nuvioCGlowPaint119(accent) }
     if (glide == null || !NuvioCFeatures.GLIDE_REST_108) return this
     val focused = remember { androidx.compose.runtime.mutableStateOf(false) }
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -261,10 +270,18 @@ internal fun Modifier.nuvioCGlideCard108(border: androidx.compose.foundation.Bor
         .then(
             // [fork] round 110: always there and deciding while drawing, so the ring is on screen in the first frame after the key
             if (NuvioCFeatures.GLIDE_STEADY_110) Modifier.drawWithContent {
+                if (focused.value && halo) nuvioCDrawGlow119(shape.createOutline(Size(glide.width(size.width), size.height), layoutDirection, this), paint, glide.offsetX(), glide.offsetY()) // [fork] round 119
                 drawContent()
                 if (focused.value) glidingRing(glide, border, shape)
             } else Modifier.nuvioCGlideRing106(glide, focused.value, border, shape)
         )
+}
+
+/** [fork] round 119 GLIDE_MORE_119: a column or grid whose cards all have one height; the ring travels up and down too. */
+@Composable
+internal fun NuvioCGlideBlock119(content: @Composable () -> Unit) {
+    val glide = rememberNuvioCGlide106(NuvioCFeatures.GLIDE_STEADY_110, upDown = true)
+    androidx.compose.runtime.CompositionLocalProvider(LocalNuvioCGlide106 provides glide.takeIf { NuvioCFeatures.GLIDE_MORE_119 }, content = content)
 }
 
 /** A poster grid: the ring travels along a row of it; from one row to the next it simply lands (the page scrolls there). */

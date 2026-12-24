@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.taste
 
+import com.nuvio.tv.ui.components.nuvioCGlow119
 import com.nuvio.tv.data.nuvioc.nuvioC3
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
@@ -1489,7 +1490,7 @@ private fun Row57(line: NuvioCTasteLine, index: Int?, meta: String, accent: Colo
     var rowFocused by remember { mutableStateOf(false) } // [fork] round 60 marquee_more
     Surface(
         onClick = { val id = line.id; val type = line.type; if (id != null && type != null) onOpen(id, type) },
-        modifier = modifier.onFocusChanged { rowFocused = it.isFocused },
+        modifier = modifier.onFocusChanged { rowFocused = it.isFocused }.nuvioCGlow119(rowFocused, RoundedCornerShape(10.dp)), // [fork] round 119
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(

@@ -164,6 +164,9 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         var fetchMs = 0L
         var making: Int? = null
         var failed = -1
+        val stocking = HashSet<Int>() // round 119 SEEK_STOCK_119: on their way, only to be kept
+        val stock = LinkedHashSet<Int>() // downloaded further ahead and not made: making is the slow part on a TV
+        val noStock = HashSet<Int>()
         var ahead = -1 // round 118: the next one in the same direction, fetched while you look; never shown by itself
         val kept = object : LinkedHashMap<Int, ByteArray>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>) = size > KEPT
@@ -193,11 +196,15 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                 val e = if (quiet) withTimeoutOrNull(IDLE_MS) { events.receive() } else events.receive()
                 if (e == null) { // nobody has asked for a while: give the decoders' memory back
                     NuvioCSeekThumbsNative.release(handle)
+                    stock.clear() // the engine forgot them too
                     warm = false
                     continue
                 }
                 when (e) {
-                    is Event.Fetched -> {
+                    is Event.Fetched -> if (stocking.remove(e.index)) {
+                        fetching.remove(e.index)
+                        if (e.error == null) stock += e.index else noStock += e.index
+                    } else {
                         fetching.remove(e.index)
                         if (e.error == null) { fetched.add(e.index); fetchMs = e.ms } else if (e.index != ahead) { failed = e.index; if (failure(e.error)) return }
                     }
@@ -233,13 +240,21 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                 if (index != failed) failed = -1
                 if (index >= 0) {
                     val ready = kept[index]
+                    if (ready == null && stock.remove(index)) fetched.add(index) // round 119: here already, only to be made
                     if (ready != null) {
                         show(index, ready, newest = true)
                         if (NuvioCFeatures.SEEK_FAST_118 && exact && making == null && fetching.isEmpty() && fetched.isEmpty()) {
                             val next = NuvioCSeekThumbRules.closest(times, NuvioCRound118Rules.ahead(ms, way))
                             if (next != index && next != ahead && kept[next] == null && !shortOfMemory()) {
                                 ahead = next
-                                fetching[next] = fetch(jobs, handle, next)
+                                if (stock.remove(next)) fetched.add(next) else fetching[next] = fetch(jobs, handle, next)
+                            } else if (NuvioCFeatures.SEEK_STOCK_119) {
+                                val further = NuvioCRound119Rules.further(times, ms, way).filter { it != index && it != next }
+                                stock.filter { it !in further && it != next }.forEach { stock.remove(it); NuvioCSeekThumbsNative.discard(handle, it) }
+                                further.firstOrNull { it !in stock && it !in noStock && kept[it] == null }?.takeIf { !shortOfMemory() }?.let {
+                                    stocking += it
+                                    fetching[it] = fetch(jobs, handle, it)
+                                }
                             }
                         }
                     }

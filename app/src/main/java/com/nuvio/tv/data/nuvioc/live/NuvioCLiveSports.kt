@@ -15,7 +15,7 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 
-data class LiveTeam(val name: String, val short: String, val abbr: String, val colour: String, val logo: String, val score: String)
+data class LiveTeam(val name: String, val short: String, val abbr: String, val colour: String, val logo: String, val score: String, val second: String = "")
 
 data class LiveGame(
     val id: String, val league: String, val leagueId: String, val start: Long, val home: LiveTeam, val away: LiveTeam?,
@@ -76,7 +76,7 @@ object NuvioCLiveSports {
         val single = league.sport == "Racing" || league.sport == "Fighting"
         val sides = if (single) emptyList() else comp.a("competitors").mapNotNull { c ->
             val t = c.o("team") ?: return@mapNotNull null
-            (c.s("homeAway") == "home") to LiveTeam(t.s("displayName"), t.s("shortDisplayName").ifEmpty { t.s("displayName") }, t.s("abbreviation"), t.s("color"), t.s("logo"), c.s("score"))
+            (c.s("homeAway") == "home") to LiveTeam(t.s("displayName"), t.s("shortDisplayName").ifEmpty { t.s("displayName") }, t.s("abbreviation"), t.s("color"), t.s("logo"), c.s("score"), t.s("alternateColor"))
         }
         val nets = comp.a("broadcasts").flatMap { b -> (b["names"] as? JsonArray).orEmpty().mapNotNull { n: JsonElement -> (n as? JsonPrimitive)?.contentOrNull } } +
             comp.a("geoBroadcasts").map { it.o("media")?.s("shortName").orEmpty() }

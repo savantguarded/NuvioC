@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -79,7 +80,8 @@ internal fun NuvioCInfoTiles110(info: NuvioCDetailInfo, margin: Dp) {
         if (NuvioCFeatures.INFO_STEADY_114) SideBySide( // [fork] round 114: three tiles on every page, each thing in its own place
             facts = { Inside(R.string.nuvio_c_info_facts) { Facts114(info) } },
             watch = if (watch) ({ Inside(R.string.nuvio_c_info_where_to_watch) { Services114(info) } }) else null,
-            awards = if (NuvioCFeatures.DETAIL_AWARDS_WINS) ({ Inside(R.string.nuvio_c_info_awards) { Awards114(wins, info.awardsChecked) } }) else null
+            awards = if (NuvioCFeatures.DETAIL_AWARDS_WINS) ({ Inside(R.string.nuvio_c_info_awards) { Awards114(wins, info.awardsChecked) } }) else null,
+            waits = NuvioCFeatures.INFO_WAIT_119 && !info.loaded, awardsWait = NuvioCFeatures.INFO_WAIT_119 && !info.awardsChecked
         ) else if (NuvioCFeatures.INFO_GRID_112) { // [fork] round 112: two columns whatever is known, unknown facts left out
             if (watch || awards) SideBySide(
                 facts = { Inside(R.string.nuvio_c_info_facts) { FactGrid112(info, 2) } },
@@ -102,10 +104,19 @@ internal fun NuvioCInfoTiles110(info: NuvioCDetailInfo, margin: Dp) {
 
 /** Two equal columns. The tiles' grounds are laid out after what stands on them, so both sides end at the same height. */
 @Composable
-private fun SideBySide(facts: @Composable () -> Unit, watch: (@Composable () -> Unit)?, awards: (@Composable () -> Unit)?) {
+private fun SideBySide(facts: @Composable () -> Unit, watch: (@Composable () -> Unit)?, awards: (@Composable () -> Unit)?, waits: Boolean = false, awardsWait: Boolean = false) {
     val none: @Composable () -> Unit = {}
-    val grounds: @Composable () -> Unit = { repeat(3) { Box(Modifier.background(TILE, TILE_SHAPE)) } }
-    Layout(contents = listOf(facts, watch ?: none, awards ?: none, grounds), modifier = Modifier.fillMaxWidth()) { (f, w, a, g), constraints ->
+    // [fork] round 119: while a tile waits its words are laid out but not drawn, so it already has its height
+    @Composable fun ground(wait: Boolean) { if (wait) com.nuvio.tv.ui.components.NuvioCWaitBox119(Modifier, TILE_SHAPE, TILE) else Box(Modifier.background(TILE, TILE_SHAPE)) }
+    val grounds: @Composable () -> Unit = { ground(waits); ground(waits); ground(awardsWait) }
+    fun hidden(wait: Boolean, content: @Composable () -> Unit): @Composable () -> Unit = if (!wait) content else ({ Box(Modifier.graphicsLayer { alpha = 0f }) { content() } })
+    if (awardsWait || waits) com.nuvio.tv.ui.components.NuvioCWaitGroup119 { Tiles119(hidden(waits, facts), hidden(waits, watch ?: none), hidden(awardsWait, awards ?: none), grounds) }
+    else Tiles119(facts, watch ?: none, awards ?: none, grounds)
+}
+
+@Composable
+private fun Tiles119(facts: @Composable () -> Unit, watch: @Composable () -> Unit, awards: @Composable () -> Unit, grounds: @Composable () -> Unit) {
+    Layout(contents = listOf(facts, watch, awards, grounds), modifier = Modifier.fillMaxWidth()) { (f, w, a, g), constraints ->
         val gap = TILE_GAP.roundToPx()
         val side = ((constraints.maxWidth - gap) / 2).coerceAtLeast(0)
         val c = Constraints.fixedWidth(side)
@@ -252,7 +263,7 @@ private fun Services114(info: NuvioCDetailInfo) {
     val iconPx = with(LocalDensity.current) { 26.dp.roundToPx() }
     if (NuvioCFeatures.INFO_PLAIN_118 && services.isNotEmpty()) { Services118(services); return }
     if (NuvioCFeatures.WATCH_FIT_117 && services.isNotEmpty()) { Services117(services, iconPx); return }
-    Row(Modifier.fillMaxWidth().height(31.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(if (NuvioCFeatures.INFO_WAIT_119 && NuvioCFeatures.INFO_PLAIN_118) 40.dp else 31.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (info.watch == null) { Text(NONE, style = value(), color = none()); return@Row } // the lookup failed: nothing is claimed
         if (services.isEmpty()) { Text(stringResource(R.string.nuvio_c_info_not_streaming), style = value().copy(fontSize = 12.5.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1); return@Row }
         services.forEach { s ->

@@ -24,7 +24,7 @@ object NuvioCLiveNav {
     const val FILTER = 1
     val DAYS = if (GRID) 2 else DAY_PILLS + 2
     /** Games side by side. */
-    val ACROSS = if (GRID) 4 else 2
+    val ACROSS = if (!GRID) 2 else if (com.nuvio.tv.NuvioCFeatures.SPORTS_CARDS_119) 3 else 4
 
     data class Pos(
         val tab: Int = CHANNELS, val zone: Zone = Zone.LIST, val head: Int = 0, val group: Int = 0, val row: Int = 0,

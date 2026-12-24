@@ -125,10 +125,12 @@ internal fun NuvioCSimpleInfoPanel112(viewModel: PlayerViewModel, hdrDim: Boolea
     if (!NuvioCSimpleInfo112.open) return
     var data by remember { mutableStateOf<StreamInfoData?>(null) }
     var visual by remember { mutableStateOf<String?>(null) }
+    var untouched by remember { mutableStateOf(false) } // round 119: read from the sink's own state, never asked of the player
     LaunchedEffect(Unit) {
         while (true) {
             data = runCatching { viewModel.controller.buildStreamInfoData() }.getOrNull() ?: data
             visual = runCatching { nuvioCVisualTag(viewModel.controller, viewModel.controller.uiState.value) }.getOrNull()
+            untouched = viewModel.controller.playbackSpeedAwareAudioSink?.nuvioCPassthrough == true && data?.audioCodec?.contains("PCM", true) != true
             delay(2_000)
         }
     }
@@ -147,7 +149,7 @@ internal fun NuvioCSimpleInfoPanel112(viewModel: PlayerViewModel, hdrDim: Boolea
             AnimatedVisibility(visibleState = shown, enter = NuvioCPanelMotion74.enter(false), modifier = Modifier.align(Alignment.BottomEnd)) {
                 NuvioCPanelContent {
                     Column(
-                        Modifier.padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)).nuvioCHdrDim(hdrDim, isolated = true).then(if (NuvioCFeatures.STREAM_INFO_118) Modifier.nuvioCPanel70(NUVIO_C_INFO_WIDTH_118, frame = false) else if (NuvioCFeatures.STREAM_INFO_TILES_114) Modifier.nuvioCPanel70(370.dp, frame = false) else Modifier.nuvioCPanel70(NuvioCPanels69.WIDE)),
+                        Modifier.padding(bottom = NuvioCPanels69.real((if (NuvioCFeatures.STREAM_INFO_119) NUVIO_C_INFO_FOOT_119 else NuvioCPanels70.BOTTOM) - NuvioCPanels69.EDGE)).nuvioCHdrDim(hdrDim, isolated = true).then(if (NuvioCFeatures.STREAM_INFO_119) Modifier.nuvioCPanel70(NUVIO_C_INFO_WIDTH_119, frame = false) else if (NuvioCFeatures.STREAM_INFO_118) Modifier.nuvioCPanel70(NUVIO_C_INFO_WIDTH_118, frame = false) else if (NuvioCFeatures.STREAM_INFO_TILES_114) Modifier.nuvioCPanel70(370.dp, frame = false) else Modifier.nuvioCPanel70(NuvioCPanels69.WIDE)),
                         verticalArrangement = Arrangement.spacedBy(if (NuvioCFeatures.STREAM_INFO_118) 9.dp else 7.dp)
                     ) {
                         Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -161,6 +163,7 @@ internal fun NuvioCSimpleInfoPanel112(viewModel: PlayerViewModel, hdrDim: Boolea
                                 shape = ButtonDefaults.shape(RoundedCornerShape(50))
                             ) { Text(stringResource(R.string.nuvio_c_info112_nerds), fontSize = 13.5.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
                         }
+                        if (NuvioCFeatures.STREAM_INFO_119) { Rows119(data, visual, untouched); return@Column }
                         if (NuvioCFeatures.STREAM_INFO_118) { Blocks118(data, visual); return@Column }
                         val with = stringResource(R.string.nuvio_c_info112_played_with)
                         val addon = stringResource(R.string.nuvio_c_info112_sub_addon); val inside = stringResource(R.string.nuvio_c_info112_sub_inside)
@@ -172,6 +175,15 @@ internal fun NuvioCSimpleInfoPanel112(viewModel: PlayerViewModel, hdrDim: Boolea
             }
         }
     }
+}
+
+@Composable
+private fun Rows119(data: StreamInfoData?, visual: String?, untouched: Boolean) {
+    val off = stringResource(R.string.nuvio_c_info118_off); val pass = stringResource(R.string.nuvio_c_info119_passthrough)
+    val addon = stringResource(R.string.nuvio_c_info118_addon); val inside = stringResource(R.string.nuvio_c_info112_sub_inside)
+    val embedded = stringResource(R.string.stream_info_subtitle_source_embedded)
+    val rows = remember(data, visual, untouched) { nuvioCInfoRows119(data ?: StreamInfoData(), visual, untouched, off, addon, inside, embedded, pass) { languageCodeToName(it) } }
+    NuvioCInfoRows119(rows, data?.filename)
 }
 
 @Composable

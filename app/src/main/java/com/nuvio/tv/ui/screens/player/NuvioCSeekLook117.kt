@@ -50,6 +50,13 @@ internal fun PlayerRuntimeController.nuvioCLookKey117(event: KeyEvent): Boolean 
             val forward = event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || event.keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD
             onEvent(PlayerEvent.OnPreviewSeekBy(PlayerScrubRates.deltaMsForKeyRepeat(repeatCount = event.repeatCount, forward = forward)))
         }
+        // [fork] round 119 SEEK_CHAPTERS_119: up = the next chapter, down = the one before
+        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (down && event.repeatCount == 0 && NuvioCFeatures.SEEK_CHAPTERS_119) {
+            val at = pendingPreviewSeekPosition ?: return true
+            val chapters = _uiState.value.chapters
+            val to = if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) PlayerChapters.nextStartMs(chapters, at) else PlayerChapters.previousStartMs(chapters, at)
+            if (to != null && to != at) onEvent(PlayerEvent.OnPreviewSeekBy(to - at))
+        }
         KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ->
             if (down && event.repeatCount == 0) nuvioCEndLook117(play = true)
     }

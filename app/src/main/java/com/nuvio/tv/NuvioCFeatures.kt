@@ -1958,4 +1958,42 @@ object NuvioCFeatures {
     const val CONCIERGE_CALM_118 = true
     /** Home: a press held a moment too long is one step, and letting go lands on the nearest row, so Upcoming is not skipped. */
     const val HOME_LANDING_118 = true
+
+    // ---- Round 119 (2026-12-24) ----
+    /** Concierge: the next day's five are chosen and stored ahead, so the first opening of a day shows new ones at once. */
+    const val CONCIERGE_READY_119 = true
+    /** Concierge: rows with a subject (season, weather, mood, Nigerian and African film) change every day and rest a week; the list comes from Watchly. */
+    const val CONCIERGE_ROWS_119 = true
+    /** The boxes that hold a place while something loads carry the same moving light as Home's cards; it stands still off screen. */
+    const val WAIT_SHIMMER_119 = true
+    /** Stream info: five rows, every fact once, the file name under them; a line too long for its place slides. */
+    const val STREAM_INFO_119 = true
+    /** Loading: one compact block, ratings at the end of the line of facts, a lighter picture. */
+    const val LOADING_COMPACT_119 = true
+    /** Seek pictures: Up and Down go to the next and the previous chapter. */
+    const val SEEK_CHAPTERS_119 = true
+    /** Seek pictures: three are downloaded ahead; still only the next one is made. */
+    const val SEEK_STOCK_119 = true
+    /** Details, Information: its tiles stand there at full height from the start. */
+    const val INFO_WAIT_119 = true
+    /** Details: a late row's boxes only move while they are on screen. */
+    const val LATE_ROWS_119 = true
+    /** Details: what arrives late redraws its own part of the page, not all of it. */
+    const val DETAILS_PARTS_119 = true
+    /** Settings, Diagnostics: "Last details page", its slowest frame and what arrived in it. */
+    const val DETAILS_TRACE_119 = true
+    /** Live TV, Sports: larger cards, three across, in both teams' colours. */
+    const val SPORTS_CARDS_119 = true
+    /** Live TV, Sports: the Day button opens a list under itself. */
+    const val SPORTS_DAYS_119 = true
+    /** Live TV: one message at the bottom while channels are looked for or the guide loads; blocks hold the Guide's places. */
+    const val LIVE_NOTICE_119 = true
+    /** Live TV: a background on every page, from the programme's picture or the game's two colours. */
+    const val LIVE_BACKDROP_119 = true
+    /** Live TV: the highlight glows, and travels when Focus movement is Gliding. */
+    const val LIVE_GLIDE_119 = true
+    /** The travelling highlight in Search, and up and down in episode search and Concierge's four cards. */
+    const val GLIDE_MORE_119 = true
+    /** The accent glow on Activity, Calendar, Insights, Reviews and episode search. */
+    const val GLOW_MORE_119 = true
 }

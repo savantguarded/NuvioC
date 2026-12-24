@@ -572,6 +572,7 @@
     <string name="nuvio_c_info118_filesize">File size</string>
     <string name="nuvio_c_info118_addon">Add-on</string>
     <string name="nuvio_c_info118_off">Off</string>
+    <string name="nuvio_c_info119_passthrough">Passthrough</string>
     <string name="nuvio_c_info112_opens">Info button opens</string>
     <string name="nuvio_c_info112_opens_sub">What you see first when you press Info in the player.</string>
     <string name="nuvio_c_info112_simple_desc">Picture, sound, subtitles, file and source in plain words. Stats for nerds is one press away.</string>

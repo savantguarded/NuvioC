@@ -1862,6 +1862,7 @@ open class MainActivity : ComponentActivity() {
         }
 
         jankStats = JankStats.createAndTrack(window) { frameData ->
+            com.nuvio.tv.ui.screens.detail.NuvioCDetailsTrace119.frame(frameData.frameDurationUiNanos) // [fork] round 119
             if (frameData.isJank) {
                 Log.w(
                     "JankStats",
@@ -1888,6 +1889,7 @@ open class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ambientIdleController.dismiss()
+        if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_READY_119 && ::nuvioCConcierge.isInitialized) nuvioCConcierge.get().wake() // [fork] round 119
         if (::jankStats.isInitialized) jankStats.isTrackingEnabled = true
         val firstResume = isFirstResumeAfterCreate
         if (firstResume) {

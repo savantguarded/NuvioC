@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -152,7 +153,7 @@ internal fun LiveBar(done: Float, modifier: Modifier = Modifier, thick: Dp = 3.d
  * holds one place, so rows can come and go without the highlight ever getting lost.
  */
 @Composable
-internal fun LiveList(index: () -> Int, count: Int, pitch: Dp, visible: Int, modifier: Modifier = Modifier, across: Boolean = false, top: Dp = 4.dp, id: (Int) -> Any = { it }, row: @Composable BoxScope.(Int) -> Unit) {
+internal fun LiveList(index: () -> Int, count: Int, pitch: Dp, visible: Int, modifier: Modifier = Modifier, across: Boolean = false, top: Dp = 4.dp, id: (Int) -> Any = { it }, ring: LiveRing? = null, clip: Boolean = false, row: @Composable BoxScope.(Int) -> Unit) {
     val where by rememberUpdatedState(index)
     val total by rememberUpdatedState(count)
     val fits by rememberUpdatedState(visible)
@@ -164,7 +165,10 @@ internal fun LiveList(index: () -> Int, count: Int, pitch: Dp, visible: Int, mod
         }
     }
     val first by remember { derivedStateOf { floor(at.value).toInt() } }
-    Box(modifier) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // round 119: the highlight is drawn by the list, outside the edge its lines are cut at
+    val lit = if (ring == null) modifier else { val spot = rememberLiveSpot(ring); modifier.liveHighlight(spot, ring.radius) { line -> (line - at.value) * pitch.value * density.density + top.value * density.density } }
+    Box(if (clip) lit.clipToBounds() else lit) {
         for (i in maxOf(0, first - 1)..minOf(count - 1, first + visible + 1)) key(id(i)) {
             Box(Modifier.offset { ((i - at.value) * pitch.toPx() + top.toPx()).roundToInt().let { if (across) IntOffset(it, 0) else IntOffset(0, it) } }) { row(i) }
         }

@@ -536,7 +536,10 @@ fun MetaDetailsScreen(
     ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> }
 ) {
     val playbackAvailability = LocalPlaybackAvailability.current
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val nuvioCUi = viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState by nuvioCUi
+    val nuvioCLate = remember(nuvioCUi) { NuvioCLate119(nuvioCUi) } // [fork] round 119 DETAILS_PARTS_119
+    NuvioCDetailsWatch119(viewModel.uiState) // [fork] round 119 DETAILS_TRACE_119
     // [fork] round 31 detail_info_block / detail_next_ep_badge: release info and next-episode time (NuvioCDetailInfo.kt)
     val nuvioCInfoViewModel: NuvioCDetailInfoViewModel = hiltViewModel()
     // [fork] round 105 DETAIL_SCROLL_RELEASE_105: again when a page opened from here closes (the info shown is one shared slot)
@@ -1034,6 +1037,7 @@ fun MetaDetailsScreen(
                         if (com.nuvio.tv.NuvioCFeatures.DETAIL_OPEN_SMOOTH) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha // [fork] no full-screen offscreen buffer
                     },
                     nuvioCStageRows = nuvioCStageRows, // [fork] round 61
+                    nuvioCLate = nuvioCLate, // [fork] round 119: ratings, reviews, more like this and marks, read by the row that shows them
                     nuvioCLoadGraph = viewModel::nuvioCLoadGraphRatings, // [fork] round 65
                     nuvioCMyEpisodeScores = viewModel::nuvioCMyEpisodeScores, // [fork] round 65
                     nuvioCEarlyEpisodeRatings = if (com.nuvio.tv.NuvioCFeatures.EPISODE_RATINGS_EARLY) viewModel.nuvioCEarlyEpisodeRatings else null, // [fork] round 67
@@ -1074,28 +1078,14 @@ fun MetaDetailsScreen(
                     detailImdbRatingsVisibility = uiState.detailImdbRatingsVisibility,
                     isMovieWatched = uiState.isMovieWatched,
                     isMovieWatchedPending = uiState.isMovieWatchedPending,
-                    moreLikeThis = uiState.moreLikeThis,
                     moreLikeThisSource = uiState.moreLikeThisSource,
                     nuvioCMoreLikeThisToppedUp = uiState.nuvioCMoreLikeThisToppedUp, // [fork] round 77
                     posterCardCornerRadiusDp = posterCardCornerRadiusDp,
                     collection = uiState.collection,
                     collectionName = uiState.collectionName,
-                    relatedWatchedStatus = uiState.relatedWatchedStatus,
                     episodeImdbRatings = uiState.episodeImdbRatings,
-                    isEpisodeRatingsLoading = uiState.isEpisodeRatingsLoading,
-                    episodeRatingsError = uiState.episodeRatingsError,
-                    mdbListRatings = uiState.mdbListRatings,
                     mdbListRatingOrder = uiState.mdbListRatingOrder,
                     isMdbListRatingsActive = uiState.isMdbListRatingsActive,
-                    nuvioCMdbPending = uiState.nuvioCMdbPending, // [fork] hero ratings space
-                    tmdbRating = uiState.tmdbRating,
-                    nuvioCTagline = uiState.nuvioCTagline, // [fork] tagline
-                    comments = uiState.comments,
-                    commentsCurrentPage = uiState.commentsCurrentPage,
-                    commentsPageCount = uiState.commentsPageCount,
-                    isCommentsLoading = uiState.isCommentsLoading,
-                    isCommentsLoadingMore = uiState.isCommentsLoadingMore,
-                    commentsError = uiState.commentsError,
                     shouldShowCommentsSection = uiState.shouldShowCommentsSection,
                     commentsMode = uiState.commentsMode,
                     commentsEpisodeTarget = uiState.commentsEpisodeTarget,
@@ -1408,6 +1398,7 @@ fun MetaDetailsScreen(
 @Composable
 private fun MetaDetailsContent(
     modifier: Modifier = Modifier,
+    nuvioCLate: NuvioCLate119, // [fork] round 119
     nuvioCStageRows: Boolean = false, // [fork] round 61 detail_open_smooth
     nuvioCLoadGraph: () -> Unit = {}, // [fork] round 65 series_graph: episode ratings load when the graph opens
     nuvioCMyEpisodeScores: suspend () -> Map<Pair<Int, Int>, Int> = { emptyMap() }, // [fork] round 65 series_graph: Mine
@@ -1445,28 +1436,14 @@ private fun MetaDetailsContent(
     detailImdbRatingsVisibility: DetailImdbRatingsVisibility,
     isMovieWatched: Boolean,
     isMovieWatchedPending: Boolean,
-    moreLikeThis: List<MetaPreview>,
     moreLikeThisSource: MoreLikeThisSource?,
     nuvioCMoreLikeThisToppedUp: Boolean = false, // [fork] round 77
     posterCardCornerRadiusDp: Int = 12,
     collection: List<MetaPreview>,
     collectionName: String?,
-    relatedWatchedStatus: Map<String, Boolean> = emptyMap(),
     episodeImdbRatings: Map<Pair<Int, Int>, Double>,
-    isEpisodeRatingsLoading: Boolean,
-    episodeRatingsError: String?,
-    mdbListRatings: MDBListRatings?,
     mdbListRatingOrder: List<String> = com.nuvio.tv.domain.model.MDBListSettings.DEFAULT_RATING_ORDER,
     isMdbListRatingsActive: Boolean,
-    nuvioCMdbPending: Boolean = false, // [fork] hero ratings space
-    tmdbRating: Float?,
-    nuvioCTagline: String? = null, // [fork] tagline
-    comments: List<TraktCommentReview>,
-    commentsCurrentPage: Int,
-    commentsPageCount: Int,
-    isCommentsLoading: Boolean,
-    isCommentsLoadingMore: Boolean,
-    commentsError: String?,
     shouldShowCommentsSection: Boolean,
     commentsMode: CommentsMode,
     commentsEpisodeTarget: Video?,
@@ -1535,10 +1512,7 @@ private fun MetaDetailsContent(
     onPosterLongPress: (MetaPreview) -> Unit = {}
 ) {
     val playbackAvailability = LocalPlaybackAvailability.current
-    val canLoadMoreComments = commentsCurrentPage in 1 until commentsPageCount
-    val selectedCommentIndex = remember(comments, selectedComment?.id) {
-        selectedComment?.let { review -> comments.indexOfFirst { it.id == review.id } } ?: -1
-    }
+    if (!com.nuvio.tv.NuvioCFeatures.DETAILS_PARTS_119) nuvioCLate.all() // [fork] round 119
     val isSeries = remember(meta.type, meta.videos) {
         meta.type == ContentType.SERIES || meta.videos.isNotEmpty()
     }
@@ -1626,7 +1600,7 @@ private fun MetaDetailsContent(
     val nuvioCMorePlace = remember { FocusRequester() }
     val nuvioCCollectionPlace = remember { FocusRequester() }
     val nuvioCExpected = nuvioCExpectedRows?.collectAsState()?.value.orEmpty()
-    val nuvioCMoreLate = rememberNuvioCLateRow112("nuvio_c_more_like_row", moreLikeThis.isNotEmpty(), com.nuvio.tv.core.nuvioc.NuvioCStill112.MORE in nuvioCExpected && com.nuvio.tv.NuvioCFeatures.DETAIL_ROWS_V64, listState)
+    val nuvioCMoreLate = rememberNuvioCLateRow112("nuvio_c_more_like_row", nuvioCLate.hasMoreLikeThis, com.nuvio.tv.core.nuvioc.NuvioCStill112.MORE in nuvioCExpected && com.nuvio.tv.NuvioCFeatures.DETAIL_ROWS_V64, listState)
     val nuvioCCollectionLate = rememberNuvioCLateRow112("collection_section", collection.isNotEmpty(), com.nuvio.tv.core.nuvioc.NuvioCStill112.COLLECTION in nuvioCExpected && com.nuvio.tv.NuvioCFeatures.COLLECTION_OWN_ROW, listState)
     if (com.nuvio.tv.NuvioCFeatures.DETAIL_STILL_112) androidx.compose.runtime.DisposableEffect(listState) {
         val look: () -> Set<String> = {
@@ -2343,7 +2317,7 @@ private fun MetaDetailsContent(
             isSeriesLikeType(meta.apiType, includeAnime = false)
     }
     val hasCastSection = directorWriterMembers.isNotEmpty() || normalCastMembers.isNotEmpty()
-    val hasMoreLikeThisSection = moreLikeThis.isNotEmpty()
+    val hasMoreLikeThisSection = nuvioCLate.hasMoreLikeThis
     val hasTrailerSection = remember(meta.trailers) { !com.nuvio.tv.NuvioCFeatures.DETAIL_ROWS_V64 && meta.trailers.any { it.playbackKey != null } } // [fork] round 64: no Trailers row (official beta.6 test: playbackKey)
     val showEpisodeImdbRatings = detailImdbRatingsVisibility.showEpisodeRatings
     val visibleEpisodeImdbRatings = remember(
@@ -2360,7 +2334,6 @@ private fun MetaDetailsContent(
     } }
     val showStandardOverallRatings = overallRatingsVisibility
         .showStandardDetailRatings(isMdbListRatingsActive)
-    val visibleMdbListRatings = mdbListRatings.takeIf { isMdbListRatingsActive }
     // [fork] round 65 series_graph: the Ratings row leaves the page; a hero button opens the graph instead
     val nuvioCGraphAvailable = com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH && isTvShow && (showEpisodeImdbRatings || (com.nuvio.tv.NuvioCFeatures.EPISODE_SEARCH_113 && meta.videos.any { it.season != null && it.episode != null })) // [fork] round 113: also for finding episodes
     var nuvioCFind113 by remember(meta.id) { mutableStateOf(false) } // [fork] round 113: opened from a season's menu, straight into the field
@@ -3053,7 +3026,7 @@ private fun MetaDetailsContent(
                                 name == "nuvio_c_more_like_row" && com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH -> moreLikeSectionFocusRequester // [fork] round 65
                                 name == "trakt_comments" -> when {
                                     com.nuvio.tv.NuvioCFeatures.COMMENTS_V69 -> if (sign < 0 && com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) commentsCardsFocusRequester else commentsRowEntryFocusRequester // [fork] round 69: the selected tab; 69b: Up from below lands on the cards
-                                    comments.isNotEmpty() -> commentsRowEntryFocusRequester
+                                    nuvioCLate.comments.isNotEmpty() -> commentsRowEntryFocusRequester
                                     canToggleEpisodeComments -> commentsSelectedModeFocusRequester
                                     else -> commentsRowEntryFocusRequester
                                 }
@@ -3122,12 +3095,12 @@ private fun MetaDetailsContent(
                             )
                         } else titleRatingState,
                         onRateClick = { if (com.nuvio.tv.NuvioCFeatures.RATINGS_MULTI) nuvioCRating.open() else showRatingDialog = true },
-                        mdbListRatings = visibleMdbListRatings,
+                        mdbListRatings = nuvioCLate.mdbListRatings.takeIf { isMdbListRatingsActive },
                         mdbListRatingOrder = mdbListRatingOrder,
-                        nuvioCRatingsPending = isMdbListRatingsActive && nuvioCMdbPending, // [fork] hero ratings space
+                        nuvioCRatingsPending = isMdbListRatingsActive && nuvioCLate.mdbPending, // [fork] hero ratings space
                         hideMetaInfoImdb = !showStandardOverallRatings,
-                        tmdbRating = tmdbRating.takeIf { showStandardOverallRatings },
-                        nuvioCTagline = nuvioCTagline, // [fork] tagline
+                        tmdbRating = nuvioCLate.tmdbRating.takeIf { showStandardOverallRatings },
+                        nuvioCTagline = nuvioCLate.tagline, // [fork] tagline
                         showFullReleaseDate = showFullReleaseDate,
                         trailerAvailable = trailerButtonEnabled && !trailerUrl.isNullOrBlank(),
                         onTrailerClick = onTrailerButtonClick,
@@ -3483,7 +3456,7 @@ private fun MetaDetailsContent(
 
                             PeopleSectionTab.MORE_LIKE_THIS -> {
                                 MoreLikeThisSection(
-                                    items = moreLikeThis,
+                                    items = nuvioCLate.moreLikeThis,
                                     listState = moreLikeThisListState,
                                     sourceLabel = moreLikeThisSourceLabel,
                                     posterCardCornerRadius = posterCardCornerRadiusDp.dp,
@@ -3498,7 +3471,7 @@ private fun MetaDetailsContent(
                                     onRestoreFocusHandled = {
                                         clearPendingRestore()
                                     },
-                                    isItemWatched = { item -> relatedWatchedStatus["${item.id}|${item.apiType}"] == true },
+                                    isItemWatched = { item -> nuvioCLate.relatedWatchedStatus["${item.id}|${item.apiType}"] == true },
                                     onItemFocused = {
                                         restorePinnedDetailPageIfNudge()
                                     },
@@ -3554,7 +3527,7 @@ private fun MetaDetailsContent(
                                     onRestoreFocusHandled = {
                                         clearPendingRestore()
                                     },
-                                    isItemWatched = { item -> relatedWatchedStatus["${item.id}|${item.apiType}"] == true },
+                                    isItemWatched = { item -> nuvioCLate.relatedWatchedStatus["${item.id}|${item.apiType}"] == true },
                                     onItemFocused = {
                                         restorePinnedDetailPageIfNudge()
                                     },
@@ -3573,8 +3546,8 @@ private fun MetaDetailsContent(
                                 EpisodeRatingsSection(
                                     episodes = meta.videos,
                                     ratings = visibleEpisodeImdbRatings,
-                                    isLoading = isEpisodeRatingsLoading,
-                                    error = episodeRatingsError,
+                                    isLoading = nuvioCLate.isEpisodeRatingsLoading,
+                                    error = nuvioCLate.episodeRatingsError,
                                     title = if (hasVisiblePeopleTabs) "" else strTabRatings,
                                     upFocusRequester = if (hasVisiblePeopleTabs) {
                                         ratingsTabFocusRequester
@@ -3628,7 +3601,7 @@ private fun MetaDetailsContent(
                             markCollectionRestore(item.id)
                             onNavigateToDetail(item.id, item.apiType, null)
                         },
-                        isItemWatched = { item -> relatedWatchedStatus["${item.id}|${item.apiType}"] == true },
+                        isItemWatched = { item -> nuvioCLate.relatedWatchedStatus["${item.id}|${item.apiType}"] == true },
                         windowResetKey = meta.id,
                         onItemLongPress = { item ->
                             onPosterLongPress(item)
@@ -3645,8 +3618,8 @@ private fun MetaDetailsContent(
                     EpisodeRatingsSection(
                         episodes = meta.videos,
                         ratings = visibleEpisodeImdbRatings,
-                        isLoading = isEpisodeRatingsLoading,
-                        error = episodeRatingsError,
+                        isLoading = nuvioCLate.isEpisodeRatingsLoading,
+                        error = nuvioCLate.episodeRatingsError,
                         title = strTabRatings,
                         upFocusRequester = when {
                             shouldSplitCollection && collection.isNotEmpty() -> collectionSectionFocusRequester
@@ -3664,7 +3637,7 @@ private fun MetaDetailsContent(
                 item(key = "nuvio_c_more_like_row", contentType = "horizontal_row") {
                     NuvioCLateRow112("nuvio_c_more_like_row", !nuvioCMoreLate, strTabMoreLikeThis, posterCardCornerRadiusDp.dp, nuvioCMorePlace, moreLikeSectionFocusRequester) { // [fork] round 112
                     MoreLikeThisSection(
-                        items = moreLikeThis,
+                        items = nuvioCLate.moreLikeThis,
                         listState = moreLikeThisListState,
                         title = strTabMoreLikeThis,
                         sourceLabel = moreLikeThisSourceLabel,
@@ -3683,7 +3656,7 @@ private fun MetaDetailsContent(
                         lastFocusedItemId = { lastFocusedMoreLikeItemId },
                         onLastFocusedItemIdChange = { lastFocusedMoreLikeItemId = it },
                         onRestoreFocusHandled = { clearPendingRestore() },
-                        isItemWatched = { item -> relatedWatchedStatus["${item.id}|${item.apiType}"] == true },
+                        isItemWatched = { item -> nuvioCLate.relatedWatchedStatus["${item.id}|${item.apiType}"] == true },
                         onItemFocused = { restorePinnedDetailPageIfNudge() },
                         onItemClick = { item ->
                             markMoreLikeThisRestore(item.id)
@@ -3719,7 +3692,7 @@ private fun MetaDetailsContent(
                         onCommentsEpisodeSelected = onCommentsEpisodeSelected
                     ) else
                     CommentsSection(
-                        comments = comments,
+                        comments = nuvioCLate.comments,
                         commentsMode = commentsMode,
                         canToggleEpisodeComments = canToggleEpisodeComments,
                         titleModeFocusRequester = commentsTitleModeFocusRequester,
@@ -3728,10 +3701,10 @@ private fun MetaDetailsContent(
                         allEpisodes = meta.videos.filter { it.season != null && it.episode != null },
                         selectedSeason = selectedSeason,
                         availableSeasons = seasons,
-                        isLoading = isCommentsLoading,
-                        isLoadingMore = isCommentsLoadingMore,
-                        canLoadMore = canLoadMoreComments,
-                        error = commentsError,
+                        isLoading = nuvioCLate.isCommentsLoading,
+                        isLoadingMore = nuvioCLate.isCommentsLoadingMore,
+                        canLoadMore = nuvioCLate.canLoadMoreComments,
+                        error = nuvioCLate.commentsError,
                         upFocusRequester = commentsUpFocusRequester,
                         entryFocusToken = commentsEntryFocusToken,
                         onEntryFocusHandled = {
@@ -4000,11 +3973,11 @@ private fun MetaDetailsContent(
             CommentOverlay(
                 review = review,
                 episode = if (commentsMode == CommentsMode.EPISODE) commentsEpisodeTarget else null,
-                canNavigatePrevious = selectedCommentIndex > 0,
-                canNavigateNext = selectedCommentIndex >= 0 && (
-                    selectedCommentIndex < comments.lastIndex || canLoadMoreComments || isCommentsLoadingMore
+                canNavigatePrevious = nuvioCLate.selectedCommentIndex > 0,
+                canNavigateNext = nuvioCLate.selectedCommentIndex >= 0 && (
+                    nuvioCLate.selectedCommentIndex < nuvioCLate.comments.lastIndex || nuvioCLate.canLoadMoreComments || nuvioCLate.isCommentsLoadingMore
                 ),
-                isLoadingNext = isCommentsLoadingMore,
+                isLoadingNext = nuvioCLate.isCommentsLoadingMore,
                 transitionDirection = commentOverlayDirection,
                 onPrevious = onShowPreviousComment,
                 onNext = onShowNextComment,
@@ -4034,7 +4007,7 @@ private fun MetaDetailsContent(
                 logo = meta.logo,
                 videos = meta.videos,
                 imdb = visibleEpisodeImdbRatings,
-                loading = isEpisodeRatingsLoading,
+                loading = nuvioCLate.isEpisodeRatingsLoading,
                 mine = nuvioCMine,
                 isWatched = { key -> episodeProgressMap[key]?.isCompleted() == true || watchedEpisodes.contains(key) },
                 next = nextToWatch?.let { n -> n.nextSeason?.let { s -> n.nextEpisode?.let { e -> s to e } } },

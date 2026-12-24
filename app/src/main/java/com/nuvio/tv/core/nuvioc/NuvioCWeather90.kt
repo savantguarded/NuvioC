@@ -97,6 +97,24 @@ object NuvioCWeather90 {
         return lat to lon
     }
 
+    /** [fork] round 119: whether it really rains today (10 mm or more: Lagos has a drizzle in the forecast on most dry days). One request a day. */
+    suspend fun rainToday(context: Context): Boolean = withContext(Dispatchers.IO) {
+        if (!enabled(context)) return@withContext false
+        val today = java.time.LocalDate.now().toString()
+        val p = prefs(context)
+        if (p.getString("rain_day", null) == today) return@withContext p.getBoolean("rain", false)
+        val city = cityOverride(context).ifBlank { p.getString("r_city", null).orEmpty() }.ifBlank { return@withContext false }
+        val rain = runCatching {
+            val (lat, lon) = place(context, city) ?: return@runCatching false
+            val mm = get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&daily=precipitation_sum&forecast_days=1&timezone=auto")
+                .optJSONObject("daily")?.optJSONArray("precipitation_sum")?.optDouble(0, 0.0) ?: 0.0
+            mm >= RAIN_MM
+        }.getOrDefault(false)
+        p.edit { putString("rain_day", today); putBoolean("rain", rain) }
+        rain
+    }
+    private const val RAIN_MM = 10.0
+
     private fun fetch(context: Context, city: String): Reading? {
         val (lat, lon) = place(context, city) ?: return null
         val cur = get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,is_day&timezone=auto")

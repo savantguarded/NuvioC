@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.calendar
 
+import com.nuvio.tv.ui.components.nuvioCGlow119
 import com.nuvio.tv.ui.util.nuvioCListGate
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
@@ -634,6 +635,7 @@ internal fun CalendarRowItem(
                 .calendarOptionsKeys(press) { onOptions(row) }
                 .nuvioCRightToPanel(panelRequester) // [fork] round 68
                 .nuvioCFocusRoomInView()
+                .nuvioCGlow119(focused, shape) // [fork] round 119
                 .nuvioV2Focus(focused, shape, stationary = true)
                 .then(if (v2 && focused) Modifier.nuvioGlass(GlassRole.CONTROL, focused = true, shape = shape) else Modifier),
             shape = CardDefaults.shape(shape),

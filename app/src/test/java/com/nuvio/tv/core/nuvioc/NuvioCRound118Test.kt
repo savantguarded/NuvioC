@@ -36,7 +36,7 @@ class NuvioCRound118Test {
 
     @Test
     fun `sports has two buttons over a grid of four`() {
-        if (!NuvioCLiveNav.GRID) return
+        if (!NuvioCLiveNav.GRID || NuvioCLiveNav.ACROSS != 4) return // round 119: three across, see NuvioCRound119Test
         val page = Page(1, 1, 0, 10, 0, 126 * 60_000L, { emptyList() }) // lines of 4, 4 and 2
         var p = Pos(tab = NuvioCLiveNav.SPORTS, zone = Zone.DAYS)
         assertNull(NuvioCLiveNav.move(p, page, -1, 0, false)) // the sidebar

@@ -78,6 +78,13 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     var day by mutableStateOf(0); private set
     var mine by mutableStateOf(false); private set
 
+    /** Round 119: how many games are being looked up in the guide. */
+    var finding by mutableStateOf(0); private set
+    /** The listings under the highlight are still being read. */
+    val guideWaits: Boolean get() = rows.getOrNull(pos.row)?.let { it.key !in programs } == true
+    /** No channel near the highlight has a guide yet. */
+    val guideBare: Boolean get() = rows.isNotEmpty() && programs.values.all { it.isEmpty() }
+
     val config = NuvioCLivePrefs.config
     private var loadRows: Job? = null
     private var loadPrograms: Job? = null
@@ -321,7 +328,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
             read(leagues)
             gamesReady = true
             while (isActive) {
-                if (games.size != known) { known = games.size; found = repo.findGames(games.filter { it.state != "post" }); gameChannels = found }
+                if (games.size != known) { known = games.size; val ask = games.filter { it.state != "post" }; if (gameChannels.isEmpty()) finding = ask.size; try { found = repo.findGames(ask) } finally { finding = 0 }; gameChannels = found }
                 delay(30_000)
                 val t = System.currentTimeMillis()
                 val busy = games.filter { it.live || (it.state == "pre" && it.start < t) }.map { it.leagueId }.toSet()

@@ -165,11 +165,20 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
         }
     }
 
+    // round 119: the list of days lives on the page, so the highlight has nowhere to get lost
+    var dayAt by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    val picking by remember { derivedStateOf { dayAt >= 0 } }
+    fun ok119() { if (dayAt >= 0) { vm.toDay(dayAt); dayAt = -1 } else if (com.nuvio.tv.NuvioCFeatures.SPORTS_DAYS_119 && NuvioCLiveNav.GRID && vm.pos.zone == Zone.DAYS && vm.pos.pill == NuvioCLiveNav.DAY) dayAt = vm.day else ok() }
+    fun hold119() { if (dayAt < 0) hold() }
+    fun move119(dx: Int, dy: Int, held: Boolean): Boolean { if (dayAt < 0) return vm.move(dx, dy, held); dayAt = (dayAt + dy).coerceIn(0, NuvioCLiveNav.DAY_PILLS - 1); return true }
+
+    if (com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_119) LiveBackdrop119(vm)
     BackHandler(enabled = focused && !inHead) { vm.back() }
+    BackHandler(enabled = picking) { dayAt = -1 }
     LaunchedEffect(Unit) { holder.requestFocusAfterFrames() }
     Box(
         Modifier.fillMaxSize().focusRequester(holder).onFocusChanged { focused = it.isFocused }
-            .onKeyEvent { e -> keys.on(e.nativeKeyEvent, vm::move, ::ok, ::hold) }.focusable()
+            .onKeyEvent { e -> keys.on(e.nativeKeyEvent, ::move119, ::ok119, ::hold119) }.focusable()
     ) {
         // round 112: three rows down the tabs step aside and the page moves up into their place
         val away by remember { derivedStateOf { vm.pos.away } }
@@ -182,6 +191,8 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
                 else -> if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) Sports114(vm, focused, config.hideScores) else Sports(vm, focused, config.hideScores)
             }
         }
+        if (com.nuvio.tv.NuvioCFeatures.LIVE_NOTICE_119) LiveNotice119(vm)
+        if (picking) Box(Modifier.fillMaxSize().zIndex(2f)) { LiveDays119(vm) { dayAt.coerceAtLeast(0) } }
     }
 
     when (val o = open) {
@@ -264,7 +275,7 @@ private fun BoxScope.Head(vm: NuvioCLiveViewModel, focused: Boolean) {
             LivePill(t, on = tab == i, focused = focused && at == i, plain = true)
             Spacer(Modifier.width(3.dp))
         }
-        Line(busy.orEmpty(), live(12), NuvioTheme.colors.TextTertiary, Modifier.weight(1f).padding(horizontal = 14.dp), TextAlign.End)
+        Line(if (com.nuvio.tv.NuvioCFeatures.LIVE_NOTICE_119 && vm.guideBare) "" else busy.orEmpty(), live(12), NuvioTheme.colors.TextTertiary, Modifier.weight(1f).padding(horizontal = 14.dp), TextAlign.End)
         // round 116: Multiview is something you open, not a page, so it stands with Search
         LivePill("Multiview", on = false, focused = focused && at == NuvioCLiveNav.MULTI, icon = NuvioCLiveIcons.multi)
         Spacer(Modifier.width(8.dp))

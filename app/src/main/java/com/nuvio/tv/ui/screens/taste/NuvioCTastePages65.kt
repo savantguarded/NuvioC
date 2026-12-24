@@ -75,6 +75,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import com.nuvio.tv.ui.components.nuvioCGlow119
 import com.nuvio.tv.data.nuvioc.NuvioCTasteBar
 import com.nuvio.tv.data.nuvioc.NuvioCTasteCard
 import com.nuvio.tv.data.nuvioc.NuvioCTasteCardPage
@@ -129,6 +130,7 @@ internal fun Modifier.tasteOpen65(
         .onKeyEvent { e ->
             if (e.type == KeyEventType.KeyUp && (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter)) { fire(); true } else false
         }
+        .nuvioCGlow119(focused, RoundedCornerShape(radius.dp)) // [fork] round 119
         .drawWithContent {
             drawContent()
             if (focused) {
@@ -278,7 +280,7 @@ private fun ItemRow65(
     if (NuvioCTasteReturn.key == "page|$rowKey") LaunchedEffect(Unit) { if (runCatching { req.requestFocusAfterFrames(3) }.getOrDefault(false)) NuvioCTasteReturn.key = null }
     Surface(
         onClick = { val id = item.id; val type = item.type; if (id != null && type != null) onOpen(id, type, rowKey) },
-        modifier = modifier.height(ROW.dp).focusRequester(req).onFocusChanged { focused = it.isFocused },
+        modifier = modifier.height(ROW.dp).focusRequester(req).onFocusChanged { focused = it.isFocused }.nuvioCGlow119(focused, RoundedCornerShape(10.dp)),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(

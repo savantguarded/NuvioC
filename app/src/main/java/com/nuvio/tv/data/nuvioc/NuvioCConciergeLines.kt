@@ -5,6 +5,7 @@ package com.nuvio.tv.data.nuvioc
 // can be tested.
 
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine
+import com.nuvio.tv.core.nuvioc.NuvioCConciergeRows119
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeWords112
 import java.time.LocalDate
 
@@ -59,6 +60,7 @@ object NuvioCConciergeLines {
     private val MIXED = listOf("gems", "short", "light", "left", "makers", "sets", "mini", "new", "dark", "odd", "old", "best")
     private const val MIXED_MIN = 5
     private const val DOORS = 4
+    private const val EVENING = 19
 
     /** The rows under the front page. */
     fun page(films: NuvioCConciergeSide, shows: NuvioCConciergeSide, hour: Int, day: LocalDate): List<NuvioCConciergeLine> {
@@ -72,9 +74,28 @@ object NuvioCConciergeLines {
         val rest = LinkedHashMap<String, NuvioCConciergeLine>()
         fun mixed(id: String) {
             val cards = inTurn(films.rows.firstOrNull { it.id == id }?.cards.orEmpty(), shows.rows.firstOrNull { it.id == id }?.cards.orEmpty()).distinctBy { it.fact.key }.take(SHARED_MAX)
-            if (cards.size >= if (id == "left") 3 else MIXED_MIN) line(id, id, null, cards)
+            if (cards.size >= if (id == "left") 3 else MIXED_MIN) line(id, id, (films.rows + shows.rows).firstOrNull { it.id == id }?.title, cards)
         }
         fun own(id: String) = listOf("f" to films, "s" to shows).forEach { (mark, side) -> side.rows.filter { it.id == id }.forEach { r -> line(id, "${mark}_$id", r.title, r.cards, r.rate) } }
+        // round 119: the day's subjects between the rows made for you; only the two moods of the day
+        val subjects = (films.rows + shows.rows).map { it.id }.filter { it.startsWith(NuvioCConciergeRows119.PREFIX) }.distinct()
+        if (subjects.isNotEmpty()) {
+            fun kind(k: NuvioCConciergeRows119.Kind) = subjects.filter { NuvioCConciergeRows119.spec(it)?.kind == k }
+            val rest = kind(NuvioCConciergeRows119.Kind.EVERGREEN)
+            val moods = NuvioCConciergeRows119.moods(day)
+            kind(NuvioCConciergeRows119.Kind.SEASON).forEach(::mixed)
+            line("today", "today", null, if (late) shortFirst(today) else today)
+            own("rate")
+            if (hour >= EVENING || late) mixed("short")
+            kind(NuvioCConciergeRows119.Kind.MOMENT).forEach(::mixed)
+            own("because")
+            rest.take(1).forEach(::mixed)
+            moods.filter { m -> out.none { it.key == m } }.forEach(::mixed)
+            rest.drop(1).forEach(::mixed)
+            listOf("left", "makers", "sets", "mini").forEach(::mixed)
+            own("mild")
+            return out.distinctBy { it.key }
+        }
         own("season")
         line("today", "today", null, if (late) shortFirst(today) else today)
         own("rate")
@@ -98,11 +119,13 @@ object NuvioCConciergeLines {
     fun front(films: NuvioCConciergeSide, shows: NuvioCConciergeSide, lines: List<NuvioCConciergeLine>, hour: Int, day: LocalDate): NuvioCConciergeFront? {
         val lead = lead(films, shows, hour) ?: return null
         val evening = hour >= 19 || hour < 5
+        val subjects = lines.map { it.id }.filter { it.startsWith(NuvioCConciergeRows119.PREFIX) }
         val order = buildList {
             if (evening) add("short")
+            addAll(subjects.filter { NuvioCConciergeRows119.spec(it)?.kind == NuvioCConciergeRows119.Kind.SEASON })
             add("season"); add("left")
             // the others take turns, so the doors are not the same every day
-            val others = listOf("odd", "gems", "light", "makers", "theme", "because", "sets", "mini", "new", "dark", "best", "old", "short")
+            val others = listOf("odd", "gems", "light", "makers", "theme", "because", "sets", "mini", "new", "dark", "best", "old", "short").let { l -> subjects.flatMapIndexed { i, s -> listOf(s) + l.drop(i * 3).take(3) } + l } // round 119: the day's subjects among them
             val from = (day.toEpochDay() * 3).mod(others.size.toLong()).toInt()
             addAll(others.drop(from) + others.take(from))
         }.distinct()

@@ -1232,6 +1232,7 @@ internal fun ClassicSearchResults(
 
                 CatalogRowSection(
                     sideMargin = com.nuvio.tv.ui.components.nuvioCPageSide105, // [fork] round 105
+                    nuvioCGlides = true, // [fork] round 119
                     catalogRow = catalogRow,
                     posterCardStyle = classicCatalogPosterCardStyle,
                     modifier = if (index == 0 || (com.nuvio.tv.NuvioCFeatures.SEARCH_TWO_LAYOUTS && index <= firstRealRowIndex)) {

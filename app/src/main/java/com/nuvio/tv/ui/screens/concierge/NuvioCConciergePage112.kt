@@ -79,9 +79,10 @@ import com.nuvio.tv.ui.components.LightweightBoxCard
 import com.nuvio.tv.ui.components.LocalLibraryMembershipLookup
 import com.nuvio.tv.ui.components.NuvioCCardSize
 import com.nuvio.tv.ui.components.NuvioCGlideRow107
-import com.nuvio.tv.ui.components.nuvioCGlideExit107
+import com.nuvio.tv.ui.components.NuvioCWaitBox119
 import com.nuvio.tv.ui.components.nuvioCGlideItem107
 import com.nuvio.tv.ui.components.nuvioCHomeMargin
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.ui.components.nuvioCPosterGlow
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.screens.home.NuvioCConciergeName
@@ -121,6 +122,7 @@ internal fun NuvioCConciergePage112(
     val spot = viewModel.spot
     val wide = remember { NuvioCCardSize.modernLandscapeBase(NuvioCHomeLook109.look.posterCardWidthDp).dp * 1.24f * 1.34f } // Home's own sum
     val corner = remember { NuvioCHomeLook109.look.posterCardCornerRadiusDp.dp }
+    val shape119 = remember(corner) { RoundedCornerShape(corner) }
     val requesters = remember(lines) { lines.associate { l -> l.key to List(l.cards.size) { FocusRequester() } } }
     val lead = remember { FocusRequester() }
     val doors = remember { List(4) { FocusRequester() } }
@@ -216,7 +218,7 @@ internal fun NuvioCConciergePage112(
     ) {
         if (front != null) item(key = FRONT, contentType = FRONT) {
             Front(
-                front, ui.hello, ui.under, corner, lead, doors, margin,
+                front, ui.hello, ui.under, corner, lead, doors, margin, ui.filling,
                 onLead = { spot.line = FRONT; spot.title = LEAD; through = null; deep = false },
                 onDoor = { i -> spot.line = FRONT; spot.title = "$DOOR$i"; through = null; deep = false },
                 lastDoor = { spot.along[FRONT] ?: 0 }, keepDoor = { spot.along[FRONT] = it },
@@ -257,6 +259,14 @@ internal fun NuvioCConciergePage112(
                 }
             }
         }
+        if (ui.filling) item(key = "filling", contentType = "filling") {
+            com.nuvio.tv.ui.components.NuvioCWaitGroup119 { Column(Modifier.fillMaxWidth().padding(start = margin, top = LINE_TOP)) {
+                repeat(2) {
+                    NuvioCWaitBox119(Modifier.size(210.dp, 16.dp), RoundedCornerShape(6.dp))
+                    LazyRow(Modifier.padding(top = LINE_GAP, bottom = LINE_TOP), horizontalArrangement = Arrangement.spacedBy(GAP), userScrollEnabled = false) { items(4) { NuvioCWaitBox119(Modifier.size(wide, wide / 1.77f), shape119) } }
+                }
+            } }
+        }
     }
     }
 }
@@ -265,7 +275,7 @@ internal fun NuvioCConciergePage112(
 
 @Composable
 private fun Front(
-    front: NuvioCConciergeFront, hello: String, under: String, corner: Dp, lead: FocusRequester, doors: List<FocusRequester>, margin: Dp,
+    front: NuvioCConciergeFront, hello: String, under: String, corner: Dp, lead: FocusRequester, doors: List<FocusRequester>, margin: Dp, filling: Boolean,
     onLead: () -> Unit, onDoor: (Int) -> Unit, lastDoor: () -> Int, keepDoor: (Int) -> Unit, onOpen: () -> Unit, onHold: (NuvioCConciergeCard) -> Unit, onGo: (Int) -> Unit
 ) {
     val shape = remember(corner) { RoundedCornerShape(corner) }
@@ -279,11 +289,15 @@ private fun Front(
             Lead(front, shape, Modifier.weight(500f).height(LEAD_H), lead, onLead, onOpen, { onHold(front.lead) }, toDoor = { front.doors.indices.lastOrNull()?.let { doors[lastDoor().coerceIn(0, it)] } })
             if (front.doors.isNotEmpty()) {
                 Spacer(Modifier.width(GAP))
-                Column(Modifier.weight(368f), verticalArrangement = Arrangement.spacedBy(DOOR_GAP)) {
+                val beside = Modifier.weight(368f)
+                com.nuvio.tv.ui.components.NuvioCGlideBlock119 { Column(beside.nuvioCGlideExit107(), verticalArrangement = Arrangement.spacedBy(DOOR_GAP)) { // [fork] round 119: the ring travels down the four
                     front.doors.forEachIndexed { i, d ->
                         Door(d, shape, Modifier.focusRequester(doors[i]).focusProperties { left = lead }, { keepDoor(i); onDoor(i) }) { onGo(i) }
                     }
-                }
+                } }
+            } else if (filling) { // [fork] round 119: their places, so the pick doesn't change its size when they come
+                Spacer(Modifier.width(GAP))
+                Column(Modifier.weight(368f), verticalArrangement = Arrangement.spacedBy(DOOR_GAP)) { com.nuvio.tv.ui.components.NuvioCWaitGroup119 { repeat(4) { NuvioCWaitBox119(Modifier.fillMaxWidth().height(DOOR_H), shape) } } }
             }
         }
     }

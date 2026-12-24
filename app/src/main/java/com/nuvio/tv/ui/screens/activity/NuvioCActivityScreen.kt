@@ -68,6 +68,7 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.nuvio.tv.ui.components.nuvioCGlow119
 import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.core.calendar.CalendarWatchTarget
@@ -605,7 +606,8 @@ private fun ActivityRow(
             }
             .calendarOptionsKeys(press) { onOptions(entry) }
             .nuvioCRightToPanel(panelRequester)
-            .nuvioCFocusRoomInView(),
+            .nuvioCFocusRoomInView()
+            .nuvioCGlow119(focused, shape), // [fork] round 119
         shape = CardDefaults.shape(shape),
         colors = CardDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = NuvioTheme.colors.FocusBackground),
         border = CardDefaults.border(border = Border.None, focusedBorder = Border(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = shape)),

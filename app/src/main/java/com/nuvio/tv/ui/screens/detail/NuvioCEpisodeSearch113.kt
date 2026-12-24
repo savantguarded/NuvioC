@@ -66,6 +66,9 @@ import com.nuvio.tv.core.nuvioc.NuvioCRound113Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Way
 import com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone
 import com.nuvio.tv.domain.model.Video
+import com.nuvio.tv.ui.components.nuvioCGlideCard108
+import com.nuvio.tv.ui.components.nuvioCGlideExit107
+import com.nuvio.tv.ui.components.nuvioCGlow119
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.rememberLongPressKeyTracker
 
@@ -209,8 +212,8 @@ private fun Matches(
         if (grid.layoutInfo.visibleItemsInfo.none { it.index == i }) runCatching { grid.scrollToItem(i / 3 * 3) }
         requesters[i].requestFocusAfterFrames()
     }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3), state = grid, modifier = Modifier.padding(top = 98.dp).fillMaxSize(),
+    com.nuvio.tv.ui.components.NuvioCGlideBlock119 { LazyVerticalGrid( // [fork] round 119
+        columns = GridCells.Fixed(3), state = grid, modifier = Modifier.padding(top = 98.dp).fillMaxSize().nuvioCGlideExit107(),
         contentPadding = PaddingValues(start = 40.dp, end = 40.dp, top = 6.dp, bottom = 40.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         itemsIndexed(found, key = { _, e -> e.index }) { i, e ->
@@ -227,7 +230,7 @@ private fun Matches(
                 { onPlay(v) }, { onHold(v) }
             )
         }
-    }
+    } }
 }
 
 @Composable
@@ -235,9 +238,11 @@ private fun Match(e: NuvioCRound113Rules.Ep, picture: String?, watched: Boolean,
     val held = remember { booleanArrayOf(false) }
     val keys = rememberLongPressKeyTracker()
     val shape = RoundedCornerShape(10.dp)
+    val travels = com.nuvio.tv.ui.components.nuvioCGlideCards108
+    var on by remember { mutableStateOf(false) }
     Surface(
         onClick = { if (held[0]) held[0] = false else onPlay() },
-        modifier = modifier.fillMaxWidth().height(76.dp).onPreviewKeyEvent { k ->
+        modifier = modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(2.dp), shape, glow = true).onFocusChanged { on = it.isFocused }.fillMaxWidth().height(76.dp).nuvioCGlow119(on && !travels, shape).onPreviewKeyEvent { k ->
             val n = k.nativeKeyEvent
             fun ok(c: Int) = c == AndroidKeyEvent.KEYCODE_DPAD_CENTER || c == AndroidKeyEvent.KEYCODE_ENTER || c == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
             if (n.action == AndroidKeyEvent.ACTION_DOWN && n.repeatCount == 0) held[0] = false
@@ -247,7 +252,7 @@ private fun Match(e: NuvioCRound113Rules.Ep, picture: String?, watched: Boolean,
         },
         shape = ClickableSurfaceDefaults.shape(shape), scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(containerColor = PLATE, focusedContainerColor = Color(0xFF26282E), contentColor = Color.White, focusedContentColor = Color.White),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(NuvioTheme.focusRing.border(2.dp), shape = shape))
+        border = ClickableSurfaceDefaults.border(focusedBorder = if (travels) Border.None else Border(NuvioTheme.focusRing.border(2.dp), shape = shape))
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(135.dp, 76.dp).background(Color(0xFF22242A))) {

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.NuvioCFeatures
+import com.nuvio.tv.ui.components.NuvioCWaitBox119
 import com.nuvio.tv.ui.components.nuvioCDetailMargin
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.flow.first
@@ -107,18 +108,19 @@ private fun PlainCards(key: String, title: String, corner: Dp, focused: Boolean)
             text = title.ifBlank { " " }, style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = nuvioCDetailMargin, end = nuvioCDetailMargin, bottom = NuvioTheme.spacing.sm)
         )
-        LazyRow(
+        com.nuvio.tv.ui.components.NuvioCWaitGroup119 { LazyRow( // [fork] round 119 LATE_ROWS_119
             userScrollEnabled = false,
             contentPadding = PaddingValues(horizontal = nuvioCDetailMargin, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
         ) {
             items(CARDS) { i ->
                 Column {
-                    Box(Modifier.width(260.dp).height(146.dp).background(card, shape).then(if (focused && i == 0) Modifier.border(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape) else Modifier))
+                    if (NuvioCFeatures.LATE_ROWS_119) NuvioCWaitBox119(Modifier.width(260.dp).height(146.dp).then(if (focused && i == 0) Modifier.border(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape) else Modifier), shape, card)
+                    else Box(Modifier.width(260.dp).height(146.dp).background(card, shape).then(if (focused && i == 0) Modifier.border(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape) else Modifier))
                     Box(Modifier.padding(top = 11.dp).width(150.dp).height(10.dp).background(card, RoundedCornerShape(5.dp)))
                 }
             }
-        }
+        } }
     }
 }
 

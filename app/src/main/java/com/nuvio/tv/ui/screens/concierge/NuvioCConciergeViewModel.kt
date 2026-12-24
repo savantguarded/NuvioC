@@ -51,6 +51,8 @@ data class NuvioCConciergeUi(
     val front: NuvioCConciergeFront? = null,
     val hello: String = "",
     val under: String = "",
+    /** Round 119: the rows are still being made. */
+    val filling: Boolean = false,
     /** First visit: well-known titles to pick from. */
     val known: List<Fact> = emptyList(),
     val message: String? = null
@@ -87,7 +89,7 @@ class NuvioCConciergeViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             concierge.state.collect { s ->
-                if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it.copy(stage = s.stage), s) }
+                if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it.copy(stage = s.stage, filling = s.filling), s) }
                 else {
                     _ui.update { it.copy(stage = s.stage, progress = s.progress) }
                     if (s.stage == NuvioCConciergeStage.FIRST_VISIT && _ui.value.known.isEmpty()) {

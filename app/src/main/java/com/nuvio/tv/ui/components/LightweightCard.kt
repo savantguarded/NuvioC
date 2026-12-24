@@ -652,11 +652,12 @@ private class LightweightCardVisualNode(
         // [fork] round 106 FOCUS_GLIDE_106: on its way from the last card, the ring and glow are drawn where they have got to
         val glide = nuvioCGlide
         val glideX = if (glide != null && hasFocusOrPress) glide.offsetX() else 0f
-        if (glide != null && kotlin.math.abs(glideX) > 0.5f) {
+        val glideY = if (glide != null && hasFocusOrPress) glide.offsetY() else 0f // [fork] round 119: 0 in a row
+        if (glide != null && (kotlin.math.abs(glideX) > 0.5f || kotlin.math.abs(glideY) > 0.5f)) {
             drawContent()
             val glideWidth = glide.width(size.width)
-            if (showGlow) glowPaint?.let { drawGlidingGlow(it, glideX, glideWidth) }
-            if (showBorder) drawGlidingBorder(glideX, glideWidth)
+            if (showGlow) glowPaint?.let { translate(top = glideY) { drawGlidingGlow(it, glideX, glideWidth) } }
+            if (showBorder) translate(top = glideY) { drawGlidingBorder(glideX, glideWidth) }
             return
         }
 

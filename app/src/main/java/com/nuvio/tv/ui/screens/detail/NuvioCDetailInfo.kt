@@ -165,7 +165,7 @@ class NuvioCDetailInfoViewModel @Inject constructor(
         }
         // [fork] round 39 detail_info_polish: the block appears once, complete, instead of showing the add-on's two
         // or three lines first and then changing shape when TMDB answers (the add-on lines stay the fallback).
-        if (!(NuvioCFeatures.INFO_RETURN_74 && nuvioCLast.containsKey(meta.id))) NuvioCDetailInfoStore.publish(NuvioCDetailInfo(meta.id, rows = if (NuvioCFeatures.DETAIL_INFO_POLISH) emptyList() else localRows(meta)))
+        if (!(NuvioCFeatures.INFO_RETURN_74 && nuvioCLast.containsKey(meta.id))) NuvioCDetailInfoStore.publish(NuvioCDetailInfo(meta.id, rows = if (NuvioCFeatures.DETAIL_INFO_POLISH) emptyList() else localRows(meta), show = isShow(meta)))
         if (loadingFor == meta.id) return
         loadingFor = meta.id
         viewModelScope.launch {
@@ -437,7 +437,8 @@ internal fun NuvioCDetailInfoBlock(metaId: String) {
     if (!NuvioCFeatures.DETAIL_INFO_BLOCK) return
     val info by NuvioCDetailInfoStore.current.collectAsState()
     if (NuvioCFeatures.DETAIL_INFO_SLOTS) { // [fork] round 43 detail_info_slots: fixed places, Awards
-        val current = info?.takeIf { it.metaId == metaId && it.loaded } ?: return
+        // [fork] round 119 INFO_WAIT_119: the three tiles stand there from the start, at the height they will have
+        val current = info?.takeIf { it.metaId == metaId && (it.loaded || NuvioCFeatures.INFO_WAIT_119) } ?: if (NuvioCFeatures.INFO_WAIT_119) NuvioCDetailInfo(metaId) else return
         // [fork] 47b info_end_scroll: once the stop has focus, the page glides on to its very end, however tall the
         // block is; the page's own scroll spec animates it.
         val end = androidx.compose.runtime.remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }

@@ -16,6 +16,7 @@ package com.nuvio.tv.ui.screens.detail
 import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.ui.components.nuvioCGlideCard108
 import com.nuvio.tv.ui.components.nuvioCGlideCards108
+import com.nuvio.tv.ui.components.nuvioCGlow119
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.Icons
 import android.os.Build
@@ -478,9 +479,10 @@ private fun RatingChip70(rating: Int, fontSize: androidx.compose.ui.unit.TextUni
 
 @Composable
 private fun ReviewCard70(review: TraktCommentReview, modifier: Modifier, onClick: () -> Unit) {
+    var on by remember { mutableStateOf(false) } // [fork] round 119: the glow
     Card(
         onClick = onClick,
-        modifier = Modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), CARD_SHAPE_70).then(modifier).width(REVIEW_CARD_W).height(REVIEW_CARD_H), // [fork] round 108
+        modifier = Modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), CARD_SHAPE_70, glow = true).then(modifier).onFocusChanged { on = it.isFocused }.width(REVIEW_CARD_W).height(REVIEW_CARD_H).nuvioCGlow119(on && !nuvioCGlideCards108, CARD_SHAPE_70), // [fork] round 108
         colors = CardDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, focusedContainerColor = NuvioTheme.colors.BackgroundCard),
         border = CardDefaults.border(focusedBorder = if (nuvioCGlideCards108) androidx.tv.material3.Border.None else androidx.tv.material3.Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = CARD_SHAPE_70)),
         shape = CardDefaults.shape(CARD_SHAPE_70),

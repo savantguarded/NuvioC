@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -54,6 +56,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.nuvio.tv.R
 import com.nuvio.tv.core.nuvioc.NuvioCRound108Rules
+import com.nuvio.tv.core.nuvioc.NuvioCRound119Rules
 import com.nuvio.tv.ui.components.LoadingIndicator
 import com.nuvio.tv.ui.components.MDBListRatingsRow
 import com.nuvio.tv.ui.util.isRtlLayout
@@ -65,8 +68,11 @@ private val SLIDE get() = BOLD && com.nuvio.tv.NuvioCFeatures.LOADING_SLIDE_108 
 private val CENTRE get() = SLIDE && com.nuvio.tv.NuvioCFeatures.LOADING_CENTRE_118
 /** The middle of the logo sits this much above the middle of the screen, so logo and words together are centred. */
 private val LIFT_118 = 40.dp
-private val LOGO_W get() = if (BOLD) 320.dp else 225.dp
-private val LOGO_H get() = if (BOLD) 142.dp else 100.dp
+/** [fork] round 119 LOADING_COMPACT_119: one compact block: the logo stands on a line, one line of facts with the ratings at its end right under it. */
+private val COMPACT get() = CENTRE && com.nuvio.tv.NuvioCFeatures.LOADING_COMPACT_119
+private val FOOT_119 = 276.dp
+private val LOGO_W get() = if (COMPACT) 280.dp else if (BOLD) 320.dp else 225.dp
+private val LOGO_H get() = if (COMPACT) 90.dp else if (BOLD) 142.dp else 100.dp
 /** Where the words start; the logo stands on the line 12 dp above. */
 private val WORDS_TOP = 284.dp
 private val BREATH_MS get() = if (BOLD) 1_100 else 1_300 // half a breath
@@ -98,11 +104,16 @@ internal fun NuvioCLoadingLeft106(backdropUrl: String?, logoUrl: String?, title:
             AsyncImage(model = request, contentDescription = stringResource(R.string.cd_loading_backdrop), modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop, alignment = Alignment.TopEnd)
         }
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(shade.first); drawRect(shade.second) })
+        if (COMPACT) Box(Modifier.fillMaxSize().drawWithCache { // round 119: dark where the words are, the picture stays a picture
+            val spot = Brush.radialGradient(0f to Color.Black.copy(alpha = 0.82f), 0.5f to Color.Black.copy(alpha = 0.62f), 1f to Color.Black.copy(alpha = 0.36f),
+                center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.52f), radius = size.width * 0.56f)
+            val foot = Brush.verticalGradient(0.70f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.80f))
+            onDrawBehind { drawRect(spot); drawRect(foot) }
+        }) else Box(Modifier.fillMaxSize().drawBehind { drawRect(shade.first); drawRect(shade.second) })
 
-        val foot118 = if (CENTRE) Alignment.Center else Alignment.BottomStart
+        val foot118 = if (COMPACT) Alignment.BottomCenter else if (CENTRE) Alignment.Center else Alignment.BottomStart
         val from118 = if (CENTRE) androidx.compose.ui.graphics.TransformOrigin.Center else androidx.compose.ui.graphics.TransformOrigin(if (rtl) 1f else 0f, 1f)
-        Box(if (CENTRE) Modifier.fillMaxSize().padding(bottom = LIFT_118 * 2) else Modifier.padding(start = LEFT).height(WORDS_TOP - 12.dp), contentAlignment = foot118) {
+        Box(if (COMPACT) Modifier.fillMaxWidth().height(FOOT_119) else if (CENTRE) Modifier.fillMaxSize().padding(bottom = LIFT_118 * 2) else Modifier.padding(start = LEFT).height(WORDS_TOP - 12.dp), contentAlignment = foot118) {
             val pulse = if (clock108 != null) Modifier.graphicsLayer {
                 val ms = clock108.value
                 val buffering = progress != null && showLogo
@@ -157,6 +168,7 @@ internal fun NuvioCLoadingText106(
     status: String?,
     alpha: () -> Float
 ) {
+    if (COMPACT) { Words119(line, episodeRating, filmRatings?.takeIf(NuvioCRound119Rules::any), order, synopsis, filename, status, alpha); return }
     if (CENTRE) { Words118(line, episodeRating, filmRatings, order, synopsis, filename, status, alpha); return }
     // [fork] round 108 LOADING_SLIDE_108: everything sits bottom left, above the file name, and slides up into place together
     Box(Modifier.fillMaxSize().graphicsLayer {
@@ -229,6 +241,52 @@ private fun Words118(
             val small = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 13.sp, letterSpacing = 0.15.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")
             if (status != null) Text(status, style = small, color = Color.White.copy(alpha = 0.55f), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             if (filename != null) Text(filename, style = small, color = Color.White.copy(alpha = 0.45f), maxLines = 1, softWrap = false, overflow = TextOverflow.MiddleEllipsis)
+        }
+    }
+}
+
+/**
+ * Round 119: under the logo one line: the year or episode, and the ratings after it. Without ratings the line is only shorter;
+ * late ones open their own room at its end. A slow start brings two lines of the story.
+ */
+@Composable
+private fun Words119(
+    line: String, episodeRating: String?, filmRatings: com.nuvio.tv.domain.model.MDBListRatings?, order: List<String>,
+    synopsis: String?, filename: String?, status: String?, alpha: () -> Float
+) {
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(SLOW_MS_118); slow = true }
+    val story = animateFloatAsState(if (slow) 1f else 0f, tween(700), label = "loadingStory119")
+    Box(Modifier.fillMaxSize().graphicsLayer {
+        this.alpha = NuvioCRound108Rules.ease(alpha())
+        translationY = (1f - NuvioCRound108Rules.settle(alpha())) * 14.dp.toPx()
+    }) {
+        Column(Modifier.align(Alignment.TopCenter).padding(top = FOOT_119 + 16.dp).widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (line.isNotBlank()) Text(
+                    line, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+                    color = Color.White.copy(alpha = 0.92f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+                )
+                androidx.compose.animation.AnimatedVisibility(
+                    episodeRating != null || filmRatings != null,
+                    enter = androidx.compose.animation.expandHorizontally(tween(280)) + androidx.compose.animation.fadeIn(tween(280)), exit = androidx.compose.animation.ExitTransition.None
+                ) {
+                    Box(Modifier.padding(start = if (line.isNotBlank()) 13.dp else 0.dp)) {
+                        if (episodeRating != null) com.nuvio.tv.ui.components.NuvioCImdbRating(episodeRating)
+                        else if (filmRatings != null) MDBListRatingsRow(ratings = filmRatings, order = order, maxItems = 3)
+                    }
+                }
+            }
+            if (!synopsis.isNullOrBlank()) Text(
+                synopsis, Modifier.padding(top = 11.dp).width(410.dp).graphicsLayer { this.alpha = story.value },
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
+                color = Color.White.copy(alpha = 0.78f), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
+            )
+        }
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).widthIn(max = 720.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            val small = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp, letterSpacing = 0.15.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")
+            if (status != null) Text(status, style = small, color = Color.White.copy(alpha = 0.66f), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            if (filename != null) Text(filename, style = small, color = Color.White.copy(alpha = 0.60f), maxLines = 1, softWrap = false, overflow = TextOverflow.MiddleEllipsis)
         }
     }
 }

@@ -53,7 +53,7 @@ object NuvioCConciergeWords112 {
     }
 
     /** The small line beside a row's name: why it is there. */
-    fun why(id: String, day: LocalDate): String = when (id) {
+    fun why(id: String, day: LocalDate): String = if (id.startsWith(NuvioCConciergeRows119.PREFIX)) NuvioCConciergeRows119.why(id, day) else when (id) {
         "today" -> turn(day, "w$id", "Hold OK on any of them to see why", "Chosen this morning, gone tomorrow")
         "gems" -> turn(day, "w$id", "Few votes, high marks", "Checked against a second rating")
         "short" -> turn(day, "w$id", "Films only, credits included", "Every one under 100 minutes")
@@ -84,7 +84,7 @@ object NuvioCConciergeWords112 {
     private fun count(n: Int) = NUMBERS.getOrNull(n) ?: n.toString()
 
     /** The line on a door. [cards]: how many stand behind it. */
-    fun door(id: String, day: LocalDate, hour: Int, cards: Int): String = when (id) {
+    fun door(id: String, day: LocalDate, hour: Int, cards: Int): String = if (id.startsWith(NuvioCConciergeRows119.PREFIX)) NuvioCConciergeRows119.why(id, day) else when (id) {
         "short" -> if (hour in 19..21) turn(day, "d$id", "Under 100 minutes, starting now", "Press play now and still sleep") else turn(day, "d$id", "Under 100 minutes, all of them", "For when two hours is a lot")
         "left" -> count(cards).replaceFirstChar { it.uppercase() } + (if (cards == 1) " show" else " shows") + turn(day, "d$id", ", one good evening", ", all waiting for you")
         "odd" -> turn(day, "d$id", "Nothing like your usual, and loved", "You won\u2019t guess the ending")

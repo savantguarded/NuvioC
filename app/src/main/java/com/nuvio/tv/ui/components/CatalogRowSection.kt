@@ -122,7 +122,8 @@ fun CatalogRowSection(
     entryFocusRequester: FocusRequester? = null,
     upFocusRequester: FocusRequester? = null,
     listState: LazyListState = rememberLazyListState(initialFirstVisibleItemIndex = initialScrollIndex),
-    sideMargin: androidx.compose.ui.unit.Dp = NuvioTheme.spacing.xxxl // [fork] round 105 PAGE_MARGIN_105
+    sideMargin: androidx.compose.ui.unit.Dp = NuvioTheme.spacing.xxxl, // [fork] round 105 PAGE_MARGIN_105
+    nuvioCGlides: Boolean = false // [fork] round 119 GLIDE_MORE_119: the travelling ring (Search)
 ) {
     val catalogRowKey = remember(catalogRow) { catalogRow.stableKey() }
     val rowItemIdentities = remember(catalogRow.items) { catalogRow.stableItemKeys() }
@@ -363,12 +364,15 @@ fun CatalogRowSection(
             null
         }
 
-        CompositionLocalProvider(LocalBringIntoViewSpec provides horizontalBringIntoViewSpec) {
+        // [fork] round 119: with Focus movement on Gliding the row moves only past its edges, like Home's
+        val nuvioCGlide = if (nuvioCGlides && com.nuvio.tv.NuvioCFeatures.GLIDE_MORE_119) rememberNuvioCGlide106(com.nuvio.tv.NuvioCFeatures.GLIDE_STEADY_110) else null
+        val nuvioCSpec = if (nuvioCGlide != null) rememberNuvioCRowSpec107(sideMargin) else horizontalBringIntoViewSpec
+        CompositionLocalProvider(LocalBringIntoViewSpec provides nuvioCSpec, LocalNuvioCGlide106 provides (nuvioCGlide ?: LocalNuvioCGlide106.current)) {
         LazyRow(
             state = listState,
             modifier = Modifier
                 .fillMaxWidth()
-                .onFocusChanged { rowHasFocusRef.value = it.hasFocus }
+                .onFocusChanged { rowHasFocusRef.value = it.hasFocus; if (!it.hasFocus) nuvioCGlide?.clear() }
                 .focusRequester(resolvedRowFocusRequester)
                 .focusRestorer {
                     if (enableRowFocusRestorer) {

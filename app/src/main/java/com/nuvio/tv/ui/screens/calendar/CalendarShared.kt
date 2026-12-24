@@ -70,6 +70,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.nuvio.tv.ui.components.nuvioCGlow119
 import com.nuvio.tv.R
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.NuvioTheme
@@ -99,6 +100,7 @@ internal fun CalendarFocusCard(
                 focused = it.isFocused
                 onFocus(it.isFocused)
             }
+            .nuvioCGlow119(focused, shape) // [fork] round 119
             .nuvioV2Focus(focused, shape, stationary = performance),
         shape = CardDefaults.shape(shape),
         colors = CardDefaults.colors(
