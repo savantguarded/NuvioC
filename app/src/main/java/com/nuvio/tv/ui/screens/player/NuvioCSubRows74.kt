@@ -135,7 +135,7 @@ internal fun NuvioCSubSyncFooter74(subtitleUrl: String?, divider: Boolean = true
             if (st.state == AutoSyncState.SYNCED) {
                 val text = when (NuvioCSyncBy.sourceOf(st)) {
                     NuvioCSyncBy.Source.AUDIO -> R.string.nuvio_c_sub_status_audio
-                    NuvioCSyncBy.Source.SAVED -> R.string.nuvio_c_sub_status_saved
+                    NuvioCSyncBy.Source.SAVED -> if (NuvioCSyncMemory.savedFromAudio) R.string.nuvio_c_sub_status_saved_audio else R.string.nuvio_c_sub_status_saved // [fork] round 120
                     else -> R.string.nuvio_c_sub_status_embedded
                 }
                 val green = NuvioTheme.colors.Success

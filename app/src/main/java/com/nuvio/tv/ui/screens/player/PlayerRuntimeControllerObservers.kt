@@ -517,6 +517,7 @@ internal fun PlayerRuntimeController.observeSubtitleSettings() {
             }
 
             val wasEnabled = skipIntroEnabled
+            nuvioCLoadIntro120() // [fork] round 120 AUTO_SKIP_KEPT_120
             skipIntroEnabled = settings.skipIntroEnabled || nuvioCAutoIntro113.value == true // [fork] round 113
             parentalGuideEnabled = settings.parentalGuideEnabled
             autoSkipSegmentTypes = nuvioCAutoTypes113(settings.autoSkipSegmentTypes, nuvioCAutoIntro113.value) // [fork] round 113: this sitting's choice stays when another setting changes
@@ -659,6 +660,7 @@ private fun PlayerRuntimeController.loadCloudLibraryResumeProgress(): WatchProgr
 internal fun PlayerRuntimeController.fetchSkipIntervals(id: String?, season: Int?, episode: Int?) {
     if (!skipIntroEnabled) return
     if (id.isNullOrBlank()) return
+    nuvioCSkipFirst120() // [fork] round 120
 
     // Prefer videoId over contentId - videoId carries the season/episode-specific ID
     val effectiveId = currentVideoId?.takeIf { it.isNotBlank() } ?: id
@@ -734,6 +736,7 @@ internal fun PlayerRuntimeController.fetchSkipIntervals(id: String?, season: Int
 
 /** Store API results and recompute the merged skipIntervals. */
 private fun PlayerRuntimeController.setApiSkipIntervals(api: List<SkipInterval>) {
+    if (com.nuvio.tv.NuvioCFeatures.SKIP_SURE_120 && api.isEmpty() && apiSkipIntervals.isNotEmpty()) return // [fork] round 120: the second question found nothing: the first answer stays
     apiSkipIntervals = api
     recomputeMergedSkipIntervals()
 }
@@ -1189,6 +1192,7 @@ internal fun nuvioCAutoTypes113(set: Set<com.nuvio.tv.data.local.AutoSkipSegment
 /** [fork] round 113: Auto skip intro on or off until the player closes; the next episodes keep it. Nothing is saved. */
 internal fun PlayerRuntimeController.nuvioCSetAutoIntro113(on: Boolean) {
     nuvioCAutoIntro113.value = on
+    if (com.nuvio.tv.NuvioCFeatures.AUTO_SKIP_KEPT_120) com.nuvio.tv.data.nuvioc.NuvioCQueue.setIntro(context, nuvioCTitleIds120(), on) // [fork] round 120: kept with the title
     autoSkipSegmentTypes = nuvioCAutoTypes113(autoSkipSegmentTypes, on)
     if (on && !skipIntroEnabled) {
         skipIntroEnabled = true

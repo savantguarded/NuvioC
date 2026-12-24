@@ -35,7 +35,9 @@ fun PlayManualOverrideDialog(
     NuvioDialog(
         onDismiss = onDismiss,
         title = title,
-        subtitle = subtitle
+        subtitle = subtitle,
+        usePlatformDefaultWidth = !com.nuvio.tv.NuvioCFeatures.HOLD_PLAY_120, // [fork] round 120: the system's narrower width cut the card
+        titleMaxLines = if (com.nuvio.tv.NuvioCFeatures.HOLD_PLAY_120) 2 else 1
     ) {
         if (showPlayManually) {
             Button(

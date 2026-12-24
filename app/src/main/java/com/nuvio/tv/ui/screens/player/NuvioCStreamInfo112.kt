@@ -149,7 +149,7 @@ internal fun NuvioCSimpleInfoPanel112(viewModel: PlayerViewModel, hdrDim: Boolea
             AnimatedVisibility(visibleState = shown, enter = NuvioCPanelMotion74.enter(false), modifier = Modifier.align(Alignment.BottomEnd)) {
                 NuvioCPanelContent {
                     Column(
-                        Modifier.padding(bottom = NuvioCPanels69.real((if (NuvioCFeatures.STREAM_INFO_119) NUVIO_C_INFO_FOOT_119 else NuvioCPanels70.BOTTOM) - NuvioCPanels69.EDGE)).nuvioCHdrDim(hdrDim, isolated = true).then(if (NuvioCFeatures.STREAM_INFO_119) Modifier.nuvioCPanel70(NUVIO_C_INFO_WIDTH_119, frame = false) else if (NuvioCFeatures.STREAM_INFO_118) Modifier.nuvioCPanel70(NUVIO_C_INFO_WIDTH_118, frame = false) else if (NuvioCFeatures.STREAM_INFO_TILES_114) Modifier.nuvioCPanel70(370.dp, frame = false) else Modifier.nuvioCPanel70(NuvioCPanels69.WIDE)),
+                        Modifier.padding(bottom = NuvioCPanels69.real((if (NuvioCFeatures.STREAM_INFO_119) NUVIO_C_INFO_FOOT_119 else NuvioCPanels70.BOTTOM) - NuvioCPanels69.EDGE)).nuvioCHdrDim(hdrDim, isolated = true).then(if (NuvioCFeatures.STREAM_INFO_119) Modifier.nuvioCPanel70(if (NuvioCFeatures.STREAM_INFO_120) NUVIO_C_INFO_WIDTH_120 else NUVIO_C_INFO_WIDTH_119, frame = false) else if (NuvioCFeatures.STREAM_INFO_118) Modifier.nuvioCPanel70(NUVIO_C_INFO_WIDTH_118, frame = false) else if (NuvioCFeatures.STREAM_INFO_TILES_114) Modifier.nuvioCPanel70(370.dp, frame = false) else Modifier.nuvioCPanel70(NuvioCPanels69.WIDE)),
                         verticalArrangement = Arrangement.spacedBy(if (NuvioCFeatures.STREAM_INFO_118) 9.dp else 7.dp)
                     ) {
                         Row(Modifier.fillMaxWidth().height(38.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,6 +182,11 @@ private fun Rows119(data: StreamInfoData?, visual: String?, untouched: Boolean) 
     val off = stringResource(R.string.nuvio_c_info118_off); val pass = stringResource(R.string.nuvio_c_info119_passthrough)
     val addon = stringResource(R.string.nuvio_c_info118_addon); val inside = stringResource(R.string.nuvio_c_info112_sub_inside)
     val embedded = stringResource(R.string.stream_info_subtitle_source_embedded)
+    if (NuvioCFeatures.STREAM_INFO_120) { // [fork] round 120
+        val decoded = stringResource(R.string.nuvio_c_info120_decoded)
+        NuvioCInfoRows120(remember(data, visual, untouched) { nuvioCInfoRows120(data ?: StreamInfoData(), visual, untouched, off, inside, embedded, pass, decoded) { languageCodeToName(it) } }, data?.filename)
+        return
+    }
     val rows = remember(data, visual, untouched) { nuvioCInfoRows119(data ?: StreamInfoData(), visual, untouched, off, addon, inside, embedded, pass) { languageCodeToName(it) } }
     NuvioCInfoRows119(rows, data?.filename)
 }

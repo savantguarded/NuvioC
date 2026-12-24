@@ -1174,7 +1174,7 @@ private fun NuvioCFeaturedHome(
     if (showPlayOptions && activeItem != null) {
         PlayManualOverrideDialog(
             title = activeItem.name,
-            subtitle = null,
+            subtitle = if (com.nuvio.tv.NuvioCFeatures.HOLD_PLAY_120) (activeCw as? ContinueWatchingItem.InProgress)?.progress?.let { com.nuvio.tv.ui.screens.detail.nuvioCHoldPlay120(it, null) } else null, // [fork] round 120
             onDismiss = { showPlayOptions = false },
             showPlayManually = actions.autoplayEnabled,
             onPlayManually = {

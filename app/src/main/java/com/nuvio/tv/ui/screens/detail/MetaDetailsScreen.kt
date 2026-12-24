@@ -3856,7 +3856,7 @@ private fun MetaDetailsContent(
         if (showHeroPlayOptionsDialog && isPlayEnabled) {
             PlayManualOverrideDialog(
                 title = meta.name,
-                subtitle = nextToWatch?.displayText ?: stringResource(R.string.hero_play),
+                subtitle = if (com.nuvio.tv.NuvioCFeatures.HOLD_PLAY_120) nuvioCHoldPlay120(nextToWatch, meta) else nextToWatch?.displayText ?: stringResource(R.string.hero_play), // [fork] round 120
                 onDismiss = {
                     showHeroPlayOptionsDialog = false
                     // [fork] round 57 `DETAIL_RETURN_FOCUS`: Back on the play options goes back to Play, not the first thing found

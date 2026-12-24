@@ -254,6 +254,8 @@ class PlayerViewModel @Inject constructor(
         controller.stopAndRelease(lateRelease = true)
     }
 
+    internal suspend fun nuvioCRelated120() = postPlayRecommendationController.nuvioCRelated120() // [fork] round 120
+
     fun playPostPlayTrailer() {
         postPlayRecommendationController.playTrailer()
     }

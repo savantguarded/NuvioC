@@ -77,7 +77,7 @@ internal object NuvioCPanels70 {
     /** Vertical content padding of every list in a panel (a grown first / last row stays inside). */
     val LIST_PAD = 8.dp
     /** Distance of a bottom-anchored panel from the screen's bottom: just above the seek bar and the pills. */
-    val BOTTOM: Dp get() = if (com.nuvio.tv.NuvioCFeatures.PANEL_LOWER_73) 80.dp else 112.dp // [fork] round 73: bottom on the seek bar line, same size
+    val BOTTOM: Dp get() = if (com.nuvio.tv.NuvioCFeatures.PANEL_LOWER_73) (if (com.nuvio.tv.NuvioCFeatures.CONTROLS_LOWER_120) 72.dp else 80.dp) /* round 120: the controls stand 8 dp lower */ else 112.dp // [fork] round 73: bottom on the seek bar line, same size
     /** [fork] round 71 PANEL_FRAME_71: every panel (not Stream info, not More) is this tall, same top and bottom lines. */
     val FRAME_H = 320.dp
     val frame: Boolean get() = on && com.nuvio.tv.NuvioCFeatures.PANEL_FRAME_71

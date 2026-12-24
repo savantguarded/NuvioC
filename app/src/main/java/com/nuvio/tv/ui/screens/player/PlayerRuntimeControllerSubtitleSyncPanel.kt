@@ -84,6 +84,7 @@ internal fun PlayerRuntimeController.applySubtitleSyncAction(action: SubtitleSyn
         SubtitleSyncAction.ENABLE -> autoSyncOverrides.remove(subtitle.url)
     }
     cancelAutomaticSubtitleSync()
+    if (action == SubtitleSyncAction.FORCE_AUDIO || action == SubtitleSyncAction.USE_EMBEDDED) NuvioCSyncMemory.forget(this, subtitle.url) // [fork] round 120 SYNC_AUDIO_KEPT_120
     when {
         isUsingMpvEngine() -> {
             selectAddonSubtitle(subtitle, forceReload = true)

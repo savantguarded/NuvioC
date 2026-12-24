@@ -453,7 +453,7 @@ fun PostPlayRecommendationOverlay(
     if (state.isVisible && !opensDetails && showManualPlayOption && showPlayOptionsDialog) {
         PlayManualOverrideDialog(
             title = recommendation.title,
-            subtitle = stringResource(R.string.hero_play),
+            subtitle = if (com.nuvio.tv.NuvioCFeatures.HOLD_PLAY_120) null else stringResource(R.string.hero_play), // [fork] round 120: it repeated the button
             onDismiss = { showPlayOptionsDialog = false },
             onPlayManually = {
                 showPlayOptionsDialog = false

@@ -56,6 +56,7 @@ fun NuvioDialog(
     containerCornerRadius: Dp = NuvioTheme.radii.xl,
     contentPadding: Dp = NuvioTheme.spacing.xl,
     contentSpacing: Dp = NuvioTheme.spacing.lg,
+    titleMaxLines: Int = 1, // [fork] round 120
     backgroundContent: @Composable BoxScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -114,7 +115,7 @@ fun NuvioDialog(
                         color = NuvioTheme.colors.TextPrimary,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = titleTextAlign,
-                        maxLines = 1,
+                        maxLines = titleMaxLines,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

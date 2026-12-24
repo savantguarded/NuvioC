@@ -99,8 +99,10 @@ class NuvioCSkipSources113 @Inject constructor(@ApplicationContext private val c
     /** Up to four seconds for anything else on the way (an anime's other ids). */
     suspend fun <T> within(block: suspend () -> T?): T? = withTimeoutOrNull(WAIT_MS) { block() }
 
-    suspend fun skipDb(imdb: String, season: Int?, episode: Int?): List<SkipInterval> =
-        get("skipdb", url("https://api.skipdb.tv/api/segments", imdb, season, episode), ::skipDb, movie = season == null)
+    suspend fun skipDb(imdb: String, season: Int?, episode: Int?, length: Int? = null): List<SkipInterval> =
+        get("skipdb", url("https://api.skipdb.tv/api/segments", imdb, season, episode).let { u ->
+            if (length == null) u else u.newBuilder().addQueryParameter("duration", length.toString()).build() // round 120: its times are fitted to a file of this length
+        }, ::skipDb, movie = season == null)
 
     suspend fun theIntroDb(imdb: String, season: Int?, episode: Int?): List<SkipInterval> =
         get("theintrodb", url("https://api.theintrodb.org/v4/media", imdb, season, episode), ::theIntroDb, movie = season == null)

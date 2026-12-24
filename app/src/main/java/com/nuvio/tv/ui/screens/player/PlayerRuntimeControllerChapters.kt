@@ -158,6 +158,7 @@ private fun PlayerRuntimeController.tryComputeChapterSkipIntervals(): Boolean {
  */
 internal fun PlayerRuntimeController.recomputeChapterSkipIntervalsIfNeeded() {
     if (!skipIntroEnabled) return
+    nuvioCSkipLength120() // [fork] round 120 SKIP_SURE_120
     if (skipChaptersComputedForDuration > 0L) return // already computed for this stream
     tryComputeChapterSkipIntervals()
 }

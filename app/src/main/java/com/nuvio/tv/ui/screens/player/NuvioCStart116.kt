@@ -54,6 +54,7 @@ internal fun PlayerRuntimeController.nuvioCSkipped116(message: String) {
     val name = _uiState.value.currentStreamName?.lineSequence()?.firstOrNull()?.trim().orEmpty().take(40)
     val why = NuvioCRound116Rules.reason(message)
     NuvioCStart116.lastSkipped = (if (name.isEmpty()) "" else "$name: ") + why
+    if (NuvioCFeatures.SOURCE_SKIPPED_120) NuvioCSkippedNote120.skipped(message) else // [fork] round 120: a line on the loading page
     NuvioCMessage112.makeText(context, "Source skipped: $why", Toast.LENGTH_LONG).show()
 }
 

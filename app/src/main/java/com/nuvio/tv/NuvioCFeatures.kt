@@ -1998,4 +1998,30 @@ object NuvioCFeatures {
     const val GLIDE_MORE_119 = true
     /** The accent glow on Activity, Calendar, Insights, Reviews and episode search. */
     const val GLOW_MORE_119 = true
+
+    // ---- Round 120 (2026-12-24) ----
+    /** Subtitles: "Sync to audio" starts over in place of the saved timing, its result is kept for the next time, and the file's name alone tells files apart. */
+    const val SYNC_AUDIO_KEPT_120 = true
+    /** Skip times: an empty answer isn't kept, the film's length goes to SkipDB once known (which also asks again), and the jump lands on the part's end. */
+    const val SKIP_SURE_120 = true
+    /** Auto skip intro as chosen in the player stays with the title, like the queue (off = until the player closes). */
+    const val AUTO_SKIP_KEPT_120 = true
+    /** Home: coming back, no other row takes the focus while the remembered one is still being placed. */
+    const val HOME_RETURN_HOLD_120 = true
+    /** Profile screen: the title's logo and line change on their own, never two at once, the new one when its logo is there. */
+    const val PROFILE_TITLE_120 = true
+    /** Concierge: the tag stands on its logo in a readable tint, titles in bold, the year in a poster's title, the line under the focused poster slides. */
+    const val CONCIERGE_TEXT_120 = true
+    /** The pop-up of a held Play: says where it resumes in place of the button's own word, full width, a long title on two lines. */
+    const val HOLD_PLAY_120 = true
+    /** Loading: smaller facts, ratings and synopsis (three lines), the runtime. */
+    const val LOADING_SMALL_120 = true
+    /** Loading: a skipped source is one plain line above the file name, not a message. */
+    const val SOURCE_SKIPPED_120 = true
+    /** Stream info: eight lower rows, one idea each, the add-on's name only. */
+    const val STREAM_INFO_120 = true
+    /** Modern player: the controls stand 8 dp lower, the focused button's name is smaller and closer, so it stays whole. */
+    const val CONTROLS_LOWER_120 = true
+    /** Modern player: the queue, its button and its card at the end of a film. */
+    const val QUEUE_120 = true
 }

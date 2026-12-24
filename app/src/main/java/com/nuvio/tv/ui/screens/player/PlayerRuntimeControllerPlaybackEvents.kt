@@ -224,6 +224,7 @@ internal fun PlayerRuntimeController.skipInterval(interval: SkipInterval): Boole
     } else SeekParameters.NEXT_SYNC
     val requested = seekMs.coerceAtMost(duration)
     val target = if (isPartyControlLocked) ownSeekTarget(requested) ?: return false else requested
+    if (com.nuvio.tv.NuvioCFeatures.SKIP_SURE_120) nuvioCSkipTo120(interval, target) else // [fork] round 120: on the part's end, not seconds after it
     seekPlaybackTo(target, seekParameters)
     scheduleProgressSyncAfterSeek()
     publishPartyPlayback(positionMs = target)

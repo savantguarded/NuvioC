@@ -593,6 +593,8 @@ class PlayerRuntimeController(
     internal var cloudPlaybackContext: CloudLibraryPlaybackContext? =
         cloudPlaybackSessionStore.load(cloudSessionToken)
     internal var metaGenres: List<String> = emptyList()
+    internal var nuvioCMetaRuntime: String? = null // [fork] round 120: for the loading page
+    internal val nuvioCQueueEnd120 = kotlinx.coroutines.flow.MutableStateFlow(NuvioCQueueEnd120()) // [fork] round 120 QUEUE_120
     internal var metaCountry: String? = null
     internal var metaFetchJob: Job? = null
     internal var nextEpisodeVideo: Video? = null

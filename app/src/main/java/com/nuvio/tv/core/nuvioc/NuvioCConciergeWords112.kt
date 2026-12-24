@@ -141,4 +141,7 @@ object NuvioCConciergeWords112 {
     /** The line under a card in row [id]. */
     fun card(id: String, f: Fact): String = if (id == "short") listOfNotNull(f.year?.toString(), f.runtime?.takeIf { it > 0 }?.let(::length)).joinToString(" \u00B7 ")
         else listOfNotNull(f.year?.toString(), f.genres.take(2).joinToString(", ").ifEmpty { null }).joinToString(" \u00B7 ")
+
+    /** Round 120: as [card], without the year (it stands in the title). */
+    fun card120(id: String, f: Fact): String = if (id == "short") f.runtime?.takeIf { it > 0 }?.let(::length).orEmpty() else f.genres.take(2).joinToString(", ")
 }

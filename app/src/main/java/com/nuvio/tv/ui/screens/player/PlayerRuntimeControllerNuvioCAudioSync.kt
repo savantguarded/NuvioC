@@ -52,7 +52,8 @@ internal fun PlayerRuntimeController.nuvioCSyncToAudioNow(): NuvioCAudioSyncNow 
     val key = if (v70 && !isUsingMpvEngine()) activeSidecarSubtitleKey ?: subtitle.url else subtitle.url
     if (v70) NuvioCSubSyncAnnounced.forget(key) // a press always shows its result
     val started = fallback.takeOver(key)
-    if (started && v70) NuvioCSyncMemory.manualChange(this) // [fork] round 70 SYNC_REMEMBER: a press replaces the saved result
+    if (started && com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_KEPT_120) NuvioCSyncMemory.forget(this, subtitle.url) // [fork] round 120: the result is saved when the audio confirms it, not the old timing now
+    else if (started && v70) NuvioCSyncMemory.manualChange(this) // [fork] round 70 SYNC_REMEMBER: a press replaces the saved result
     return if (started) NuvioCAudioSyncNow.STARTED else NuvioCAudioSyncNow.UNAVAILABLE
 }
 

@@ -30,11 +30,12 @@ internal enum class NuvioCOsdButton(val key: String, @StringRes val label: Int, 
     EXTERNAL("external", R.string.cd_open_external_player, true),
     INFO("info", R.string.cd_stream_info, true),
     AUTO_SKIP("auto_skip", R.string.nuvio_c_auto_skip_intro, true), // [fork] round 39 osd_auto_skip: More row by default
-    REPORT("report", R.string.player_report_issue, true); // [fork] round 32 osd_order_all: only when reports are on
+    REPORT("report", R.string.player_report_issue, true), // [fork] round 32 osd_order_all: only when reports are on
+    QUEUE("queue", R.string.nuvio_c_queue, false); // [fork] round 120 QUEUE_120: Modern controls only
 
     /** [fork] round 32: Play, Watch Party and Report are listed only with `osd_order_all`. */
     val listed: Boolean get() = (NuvioCFeatures.OSD_ORDER_ALL || this !in NUVIO_C_ROUND32_BUTTONS) &&
-        (this != AUTO_SKIP || NuvioCFeatures.OSD_AUTO_SKIP)
+        (this != AUTO_SKIP || NuvioCFeatures.OSD_AUTO_SKIP) && this != QUEUE
 
     /** Play / Pause can move but never goes behind More. */
     val mainOnly: Boolean get() = this == PLAY

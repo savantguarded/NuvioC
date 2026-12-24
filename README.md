@@ -15,6 +15,7 @@ A personal Android TV app built on [Nuvio TV](https://github.com/NuvioMedia/Nuvi
 | **Concierge** | Films and shows picked for each profile, each with the reason why. New picks and new rows every day, on its own page and in a bar on Home. |
 | **Explore** | Build a pick from genre, theme, year, rating, language, runtime and more, then shuffle one or see them all. Filters can be saved. |
 | **Live TV** *(new)* | Bring your own Xtream, M3U or Stalker provider: channels, a guide, a sports page with live scores for any day, and Multiview. No channels are included. |
+| **Queue** *(new)* | Line up what plays next without leaving the film: related titles, its collection, your Library or a search. It stays with the title, follows you to another TV, and plays when the credits roll. |
 | **Next episode, ready early** | The next episode's sources are found and unlocked while you watch, so pressing Next doesn't start a new search. |
 | **Calendar** | Upcoming episodes and films from your library and lists, with reminders, Coming Soon and an Upcoming row on Home. |
 | **Insights** | Your viewing by month, year or all time: habits, genres, people, and a Wrapped for every year. |
@@ -25,7 +26,7 @@ A personal Android TV app built on [Nuvio TV](https://github.com/NuvioMedia/Nuvi
 
 ### Player
 - **Remembers your stream.** The source list opens on the release you last played.
-- **Smarter skipping.** Intro and credit times from five sources, in your order; when two agree, that answer wins.
+- **Smarter skipping.** Intro and credit times from five sources, in your order; when two agree, that answer wins. Auto skip stays on for the titles you chose it for.
 - **See where you're going.** Hold Left or Right for pictures from the film itself, made on the TV. Up and Down jump between chapters, OK plays from there.
 - **Calm waiting screens.** The title's logo, facts and ratings while loading, with the story if it takes a while; title details when paused.
 - **Stream info, two ways.** Picture, sound, subtitles, source and file on one tidy page, full stats for nerds one press away.
@@ -35,7 +36,7 @@ A personal Android TV app built on [Nuvio TV](https://github.com/NuvioMedia/Nuvi
 - **Passthrough by format.** Choose which of Dolby Digital, DD+, TrueHD, DTS and DTS-HD go to your soundbar or receiver; the TV decodes the rest.
 - **Night mode.** Evens out loud and quiet scenes, on a schedule if you like.
 - **HDR dimming.** Subtitles and controls soften during HDR and Dolby Vision, so white text doesn't glare.
-- **Subtitles that behave.** They lift above the controls, remember their sync for each file, and can default to your add-on.
+- **Subtitles that behave.** They lift above the controls, remember their sync for each file, embedded or audio, and can default to your add-on.
 
 ### Details page
 - **Quality before you press Play.** Resolution, HDR, audio and edition badges read from real releases.

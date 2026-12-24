@@ -251,6 +251,7 @@ internal fun ModernHomeRowsList(
         }
     }
 
+    val nuvioCHold120 = rememberNuvioCHomeHold120(focusState.hasSavedFocus, { activeRowKey.value }, carouselRows, verticalRowListState) // [fork] round 120
     val focusRestorerRequester = remember(activeRowKey) {
         {
             activeRowKey.value?.let { rowFocusRequesters[it] } ?: FocusRequester.Default
@@ -298,7 +299,8 @@ internal fun ModernHomeRowsList(
                 .focusRequester(contentFocusRequester)
                 .focusProperties {
                     onEnter = {
-                        focusRestorerRequester().takeIf { it != FocusRequester.Default }?.requestFocus()
+                        if (nuvioCHold120.holds(activeRowKey.value, carouselRows, verticalRowListState)) cancelFocusChange() // [fork] round 120 HOME_RETURN_HOLD_120
+                        else focusRestorerRequester().takeIf { it != FocusRequester.Default }?.requestFocus()
                     }
                 }
                 .onPreviewKeyEvent { event ->

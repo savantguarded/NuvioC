@@ -12,6 +12,7 @@ import android.content.Context
 import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.extractor.text.CuesWithTiming
+import com.nuvio.tv.core.nuvioc.NuvioCRound120Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound70Rules
 import com.nuvio.tv.domain.model.Subtitle
 import com.nuvio.tv.ui.screens.player.autosync.AutoSyncState
@@ -26,6 +27,11 @@ import java.io.File
 internal object NuvioCSyncMemory {
     private const val TAG = "NuvioCSyncMemory"
     private const val KEEP = 40
+    private val KEPT_120 get() = com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_KEPT_120
+    /** Round 120: what a restored timing was synced to, by key, so saving it again keeps that. */
+    private val restoredAudio = java.util.Collections.synchronizedSet(HashSet<String>())
+    /** Counts [forget]s: a save already on its way to the disk is dropped after one. */
+    @Volatile private var forgotten = 0
     private val ioScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
     val on: Boolean get() = com.nuvio.tv.NuvioCFeatures.SYNC_REMEMBER
 
@@ -36,7 +42,9 @@ internal object NuvioCSyncMemory {
         File(context.filesDir, "nuvio_c_sync/" + com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id()).apply { mkdirs() }
 
     private fun keyOf(runtime: PlayerRuntimeController, subtitleUrl: String): String? =
-        NuvioCRound70Rules.syncMemoryKey(
+        if (KEPT_120) NuvioCRound120Rules.syncKey(
+            com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id(), runtime.contentId, runtime.currentVideoId, subtitleUrl, runtime.currentFilename, runtime.currentVideoSize
+        ) else NuvioCRound70Rules.syncMemoryKey(
             profile = com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id(),
             contentId = runtime.contentId,
             videoId = runtime.currentVideoId,
@@ -62,9 +70,13 @@ internal object NuvioCSyncMemory {
         if (!force && !settled && key !in manual) return
         val starts = LongArray(cues.size) { cues[it].startTimeUs }
         val durations = LongArray(cues.size) { cues[it].durationUs }
-        val body = NuvioCRound70Rules.encodeSyncTiming(key, starts, durations)
+        val by = NuvioCSyncBy.sourceOf(st)
+        val audio = by == NuvioCSyncBy.Source.AUDIO || (by == NuvioCSyncBy.Source.SAVED && key in restoredAudio)
+        val body = NuvioCRound70Rules.encodeSyncTiming(if (KEPT_120) NuvioCRound120Rules.tagged(key, audio) else key, starts, durations)
         val context = runtime.context
+        val turn = forgotten
         ioScope.launch {
+            if (turn != forgotten) return@launch
             runCatching {
                 fileFor(context, key).writeText(body)
                 dir(context).listFiles()?.sortedByDescending { it.lastModified() }?.drop(KEEP)?.forEach { it.delete() }
@@ -79,6 +91,34 @@ internal object NuvioCSyncMemory {
         keyOf(runtime, subtitle.url)?.let { manual += it }
         save(runtime, force = true)
     }
+
+    /**
+     * Round 120: the viewer asked for another sync of [subtitle] (to the audio, or to the embedded ones): the saved timing goes, so it
+     * can't step in front of the new one; that is saved when it is confirmed.
+     */
+    fun forget(runtime: PlayerRuntimeController, subtitleUrl: String) {
+        if (!on || !KEPT_120) return
+        val key = keyOf(runtime, subtitleUrl) ?: return
+        forgotten++
+        manual -= key
+        restoredAudio -= key
+        runCatching { fileFor(runtime.context, key).delete() }
+    }
+
+    /** The saved form of [key] in [body], whatever it was synced to; notes the audio ones. */
+    private fun read(body: String, key: String): NuvioCRound70Rules.SyncTiming? {
+        val t = NuvioCRound70Rules.decodeSyncTiming(body) ?: return null
+        if (!KEPT_120) return t.takeIf { it.key == key }
+        val (plain, audio) = NuvioCRound120Rules.untagged(t.key)
+        if (plain != key) return null
+        if (audio) restoredAudio += key else restoredAudio -= key
+        savedFromAudio = audio
+        return t
+    }
+
+    /** For the footer: the timing restored last came from the audio. */
+    @Volatile var savedFromAudio = false
+        private set
 
     /** AutoSync finished: save once its cues are in place. */
     fun saveSoon(runtime: PlayerRuntimeController) {
@@ -96,7 +136,7 @@ internal object NuvioCSyncMemory {
         val key = keyOf(runtime, subtitle.url) ?: return false
         val file = fileFor(runtime.context, key)
         if (!file.exists()) return false
-        val saved = runCatching { NuvioCRound70Rules.decodeSyncTiming(file.readText()) }.getOrNull()?.takeIf { it.key == key } ?: return false
+        val saved = runCatching { read(file.readText(), key) }.getOrNull() ?: return false
         if (!runtime.startSidecarAddonSubtitle(subtitle)) return false
         if (runtime.nuvioCSubHold106 == null) runtime._exoPlayer?.let { p -> // [fork] round 106
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
@@ -143,7 +183,7 @@ internal object NuvioCSyncMemory {
         val t0 = android.os.SystemClock.elapsedRealtime()
         runtime.scope.launch {
             val saved = withContext(Dispatchers.IO) {
-                runCatching { NuvioCRound70Rules.decodeSyncTiming(file.readText()) }.getOrNull()?.takeIf { it.key == key }
+                runCatching { read(file.readText(), key) }.getOrNull()
             }
             suspend fun fresh(reason: String) {
                 Log.d(TAG, "$reason; syncing fresh")

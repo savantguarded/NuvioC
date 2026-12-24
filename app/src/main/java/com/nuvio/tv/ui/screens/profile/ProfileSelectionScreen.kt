@@ -972,6 +972,8 @@ private fun ProfileSelectionBackground(
             }
         }
     }
+    if (com.nuvio.tv.NuvioCFeatures.PROFILE_TITLE_120 && com.nuvio.tv.NuvioCFeatures.PROFILE_BG_TEXT_V2) // [fork] round 120: the title in its own layer
+        NuvioCProfileTitle120((profileBackground as? ProfileBackgroundArtwork.Trending)?.entry, Modifier.align(Alignment.BottomEnd))
     } // [fork] round 65 profile_bg_whole Box
 }
 
@@ -2964,6 +2966,7 @@ private fun NuvioCTrendingBackground(entry: com.nuvio.tv.ui.components.NuvioCTre
         if (com.nuvio.tv.NuvioCFeatures.PROFILE_BG_TEXT_V2) {
             // [fork] round 53: darker on the left where the profiles sit, and a bottom fade for the title block
             NuvioCProfileShade() // [fork] round 66: shared with the startup splash
+            if (com.nuvio.tv.NuvioCFeatures.PROFILE_TITLE_120) return@Box // [fork] round 120: NuvioCProfileTitle120, over the picture
             androidx.compose.foundation.layout.Column(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = if (com.nuvio.tv.NuvioCFeatures.PROFILE_TITLE_EDGE_90) 28.dp else 40.dp, bottom = 30.dp).widthIn(max = 320.dp), // [fork] round 90: on the clock's edge
                 horizontalAlignment = Alignment.End,

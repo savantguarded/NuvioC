@@ -3554,6 +3554,7 @@ internal fun HomeViewModel.removeContinueWatchingPipeline(
     episode: Int? = null,
     isNextUp: Boolean = false
 ) {
+    com.nuvio.tv.data.nuvioc.NuvioCQueue.removedTitle(appContext, contentId) // [fork] round 120: its queue goes with it
     if (isNextUp) {
         val dismissKey = nextUpDismissKey(contentId, season, episode)
         val snapshot = simklSyncRepository.state.value.snapshot

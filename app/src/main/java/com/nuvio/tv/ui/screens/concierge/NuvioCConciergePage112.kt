@@ -9,6 +9,7 @@ package com.nuvio.tv.ui.screens.concierge
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
@@ -51,13 +52,19 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
@@ -69,6 +76,7 @@ import coil3.request.transformations
 import com.nuvio.tv.LocalContentFocusRequester
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Fact
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeWords112
+import com.nuvio.tv.core.nuvioc.NuvioCRound120Rules
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeCard
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeDoor
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeFront
@@ -79,6 +87,7 @@ import com.nuvio.tv.ui.components.LightweightBoxCard
 import com.nuvio.tv.ui.components.LocalLibraryMembershipLookup
 import com.nuvio.tv.ui.components.NuvioCCardSize
 import com.nuvio.tv.ui.components.NuvioCGlideRow107
+import com.nuvio.tv.ui.components.NuvioCLogoSize
 import com.nuvio.tv.ui.components.NuvioCWaitBox119
 import com.nuvio.tv.ui.components.nuvioCGlideItem107
 import com.nuvio.tv.ui.components.nuvioCHomeMargin
@@ -91,6 +100,7 @@ import com.nuvio.tv.ui.screens.home.nuvioCConciergeBorder
 import com.nuvio.tv.ui.screens.home.nuvioCRoleName
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.nuvioCListGate
+import com.nuvio.tv.ui.util.nuvioCLogoContrast
 import com.nuvio.tv.ui.util.nuvioCRowEdge
 import com.nuvio.tv.ui.util.nuvioCRowThrottle
 import com.nuvio.tv.ui.util.rememberLongPressKeyTracker
@@ -340,9 +350,11 @@ private fun Lead(
         Picture(f, 560.dp, LEAD_H, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(LEAD_SHADE))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 20.dp, bottom = 17.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_TEXT_120) LeadName120(f, c.role?.let(::nuvioCRoleName)) else { // [fork] round 120: the tag stands on the logo
             c.role?.let { Text(nuvioCRoleName(it), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium), color = NuvioTheme.colors.Secondary, maxLines = 1) }
             NuvioCConciergeName(f.name, f.logo, Modifier.width(270.dp).height(68.dp), Alignment.BottomStart, 24.sp)
-            Text(front.sentence, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Text(remember(front) { if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_TEXT_120) bold120(front.sentence, c) else AnnotatedString(front.sentence) }, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val facts = remember(f) { NuvioCConciergeWords112.facts(f) }
             if (facts.isNotEmpty()) Text(facts, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp), color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -389,7 +401,9 @@ private fun Card(
             Marks(f, watched(), Modifier.align(Alignment.TopEnd).padding(NuvioTheme.spacing.sm))
         }
         Spacer(Modifier.height(7.dp))
-        Name(f.name, focused)
+        val v120 = com.nuvio.tv.NuvioCFeatures.CONCIERGE_TEXT_120 // [fork] round 120
+        Name(if (v120) remember(f) { NuvioCRound120Rules.titled(f.name, f.year) } else f.name, focused)
+        if (v120) { Under120(remember(c, row) { bold120(if (row == "today") listOfNotNull(c.role?.let(::nuvioCRoleName), c.reason).joinToString(" \u00B7 ") else NuvioCConciergeWords112.card120(row, f), c) }, focused); return@Column }
         val under = remember(c, row) { if (row == "today") listOfNotNull(c.role?.let(::nuvioCRoleName), c.reason).joinToString(" \u00B7 ") else NuvioCConciergeWords112.card(row, f) }
         Text(under, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -399,6 +413,41 @@ private fun Card(
 @Composable
 private fun Name(name: String, focused: State<Boolean>) {
     FocusMarqueeText(name, focused.value, MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp, lineHeight = 16.5.sp, fontWeight = FontWeight.Medium), color = NuvioTheme.colors.TextPrimary)
+}
+
+/** [fork] round 120: the titles a line leans on, in bold. */
+private fun bold120(text: String, c: NuvioCConciergeCard): AnnotatedString = buildAnnotatedString {
+    append(text)
+    NuvioCRound120Rules.boldRanges(text, c.evidence.map { it.title }).forEach { addStyle(SpanStyle(fontWeight = FontWeight.Bold), it.first, it.last + 1) }
+}
+
+/** The line under a card; slides while the card is focused, when it is too long. */
+@Composable
+private fun Under120(text: AnnotatedString, focused: State<Boolean>) {
+    Text(
+        text, if (focused.value) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1_200, repeatDelayMillis = 2_000, velocity = 32.dp) else Modifier,
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, softWrap = false,
+        overflow = if (focused.value) TextOverflow.Clip else TextOverflow.Ellipsis
+    )
+}
+
+/** The tag right on top of the logo, whose box is as tall as the logo itself. The tag waits for the logo's shape, so it never moves. */
+@Composable
+private fun LeadName120(f: Fact, tag: String?) {
+    val context = LocalContext.current
+    var failed by remember(f.logo) { mutableStateOf(false) }
+    var aspect by remember(f.logo) { mutableStateOf(NuvioCLogoSize.known(f.logo)) }
+    val drawn = !f.logo.isNullOrBlank() && !failed
+    if (tag != null) Text(
+        tag, Modifier.graphicsLayer { alpha = if (!drawn || aspect != null) 1f else 0f }, maxLines = 1, color = lerp(NuvioTheme.colors.Secondary, Color.White, 0.55f),
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+    )
+    if (drawn) {
+        val a = aspect
+        val size = if (a == null || a <= 0f) DpSize(270.dp, 68.dp) else if (a >= 270f / 68f) DpSize(270.dp, 270.dp / a) else DpSize(68.dp * a, 68.dp)
+        val model = remember(context, f.logo) { ImageRequest.Builder(context).data(f.logo).crossfade(true).nuvioCLogoContrast().build() }
+        AsyncImage(model, f.name, Modifier.size(size), contentScale = ContentScale.Fit, alignment = Alignment.BottomStart, onError = { failed = true }, onSuccess = { s -> NuvioCLogoSize.aspectOf(s)?.let { aspect = it } })
+    } else Text(f.name, Modifier.widthIn(max = 400.dp), style = MaterialTheme.typography.labelLarge.copy(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable

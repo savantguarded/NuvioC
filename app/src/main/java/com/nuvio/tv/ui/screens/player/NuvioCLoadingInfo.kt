@@ -77,9 +77,9 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, uiState: PlayerUiStat
         alpha.animateTo(1f, if (NuvioCFeatures.LOADING_BAND) tween(480, easing = androidx.compose.animation.core.FastOutSlowInEasing) else tween(400))
     }
     val line = if (isEpisode) {
-        listOfNotNull("S${about.season} · E${about.episode}", about.title.takeIf { it.isNotBlank() }).joinToString(" · ")
+        listOfNotNull("S${about.season} · E${about.episode}", about.title.takeIf { it.isNotBlank() }, controller.nuvioCLength120(about.season, about.episode)).joinToString(" · ")
     } else {
-        listOfNotNull(uiState.releaseYear?.takeIf { it.isNotBlank() }, about.genres.take(2).joinToString(", ").takeIf { it.isNotBlank() })
+        listOfNotNull(uiState.releaseYear?.takeIf { it.isNotBlank() }, controller.nuvioCLength120(null, null), about.genres.take(2).joinToString(", ").takeIf { it.isNotBlank() })
             .joinToString(" · ")
     }
     if (NuvioCFeatures.LOADING_BAND) {
@@ -91,7 +91,7 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, uiState: PlayerUiStat
             val filename = remember(controller.currentFilename, controller.currentStreamDescription) {
                 if (NuvioCFeatures.LOADING_FILENAME) NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription) else null
             }
-            NuvioCLoadingText106(line, episodeRating, filmRatings, ratings.order, about.synopsis, filename, status) { if (slide108) steady108.value else alpha.value }
+            NuvioCLoadingText106(line, episodeRating, filmRatings, ratings.order, about.synopsis, filename, NuvioCSkippedNote120.shown() ?: status) { if (slide108) steady108.value else alpha.value }
             return
         }
         NuvioCLoadingBand(viewModel, line, episodeRating, filmRatings, ratings.order, about.synopsis, alpha, status)

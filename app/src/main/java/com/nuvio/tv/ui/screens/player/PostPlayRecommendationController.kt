@@ -250,6 +250,10 @@ internal class PostPlayRecommendationController(
     }
 
     private fun evaluate(snapshot: PlaybackSnapshot) {
+        if (playbackController.nuvioCQueueEnd120.value.holds) { // [fork] round 120 QUEUE_120: the queue's own card comes instead
+            if (_uiState.value != PostPlayRecommendationUiState()) clearRecommendationState()
+            return
+        }
         // If the player already has an active auto-play (next episode found and queued),
         // recommendations must not appear — clear any in-flight state and bail out.
         if (snapshot.hasActiveAutoPlay) {
@@ -633,7 +637,10 @@ internal class PostPlayRecommendationController(
         }
     }
 
-    private suspend fun loadCandidates(meta: Meta): List<MetaPreview> {
+    /** [fork] round 120 QUEUE_120: the same related titles, as many as there are, for the queue's Like this tab. */
+    suspend fun nuvioCRelated120(): List<MetaPreview> = loadCurrentMeta()?.let { loadCandidates(it, NUVIO_C_RELATED_120) }.orEmpty()
+
+    private suspend fun loadCandidates(meta: Meta, most: Int = MAX_POST_PLAY_RECOMMENDATIONS): List<MetaPreview> {
         val tmdbContentType = resolvePostPlayContentType(
             apiType = playbackController.contentType,
             fallback = meta.type
@@ -700,7 +707,7 @@ internal class PostPlayRecommendationController(
             add(first)
             filtered.asSequence()
                 .filterNot { it === first }
-                .take(MAX_POST_PLAY_RECOMMENDATIONS - 1)
+                .take(most - 1)
                 .forEach(::add)
         }
     }
@@ -822,5 +829,6 @@ internal class PostPlayRecommendationController(
 }
 
 private const val MAX_POST_PLAY_RECOMMENDATIONS = 4
+private const val NUVIO_C_RELATED_120 = 40 // [fork] round 120
 
 private fun String.normalizedId(): String = trim().lowercase()

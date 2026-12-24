@@ -371,6 +371,7 @@ internal class AudioSyncFallback private constructor(
                                 lockConfirmed = true
                                 AutoSyncSyncedSubtitle.mark(current.url, via = AutoSyncVia.AUDIO)
                                 com.nuvio.tv.ui.screens.player.NuvioCSyncBy.noteAudio() // [fork] round 74
+                                if (com.nuvio.tv.NuvioCFeatures.SYNC_AUDIO_KEPT_120) com.nuvio.tv.ui.screens.player.NuvioCSyncMemory.saveSoon(runtime) // [fork] round 120
                             } else if (controller.currentModel() != null) {
                                 pendingStatus = status
                             }

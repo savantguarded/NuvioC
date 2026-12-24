@@ -93,7 +93,7 @@ class NuvioCCloudSettings @Inject constructor(
                         calendar.settings,
                         prefsTicks(prefs),
                         prefsTicks(viewPrefs),
-                        combine(prefsTicks(osdPrefs), prefsTicks(audioPrefs), prefsTicks(keyPrefs), prefsTicks(explorePrefs), combine(prefsTicks(trendingPrefs), prefsTicks(healthPrefs), prefsTicks(activityPrefs), prefsTicks(conciergePrefs)) { _, _, _, _ -> }) { _, _, _, _, _ -> } // [fork] round 52: + Roulette; round 65: + profile background
+                        combine(prefsTicks(osdPrefs), prefsTicks(audioPrefs), prefsTicks(keyPrefs), prefsTicks(explorePrefs), combine(prefsTicks(trendingPrefs), prefsTicks(healthPrefs), prefsTicks(activityPrefs), combine(prefsTicks(conciergePrefs), prefsTicks(queuePrefs)) { _, _ -> }) { _, _, _, _ -> }) { _, _, _, _, _ -> } // [fork] round 52: + Roulette; round 65: + profile background
                     ) { remote, _, _, _, _ -> profile to remote }
                 }.debounce(400).collect { (profile, remote) -> reconcile(profile, remote) }
             }.onFailure { Log.w(TAG, "stopped", it) }
@@ -260,8 +260,13 @@ class NuvioCCloudSettings @Inject constructor(
             "concierge_menu" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.menuFor(context, p)),
             "concierge_adventure" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.adventureFor(context, p)),
             "concierge_leave_out" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.leaveOutFor(context, p))
-        ) else emptyMap())
+        ) else emptyMap()) + (if (NuvioCFeatures.QUEUE_120 || NuvioCFeatures.AUTO_SKIP_KEPT_120) mapOf( // [fork] round 120: the queue and Auto skip intro as chosen in the player
+            "queue_120" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCQueue.queueEncoded(context, p)),
+            "auto_intro_120" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCQueue.introEncoded(context, p))
+        ).filterValues { it.content.isNotEmpty() } else emptyMap())
     }
+
+    private val queuePrefs: SharedPreferences by lazy { context.getSharedPreferences(com.nuvio.tv.data.nuvioc.NuvioCQueue.PREFS, Context.MODE_PRIVATE) } // [fork] round 120
 
     // [fork] round 109 CONCIERGE_109: Concierge's per-profile settings
     private val conciergePrefs: SharedPreferences by lazy { context.getSharedPreferences(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.PREFS, Context.MODE_PRIVATE) }
@@ -298,6 +303,7 @@ class NuvioCCloudSettings @Inject constructor(
         if (NuvioCFeatures.CONCIERGE_109) com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.applySynced( // [fork] round 109
             context, p, v["concierge_home"]?.booleanOrNull, v["concierge_menu"]?.booleanOrNull, v["concierge_adventure"]?.contentOrNull, v["concierge_leave_out"]?.contentOrNull
         )
+        if (NuvioCFeatures.QUEUE_120 || NuvioCFeatures.AUTO_SKIP_KEPT_120) com.nuvio.tv.data.nuvioc.NuvioCQueue.applySynced(context, p, v["queue_120"]?.contentOrNull, v["auto_intro_120"]?.contentOrNull) // [fork] round 120: the newest change wins
         com.nuvio.tv.ui.components.NuvioCTrendingBg.applySynced(
             context, p,
             v["profile_bg_catalogs_on"]?.booleanOrNull,

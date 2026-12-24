@@ -37,10 +37,53 @@ internal fun NuvioCHomeFocusRetry107(returning: Boolean, waiting: () -> Boolean,
     LaunchedEffect(Unit) {
         if (!NuvioCFeatures.HOME_RETURN_107 || !returning) return@LaunchedEffect
         delay(360) // the page change takes 300 ms
-        repeat(8) {
+        repeat(if (NuvioCFeatures.HOME_RETURN_HOLD_120) 12 else 8) {
             if (!stillWaiting() || !rowsShown()) return@LaunchedEffect
             runCatching { requester.requestFocus() }
             delay(120)
         }
     }
+}
+
+// ---- round 120 HOME_RETURN_HOLD_120 ----
+
+/** How long Home waits for the remembered row before any other may take the focus. */
+internal const val NUVIO_C_HOLD_MS_120 = 1_400L
+
+/**
+ * Coming back, focus enters the rows as soon as something asks for it. When the remembered row wasn't on screen yet the first
+ * visible one took it, and became the remembered one: you landed a row above where you were. Until the remembered row
+ * stands there, focus is turned away; [NuvioCHomeFocusRetry107] asks again.
+ */
+internal class NuvioCHomeHold120(private val until: Long) {
+    private var done = false
+
+    fun holds(key: String?, rows: com.nuvio.tv.ui.util.StableList<HeroCarouselRow>, state: androidx.compose.foundation.lazy.LazyListState): Boolean {
+        if (done) return false
+        if (android.os.SystemClock.elapsedRealtime() > until || placed(key, rows, state)) { done = true; return false }
+        return true
+    }
+
+    fun placed(key: String?, rows: com.nuvio.tv.ui.util.StableList<HeroCarouselRow>, state: androidx.compose.foundation.lazy.LazyListState): Boolean {
+        val at = key?.let { k -> rows.list.indexOfFirst { it.key == k } } ?: return false
+        return at >= 0 && state.layoutInfo.visibleItemsInfo.any { it.index == at }
+    }
+}
+
+@Composable
+internal fun rememberNuvioCHomeHold120(
+    returning: Boolean, active: () -> String?, rows: com.nuvio.tv.ui.util.StableList<HeroCarouselRow>, state: androidx.compose.foundation.lazy.LazyListState
+): NuvioCHomeHold120 {
+    val hold = androidx.compose.runtime.remember {
+        NuvioCHomeHold120(if (NuvioCFeatures.HOME_RETURN_HOLD_120 && returning) android.os.SystemClock.elapsedRealtime() + NUVIO_C_HOLD_MS_120 else 0L)
+    }
+    val latest by rememberUpdatedState(rows)
+    LaunchedEffect(Unit) { // left while the rows were still moving, the remembered one may be out of sight: brought up
+        if (!NuvioCFeatures.HOME_RETURN_HOLD_120 || !returning) return@LaunchedEffect
+        delay(200)
+        val key = active() ?: return@LaunchedEffect
+        val at = latest.list.indexOfFirst { it.key == key }
+        if (at >= 0 && !hold.placed(key, latest, state)) runCatching { state.scrollToItem(at) }
+    }
+    return hold
 }

@@ -52,6 +52,15 @@ private fun IntroDbSegment?.toSkipIntervalOrNull(type: String): SkipInterval? {
     return SkipInterval(startTime = start, endTime = end, type = type, provider = "introdb")
 }
 
+/** [fork] round 120 SKIP_SURE_120: the playing file's length for SkipDB (null until known), and what happened last, for Diagnostics. */
+internal object NuvioCSkip120 {
+    @Volatile var length: Int? = null
+    @Volatile var last: String? = null
+    /** How many sources had something to say for the episode or film on screen. */
+    @Volatile var sources = 0
+    fun answered(all: List<SkipInterval>) { sources = all.map { it.provider }.distinct().size }
+}
+
 @Singleton
 class SkipIntroRepository @Inject constructor(
     private val introDbApi: IntroDbApi,
@@ -243,31 +252,37 @@ class SkipIntroRepository @Inject constructor(
      */
     private suspend fun nuvioCEpisode113(key: String, imdbId: String?, season: Int?, episode: Int?, names: suspend () -> NuvioCAnime113?): List<SkipInterval> = coroutineScope {
         val config = nuvioCSources.config()
-        val cacheKey = "$key|${config.encode()}"
+        val length = NuvioCSkip120.length // [fork] round 120
+        val cacheKey = "$key|${config.encode()}" + (length?.let { "|$it" } ?: "")
         cache[cacheKey]?.let { return@coroutineScope it }
         val anime = async { nuvioCSources.within { try { names() } catch (e: CancellationException) { throw e } catch (e: Exception) { null } } }
         suspend fun place(): Triple<String, Int, Int>? = if (imdbId != null && season != null && episode != null) Triple(imdbId, season, episode)
             else anime.await()?.let { a -> if (a.imdb != null && a.season != null && a.imdbEpisode != null) Triple(a.imdb, a.season, a.imdbEpisode) else null }
         val asked = listOf(
-            async { place()?.let { (i, s, e) -> nuvioCSources.ask("skipdb", config) { nuvioCSources.skipDb(i, s, e) } }.orEmpty() },
+            async { place()?.let { (i, s, e) -> nuvioCSources.ask("skipdb", config) { nuvioCSources.skipDb(i, s, e, length) } }.orEmpty() },
             async { place()?.let { (i, s, e) -> nuvioCSources.ask("theintrodb", config) { nuvioCSources.theIntroDb(i, s, e) } }.orEmpty() },
             async { if (!introDbConfigured) emptyList() else place()?.let { (i, s, e) -> nuvioCSources.ask("introdb", config) { fetchFromIntroDb(i, s, e) } }.orEmpty() },
             async { anime.await()?.let { a -> a.mal?.let { m -> nuvioCSources.ask("aniskip", config) { fetchFromAniSkip(m, a.episode) } } }.orEmpty() },
             async { anime.await()?.let { a -> a.anilist?.let { l -> nuvioCSources.ask("animeskip", config) { fetchFromAnimeSkip(l, a.episode, season = null) } } }.orEmpty() }
         )
-        nuvioCSources.choose(asked.flatMap { it.await() }, config).also { cache[cacheKey] = it }
+        val all = asked.flatMap { it.await() }
+        NuvioCSkip120.answered(all)
+        nuvioCSources.choose(all, config).also { if (it.isNotEmpty() || !com.nuvio.tv.NuvioCFeatures.SKIP_SURE_120) cache[cacheKey] = it }
     }
 
     private suspend fun nuvioCFilm113(imdbId: String): List<SkipInterval> = coroutineScope {
         val config = nuvioCSources.config()
-        val cacheKey = "movie:$imdbId|${config.encode()}"
+        val length = NuvioCSkip120.length // [fork] round 120
+        val cacheKey = "movie:$imdbId|${config.encode()}" + (length?.let { "|$it" } ?: "")
         cache[cacheKey]?.let { return@coroutineScope it }
         val asked = listOf(
-            async { nuvioCSources.ask("skipdb", config) { nuvioCSources.skipDb(imdbId, null, null) } },
+            async { nuvioCSources.ask("skipdb", config) { nuvioCSources.skipDb(imdbId, null, null, length) } },
             async { nuvioCSources.ask("theintrodb", config) { nuvioCSources.theIntroDb(imdbId, null, null) } },
             async { if (!introDbConfigured) emptyList() else nuvioCSources.ask("introdb", config) { fetchFromIntroDb(imdbId, isMovie = true) } }
         )
-        nuvioCSources.chooseFilm(asked.flatMap { it.await() }, config).also { cache[cacheKey] = it }
+        val all = asked.flatMap { it.await() }
+        NuvioCSkip120.answered(all)
+        nuvioCSources.chooseFilm(all, config).also { if (it.isNotEmpty() || !com.nuvio.tv.NuvioCFeatures.SKIP_SURE_120) cache[cacheKey] = it }
     }
 
     /**

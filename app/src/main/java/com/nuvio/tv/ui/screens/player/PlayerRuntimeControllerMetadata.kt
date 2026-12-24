@@ -62,6 +62,7 @@ internal fun PlayerRuntimeController.applyMetaDetails(meta: Meta) {
     NuvioCPlaceholder.rememberMeta(meta) // [fork] runtime for the placeholder check
     metaVideos = meta.videos
     metaGenres = meta.genres
+    nuvioCMetaRuntime = meta.runtime // [fork] round 120
     metaCountry = meta.country
     // Fill in content language from meta if not provided via navigation args.
     if (contentLanguage == null) {
@@ -367,6 +368,7 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
     // Prefer the largest known duration; the per-poll value can drop transiently.
     val effectiveDurationEarly = maxOf(durationMs, lastKnownDuration)
     if (isShortPlaceholderDuration(effectiveDurationEarly)) return
+    val nuvioCQueueHolds = nuvioCQueueTick120(positionMs, effectiveDurationEarly) // [fork] round 120 QUEUE_120
     // Act only after this stream has reported a position away from its end.
     if (!endDetectionArmed) {
         if (!PlayerNextEpisodeRules.isAwayFromEnd(
@@ -383,6 +385,7 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
     if (!_uiState.value.error.isNullOrBlank()) return
     // The end of a disc extra is not the episode's.
     if (isPlayingDiscExtra()) return
+    if (nuvioCQueueHolds) return // [fork] round 120: the queue plays before the next episode
 
     val state = _uiState.value
     if (state.nextEpisode == null || nextEpisodeVideo == null) {

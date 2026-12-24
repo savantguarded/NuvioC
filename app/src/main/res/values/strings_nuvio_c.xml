@@ -278,6 +278,7 @@
     <string name="nuvio_c_sub_status_embedded">Synced to the embedded subtitles</string>
     <string name="nuvio_c_sub_status_audio">Synced to the audio</string>
     <string name="nuvio_c_sub_status_saved">Synced (saved timing)</string>
+    <string name="nuvio_c_sub_status_saved_audio">Synced to the audio (saved)</string>
     <string name="nuvio_c_sub_heading_builtin">BUILT IN</string>
     <string name="nuvio_c_sub_heading_addons">ADD-ONS</string>
     <string name="nuvio_c_sub_track_from_file">Track %1$d · from the file</string>
@@ -573,6 +574,9 @@
     <string name="nuvio_c_info118_addon">Add-on</string>
     <string name="nuvio_c_info118_off">Off</string>
     <string name="nuvio_c_info119_passthrough">Passthrough</string>
+    <string name="nuvio_c_info120_video">Video</string>
+    <string name="nuvio_c_info120_output">Output</string>
+    <string name="nuvio_c_info120_decoded">Decoded on the TV</string>
     <string name="nuvio_c_info112_opens">Info button opens</string>
     <string name="nuvio_c_info112_opens_sub">What you see first when you press Info in the player.</string>
     <string name="nuvio_c_info112_simple_desc">Picture, sound, subtitles, file and source in plain words. Stats for nerds is one press away.</string>
@@ -603,4 +607,27 @@
     <string name="nuvio_c_seek115_title">Seek thumbnails</string>
     <string name="nuvio_c_seek115_sub">Hold Left or Right to look through the film: OK plays from the picture, Back returns. Uses a little extra data. Not for live TV, torrents or Usenet.</string>
     <string name="nuvio_c_seek115_credit">The pictures shown while seeking are made by the AIOStreams media engine by Viren070, used under the GNU Affero General Public License v3.0. Nuvio C\'s wrapper around it is in native/seekthumbs in its source code.</string>
+    <!-- round 120 -->
+    <string name="nuvio_c_queue">Queue</string>
+    <string name="nuvio_c_queue_up_next">Up next</string>
+    <string name="nuvio_c_queue_like">Like this</string>
+    <string name="nuvio_c_queue_collection">Collection</string>
+    <string name="nuvio_c_queue_library">Library</string>
+    <string name="nuvio_c_queue_search">Search</string>
+    <string name="nuvio_c_queue_hint_pick">OK picks it up, hold OK takes it out</string>
+    <string name="nuvio_c_queue_hint_move">Arrows move it, OK drops it</string>
+    <string name="nuvio_c_queue_hint_add">OK adds it</string>
+    <string name="nuvio_c_queue_hint_out">OK takes it out</string>
+    <string name="nuvio_c_queue_playing">Playing</string>
+    <string name="nuvio_c_queue_empty">Nothing in line yet. The other tabs add to it.</string>
+    <string name="nuvio_c_queue_none_like">No related titles found.</string>
+    <string name="nuvio_c_queue_none_collection">This title isn\u2019t part of a collection.</string>
+    <string name="nuvio_c_queue_none_library">Your Library is empty.</string>
+    <string name="nuvio_c_queue_none_search">Nothing found.</string>
+    <string name="nuvio_c_queue_type">Film or show</string>
+    <string name="nuvio_c_queue_voice">Search by voice</string>
+    <string name="nuvio_c_queue_full">The queue holds %1$d titles</string>
+    <string name="nuvio_c_queue_next">Next in your queue</string>
+    <string name="nuvio_c_queue_play">Play now \u00B7 %1$d</string>
+    <string name="nuvio_c_queue_not_now">Not now</string>
 </resources>

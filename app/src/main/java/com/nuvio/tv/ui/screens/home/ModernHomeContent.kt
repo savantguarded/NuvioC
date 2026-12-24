@@ -268,6 +268,7 @@ fun ModernHomeContent(
     val pendingRowFocusIndex = remember { mutableStateOf<Int?>(null) }
     val pendingRowFocusNonce = remember { mutableIntStateOf(0) }
     val restoredFromSavedState = remember { mutableStateOf(false) }
+    val nuvioCHoldUntil120 = remember { android.os.SystemClock.elapsedRealtime() + NUVIO_C_HOLD_MS_120 } // [fork] round 120
     val optionsItem = remember { mutableStateOf<ContinueWatchingItem?>(null) }
     val lastFocusedContinueWatchingIndex = remember { mutableIntStateOf(-1) }
     val lastHeroNavigationAtMs = remember { mutableLongStateOf(0L) }
@@ -557,6 +558,10 @@ fun ModernHomeContent(
                 else -> null
             }
 
+            // [fork] round 120 HOME_RETURN_HOLD_120: a remembered row that isn't back yet gets a moment (new rows start this over) before the first one is taken
+            if (com.nuvio.tv.NuvioCFeatures.HOME_RETURN_HOLD_120 && savedRowKey != null && rowByKey.map[savedRowKey] == null) {
+                delay((nuvioCHoldUntil120 - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+            }
             val resolvedRow = savedRowKey?.let { rowByKey.map[it] } ?: carouselRows.list.firstOrNull()
             if (resolvedRow != null) {
                 val savedItemKey = focusState.focusedItemKeyByRow[resolvedRow.key]
@@ -616,7 +621,7 @@ fun ModernHomeContent(
 
     NuvioCHomeFocusRetry107( // [fork] round 107 HOME_RETURN_107
         returning = focusState.hasSavedFocus,
-        waiting = { pendingRowFocusKey.value != null && !contentHasFocus.value && !isSidebarExpanded.value },
+        waiting = { (pendingRowFocusKey.value != null || (com.nuvio.tv.NuvioCFeatures.HOME_RETURN_HOLD_120 && !restoredFromSavedState.value)) && !contentHasFocus.value && !isSidebarExpanded.value },
         rowsUp = { (nuvioCFeaturedProgress?.invoke() ?: 1f) >= 1f }
     )
 

@@ -150,6 +150,7 @@ private fun NuvioCOsdButton.icon69(): Int? = when (this) {
     NuvioCOsdButton.AUTO_SKIP -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_auto_skip
     NuvioCOsdButton.PARTY -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_party
     NuvioCOsdButton.PLAY -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_play
+    NuvioCOsdButton.QUEUE -> com.nuvio.tv.R.drawable.nuvio_c_ic_clean_queue
     else -> null
 }
 

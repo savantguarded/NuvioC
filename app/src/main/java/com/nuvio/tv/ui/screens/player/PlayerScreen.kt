@@ -310,7 +310,7 @@ fun PlayerScreen(
     val nuvioCOsdAnchor = remember { NuvioCOsdAnchor() } // [fork] where the seek bar is, for Skip Intro
     val nuvioCCast = remember { NuvioCOsdCastState() } // [fork] round 28 osd_cast
     androidx.compose.runtime.DisposableEffect(Unit) { NuvioCSimpleInfo112.open = false; onDispose { NuvioCSimpleInfo112.open = false } } // [fork] round 112
-    LaunchedEffect(nuvioCCast.open || NuvioCSimpleInfo112.open) { viewModel.onCastPanelChanged(nuvioCCast.open || NuvioCSimpleInfo112.open) } // [fork] round 29: Cast acts like the other OSD panels
+    LaunchedEffect(nuvioCCast.open || nuvioCSideOpen120) { viewModel.onCastPanelChanged(nuvioCCast.open || nuvioCSideOpen120) } // [fork] round 29: Cast acts like the other OSD panels
     val nuvioCCastScope = androidx.compose.runtime.rememberCoroutineScope() // [fork] round 28 osd_cast
     val nuvioCLift = remember { NuvioCOsdState() } // [fork] OSD layout facts + subtitle lift (OSD and pause screen share it)
     var nuvioCOfficialLiftKey by remember { mutableFloatStateOf(0f) } // [fork] official subtitle lift, so the Nuvio C lift re-applies after it
@@ -339,6 +339,7 @@ fun PlayerScreen(
     var reportCodeVisible by remember { mutableStateOf(false) }
     var exitDispatched by remember { mutableStateOf(false) }
     var externalHandoffInProgress by remember { mutableStateOf(false) }
+    val nuvioCQueue by viewModel.controller.nuvioCQueueEnd120.collectAsState() // [fork] round 120 QUEUE_120
     val autoPlayEnabledForBack = playerBackTreatsSkipAsAutoPlay(
         streamAutoPlayMode = uiState.streamAutoPlayMode,
         preferBingeGroupForNextEpisode = uiState.streamAutoPlayPreferBingeGroupForNextEpisode
@@ -388,7 +389,7 @@ fun PlayerScreen(
             (uiState.streamAutoPlayMode != StreamAutoPlayMode.MANUAL ||
                 uiState.streamAutoPlayPreferBingeGroupForNextEpisode) &&
             !uiState.streamAutoPlayNextEpisodeEnabled &&
-            nextEpisodeForEndPrompt != null
+            nextEpisodeForEndPrompt != null && !nuvioCQueue.holds // [fork] round 120
     val returnToDetailsFromEndPrompt = {
         viewModel.stopAndRelease()
         val (focusSeason, focusEpisode) = uiState.returnFocusSeasonEpisode(completed = true)
@@ -438,6 +439,7 @@ fun PlayerScreen(
 
     val handleBackPress = handleBackPress@{
         if (externalHandoffInProgress) return@handleBackPress
+        if (viewModel.controller.nuvioCQueueNotNow120()) return@handleBackPress // [fork] round 120: Back on the queue's card is Not now
         if (viewModel.controller.nuvioCEndLook117(play = false)) return@handleBackPress // [fork] round 117: back to where the film was
         if (postPlayRecommendationState.canReturnToPlayer && !uiState.playbackEnded) {
             returnToPlayerFromPostPlay()
@@ -518,13 +520,13 @@ fun PlayerScreen(
         uiState.error,
         uiState.pendingExitReason,
         shouldConfirmNextEpisodeOnEnd,
-        postPlayRecommendationState.blocksNaturalCompletion
+        postPlayRecommendationState.blocksNaturalCompletion || nuvioCQueue.holds // [fork] round 120
     ) {
         val explicitReason = uiState.pendingExitReason
         val shouldDispatchNatural = uiState.playbackEnded &&
             uiState.error == null &&
             uiState.postPlayMode?.blocksNaturalCompletion() != true &&
-            !postPlayRecommendationState.blocksNaturalCompletion &&
+            !postPlayRecommendationState.blocksNaturalCompletion && !nuvioCQueue.holds && // [fork] round 120
             !shouldConfirmNextEpisodeOnEnd &&
             explicitReason == null
         when {
@@ -997,7 +999,7 @@ fun PlayerScreen(
                         uiState.showMoreDialog ||
                         shouldConfirmNextEpisodeOnEnd ||
                         uiState.postPlayMode is PostPlayMode.StillWatching ||
-                        postPlayRecommendationState.isVisible ||
+                        postPlayRecommendationState.isVisible || nuvioCQueue.card != null || // [fork] round 120
                         uiState.error != null
                 if (panelOrDialogOpen) return@onKeyEvent false
 
@@ -1239,7 +1241,7 @@ fun PlayerScreen(
             !(uiState.showSpeedDialog || uiState.showDiscTitlesDialog) &&
             !postPlayRecommendationState.isVisible &&
             uiState.postPlayMode !is PostPlayMode.StillWatching &&
-            !(com.nuvio.tv.NuvioCFeatures.OSD_DETAILS_74 && NuvioCPanels70.on && (nuvioCCast.open || NuvioCSimpleInfo112.open)) // [fork] round 74: Details hides the controls like the other panels
+            !(com.nuvio.tv.NuvioCFeatures.OSD_DETAILS_74 && NuvioCPanels70.on && (nuvioCCast.open || nuvioCSideOpen120)) // [fork] round 74: Details hides the controls like the other panels
         val latestPlayerControlsVisible by rememberUpdatedState(playerControlsVisible)
         LaunchedEffect(playerControlsVisible) {
             if (!playerControlsVisible) {
@@ -1668,7 +1670,7 @@ fun PlayerScreen(
             interval = if (uiState.showPauseOverlay || uiState.showLoadingOverlay || postPlayRecommendationState.isVisible ||
                 (com.nuvio.tv.NuvioCFeatures.SKIP_INTRO_PANEL_HIDE && (uiState.showSubtitleOverlay || uiState.showAudioOverlay || // [fork] round 71: no Skip Intro over an open panel
                     uiState.showSourcesPanel || uiState.showEpisodesPanel || uiState.showChaptersPanel || uiState.showPartyPanel ||
-                    uiState.showSubtitleDelayOverlay || uiState.showSubtitleStylePanel || uiState.showSpeedDialog || uiState.showMoreDialog || nuvioCCast.open || NuvioCSimpleInfo112.open))) {
+                    uiState.showSubtitleDelayOverlay || uiState.showSubtitleStylePanel || uiState.showSpeedDialog || uiState.showMoreDialog || nuvioCCast.open || nuvioCSideOpen120))) {
                 null
             } else {
                 uiState.activeSkipInterval
@@ -1722,6 +1724,18 @@ fun PlayerScreen(
             nextEpisodeCardUp = uiState.postPlayMode is PostPlayMode.AutoPlay || postPlayRecommendationState.isVisible,
             container = containerFocusRequester,
             playPause = playPauseFocusRequester
+        )
+        NuvioCQueueCard120( // [fork] round 120 QUEUE_120
+            viewModel = viewModel, uiState = uiState, hdrDim = nuvioCHdr,
+            onPlay = { next ->
+                if (!exitDispatched) {
+                    exitDispatched = true
+                    viewModel.stopAndRelease()
+                    currentOnPlayRecommendation(next, false)
+                }
+            },
+            onGone = { runCatching { (if (uiState.showControls) playPauseFocusRequester else containerFocusRequester).requestFocus() } },
+            modifier = Modifier.align(Alignment.BottomEnd).zIndex(2.1f)
         )
         PostPlayOverlay(
             mode = postPlayOverlayMode,
@@ -2152,7 +2166,7 @@ fun PlayerScreen(
         // [fork] round 28 osd_cast: cast panel (its own window, built only while open); keeps the controls up
         // while it's open and puts focus back on the Cast button when it closes.
         com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
-        if (nuvioCCast.open || NuvioCSimpleInfo112.open) {
+        if (nuvioCCast.open || nuvioCSideOpen120) {
             LaunchedEffect(Unit) {
                 while (true) {
                     viewModel.scheduleHideControls()
@@ -2160,6 +2174,16 @@ fun PlayerScreen(
                 }
             }
         }
+        NuvioCQueuePanel120( // [fork] round 120 QUEUE_120: nothing of it exists until it opens
+            viewModel = viewModel,
+            hdrDim = nuvioCHdr,
+            onClosed = {
+                viewModel.scheduleHideControls()
+                if (uiState.showControls) nuvioCCastScope.launch {
+                    runCatching { nuvioCFocus.restore(playPauseFocusRequester) { viewModel.onEvent(PlayerEvent.OnShowMoreDialog) } }
+                }
+            }
+        )
         NuvioCSimpleInfoPanel112( // [fork] round 112
             viewModel = viewModel,
             hdrDim = nuvioCHdr,
@@ -3497,7 +3521,7 @@ private fun PlayerControlsOverlay(
                         controlsClearancePx = (rootHeight - top - clearanceOffsetPx).coerceAtLeast(0f)
                     }
                 }
-                .padding(horizontal = NuvioTheme.spacing.xxl, vertical = NuvioTheme.spacing.xl)
+                .padding(horizontal = NuvioTheme.spacing.xxl).padding(top = NuvioTheme.spacing.xl, bottom = if (nuvioCClean) NUVIO_C_CONTROLS_FOOT else NuvioTheme.spacing.xl) // [fork] round 120 CONTROLS_LOWER_120
                 .nuvioCOsdBottomBlock(nuvioCOsd) // [fork]
                 .nuvioCOsdLayer() // [fork] own layer (HDR lag)
         ) {
@@ -4304,6 +4328,9 @@ private fun NuvioCCleanControlsV2(
     val streamInfoLabel = labels.getValue(NuvioCOsdButton.INFO)
     val partyLabel = labels.getValue(NuvioCOsdButton.PARTY)
 
+    val queueLabel = labels.getValue(NuvioCOsdButton.QUEUE) // [fork] round 120
+    val queuePainter = nuvioCCleanIcon(R.drawable.nuvio_c_ic_clean_queue)
+    val queueOpens = nuvioCQueueOpener120(viewModel, partyActive)
     /** Whether a button applies to this title right now. */
     fun applies(b: NuvioCOsdButton): Boolean = when (b) {
         NuvioCOsdButton.SUBTITLES -> hasSubtitles
@@ -4317,6 +4344,7 @@ private fun NuvioCCleanControlsV2(
         NuvioCOsdButton.PARTY -> onShowPartyPanel != null
         NuvioCOsdButton.REPORT -> reportEnabled
         NuvioCOsdButton.AUTO_SKIP -> autoSkip != null
+        NuvioCOsdButton.QUEUE -> queueOpens != null // [fork] round 120
         NuvioCOsdButton.PLAY -> false
         else -> true
     }
@@ -4353,6 +4381,7 @@ private fun NuvioCCleanControlsV2(
         NuvioCOsdButton.SOURCES -> pill(sourcesLabel, sourcePainter, Icons.Default.SwapHoriz, onShowSourcesPanel, compact)
         NuvioCOsdButton.CAST -> pill(detailsLabel, detailsPainter, Icons.Default.Info, { castState?.open = true }, compact)
         NuvioCOsdButton.EPISODES -> pill(episodesLabel, episodesPainter, Icons.AutoMirrored.Filled.List, onShowEpisodesPanel, compact)
+        NuvioCOsdButton.QUEUE -> queueOpens?.let { pill(queueLabel, queuePainter, Icons.AutoMirrored.Filled.List, it, compact) } // [fork] round 120
         NuvioCOsdButton.CHAPTERS -> { { icon(Icons.AutoMirrored.Filled.Toc, labels.getValue(b), onShowChaptersPanel, painter = chaptersPainter) } }
         NuvioCOsdButton.SPEED -> { { icon(Icons.Default.Speed, labels.getValue(b), onShowSpeedDialog, painter = speedPainter) } }
         NuvioCOsdButton.ASPECT -> { { icon(Icons.Default.AspectRatio, labels.getValue(b), onToggleAspectRatio, painter = aspectPainter) } }
@@ -4489,6 +4518,7 @@ private fun NuvioCCleanControlsV2(
         if (inMore(NuvioCOsdButton.SOURCES)) add(NuvioCMoreItem.Action("sources", sourcesLabel, secPlayer, arrow = true, onClick = onShowSourcesPanel))
         if (detailsAvailable && inMore(NuvioCOsdButton.CAST)) add(NuvioCMoreItem.Action("details", detailsLabel, secPlayer, onClick = { castState?.open = true }, arrow = true))
         if (hasEpisodeContext && inMore(NuvioCOsdButton.EPISODES)) add(NuvioCMoreItem.Action("episodes", episodesLabel, secPlayer, arrow = true, onClick = onShowEpisodesPanel))
+        if (inMore(NuvioCOsdButton.QUEUE)) queueOpens?.let { add(NuvioCMoreItem.Action("queue", queueLabel, secPlayer, arrow = true, onClick = it)) } // [fork] round 120
         if (inMore(NuvioCOsdButton.INFO)) add(NuvioCMoreItem.Action("info", streamInfoLabel, secPlayer, arrow = true, onClick = onShowStreamInfo))
         if (inMore(NuvioCOsdButton.EXTERNAL)) onOpenInExternalPlayer?.let { add(NuvioCMoreItem.Action("external", labels.getValue(NuvioCOsdButton.EXTERNAL), secPlayer, arrow = true, onClick = it)) }
         if (inMore(NuvioCOsdButton.ENGINE)) add(NuvioCMoreItem.Choice(
@@ -4505,7 +4535,7 @@ private fun NuvioCCleanControlsV2(
     // brings More back on its line when it closes, instead of the main controls.
     val pageOpen = uiState.showChaptersPanel || uiState.showEpisodesPanel || uiState.showSourcesPanel || uiState.showPartyPanel ||
         uiState.showStreamInfoOverlay || uiState.showSpeedDialog || uiState.showSubtitleOverlay || uiState.showAudioOverlay ||
-        castState?.open == true || NuvioCSimpleInfo112.open // [fork] round 112
+        castState?.open == true || nuvioCSideOpen120 // [fork] round 112, 120
     if (com.nuvio.tv.NuvioCFeatures.MORE_RETURN) {
         LaunchedEffect(sheet.reopen) {
             if (!sheet.reopen) return@LaunchedEffect

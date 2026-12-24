@@ -256,6 +256,7 @@ private fun Words119(
 ) {
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(SLOW_MS_118); slow = true }
+    val small120 = com.nuvio.tv.NuvioCFeatures.LOADING_SMALL_120 // [fork] round 120
     val story = animateFloatAsState(if (slow) 1f else 0f, tween(700), label = "loadingStory119")
     Box(Modifier.fillMaxSize().graphicsLayer {
         this.alpha = NuvioCRound108Rules.ease(alpha())
@@ -264,7 +265,7 @@ private fun Words119(
         Column(Modifier.align(Alignment.TopCenter).padding(top = FOOT_119 + 16.dp).widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (line.isNotBlank()) Text(
-                    line, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+                    line, style = MaterialTheme.typography.labelMedium.copy(fontSize = if (small120) 10.5.sp else 13.sp, lineHeight = if (small120) 15.sp else 18.sp, fontWeight = FontWeight.Medium),
                     color = Color.White.copy(alpha = 0.92f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
                 )
                 androidx.compose.animation.AnimatedVisibility(
@@ -272,15 +273,17 @@ private fun Words119(
                     enter = androidx.compose.animation.expandHorizontally(tween(280)) + androidx.compose.animation.fadeIn(tween(280)), exit = androidx.compose.animation.ExitTransition.None
                 ) {
                     Box(Modifier.padding(start = if (line.isNotBlank()) 13.dp else 0.dp)) {
-                        if (episodeRating != null) com.nuvio.tv.ui.components.NuvioCImdbRating(episodeRating)
-                        else if (filmRatings != null) MDBListRatingsRow(ratings = filmRatings, order = order, maxItems = 3)
+                        NuvioCSmallRatings120 {
+                            if (episodeRating != null) com.nuvio.tv.ui.components.NuvioCImdbRating(episodeRating)
+                            else if (filmRatings != null) MDBListRatingsRow(ratings = filmRatings, order = order, maxItems = 3)
+                        }
                     }
                 }
             }
             if (!synopsis.isNullOrBlank()) Text(
-                synopsis, Modifier.padding(top = 11.dp).width(410.dp).graphicsLayer { this.alpha = story.value },
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
-                color = Color.White.copy(alpha = 0.78f), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
+                synopsis, Modifier.padding(top = if (small120) 8.dp else 11.dp).width(410.dp).graphicsLayer { this.alpha = story.value },
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = if (small120) 10.5.sp else 12.5.sp, lineHeight = if (small120) 15.5.sp else 18.sp),
+                color = Color.White.copy(alpha = 0.78f), maxLines = if (small120) 3 else 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
             )
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).widthIn(max = 720.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
