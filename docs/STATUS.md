@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-24. Published: rounds 114, 115 and 116 together (run 51473062006), after 112 and 113 (run 51437677793). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-24. Published: round 117 (run 51480631618), after 114, 115 and 116 together (run 51473062006). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
 - Round 117 (canvas "Nuvio C: Round 117"): `SEEK_OK_117`, `LIVE_NAMES_117`, `WATCH_FIT_117`; Sports asks ESPN one New York day at a time (ranges answer 400 since December 2026), no switch. The seek library was rebuilt: two downloads at once. Tests: `NuvioCRound117Test.kt`. Diagnostics shows Last seek picture (load and make time): ask for it before changing anything there.
