@@ -10,7 +10,7 @@ class NuvioCRound32Test {
         val parsed = NuvioCOsdOrder.parse("subtitles:m,start_over:m,info:x")
         assertEquals(NuvioCOsdButton.PLAY, parsed.first().button)
         assertEquals(NuvioCOsdButton.SUBTITLES, parsed[1].button)
-        assertEquals(NuvioCOsdButton.entries.size, parsed.size)
+        assertEquals(NuvioCOsdButton.entries.count { it.listed }, parsed.size) // the queue (round 120) is in the Modern controls only
     }
 
     @Test fun playNeverGoesBehindMore() {
