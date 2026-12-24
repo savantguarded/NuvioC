@@ -311,7 +311,7 @@ internal fun StreamImportedBadgeChip(badge: StreamBadge, crossfade: Boolean = fa
             contentDescription = badge.name,
             modifier = Modifier
                 .height(NuvioTheme.spacing.lg)
-                .widthIn(min = 34.dp, max = 92.dp)
+                .widthIn(min = if (com.nuvio.tv.NuvioCFeatures.BADGE_FIT_116) 12.dp else 34.dp, max = 92.dp) // [fork] round 116
                 .clip(BadgeChipShape),
             contentScale = ContentScale.Fit,
             onError = if (com.nuvio.tv.NuvioCFeatures.BADGE_PREFETCH && nuvioCAttempt < 2) {{

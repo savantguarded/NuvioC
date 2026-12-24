@@ -92,15 +92,29 @@ data class LiveGroup(val name: String, val count: Int, val kept: Boolean = true,
 /** Round 112: how far a new provider's first import is. Steps: 0 signing in, 1 channels, 2 groups. [sample]: name to logo of some that came in. */
 data class LiveSetup(val name: String, val step: Int = 0, val count: Int = 0, val streams: Int = 0, val sample: List<Pair<String, String>> = emptyList())
 
-enum class LiveFail(val text: String) {
-    LOGIN("Your provider refused this login. Check it in Settings, Live TV."),
-    EXPIRED("Your subscription has ended. Your provider can renew it."),
-    LIMIT("Your provider refused this stream. It may allow fewer at once."),
-    GONE("This channel is not on the air right now."),
-    NETWORK("No answer from your provider."),
-    FORMAT("This TV cannot play this channel."),
-    EMPTY("No channels were found there."),
-    ANSWER("That address did not answer like a TV provider. Check it for a typing mistake.")
+/** Round 116: what went wrong ([title]) and what it means or what to do ([hint]). In the order of how much each one tells. */
+enum class LiveFail(val title: String, val hint: String) {
+    OFFLINE("This TV is offline", "Check its network connection."),
+    EXPIRED("Your subscription has ended", "Your provider can renew it."),
+    LOGIN("Your provider refused this login", "Check the username and password in Settings, Live TV."),
+    LIMIT("Too many streams at once", "Stop this account on another screen, then try again."),
+    REFUSED("Your provider refused this", "It may not be part of your plan, or the account is in use somewhere else."),
+    FORMAT("This TV cannot play this channel", "Another version of it may work."),
+    SERVER("Your provider has a problem", "Its server answered with an error. Other channels may still work."),
+    GONE("This channel is not there right now", "Your provider lists it, but there is nothing at its address."),
+    JUNK("This channel sent something that is not video", "Often that is a message page from the provider."),
+    ENDED("This channel stopped", "Its stream came to an end. It may be back in a moment."),
+    SLOW("Nothing is arriving from this channel", "It opened, but no picture came for a while."),
+    NETWORK("Your provider cannot be reached", "Its server did not answer. It may be down for a while."),
+    EMPTY("No channels were found there", "Check the address, or ask your provider for a new one."),
+    ANSWER("That address did not answer like a TV provider", "Check it for a typing mistake."),
+    STORAGE("This TV could not save the channels", "It may be out of space.");
+
+    /** On one line, for Settings and the login page. */
+    val text: String get() = "$title. $hint"
 }
+
+/** One failed try: [side] = on the provider's other address or in the other stream type, which says less about the channel. */
+data class LiveTry(val fail: LiveFail, val code: String = "", val side: Boolean = false)
 
 class LiveFailure(val why: LiveFail) : Exception(why.name)

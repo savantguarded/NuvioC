@@ -90,6 +90,11 @@ import kotlinx.coroutines.delay
 private val BUTTON_NAMES = listOf("Channels", "Guide", "Add to Multiview", "Versions", "Audio", "Subtitles", "Picture shape", "Sleep timer", "Favourite")
 private val SHAPES = listOf("Original", "Fill the screen", "Zoom", "Stretch 4:3 to 16:9")
 
+private const val AGAIN = "Try again"
+private const val VERSIONS = "Other versions"
+private const val CHANNELS = "Channels"
+private fun failButtons(ch: LiveChannel?) = listOfNotNull(AGAIN, if ((ch?.versions?.size ?: 0) > 1) VERSIONS else null, CHANNELS)
+
 private tailrec fun Context.activity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.activity(); else -> null }
 
 @Composable
@@ -114,6 +119,9 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
     }
     DisposableEffect(Unit) { onDispose { if (NuvioCLivePrefs.config.value.matchRate) context.activity()?.let { runCatching { FrameRateUtils.restoreOriginalDisplayMode(it) } } } }
 
+    // round 116: the buttons under an error; Left and Right move between them, Up and Down still change the channel
+    var failAt by remember(vm.channel?.key) { mutableStateOf(0) }
+    fun failed() = !vm.multi && engine?.state?.value?.let { it.fail != null && it.channel?.key == vm.channel?.key } == true
     fun ok() {
         if (vm.multi) {
             val p = vm.panes.getOrNull(vm.pane) ?: return
@@ -125,7 +133,7 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
             NuvioCLiveOver.CONTROLS -> when (vm.button) {
                 0 -> vm.quickOpen(); 1 -> vm.toGuide(); 2 -> vm.addToMulti(); 3 -> menu = "versions"; 4 -> menu = "audio"; 5 -> menu = "text"; 6 -> menu = "shape"; 7 -> menu = "sleep"; else -> { vm.favourite(); vm.controls(); vm.button(8) }
             }
-            else -> if (engine?.state?.value?.fail != null) engine.retry() else vm.controls()
+            else -> if (failed()) when (failButtons(vm.channel).getOrNull(failAt)) { VERSIONS -> menu = "versions"; CHANNELS -> vm.quickOpen(); else -> engine?.retry() } else vm.controls()
         }
     }
     fun move(dx: Int, dy: Int, held: Boolean): Boolean {
@@ -133,7 +141,7 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
         when (vm.over) {
             NuvioCLiveOver.CONTROLS -> if (dx != 0) vm.button(dx) else if (!held && dy < 0) vm.hideOver()
             NuvioCLiveOver.QUICK -> if (dy != 0) vm.quick(dy) else if (!held) { if (dx > 0) vm.quickRight() else vm.quickLeft() }
-            else -> if (dy != 0) vm.zap(dy) else if (!held) { if (dx < 0) vm.quickOpen() else vm.back() }
+            else -> if (dy != 0) vm.zap(dy) else if (failed()) { failAt = (failAt + dx).coerceIn(0, failButtons(vm.channel).size - 1) } else if (!held) { if (dx < 0) vm.quickOpen() else vm.back() }
         }
         return true
     }
@@ -153,7 +161,7 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
                 }
             }.focusable()
     ) {
-        if (vm.multi) Multi(vm) else Full(vm, config.favourites)
+        if (vm.multi) Multi(vm) else Full(vm, config.favourites, failAt)
         vm.message?.let { LiveMessage(it) }
     }
 
@@ -268,7 +276,7 @@ private fun Picture(engine: NuvioCLiveEngine, shape: Int, modifier: Modifier, ta
 }
 
 @Composable
-private fun BoxScope.Full(vm: NuvioCLivePlayerViewModel, favourites: List<String>) {
+private fun BoxScope.Full(vm: NuvioCLivePlayerViewModel, favourites: List<String>, failAt: Int) {
     val engine = vm.engine
     val ch = vm.channel ?: return
     val state = engine?.state?.collectAsState()?.value
@@ -284,15 +292,35 @@ private fun BoxScope.Full(vm: NuvioCLivePlayerViewModel, favourites: List<String
     LaunchedEffect(ch.key, state?.playing, state?.dropped, moving) { slow = false; if (state?.playing != true && !moving) { delay(if (state?.dropped == true) 1_500 else 2_500); slow = true } }
     when {
         moving -> Unit
-        state?.fail != null -> Note(ch, state.fail.text, "OK to try again. Up and Down change the channel.")
+        state?.fail != null -> Failed(ch, state, failAt)
         slow -> Column(Modifier.fillMaxSize().then(if (state?.dropped == true) Modifier.background(Color(0x8C000000)) else Modifier), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             LoadingIndicator(Modifier.size(32.dp))
             Spacer(Modifier.height(13.dp))
             Line(if (state?.dropped == true) "Signal lost. Reconnecting to ${ch.name}" else "Waiting for ${ch.name}", live(16, FontWeight.Medium), Color.White)
         }
     }
-    AnimatedVisibility(vm.over == NuvioCLiveOver.BANNER || vm.over == NuvioCLiveOver.CONTROLS, Modifier.align(Alignment.BottomStart), enter = fadeIn(tween(160)), exit = fadeOut(tween(220))) { Banner(vm, ch, state, favourites) }
+    val broken = !moving && state?.fail != null // the error names the channel itself
+    AnimatedVisibility((vm.over == NuvioCLiveOver.BANNER && !broken) || vm.over == NuvioCLiveOver.CONTROLS, Modifier.align(Alignment.BottomStart), enter = fadeIn(tween(160)), exit = fadeOut(tween(220))) { Banner(vm, ch, state, favourites) }
     AnimatedVisibility(vm.over == NuvioCLiveOver.QUICK, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) { Quick(vm) }
+}
+
+/** Round 116: what happened, what it means, what you can do, and the details small underneath. */
+@Composable
+private fun Failed(ch: LiveChannel, state: NuvioCLiveState, at: Int) = Column(Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 40.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+    val fail = state.fail ?: return@Column
+    ChannelTile(ch, 68.dp, 40.dp)
+    Line("${ch.num} \u00B7 ${ch.name}", live(13), Color(0xFFA0A6AF), Modifier.padding(top = 8.dp))
+    androidx.tv.material3.Text(fail.title, Modifier.padding(top = 11.dp), style = live(22, FontWeight.SemiBold, 28), color = Color.White, textAlign = TextAlign.Center, maxLines = 2)
+    androidx.tv.material3.Text(fail.hint, Modifier.padding(top = 6.dp), style = live(14, line = 20), color = Color(0xFFC3C8D0), textAlign = TextAlign.Center, maxLines = 2)
+    Row(Modifier.padding(top = 19.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        failButtons(ch).forEachIndexed { i, name ->
+            Box(Modifier.height(38.dp).clip(CircleShape).background(if (i == at) Color.White else Color(0xFF2B2F36)).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+                Line(name, live(14, FontWeight.Medium), if (i == at) Color(0xFF111215) else Color.White)
+            }
+        }
+    }
+    val provider = remember(ch.pid) { NuvioCLivePrefs.providers.value.firstOrNull { it.id == ch.pid }?.name.orEmpty() }
+    Line(com.nuvio.tv.core.nuvioc.live.NuvioCLiveRules.small(provider, state.code, state.tried), live(12), Color(0xFF8F96A1), Modifier.padding(top = 20.dp))
 }
 
 @Composable
@@ -312,37 +340,41 @@ private fun Banner(vm: NuvioCLivePlayerViewModel, ch: LiveChannel, state: NuvioC
                 ChannelTile(ch, 68.dp, 40.dp)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Line(ch.num.toString(), live(13), Color(0xFFC3C8D0)); Line(ch.name, live(13), Color(0xFFC3C8D0), Modifier.weight(1f, fill = false))
+                        Line(ch.num.toString(), live(13), Color(0xFFC3C8D0)); Line(if (p != null) ch.name else ch.group, live(13), Color(0xFFC3C8D0), Modifier.weight(1f, fill = false)) // round 116: without a guide the name is the title
                         val here = state?.takeIf { it.channel?.key == ch.key }
                         val label = here?.height?.takeIf { it > 0 }?.let { if (it > 1_300) "4K" else if (it > 900) "1080p" else if (it > 650) "720p" else "SD" } ?: here?.let { ch.versions.getOrNull(it.version)?.label }.orEmpty()
                         if (label.isNotEmpty()) LiveTag(label)
                     }
-                    LiveScroll(p?.title ?: "No guide", true, live(22, FontWeight.SemiBold, 28), Color.White)
+                    LiveScroll(p?.title ?: ch.name, true, live(22, FontWeight.SemiBold, 28), Color.White)
                 }
             }
             if (p != null) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Line(nuvioCLiveClock(p.start), live(12), Color.White)
                 LiveBar(nuvioCLiveDone(p, vm.now), Modifier.weight(1f).padding(horizontal = 11.dp), 4.dp)
                 Line(nuvioCLiveClock(p.end), live(12), Color.White)
+            } else Row(Modifier.padding(top = 10.dp).height(16.dp), verticalAlignment = Alignment.CenterVertically) { // round 116: no guide keeps the line and its place
+                Box(Modifier.weight(1f).height(4.dp).background(Color(0x40FFFFFF), CircleShape))
+                Spacer(Modifier.width(11.dp))
+                LiveTag("LIVE", Color(0xFFD8343A), Color.White)
             }
             // round 112: one pill of buttons, the name of the one you are on right under it
             Row(Modifier.padding(top = 9.dp).height(62.dp), verticalAlignment = Alignment.Top) {
-                Line(next?.let { "Next, ${nuvioCLiveClock(it.start)}: ${it.title}" }.orEmpty(), live(12, line = 40), Color(0xFFB9BFC8), Modifier.weight(1f).padding(end = 12.dp))
+                Line(next?.let { "Next, ${nuvioCLiveClock(it.start)}: ${it.title}" } ?: if (p == null && ch.key in vm.programs) "No guide for this channel" else "", live(12, line = 38), Color(0xFFB9BFC8), Modifier.weight(1f).padding(end = 12.dp))
                 if (vm.over == NuvioCLiveOver.CONTROLS) {
                     val fav = ch.key in favourites
                     val icons = listOf(NuvioCLiveIcons.list, NuvioCLiveIcons.grid, NuvioCLiveIcons.multi, NuvioCLiveIcons.versions, NuvioCLiveIcons.audio, NuvioCLiveIcons.captions, NuvioCLiveIcons.shape, NuvioCLiveIcons.sleep, if (fav) NuvioCLiveIcons.starOn else NuvioCLiveIcons.star)
-                    Column(Modifier.width(PITCH * icons.size + 6.dp)) {
-                        Row(Modifier.clip(CircleShape).background(Color(0xCC26292E)).padding(horizontal = 3.dp, vertical = 2.dp)) {
+                    Column(Modifier.width(PITCH * icons.size)) {
+                        Row(Modifier.clip(CircleShape).background(Color(0xDB26292E))) {
                             icons.forEachIndexed { i, icon ->
                                 val on = vm.button == i
-                                Box(Modifier.size(PITCH, 36.dp), contentAlignment = Alignment.Center) {
-                                    Box(Modifier.size(34.dp).clip(CircleShape).background(if (on) Color.White else Color.Transparent), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(PITCH), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(PITCH).clip(CircleShape).background(if (on) Color.White else Color.Transparent), contentAlignment = Alignment.Center) {
                                         Icon(icon, BUTTON_NAMES[i], Modifier.size(18.dp), tint = if (on) Color.Black else if (i == 7 && vm.sleepAt > 0 || i == 8 && fav) NuvioTheme.colors.Secondary else Color.White)
                                     }
                                 }
                             }
                         }
-                        Line(if (vm.button == 8 && fav) "Remove favourite" else BUTTON_NAMES[vm.button], live(12, FontWeight.Medium, 16), Color.White, Modifier.fillMaxWidth().padding(top = 4.dp).under(3.dp + PITCH * vm.button + PITCH / 2))
+                        Line(if (vm.button == 8 && fav) "Remove favourite" else BUTTON_NAMES[vm.button], live(12, FontWeight.Medium, 16), Color.White, Modifier.fillMaxWidth().padding(top = 4.dp).under(PITCH * vm.button + PITCH / 2))
                     }
                 }
             }
@@ -350,7 +382,8 @@ private fun Banner(vm: NuvioCLivePlayerViewModel, ch: LiveChannel, state: NuvioC
     }
 }
 
-private val PITCH = 41.dp
+/** Round 116: each button is a circle as tall as the pill, so the focused one fills it from edge to edge. */
+private val PITCH = 38.dp
 
 /** Centres what it is on under [x], kept inside its own width. */
 private fun Modifier.under(x: Dp): Modifier = layout { m, c ->
@@ -418,7 +451,7 @@ private fun BoxScope.Multi(vm: NuvioCLivePlayerViewModel) {
                     val s by p.engine.state.collectAsState()
                     Picture(p.engine, 0, Modifier.fillMaxSize(), tall = false, onTop = onTop)
                     when {
-                        s.fail != null -> Note(ch, s.fail!!.text, "The others keep playing. OK to try again.")
+                        s.fail != null -> Note(ch, s.fail!!.title, "The others keep playing. OK to try again.")
                         !s.playing -> Box(Modifier.fillMaxSize().background(Color(0xB8000000)), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(24.dp)) }
                     }
                     if (s.fail == null) Row(

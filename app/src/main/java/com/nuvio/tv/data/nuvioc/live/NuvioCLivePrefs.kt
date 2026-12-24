@@ -29,7 +29,9 @@ data class NuvioCLiveConfig(
     val favourites: List<String> = emptyList(),
     val recent: List<String> = emptyList(),
     val hidden: Set<String> = emptySet(),
-    val group: String = ""
+    val group: String = "",
+    /** Round 116: the provider whose channels are shown; empty = all of them. */
+    val playlist: String = ""
 )
 
 object NuvioCLivePrefs {
@@ -58,7 +60,8 @@ object NuvioCLivePrefs {
             bigBuffer = p.getBoolean(k("buffer"), false), reverse = p.getBoolean(k("reverse"), false), matchRate = p.getBoolean(k("rate"), false),
             hideScores = p.getBoolean(k("scores"), false), remindEarly = p.getBoolean(k("early"), false),
             leagues = if (p.contains(k("leagues"))) set("leagues").toSet() else NuvioCLiveSports.DEFAULT, teams = set("teams").toSet(),
-            favourites = set("fav"), recent = set("recent"), hidden = set("hidden").toSet(), group = p.getString(k("group"), "").orEmpty()
+            favourites = set("fav"), recent = set("recent"), hidden = set("hidden").toSet(), group = p.getString(k("group"), "").orEmpty(),
+            playlist = p.getString(k("playlist"), "").orEmpty()
         )
     }
 
@@ -66,6 +69,9 @@ object NuvioCLivePrefs {
     fun flag(c: Context, key: String, on: Boolean) = put(c) { putBoolean(k(key), on) }
     fun prefer(c: Context, v: Prefer) = put(c) { putString(k("prefer"), v.name) }
     fun group(c: Context, v: String) = put(c) { putString(k("group"), v) }
+    fun playlist(c: Context, v: String) = put(c) { putString(k("playlist"), v) }
+    /** The chosen playlist, or null for all: also when it was removed, or it is the only one. */
+    fun shownPlaylist(): String? = _config.value.playlist.takeIf { com.nuvio.tv.NuvioCFeatures.LIVE_PLAYLISTS_116 && _providers.value.size > 1 && _providers.value.any { p -> p.id == it } }
     fun list(c: Context, key: String, v: Collection<String>) = put(c) { putString(k(key), v.joinToString("\n")) }
 
     fun toggleFavourite(c: Context, key: String) = _config.value.favourites.let { f -> list(c, "fav", if (key in f) f - key else f + key) }

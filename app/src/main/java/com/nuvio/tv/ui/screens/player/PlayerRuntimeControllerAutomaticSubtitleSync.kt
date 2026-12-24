@@ -79,6 +79,13 @@ internal fun PlayerRuntimeController.prefetchAutoSyncIndex(
 ) {
     AutoSyncPreferences.ensureLoaded(context)
     if (!AutoSyncPreferences.isEnabled(context)) return
+    if (com.nuvio.tv.NuvioCFeatures.START_CALM_116 && !isUsingMpvEngine()) { // [fork] round 116: not while the first seconds load
+        scope.launch {
+            nuvioCAwaitCalm116()
+            if (currentStreamUrl == url) EmbeddedSubtitleTimelineLoader.prefetch(scope, url, headers)
+        }
+        return
+    }
     EmbeddedSubtitleTimelineLoader.prefetch(scope, url, headers)
 }
 
@@ -172,7 +179,7 @@ internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
         .distinctBy { it.toSubtitleKey() }
     val candidateByKey = candidatesAtStart.associateBy { it.toSubtitleKey() }
     val toleranceMs = AutoSyncPreferences.syncToleranceMs.value
-    val sharedCandidateDeadlineMs = SystemClock.elapsedRealtime() + SHARED_PROVIDER_GRACE_BUDGET_MS
+    var sharedCandidateDeadlineMs = SystemClock.elapsedRealtime() + SHARED_PROVIDER_GRACE_BUDGET_MS // [fork] round 116: counted again after the calm start
 
     // One download feeds both the sidecar renderer and the analysis. It completes with null
     // on failure or cancellation so neither side can wait on it forever. If AutoSync is
@@ -326,6 +333,12 @@ internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
                 sharedCandidateDeadlineMs = sharedCandidateDeadlineMs,
             )
 
+            if (candidateScope == AutoSyncCandidateScope.STARTUP_SEARCH && !forceAudio) { // [fork] round 116 START_CALM_116
+                nuvioCAwaitCalm116()
+                if (!isOwnerValid()) return@launch
+                sharedCandidateDeadlineMs = SystemClock.elapsedRealtime() + SHARED_PROVIDER_GRACE_BUDGET_MS
+            }
+            NuvioCStart116.matching = true // [fork] round 116
             val initialResolved = if (forceAudio) {
                 null
             } else {
@@ -394,6 +407,7 @@ internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
                 }
             }
         } finally {
+            NuvioCStart116.matching = false // [fork] round 116
             if (!audioTookOver && isActive) audioFallback?.disarm()
         }
     }.also { job ->
@@ -642,7 +656,7 @@ private fun PlayerRuntimeController.runLibassAutomaticSubtitleSync(
         .distinctBy { it.toSubtitleKey() }
     val candidateByKey = candidatesAtStart.associateBy { it.toSubtitleKey() }
     val toleranceMs = AutoSyncPreferences.syncToleranceMs.value
-    val sharedCandidateDeadlineMs = SystemClock.elapsedRealtime() + SHARED_PROVIDER_GRACE_BUDGET_MS
+    var sharedCandidateDeadlineMs = SystemClock.elapsedRealtime() + SHARED_PROVIDER_GRACE_BUDGET_MS
     val statusRun = AutoSyncSyncedSubtitle.start(selectedUrl)
     val ui = AutoSyncRunUi(
         controller = this,
@@ -946,6 +960,11 @@ private fun PlayerRuntimeController.runLibassAutomaticSubtitleSync(
                 sharedCandidateDeadlineMs = sharedCandidateDeadlineMs,
             )
 
+            if (candidateScope == AutoSyncCandidateScope.STARTUP_SEARCH && !forceAudio) { // [fork] round 116 START_CALM_116
+                nuvioCAwaitCalm116()
+                if (!isOwnerValid()) return@launch
+                sharedCandidateDeadlineMs = SystemClock.elapsedRealtime() + SHARED_PROVIDER_GRACE_BUDGET_MS
+            }
             var resolved = if (forceAudio) null else search(ass = true)
             if (
                 resolved == null &&

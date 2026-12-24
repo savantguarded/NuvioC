@@ -164,9 +164,10 @@ internal fun StreamItem(
             horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
         ) {
             val nuvioCTab80 = if (com.nuvio.tv.NuvioCFeatures.STREAM_MARK_TAB_80) nuvioCMark77?.takeIf { !isCurrentStream } else null // [fork] round 80: mark as a bottom-right tab
+            val nuvioCCorner116 = com.nuvio.tv.NuvioCFeatures.PLAYING_CORNER_116 && isCurrentStream // [fork] round 116: Playing sits where Last played does
             androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) { // [fork] round 80
             Column(
-                modifier = Modifier.fillMaxWidth().padding(end = if (nuvioCTab80 != null) 132.dp else 0.dp),
+                modifier = Modifier.fillMaxWidth().padding(end = if (nuvioCTab80 != null) 132.dp else if (nuvioCCorner116) 92.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
             ) {
                 if (hasBadges && badgePlacement == StreamBadgePlacement.TOP) {
@@ -192,7 +193,7 @@ internal fun StreamItem(
                             color = NuvioTheme.colors.TextPrimary
                         )
 
-                        if (isCurrentStream) {
+                        if (isCurrentStream && !nuvioCCorner116) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
@@ -241,6 +242,7 @@ internal fun StreamItem(
                 }
             }
             if (nuvioCTab80 != null) com.nuvio.tv.ui.components.NuvioCStreamMarkTab80(nuvioCTab80, Modifier.align(Alignment.BottomEnd)) // [fork] round 80
+            if (nuvioCCorner116) com.nuvio.tv.ui.components.NuvioCPlayingMark116(stringResource(R.string.sources_playing), Modifier.align(Alignment.BottomEnd)) // [fork] round 116
             } // [fork] round 80 Box
 
             if (showAddonLogo) {

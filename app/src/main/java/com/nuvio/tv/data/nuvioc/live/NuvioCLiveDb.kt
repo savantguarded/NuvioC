@@ -95,7 +95,7 @@ class NuvioCLiveDb(context: Context) : SQLiteOpenHelper(context, "nuvio_c_live.d
             by.flatMap { (k, rows) -> NuvioCLiveRules.merge(k.first, k.second, rows) }
         }
 
-    fun inGroup(group: String): List<LiveChannel> = channels("grp = ?", arrayOf(group))
+    fun inGroup(group: String, pid: String? = null): List<LiveChannel> = if (pid == null) channels("grp = ?", arrayOf(group)) else channels("grp = ? AND pid = ?", arrayOf(group, pid))
 
     /** By key, in the order asked for; a channel listed in several groups comes back once. */
     fun byKeys(keys: List<String>): List<LiveChannel> {

@@ -60,7 +60,7 @@ internal class NuvioCPlaybackStats : AnalyticsListener {
             e.totalBufferedDurationMs < 1_000L -> "the source was too slow"
             else -> "no clear cause"
         }
-        lastRebuffer = String.format(Locale.US, "%d:%02d in, %.1f s loaded, %s", s / 60, s % 60, e.totalBufferedDurationMs / 1000f, why)
+        lastRebuffer = String.format(Locale.US, "%d:%02d in, %.1f s loaded, %s", s / 60, s % 60, e.totalBufferedDurationMs / 1000f, why + if (NuvioCStart116.matching) ", while matching subtitles" else "") // [fork] round 116
     }
 
     override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) {

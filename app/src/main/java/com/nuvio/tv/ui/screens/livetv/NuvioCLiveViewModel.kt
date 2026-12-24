@@ -112,7 +112,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
             if (NuvioCLivePrefs.providers.value.isEmpty()) { stage = NuvioCLiveStage.ADD; rows = emptyList(); groups = emptyList(); return@launch }
             val name = groups.getOrNull(pos.group)?.name
             val list = repo.groups()
-            if (list.none { it.special == null } && list.all { it.count == 0 }) { groups = list; stage = NuvioCLiveStage.CHOOSE; return@launch }
+            if (NuvioCLivePrefs.shownPlaylist() == null && list.none { it.special == null } && list.all { it.count == 0 }) { groups = list; stage = NuvioCLiveStage.CHOOSE; return@launch }
             groups = list
             val saved = config.value.group
             val at = (if (keep) list.indexOfFirst { it.name == name } else -1).takeIf { it >= 0 } ?: list.indexOfFirst { it.name == saved && it.count > 0 }.takeIf { it >= 0 }
@@ -164,6 +164,15 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
         Zone.HEAD -> false
         Zone.PANEL -> if (rows.isNotEmpty()) { pos = pos.copy(zone = Zone.LIST); true } else { pos = NuvioCLiveNav.settle(pos.copy(zone = Zone.HEAD, head = pos.tab)); true }
         else -> { pos = NuvioCLiveNav.settle(pos.copy(zone = Zone.HEAD, head = pos.tab)); true }
+    }
+
+    /** Round 116: shows one playlist, or all of them ("" ), in Channels, Guide and the player's list. */
+    fun playlist(id: String) {
+        if (id == config.value.playlist) return
+        NuvioCLivePrefs.playlist(context, id)
+        pos = pos.copy(group = 0, row = 0, away = false)
+        rows = emptyList()
+        reload(keep = false)
     }
 
     fun enterPage() { pos = NuvioCLiveNav.settle(NuvioCLiveNav.enter(pos, page())); near() }

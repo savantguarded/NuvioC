@@ -119,7 +119,13 @@ internal fun BoxScope.Channels114(vm: NuvioCLiveViewModel, focused: Boolean, fav
     val inList by remember { derivedStateOf { vm.pos.zone == Zone.LIST } }
     val away by remember { derivedStateOf { vm.pos.away } }
     if (vm.rows.isNotEmpty()) Band114(vm)
-    LiveGroups(vm, focused && inGroups, Modifier.offset(x = SIDE - 4.dp, y = UNDER - 4.dp).width(198.dp).height(361.dp).clipToBounds(), if (away) 8 else 7)
+    // round 116: the playlist button takes the first row's place, the groups follow under it
+    val drop = if (NuvioCLiveNav.PICKS) 44.dp else 0.dp
+    if (NuvioCLiveNav.PICKS) {
+        val onPick by remember { derivedStateOf { vm.pos.zone == Zone.PICK } }
+        LivePlaylistButton(focused && onPick, Modifier.offset(x = SIDE, y = UNDER).width(190.dp))
+    }
+    LiveGroups(vm, focused && inGroups, Modifier.offset(x = SIDE - 4.dp, y = UNDER - 4.dp + drop).width(198.dp).height(361.dp - drop).clipToBounds(), if (away) 8 - (if (NuvioCLiveNav.PICKS) 1 else 0) else 7 - (if (NuvioCLiveNav.PICKS) 1 else 0))
     val x = 246.dp
     if (vm.rows.isEmpty()) {
         val special by remember { derivedStateOf { vm.groups.getOrNull(vm.pos.group)?.special != null } }
@@ -178,14 +184,20 @@ private val HALF114 = 175.dp
 @Composable
 internal fun BoxScope.Guide114(vm: NuvioCLiveViewModel, focused: Boolean) {
     val floor by remember { derivedStateOf { vm.pos.from } }
-    val inPanel by remember { derivedStateOf { vm.pos.zone == Zone.PANEL } }
+    val inPanel by remember { derivedStateOf { vm.pos.zone == Zone.PANEL || vm.pos.zone == Zone.PICK } }
+    val onPick by remember { derivedStateOf { vm.pos.zone == Zone.PICK } }
     val away by remember { derivedStateOf { vm.pos.away } }
     val group by remember { derivedStateOf { vm.groups.getOrNull(vm.pos.group) } }
     if (vm.rows.isNotEmpty()) Band114(vm)
     // the groups slide in beside the grid, which moves over; the band stays where it is
     val over = animateDpAsState(if (inPanel) GROUPS_W + 8.dp else 0.dp, tween(240, easing = FastOutSlowInEasing), label = "groups")
     val shown by remember { derivedStateOf { over.value > 0.dp } }
-    if (shown) LiveGroups(vm, focused && inPanel, Modifier.offset { IntOffset((SIDE - 4.dp - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), (UNDER - 4.dp).roundToPx()) }.width(GROUPS_W).height(361.dp).clipToBounds(), if (away) 8 else 7)
+    if (shown) {
+        val drop = if (NuvioCLiveNav.PICKS) 44.dp else 0.dp
+        val less = if (NuvioCLiveNav.PICKS) 1 else 0
+        if (NuvioCLiveNav.PICKS) LivePlaylistButton(focused && onPick, Modifier.offset { IntOffset((SIDE - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), UNDER.roundToPx()) }.width(GROUPS_W - 8.dp))
+        LiveGroups(vm, focused && inPanel && !onPick, Modifier.offset { IntOffset((SIDE - 4.dp - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), (UNDER - 4.dp + drop).roundToPx()) }.width(GROUPS_W).height(361.dp - drop).clipToBounds(), (if (away) 8 else 7) - less)
+    }
     Box(Modifier.fillMaxSize().offset { IntOffset(over.value.roundToPx(), 0) }) {
         Line(group?.name.orEmpty(), live(13, FontWeight.SemiBold, 17), NuvioTheme.colors.TextPrimary, Modifier.offset(x = SIDE, y = UNDER).width(NAMES114))
         for (i in 0..4) Line(nuvioCLiveClock(floor + i * NuvioCLiveRules.HALF_HOUR), live(12, line = 17), Color(0xFFB4BAC3), Modifier.offset(x = TIMES114 + HALF114 * i, y = UNDER))

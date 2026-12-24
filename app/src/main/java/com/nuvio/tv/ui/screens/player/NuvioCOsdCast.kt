@@ -398,7 +398,7 @@ class NuvioCOsdCastViewModel @Inject constructor(
             .mapNotNull { it as? JsonObject }
             .sortedByDescending { (it["vote_count"] as? JsonPrimitive)?.intOrNull ?: 0 }
             .distinctBy { it.int("id") }
-        val posters = credits.filter { it.str("poster_path") != null }.take(4)
+        val posters = credits.filter { it.str("poster_path") != null }.take(5)
             .mapNotNull { c -> c.str("poster_path")?.let { "https://image.tmdb.org/t/p/w185$it" } }
         val biography = root.str("biography")
         val summary = if (biography == null) fallbackSummary(root, credits) else null
@@ -771,7 +771,7 @@ private fun PersonView(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading: B
                 color = NuvioTheme.colors.TextSecondary
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                bio!!.knownFor.forEach { url ->
+                bio!!.knownFor.take(4).forEach { url ->
                     val w = with(LocalDensity.current) { 84.dp.roundToPx() }
                     val h = with(LocalDensity.current) { 126.dp.roundToPx() }
                     val request = remember(url) { ImageRequest.Builder(context).data(url).size(w, h).crossfade(150).build() }
@@ -909,7 +909,19 @@ private fun PersonView74(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading:
                 style = MaterialTheme.typography.labelMedium,
                 color = NuvioTheme.colors.TextSecondary
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (NuvioCFeatures.KNOWN_FIVE_116) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) { // [fork] round 116
+                val wide = (maxWidth - 32.dp) / 5 // five always share the width, so fewer posters never grow
+                val px = with(LocalDensity.current) { wide.roundToPx() }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    bio!!.knownFor.take(5).forEach { url ->
+                        val request = remember(url, px) { ImageRequest.Builder(context).data(url).size(px, px * 3 / 2).crossfade(150).build() }
+                        AsyncImage(
+                            model = request, contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(wide, wide * 1.5f).clip(RoundedCornerShape(8.dp)).background(NuvioTheme.colors.BackgroundCard)
+                        )
+                    }
+                }
+            } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 bio!!.knownFor.take(4).forEach { url ->
                     val w = with(LocalDensity.current) { 60.dp.roundToPx() }
                     val h = with(LocalDensity.current) { 90.dp.roundToPx() }

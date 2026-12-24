@@ -87,10 +87,12 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
 
     suspend fun groups(): List<LiveGroup> = io {
         val cfg = NuvioCLivePrefs.config.value
+        val pid = NuvioCLivePrefs.shownPlaylist() // round 116
+        val recent = NuvioCLiveRules.ofPlaylist(cfg.recent, pid)
         buildList {
-            add(LiveGroup("Favourites", db.byKeys(cfg.favourites).size, special = LiveGroup.Special.FAVOURITES))
-            if (cfg.recent.isNotEmpty()) add(LiveGroup("Recent", cfg.recent.size, special = LiveGroup.Special.RECENT))
-            addAll(db.groups(null, keptOnly = true))
+            add(LiveGroup("Favourites", db.byKeys(NuvioCLiveRules.ofPlaylist(cfg.favourites, pid)).size, special = LiveGroup.Special.FAVOURITES))
+            if (recent.isNotEmpty()) add(LiveGroup("Recent", recent.size, special = LiveGroup.Special.RECENT))
+            addAll(db.groups(pid, keptOnly = true))
         }
     }
 
@@ -104,10 +106,11 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
 
     suspend fun channels(g: LiveGroup): List<LiveChannel> = io {
         val cfg = NuvioCLivePrefs.config.value
+        val pid = NuvioCLivePrefs.shownPlaylist()
         when (g.special) {
-            LiveGroup.Special.FAVOURITES -> db.byKeys(cfg.favourites)
-            LiveGroup.Special.RECENT -> db.byKeys(cfg.recent)
-            null -> db.inGroup(g.name).filter { it.key !in cfg.hidden }
+            LiveGroup.Special.FAVOURITES -> db.byKeys(NuvioCLiveRules.ofPlaylist(cfg.favourites, pid))
+            LiveGroup.Special.RECENT -> db.byKeys(NuvioCLiveRules.ofPlaylist(cfg.recent, pid))
+            null -> db.inGroup(g.name, pid).filter { it.key !in cfg.hidden }
         }
     }
 
@@ -214,6 +217,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
     suspend fun update(pid: String, channels: Boolean, guide: Boolean): LiveFail? = withContext(Dispatchers.IO) {
         lock.withLock {
             var why: LiveFail? = null
+            var inGuide = false // round 116: a guide that fails says so, and not that the whole provider did
             try {
                 if (channels) {
                     val p = provider(pid) ?: return@withLock null
@@ -224,11 +228,12 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
                     _changes.value++
                 }
                 if (guide) {
+                    inGuide = true
                     val p = provider(pid) ?: return@withLock null
                     _busy.value = "Getting the guide"
                     val n = importGuide(p)
                     Log.i(TAG, "guide: $n programmes")
-                    edit(pid) { it.copy(guideMs = System.currentTimeMillis()) }
+                    edit(pid) { it.copy(guideMs = System.currentTimeMillis(), error = if (it.error.startsWith(GUIDE_FAILED)) "" else it.error) }
                     extraGuide()
                     _changes.value++
                 }
@@ -236,18 +241,18 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
             } catch (e: Exception) {
                 why = reason(e)
                 Log.w(TAG, "update failed: ${why.name} (${e.javaClass.simpleName})") // never the message: it can hold the login
-                edit(pid) { it.copy(error = why.text) }
+                edit(pid) { it.copy(error = if (inGuide) "$GUIDE_FAILED ${why.title}." else why.text) }
             } finally { _busy.value = null }
             why
         }
     }
 
-    private fun reason(e: Exception): LiveFail = when (e) { is LiveFailure -> e.why; is StalkerException -> NuvioCLiveNet.why(e); is java.io.IOException -> LiveFail.NETWORK; else -> LiveFail.ANSWER }
+    private fun reason(e: Exception): LiveFail = when (e) { is LiveFailure -> if (e.why == LiveFail.GONE) LiveFail.ANSWER else e.why; is android.database.SQLException -> LiveFail.STORAGE; is StalkerException -> NuvioCLiveNet.why(e); is java.io.IOException -> LiveFail.NETWORK; else -> LiveFail.ANSWER }
     private fun provider(pid: String) = NuvioCLivePrefs.providers.value.firstOrNull { it.id == pid }
 
     /** Main address first, then the backup one. */
     private inline fun <T> onEither(p: LiveProvider, use: (String) -> T): T = try { use(p.url) } catch (e: LiveFailure) {
-        if (p.backup.isBlank() || e.why != LiveFail.NETWORK) throw e
+        if (p.backup.isBlank() || (e.why != LiveFail.NETWORK && e.why != LiveFail.SERVER)) throw e
         use(NuvioCLiveRules.server(p.backup))
     }
     private fun <T> ask(p: LiveProvider, base: String, action: String, use: (java.io.InputStream) -> T): T = NuvioCLiveNet.open(context, "$base/player_api.php?${login(p)}$action", p.userAgent, use)
@@ -398,5 +403,5 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
 
     private suspend fun <T> io(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
 
-    private companion object { const val TAG = "NuvioCLive"; const val DAY = 86_400_000L }
+    private companion object { const val GUIDE_FAILED = "The guide could not be updated."; const val TAG = "NuvioCLive"; const val DAY = 86_400_000L }
 }

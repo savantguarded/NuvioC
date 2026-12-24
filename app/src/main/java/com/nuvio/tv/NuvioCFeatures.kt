@@ -1914,4 +1914,18 @@ object NuvioCFeatures {
     // ---- Round 115 (2026-12-23) ----
     /** Player: holding Left or Right shows a picture of where you will land, made on the TV from the film's own file (setting "Seek thumbnails", per profile). Off = no setting, no pictures. */
     const val SEEK_THUMBS_115 = true
+
+    // ---- Round 116 (2026-12-24) ----
+    /** Auto play with "fall back to the next source": a source that fails before its first picture is opened once more before the next one is tried, its start-up time counts from when it is opened, the skip and its reason are shown (and kept in Diagnostics), and a source reached this way is not remembered as the release for later episodes. */
+    const val SOURCE_RETRY_116 = true
+    /** Subtitle matching (which reads parts of the same video file) waits until about 15 s of the video are loaded, so it never competes with the start. */
+    const val START_CALM_116 = true
+    /** Source badges are as wide as their picture (was at least 34 dp). */
+    const val BADGE_FIT_116 = true
+    /** Sources: the playing one is marked in the card's bottom right corner, where Last played sits. */
+    const val PLAYING_CORNER_116 = true
+    /** Player, a cast member: five Known for posters that share the panel's full width. */
+    const val KNOWN_FIVE_116 = true
+    /** Live TV: a button over the groups chooses which playlist Channels and Guide show (per profile) and opens Choose groups. */
+    const val LIVE_PLAYLISTS_116 = true
 }

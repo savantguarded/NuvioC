@@ -135,7 +135,9 @@ internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMess
                 PlayerRuntimeController.TAG,
                 "Source failed to start, falling back to ${playable.name ?: playable.addonName} from ${playable.addonName}"
             )
-            switchToSourceStream(playable)
+            nuvioCSkipped116(errorMessage) // [fork] round 116 SOURCE_RETRY_116: says why; the release is not remembered for later episodes
+            nuvioCFallingBack116 = true
+            try { switchToSourceStream(playable) } finally { nuvioCFallingBack116 = false }
             autoSelectedSourceUrl = currentStreamUrl
             sourceFallbackTriedKeys += "url:$currentStreamUrl"
             return@launch

@@ -693,7 +693,8 @@ private fun PlayerRuntimeController.applyStreamMetadata(stream: Stream) {
     currentVideoWidth = null
     currentVideoHeight = null
     currentVideoBitrate = null
-    persistBingeGroup(stream.behaviorHints?.bingeGroup, stream.behaviorHints?.filename, stream.infoHash)
+    if (!(com.nuvio.tv.NuvioCFeatures.SOURCE_RETRY_116 && nuvioCFallingBack116)) // [fork] round 116
+        persistBingeGroup(stream.behaviorHints?.bingeGroup, stream.behaviorHints?.filename, stream.infoHash)
     com.nuvio.tv.data.nuvioc.NuvioCLastStream77.playerContentId = contentId // [fork] round 77 STREAM_LAST_USED_77
     com.nuvio.tv.data.nuvioc.NuvioCLastStream77.remember(contentId, currentVideoId, stream)
 }

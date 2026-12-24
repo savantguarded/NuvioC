@@ -4,13 +4,16 @@ package com.nuvio.tv.core.nuvioc.live
 // (unit-tested). One place holds the whole page's focus, so it can't get lost, and a held key stops at every edge.
 
 object NuvioCLiveNav {
-    enum class Zone { HEAD, GROUPS, LIST, PANEL, DAYS, LIVE, LATER }
+    enum class Zone { HEAD, PICK, GROUPS, LIST, PANEL, DAYS, LIVE, LATER }
 
     const val CHANNELS = 0
     const val GUIDE = 1
     const val SPORTS = 2
-    const val MULTI = 3 // the fourth tab: opens on OK only, so passing over it never starts a stream
-    const val HEADS = 5 // four tabs, Search
+    const val MULTI = 3 // round 116: a button beside Search, no longer a tab; opens on OK only
+    const val SEARCH = 4
+    const val HEADS = 5 // three tabs, Multiview, Search
+    /** Round 116 LIVE_PLAYLISTS_116: the playlist button ([Zone.PICK]) stands over the groups. */
+    val PICKS = com.nuvio.tv.NuvioCFeatures.LIVE_PLAYLISTS_116 && com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114
     private const val AWAY_FROM = 3 // rows down when the tabs step aside
     /** Sports' day pills: round 114 LIVE_LOOK_114 today and the 14 days after it, else three. Then My teams and Hide scores. */
     val DAY_PILLS = if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) 15 else 3
@@ -35,7 +38,7 @@ object NuvioCLiveNav {
     fun settle(p: Pos): Pos = p.copy(away = when {
         p.zone == Zone.LIST && p.row >= AWAY_FROM -> true
         p.zone == Zone.LIST && p.row == 0 -> false
-        p.zone == Zone.LIST || p.zone == Zone.GROUPS || p.zone == Zone.PANEL -> p.away
+        p.zone == Zone.LIST || p.zone == Zone.GROUPS || p.zone == Zone.PANEL || p.zone == Zone.PICK -> p.away
         else -> false
     })
 
@@ -46,15 +49,22 @@ object NuvioCLiveNav {
             dy > 0 -> enter(p, page)
             else -> p
         }
+        Zone.PICK -> when {
+            dx < 0 -> if (held) p else null
+            dx > 0 -> if (page.rows > 0) p.copy(zone = Zone.LIST) else p
+            dy < 0 -> if (held) p else up(p)
+            else -> p.copy(zone = if (p.tab == GUIDE) Zone.PANEL else Zone.GROUPS)
+        }
         Zone.GROUPS -> when {
             dx < 0 -> if (held) p else null
             dx > 0 -> if (page.rows > 0) p.copy(zone = Zone.LIST) else p
-            dy < 0 && p.group == 0 -> if (held) p else up(p)
+            dy < 0 && p.group == 0 -> if (held) p else if (PICKS) p.copy(zone = Zone.PICK) else up(p)
             else -> toGroup(p, dy, page)
         }
         Zone.PANEL -> when {
             dx < 0 -> if (held) p else null
             dx > 0 -> if (page.rows > 0) p.copy(zone = Zone.LIST) else p
+            dy < 0 && p.group == 0 && PICKS -> if (held) p else p.copy(zone = Zone.PICK)
             else -> toGroup(p, dy, page)
         }
         Zone.LIST -> if (p.tab == GUIDE) guide(p, page, dx, dy, held) else when {

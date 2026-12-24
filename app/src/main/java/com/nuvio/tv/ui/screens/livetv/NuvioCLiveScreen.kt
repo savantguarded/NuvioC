@@ -123,6 +123,8 @@ private sealed interface Open {
     data class Game(val g: LiveGame) : Open
     data class Wrong(val g: LiveGame) : Open
     data object Search : Open
+    data object Playlist : Open
+    data object Groups : Open
 }
 
 @Composable
@@ -139,7 +141,8 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
         val pos = vm.pos
         val ch = vm.rows.getOrNull(pos.row)
         when (pos.zone) {
-            Zone.HEAD -> when (pos.head) { NuvioCLiveNav.MULTI -> { vm.multi(null); onPlay() }; 4 -> open = Open.Search; else -> vm.enterPage() }
+            Zone.HEAD -> when (pos.head) { NuvioCLiveNav.MULTI -> { vm.multi(null); onPlay() }; NuvioCLiveNav.SEARCH -> open = Open.Search; else -> vm.enterPage() }
+            Zone.PICK -> open = Open.Playlist
             Zone.GROUPS, Zone.PANEL -> if (vm.rows.isNotEmpty()) vm.land(Zone.LIST)
             Zone.LIST -> if (ch != null) {
                 val p = vm.here()
@@ -192,6 +195,21 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
         is Open.Fix -> LiveFinder("Guide for ${o.ch.name}", "Type the channel's name", o.ch.name, { t -> vm.repo.guideNames(t).map { (gid, n) -> LiveOption(n) { vm.say("Guide changed. It fills in within a minute or two."); vm.fix(o.ch, gid) } } }, "No guide channel with that name.") { open = null }
         is Open.Game -> GameMenu(vm, o.g, config.hideScores, config.teams, onPlay = { ch, v -> open = null; vm.play(ch, v, vm.gameChannels[o.g.id].orEmpty(), "Sports"); onPlay() }, onWrong = { open = Open.Wrong(o.g) }, onMulti = { vm.multi(it); onPlay() }) { open = null }
         is Open.Wrong -> LiveFinder("Channel for ${o.g.title}", "Type the channel's name", "", { t -> if (t.isBlank()) emptyList() else vm.repo.search(t).first.map { ch -> LiveOption(ch.name, ch.group) { vm.wrongChannel(o.g, ch) } } }, "No channel with that name.") { open = null }
+        // round 116: which playlist Channels and Guide show, and the groups to keep
+        Open.Playlist -> {
+            val providers by com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs.providers.collectAsState()
+            val shown = com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs.shownPlaylist()
+            fun many(n: Int) = "%,d channels".format(Locale.ENGLISH, n)
+            LiveMenu("Playlist", "What Channels and Guide show. Kept for this profile.",
+                (if (providers.size > 1) listOf(LiveOption("All playlists", many(providers.sumOf { it.channels }), shown == null) { vm.playlist("") }) else emptyList()) +
+                    providers.map { p -> LiveOption(p.name, many(p.channels) + if (p.error.isEmpty()) "" else ". ${p.error}", shown == p.id || providers.size == 1) { vm.playlist(p.id) } } +
+                    LiveOption("Choose groups", "Tick the groups you want to see") { open = Open.Groups },
+                onDismiss = { open = null }, width = 400.dp)
+        }
+        Open.Groups -> androidx.compose.ui.window.Dialog(onDismissRequest = { open = null }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            val first = remember { FocusRequester() }
+            Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) { NuvioCLiveChooseGroups(vm.repo, first) { open = null } }
+        }
         Open.Search -> LiveFinder("Search Live TV", "Channel or programme", "", { t -> vm.results(t, play) }, "Nothing found. Try fewer letters.") { open = null }
     }
 }
@@ -204,7 +222,7 @@ internal fun LiveFinder(title: String, hint: String, start: String, find: suspen
     val box = remember { FocusRequester() }
     LaunchedEffect(Unit) { box.requestFocusAfterFrames() }
     LaunchedEffect(text) { delay(250); found = find(text) }
-    NuvioDialog(onDismiss = onDismiss, title = title, width = 560.dp, contentSpacing = NuvioTheme.spacing.md) {
+    NuvioDialog(onDismiss = onDismiss, title = title, width = 640.dp, usePlatformDefaultWidth = false, contentSpacing = NuvioTheme.spacing.md) {
         NuvioTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(), placeholder = hint, focusRequester = box)
         val list = found.orEmpty()
         if (found != null && list.isEmpty() && text.isNotBlank()) Text(nothing, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
@@ -234,12 +252,15 @@ private fun BoxScope.Head(vm: NuvioCLiveViewModel, focused: Boolean) {
     Row(Modifier.offset(y = 21.dp).padding(horizontal = SIDE).fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Live TV", style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary, fontWeight = FontWeight.SemiBold, letterSpacing = nuvioCPageTitleSpacing107, maxLines = 1)
         Spacer(Modifier.width(17.dp))
-        listOf("Channels", "Guide", "Sports", "Multiview").forEachIndexed { i, t ->
+        listOf("Channels", "Guide", "Sports").forEachIndexed { i, t ->
             LivePill(t, on = tab == i, focused = focused && at == i, plain = true)
             Spacer(Modifier.width(3.dp))
         }
         Line(busy.orEmpty(), live(12), NuvioTheme.colors.TextTertiary, Modifier.weight(1f).padding(horizontal = 14.dp), TextAlign.End)
-        LivePill("Search", on = false, focused = focused && at == 4)
+        // round 116: Multiview is something you open, not a page, so it stands with Search
+        LivePill("Multiview", on = false, focused = focused && at == NuvioCLiveNav.MULTI, icon = NuvioCLiveIcons.multi)
+        Spacer(Modifier.width(8.dp))
+        LivePill("Search", on = false, focused = focused && at == NuvioCLiveNav.SEARCH, icon = NuvioCLiveIcons.search)
         Spacer(Modifier.width(14.dp))
         Line(nuvioCLiveClock(vm.now), live(14), NuvioTheme.colors.TextSecondary)
     }
@@ -247,10 +268,30 @@ private fun BoxScope.Head(vm: NuvioCLiveViewModel, focused: Boolean) {
 
 /** Round 112: focused = white with dark words, like every other pill in the app. */
 @Composable
-internal fun LivePill(text: String, on: Boolean, focused: Boolean, plain: Boolean = false) = Box(
-    Modifier.height(29.dp).clip(RoundedCornerShape(50)).background(when { focused -> Color.White; on -> Color(0xFF2B2F36); plain -> Color.Transparent; else -> NuvioTheme.colors.BackgroundCard }).padding(horizontal = 14.dp),
-    contentAlignment = Alignment.Center
-) { Line(text, live(13, if (on || focused) FontWeight.Medium else FontWeight.Normal), if (focused) Color(0xFF111215) else if (on) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary) }
+internal fun LivePill(text: String, on: Boolean, focused: Boolean, plain: Boolean = false, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) = Row(
+    Modifier.height(29.dp).clip(RoundedCornerShape(50)).background(when { focused -> Color.White; on -> Color(0xFF2B2F36); plain -> Color.Transparent; else -> NuvioTheme.colors.BackgroundCard }).padding(horizontal = if (icon != null) 12.dp else 14.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    if (icon != null) Icon(icon, null, Modifier.padding(end = 6.dp).size(15.dp), tint = if (focused) Color(0xFF111215) else NuvioTheme.colors.TextSecondary)
+    Line(text, live(13, if (on || focused) FontWeight.Medium else FontWeight.Normal), if (focused) Color(0xFF111215) else if (on) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary)
+}
+
+/** Round 116: the playlist shown, over the groups. */
+@Composable
+internal fun LivePlaylistButton(on: Boolean, modifier: Modifier) {
+    val providers by com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs.providers.collectAsState()
+    val config by com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs.config.collectAsState()
+    val name = if (providers.size == 1) providers[0].name else providers.firstOrNull { it.id == config.playlist }?.name ?: "All playlists"
+    val ink = if (on) Color(0xFF111215) else NuvioTheme.colors.TextPrimary
+    Row(
+        modifier.height(36.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Color.White else NuvioTheme.colors.BackgroundCard).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(NuvioCLiveIcons.playlist, null, Modifier.size(16.dp), tint = ink)
+        LiveScroll(name, on, live(14, FontWeight.SemiBold, 19), ink, Modifier.weight(1f))
+        Icon(NuvioCLiveIcons.down, null, Modifier.size(14.dp), tint = ink)
+    }
+}
 
 // ---- Channels ----
 

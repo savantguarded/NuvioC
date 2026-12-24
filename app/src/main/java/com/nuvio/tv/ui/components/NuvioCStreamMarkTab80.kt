@@ -39,3 +39,21 @@ fun NuvioCStreamMarkTab80(text: String, modifier: Modifier = Modifier) {
         Text(text, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = InkOnAccent, maxLines = 1, softWrap = false)
     }
 }
+
+/** [fork] round 116 PLAYING_CORNER_116: the source playing now: three small bars and the word, no box. */
+@Composable
+fun NuvioCPlayingMark116(text: String, modifier: Modifier = Modifier) {
+    val color = NuvioTheme.focusRing.solidColor
+    Row(modifier = modifier.padding(end = 2.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+            val w = size.width / 4f
+            listOf(0.6f, 1f, 0.75f).forEachIndexed { i, h ->
+                drawRoundRect(
+                    color, androidx.compose.ui.geometry.Offset(i * w * 1.5f, size.height * (1f - h)),
+                    androidx.compose.ui.geometry.Size(w, size.height * h), androidx.compose.ui.geometry.CornerRadius(w / 3f)
+                )
+            }
+        }
+        Text(text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1, softWrap = false)
+    }
+}

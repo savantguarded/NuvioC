@@ -190,9 +190,11 @@ internal fun LiveMenu(title: String, subtitle: String?, options: List<LiveOption
                     shape = ButtonDefaults.shape(RoundedCornerShape(10.dp)), scale = ButtonDefaults.scale(focusedScale = 1f),
                     colors = ButtonDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, contentColor = NuvioTheme.colors.TextPrimary)
                 ) {
-                    Column(Modifier.fillMaxWidth()) {
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) {
                         Text(o.name, style = MaterialTheme.typography.bodyMedium, fontWeight = if (o.current) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (o.detail.isNotEmpty()) Text(o.detail, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                        if (o.current) androidx.tv.material3.Icon(NuvioCLiveIcons.tick, null, Modifier.padding(start = 10.dp).size(17.dp), tint = NuvioTheme.colors.Secondary) // round 116
                     }
                 }
             }
@@ -259,6 +261,10 @@ internal object NuvioCLiveIcons {
     /** The sidebar's: a set with its aerial, filled like the others. */
     val tv by lazy { make("NuvioCLive", listOf("M8,3l4,4l4,-4"), listOf("M4.5,7h15a2,2 0 0 1 2,2v9a2,2 0 0 1 -2,2h-15a2,2 0 0 1 -2,-2v-9a2,2 0 0 1 2,-2z")) }
     val list by lazy { make("list", listOf("M8,6h13M8,12h13M8,18h13M3.5,6h0.01M3.5,12h0.01M3.5,18h0.01")) }
+    val tick by lazy { make("tick", listOf("M5,12.5l4.5,4.5l9.5,-9.5")) }
+    val down by lazy { make("down", listOf("M6,9l6,6l6,-6")) }
+    val search by lazy { make("search", listOf("M11,4.5a6.5,6.5 0 1 1 0,13a6.5,6.5 0 1 1 0,-13zM16,16l4.5,4.5")) }
+    val playlist by lazy { make("playlist", listOf("M4,6h16M4,12h10M4,18h7M17,13v7M14,17l3,3l3,-3")) }
     val grid by lazy { make("grid", listOf("M5,4h14a2,2 0 0 1 2,2v12a2,2 0 0 1 -2,2h-14a2,2 0 0 1 -2,-2v-12a2,2 0 0 1 2,-2zM3,10h18M9,10v10")) }
     val multi by lazy { make("multi", listOf("M4,4h6v6h-6zM14,4h6v6h-6zM4,14h6v6h-6zM14,14h6v6h-6z")) }
     val versions by lazy { make("versions", listOf("M12,3l9,5l-9,5l-9,-5zM3,13l9,5l9,-5")) }

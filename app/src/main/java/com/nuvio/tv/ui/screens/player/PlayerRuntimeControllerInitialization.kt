@@ -1258,6 +1258,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                 com.nuvio.tv.core.usenet.UsenetStartupDiagnostics.attach(this, context)
                 com.nuvio.tv.core.usenet.UsenetStartupDiagnostics.mark(currentStreamUrl, "prepare")
                 prepare()
+                if (com.nuvio.tv.NuvioCFeatures.SOURCE_RETRY_116 && !hasRenderedFirstFrame) scheduleSourceStartupTimeout() // [fork] round 116: the time to start counts from here
 
                 addListener(object : Player.Listener {
                     override fun onEvents(player: Player, events: Player.Events) {
@@ -1816,6 +1817,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         if (tryRefreshExpiredLinkAfterError(detailedError)) {
                             return
                         }
+                        if (nuvioCRetrySource116(error, detailedError)) return // [fork] round 116 SOURCE_RETRY_116: once more before the next source
                         if (tryFallbackToNextSourceAfterError(detailedError)) {
                             return
                         }

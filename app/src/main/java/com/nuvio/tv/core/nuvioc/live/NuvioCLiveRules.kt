@@ -114,10 +114,21 @@ object NuvioCLiveRules {
     fun fail(http: Int): LiveFail = when (http) {
         401, 407 -> LiveFail.LOGIN
         402 -> LiveFail.EXPIRED
-        403, 429, 456, 458, 509 -> LiveFail.LIMIT
+        403 -> LiveFail.REFUSED
+        429, 456, 458, 509 -> LiveFail.LIMIT
         404, 410 -> LiveFail.GONE
-        else -> LiveFail.NETWORK
+        else -> LiveFail.SERVER // it did answer
     }
+
+    /** Round 116: after several tries, the one that tells most; tries on the side count only when there is nothing else. */
+    fun telling(tries: List<LiveTry>): LiveTry? = tries.filter { !it.side }.ifEmpty { tries }.minByOrNull { it.fail.ordinal }
+
+    /** The small line under an error: "Home IPTV \u00B7 error 503 \u00B7 tried 4 times". */
+    fun small(provider: String, code: String, tried: Int): String =
+        listOf(provider, code, if (tried > 1) "tried $tried times" else "").filter { it.isNotEmpty() }.joinToString(" \u00B7 ")
+
+    /** Round 116: the channels of the chosen playlist; a key starts with its provider's id. */
+    fun ofPlaylist(keys: List<String>, pid: String?): List<String> = if (pid == null) keys else keys.filter { it.startsWith("$pid|") }
 
     /** "example.com:8080/" = "http://example.com:8080"; also takes a whole get.php link and keeps its server. */
     fun server(raw: String): String {

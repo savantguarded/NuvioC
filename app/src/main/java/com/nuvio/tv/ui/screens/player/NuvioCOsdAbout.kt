@@ -128,7 +128,7 @@ internal fun NuvioCAboutCastTabs(
     val fill89 = p70 && nuvioCAboutFill89() // [fork] round 89: the About tile takes the whole frame
     Column(if (p70 && !fill89) Modifier.fillMaxWidth() else if (fill89) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(NuvioTheme.spacing.xl)) {
         Row(horizontalArrangement = Arrangement.spacedBy(if (p70) 6.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            NuvioCTabPill(stringResource(R.string.nuvio_c_osd_about), tab == 0, aboutTab) { onTab(0) }
+            NuvioCTabPill(stringResource(R.string.nuvio_c_osd_story), tab == 0, aboutTab) { onTab(0) }
             if (hasCast) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_cast), tab == 1, castTab) { onTab(1) }
             if (hasCrew && crewContent != null) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_crew), tab == 2, crewTab) { onTab(2) }
         }

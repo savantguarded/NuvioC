@@ -4,6 +4,17 @@ package com.nuvio.tv.ui.screens.livetv
 
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
+import com.nuvio.tv.core.nuvioc.live.LiveProgram
+import com.nuvio.tv.core.nuvioc.NuvioCRound70Rules
+import androidx.tv.material3.Surface
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Border
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,14 +70,24 @@ import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
 
-/** The groups on the left, their channels on the right, a search box over both. [free] leaves out what is already on screen. */
+/** Keeps one more row in view above and below the focused one, so a list moves before you reach its edge. */
+@OptIn(ExperimentalFoundationApi::class)
+private class RowAhead(private val room: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = NuvioCRound70Rules.scrollDistance(offset, size, containerSize, room)
+}
+
+/**
+ * The groups on the left, their channels on the right, a search box over both. [free] leaves out what is already on screen.
+ * Round 116: as wide as the screen allows (the dialog's usual width squeezed it), names slide while focused.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun LivePicker(title: String, repo: NuvioCLiveRepo, free: (LiveChannel) -> Boolean, onPick: (LiveChannel) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
     var groups by remember { mutableStateOf<List<LiveGroup>?>(null) }
     var at by remember { mutableStateOf(0) }
     var found by remember { mutableStateOf<List<LiveChannel>?>(null) }
-    var shows by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var shows by remember { mutableStateOf<Map<String, LiveProgram?>>(emptyMap()) }
     val first = remember { FocusRequester() }
     val box = remember { FocusRequester() }
     val list = rememberLazyListState()
@@ -75,26 +96,43 @@ internal fun LivePicker(title: String, repo: NuvioCLiveRepo, free: (LiveChannel)
     LaunchedEffect(groups, at, text) {
         val all = groups ?: return@LaunchedEffect
         delay(if (text.isBlank()) 130 else 250)
-        found = (if (text.isNotBlank()) repo.search(text).first else all.getOrNull(at)?.let { repo.channels(it) }.orEmpty()).filter(free)
+        val rows = (if (text.isNotBlank()) repo.search(text).first else all.getOrNull(at)?.let { repo.channels(it) }.orEmpty()).filter(free)
+        found = rows
         list.scrollToItem(0)
         shows = emptyMap()
-        val now = System.currentTimeMillis()
-        found.orEmpty().take(60).let { part -> shows = repo.programs(part, now, now + 60_000).mapValues { it.value.firstOrNull()?.title.orEmpty() } }
+        // what is on, for the rows in view and the next ones, however far down the list you go
+        snapshotFlow { list.firstVisibleItemIndex / 20 }.collect { block ->
+            val part = rows.drop(maxOf(0, block - 1) * 20).take(60).filter { it.key !in shows }
+            if (part.isEmpty()) return@collect
+            val now = System.currentTimeMillis()
+            val got = repo.programs(part, now, now + 60_000)
+            shows = shows + part.associate { it.key to got[it.key]?.firstOrNull() }
+        }
     }
-    NuvioDialog(onDismiss = onDismiss, title = title, width = 680.dp, contentSpacing = NuvioTheme.spacing.md) {
-        NuvioTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(), placeholder = "Search", focusRequester = box)
-        Row(Modifier.fillMaxWidth().height(300.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            LazyColumn(Modifier.width(210.dp), verticalArrangement = Arrangement.spacedBy(3.dp), contentPadding = PaddingValues(3.dp)) {
-                itemsIndexed(groups.orEmpty(), key = { _, g -> g.name }) { i, g ->
-                    Pick(g.name, "", g.count.toString(), marked = i == at && text.isBlank(), Modifier.then(if (i == 0) Modifier.focusRequester(first) else Modifier).onFocusChanged { if (it.isFocused) { at = i; text = "" } }) { at = i }
+    val room = with(LocalDensity.current) { 52.dp.toPx() }
+    val ahead = remember(room) { RowAhead(room) }
+    NuvioDialog(onDismiss = onDismiss, title = "", width = 800.dp, usePlatformDefaultWidth = false, contentSpacing = NuvioTheme.spacing.md) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1)
+            NuvioTextField(value = text, onValueChange = { text = it }, modifier = Modifier.width(290.dp), placeholder = "Channel or programme", focusRequester = box)
+        }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides ahead) {
+            Row(Modifier.fillMaxWidth().height(370.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                LazyColumn(Modifier.width(200.dp), verticalArrangement = Arrangement.spacedBy(3.dp), contentPadding = PaddingValues(3.dp)) {
+                    itemsIndexed(groups.orEmpty(), key = { _, g -> g.name }) { i, g ->
+                        Pick(g.name, "", g.count.toString(), marked = i == at && text.isBlank(), if (i == 0) Modifier.focusRequester(first) else Modifier, onFocus = { at = i; text = "" }) { at = i }
+                    }
                 }
-            }
-            Box(Modifier.weight(1f)) {
-                val rows = found
-                if (rows == null) LoadingIndicator(Modifier.align(Alignment.Center).size(26.dp))
-                else if (rows.isEmpty()) Text(if (text.isBlank()) "No channels here." else "No channel with that name.", Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
-                else LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(3.dp), contentPadding = PaddingValues(3.dp)) {
-                    itemsIndexed(rows, key = { _, c -> c.key }) { _, ch -> Pick(ch.name, shows[ch.key].orEmpty(), "", false, Modifier, ch) { onDismiss(); onPick(ch) } }
+                Box(Modifier.weight(1f)) {
+                    val rows = found
+                    if (rows == null) LoadingIndicator(Modifier.align(Alignment.Center).size(26.dp))
+                    else if (rows.isEmpty()) Text(if (text.isBlank()) "No channels here." else "No channel with that name.", Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
+                    else LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(5.dp), contentPadding = PaddingValues(3.dp)) {
+                        itemsIndexed(rows, key = { _, c -> c.key }) { _, ch ->
+                            val on = shows[ch.key]
+                            Pick(ch.name, on?.title ?: if (ch.key in shows) "No guide for this channel" else "", on?.let { nuvioCLiveLeft(it.end, System.currentTimeMillis()) }.orEmpty(), false, Modifier, ch) { onDismiss(); onPick(ch) }
+                        }
+                    }
                 }
             }
         }
@@ -102,18 +140,24 @@ internal fun LivePicker(title: String, repo: NuvioCLiveRepo, free: (LiveChannel)
 }
 
 @Composable
-private fun Pick(name: String, detail: String, trailing: String, marked: Boolean, modifier: Modifier, channel: LiveChannel? = null, onClick: () -> Unit) = Button(
-    onClick = onClick, modifier = modifier.fillMaxWidth(), shape = ButtonDefaults.shape(RoundedCornerShape(10.dp)), scale = ButtonDefaults.scale(focusedScale = 1f),
-    contentPadding = PaddingValues(horizontal = 10.dp, vertical = if (channel != null) 6.dp else 8.dp),
-    colors = ButtonDefaults.colors(containerColor = if (marked) Color(0xFF2B2F36) else if (channel != null) NuvioTheme.colors.BackgroundCard else Color.Transparent, contentColor = NuvioTheme.colors.TextPrimary)
-) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (channel != null) ChannelTile(channel, 46.dp, 27.dp, Modifier.padding(end = 0.dp))
-        Column(Modifier.weight(1f).padding(start = if (channel != null) 10.dp else 0.dp)) {
-            Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun Pick(name: String, detail: String, trailing: String, marked: Boolean, modifier: Modifier, channel: LiveChannel? = null, onFocus: () -> Unit = {}, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(10.dp)
+    val fill = if (marked) Color(0xFF2B2F36) else if (channel != null) NuvioTheme.colors.BackgroundCard else Color.Transparent
+    Surface(
+        onClick = onClick, modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() },
+        shape = ClickableSurfaceDefaults.shape(shape), scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(NuvioTheme.focusRing.border(2.dp), shape = shape)),
+        colors = ClickableSurfaceDefaults.colors(containerColor = fill, focusedContainerColor = NuvioTheme.colors.FocusBackground, contentColor = NuvioTheme.colors.TextPrimary, focusedContentColor = NuvioTheme.colors.TextPrimary)
+    ) {
+        Row(Modifier.fillMaxWidth().height(if (channel != null) 47.dp else 36.dp).padding(start = if (channel != null) 8.dp else 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (channel != null) ChannelTile(channel, 62.dp, 32.dp)
+            Column(Modifier.weight(1f).padding(start = if (channel != null) 11.dp else 0.dp)) {
+                LiveScroll(name, focused, live(14, FontWeight.Medium, 18), NuvioTheme.colors.TextPrimary)
+                if (detail.isNotEmpty()) LiveScroll(detail, focused, live(12, line = 16), Color(0xFFB4BAC3))
+            }
+            if (trailing.isNotEmpty()) Line(trailing, live(12), NuvioTheme.colors.TextTertiary, Modifier.padding(start = 10.dp))
         }
-        if (trailing.isNotEmpty()) Text(trailing, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1)
     }
 }
 

@@ -2,13 +2,15 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-23. Published: rounds 112 and 113 together (run 51437677793), after round 111 (run 51353891354). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-24. Published: rounds 112 and 113 together (run 51437677793), after round 111 (run 51353891354). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Round 115 (canvas "Nuvio C: Seek thumbnails", project doc `seek-thumbnails-plan`): `SEEK_THUMBS_115`, in code, NOT RELEASED because round 114 is on hold. Tests: `NuvioCRound115Test.kt`. Engine tried on a computer, never on a TV.
-- Round 114 (canvas "Nuvio C: Round 114"), all in code, NOT RELEASED: the owner has more asks coming. Ten switches ending in `_114`: Concierge Back, title and backdrop; Insights comparisons and sliding text; Stats for nerds height; larger profile pills with greeting, day and weather above them; Information with fixed places; Stream info tiles; Live TV band, rows, game cards and 14 days of Sports (`LIVE_LOOK_114`, `NuvioCLiveLook114.kt`). Tests: `NuvioCRound114*Test.kt`. Not proven: how far ahead ESPN lists games, and the look on a TV.
-- Code clean-up and new README (2026-12-23, after round 113): only code nothing used was removed, no feature. About 2,200 lines: the old Insights page behind the current one (its cards were still worked out on every build and never shown), the focus log, the round 58 Nuvio Sync Library lists, 14 dead switches, unused texts, icons and imports. Upstream's own files were left alone.
-- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 113.
+- Rounds 114, 115 and 116 go out together in one build (owner, 2026-12-24).
+- Round 116 (canvas "Nuvio C: Round 116"): six switches ending in `_116`. Without a switch: the new Live TV errors, the wider Add a channel, Multiview beside Search, the round controls, the line without a guide, the name About. Tests: `NuvioCRound116Test.kt`.
+- Round 116, two causes NOT PROVEN: the skipped first source (faults fixed: no second try, clock started too early, a fallback was remembered as the preferred release) and the pause after a few seconds (subtitle matching reads up to 24 MB of the same file; it now waits). Settings, Diagnostics shows Last skipped source and Last rebuffer: ask for those first.
+- Round 115 (canvas "Nuvio C: Seek thumbnails"): `SEEK_THUMBS_115`. Tests: `NuvioCRound115Test.kt`. Engine tried on a computer, never on a TV.
+- Round 114 (canvas "Nuvio C: Round 114"): ten switches ending in `_114`. Tests: `NuvioCRound114*Test.kt`. Not proven: how far ahead ESPN lists games, and the look on a TV.
+- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 116.
 - Round 112 (canvas "Nuvio C: Round 112"): switches ending in `_112`. Live TV changes, corners (6 / 10 / 16 dp in fork files) and " · " in place of the round dot have no switch. Tests: `NuvioCRound112Test.kt`, `NuvioCLiveTvTest.kt`.
 - Round 113 (canvas "Nuvio C: Round 113"): five switches ending in `_113`. Tests: `NuvioCRound113Test.kt`. SkipDB's answer was read from its documentation in the plan, not tried again while building.
 - Not proven, only reasoned: smoothness of the details page and Live TV, the Cast focus fix, the profile text jump. The details page still reads one big state; splitting it is the next step if it is not smooth enough.
@@ -20,8 +22,6 @@ Updated: 2026-12-23. Published: rounds 112 and 113 together (run 51437677793), a
 - Not done from the round 106 list: splitting the Library and player screen state. The fast-moving part (position) is already separate, so the gain is small and the merge risk is not.
 - Taste is called Insights on screen; the code keeps the name Taste.
 - Prism is called Modern on screen; the code keeps the name Prism. Official's Modern sidebar code stays, unreachable.
-- Round 96 fast start is gone (owner, 2026-12-23): Home keeps the settled start.
-- Branch `round85-explore` may still be on GitHub (the proxy can't delete branches).
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Fixing the first is waiting on the owner; until then rerun.
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
 
@@ -31,11 +31,13 @@ Updated: 2026-12-23. Published: rounds 112 and 113 together (run 51437677793), a
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
+## Still to check on the TV (round 116)
+- Auto play with fallback on: the first source plays, or a message says why not. The start no longer stops after a few seconds, with add-on subtitles on; they still get synced, a little later.
+- Live TV: playlist button (Up from the first group), two providers, Choose groups; a dead channel's page and its buttons; Add a channel; no-guide channel's line; focus circle fills the pill.
+- Sources: 4K badge width, Playing in the corner. About: Story, five posters.
+
 ## Still to check on the TV (round 115)
 - Hold Left / Right on 1080p, 4K HDR and 4K Dolby Vision, controls open and hidden: picture and landing agree, film never stutters, no crash or black screen after 10 minutes of it on the 2 GB TCL (`adb logcat -s NuvioCSeekThumbs`). Subtitles stay put. Setting off on one profile, on for another. ExoPlayer and mpv.
-
-## Still to check on the TV (clean-up)
-- Insights opens and fills on a profile with history and on a new one; Back from a card. Library on Nuvio Sync: lists, sorts. Details: Back from the player lands on the episode.
 
 ## Still to check on the TV (rounds 112 and 113), riskiest first
 - Open a title never opened before and hold Down at once: no jumps, focus stays on its row, late rows fill in after you stop.
