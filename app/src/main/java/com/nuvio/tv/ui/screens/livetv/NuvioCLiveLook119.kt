@@ -150,7 +150,7 @@ internal fun Modifier.liveHighlight(state: LiveSpotState, radius: Dp, top: (Floa
                 c.nativeCanvas.drawRoundRect(x, y, x + s.w.toPx(), y + s.h.toPx(), r, r, glow)
             }
             drawContent()
-            if (s != null) drawRoundRect(brush, Offset(s.x.toPx() - line / 2, top(s.line) - line / 2), Size(s.w.toPx() + line, s.h.toPx() + line), CornerRadius(r + line / 2, r + line / 2), Stroke(line))
+            if (s != null) drawRoundRect(brush, Offset(s.x.toPx() - line / 2, top(s.line) - line / 2), Size(s.w.toPx() + line, s.h.toPx() + line), CornerRadius(r + line / 2, r + line / 2), style = Stroke(line))
         }
     }
 }
