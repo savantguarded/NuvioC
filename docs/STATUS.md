@@ -2,11 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-24. Published: round 118, after 117 (run 51480631618). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-24. Published: round 118 (run 51498107286), after 117 (run 51480631618). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Round 118 (canvas "Nuvio C: Round 118", plan in project doc `round118-plan`): ten switches ending in `_118`. Without a switch: the details page, player and player events cut into parts (see Performance in FORK_CHANGES), On top gone from Multiview, credits moved from README and comments to `NOTICE.md` (the licences need them: keep that file). Tests: `NuvioCRound118Test.kt`.
-- Proven for 118: that it compiles; function sizes are printed by the build. Not proven: smoothness on a TV, and why Upcoming was skipped (two causes reasoned, both fixed).
+- Round 118 (canvas "Nuvio C: Round 118"): ten switches ending in `_118`. Without a switch: the details page, player and player events cut into parts (see Performance in FORK_CHANGES), On top gone from Multiview, credits moved from README and comments to `NOTICE.md` (the licences need them: keep that file). Tests: `NuvioCRound118Test.kt`.
+- Proven for 118: the details page, the player and its event handler are all under Android's 10,000 limit in the released APK (largest screen function 9,816, in the details package: little room left, so new code there goes in its own part). Not proven: smoothness on a TV, and why Upcoming was skipped (two causes reasoned, both fixed).
 - Rounds 114 to 117: switches ending in the round's number. Sports asks ESPN one New York day at a time (ranges answer 400).
 - Round 116, two causes NOT PROVEN: the skipped first source and the pause after a few seconds. Settings, Diagnostics shows Last skipped source, Last rebuffer and Last seek picture: ask for those first.
 - Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 118.
