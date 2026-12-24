@@ -25,16 +25,18 @@ object NuvioCStill112 {
     suspend fun turn(name: String) {
         if (!NuvioCFeatures.DETAIL_STILL_112) return
         val from = SystemClock.uptimeMillis()
+        var waited = 0L // counted too, so it ends even where the clock stands still (unit tests)
         waiting += name
         try {
             while (true) {
                 val now = SystemClock.uptimeMillis()
-                if (now - from > GIVE_UP_MS || NuvioCRound112Rules.mayDraw(
+                if (maxOf(now - from, waited) > GIVE_UP_MS || NuvioCRound112Rules.mayDraw(
                         moving = NuvioCInput.pageScrolling, stillMs = now - NuvioCInput.pageStoppedAtMs, sinceKeyMs = NuvioCInput.sinceKeyMs(),
                         sinceLastMs = now - lastAt, name = name, waiting = waiting, onScreen = onScreen()
                     )
                 ) { lastAt = now; return }
                 delay(LOOK_MS)
+                waited += LOOK_MS
             }
         } finally { waiting.remove(name) }
     }
