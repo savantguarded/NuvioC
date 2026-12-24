@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-25. Built: round 121, after round 120 (run 51673072138). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-25. Published: round 121 (run 51686403287), after round 120 (run 51673072138). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
 - Round 121 (canvas "Nuvio C: Round 121", plan in project doc `round121-plan`): 8 switches ending in `_121`. Tests: `NuvioCRound121Test.kt`, `NuvioCStreamInfo121Test.kt`. Causes read from code, none proven on a TV. Reviews tab, episode count, held Play are certain; the profile jump and Concierge to Home are likely.
