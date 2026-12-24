@@ -52,6 +52,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.request.transformations
 import com.nuvio.tv.core.nuvioc.NuvioCRound114Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound118Rules
 import com.nuvio.tv.core.nuvioc.live.LiveChannel
@@ -92,7 +93,15 @@ private fun BoxScope.Band114(vm: NuvioCLiveViewModel) {
     val picture = art?.backdrop?.ifEmpty { null } ?: p?.icon?.ifEmpty { null }
     Crossfade(picture, Modifier.align(Alignment.TopEnd).size(530.dp, 220.dp), tween(260), label = "liveBand") { shown ->
         // round 119: over the page's background the picture itself fades out, instead of being painted over
-        if (shown != null) Box(Modifier.fillMaxSize().then(if (com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_119) MELT119 else Modifier)) {
+        if (shown != null && com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_119 && com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_LIGHT_119) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val faded = remember(shown, density) {
+                val w = with(density) { 530.dp.roundToPx() }; val h = with(density) { 220.dp.roundToPx() }
+                coil3.request.ImageRequest.Builder(context).data(shown).size(w, h).scale(coil3.size.Scale.FILL).transformations(LiveMelt119(w, h, 0.3f)).build()
+            }
+            AsyncImage(model = faded, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+        } else if (shown != null) Box(Modifier.fillMaxSize().then(if (com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_119) MELT119 else Modifier)) {
             AsyncImage(model = shown, contentDescription = null, contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -0.4f), modifier = Modifier.fillMaxSize())
             if (!com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_119) Box(Modifier.fillMaxSize().drawWithCache {
                 val side = Brush.horizontalGradient(0f to ground, 0.34f to ground.copy(alpha = 0.62f), 0.70f to ground.copy(alpha = 0.18f), 1f to ground.copy(alpha = 0.30f))

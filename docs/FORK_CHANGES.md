@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History lives in git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 870 switches, 0 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
+Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 871 switches, 0 off. Check: `git diff --stat 1.2.0-beta.9 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, installs beside official. Branding is applied by CI (`.github/workflows/nuvio-c.yml`), not in source.
@@ -86,7 +86,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 
 - Sports: a Day button, a Filter button and one grid of equal cards, live first (`SPORTS_GRID_118`); three across in team colours (`SPORTS_CARDS_119`), days drop down (`SPORTS_DAYS_119`). Multiview: same size, one big, or two below; words and ring fade after 4 s (`MULTI_CLEAN_118`).
 
-- One message at the bottom while channels or the guide load (`LIVE_NOTICE_119`), a background from the programme or the game (`LIVE_BACKDROP_119`), a highlight that glows and can travel (`LIVE_GLIDE_119`): all in `ui/screens/livetv/NuvioCLiveLook119.kt`.
+- One message at the bottom while things load (`LIVE_NOTICE_119`), a background from the programme or the game (`LIVE_BACKDROP_119`, `LIVE_BACKDROP_LIGHT_119`), a glowing, travelling highlight (`LIVE_GLIDE_119`): in `ui/screens/livetv/NuvioCLiveLook119.kt`.
 
 ## Concierge
 - Page: one pick and four ways in, then landscape rows, films and shows mixed, names underneath (`CONCIERGE_FRONT_112`, `ui/screens/concierge/NuvioCConciergePage112.kt`); Hold OK = why; Back goes to the row's start first (`CONCIERGE_BACK_114`); blurred backdrop.

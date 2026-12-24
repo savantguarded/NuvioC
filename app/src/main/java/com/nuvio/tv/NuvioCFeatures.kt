@@ -1990,6 +1990,8 @@ object NuvioCFeatures {
     const val LIVE_NOTICE_119 = true
     /** Live TV: a background on every page, from the programme's picture or the game's two colours. */
     const val LIVE_BACKDROP_119 = true
+    /** Live TV: the same background for less work: the top picture is faded once as it loads, and a game's two lights only paint where they shine. */
+    const val LIVE_BACKDROP_LIGHT_119 = true
     /** Live TV: the highlight glows, and travels when Focus movement is Gliding. */
     const val LIVE_GLIDE_119 = true
     /** The travelling highlight in Search, and up and down in episode search and Concierge's four cards. */

@@ -185,6 +185,19 @@ private fun SportsLight(vm: NuvioCLiveViewModel) {
     val right = animateColorAsState(g?.second?.let { ground(it) } ?: g?.let { ground(it.first) } ?: Color.Transparent, tween(500), label = "liveRight")
     Box(Modifier.fillMaxSize().drawBehind {
         fun light(c: Color, x: Float, y: Float, a: Float) = drawRect(Brush.radialGradient(0f to c.copy(alpha = c.alpha * a), 0.72f to c.copy(alpha = 0f), center = Offset(size.width * x, size.height * y), radius = size.width * 0.62f))
+        if (NuvioCFeatures.LIVE_BACKDROP_LIGHT_119) { // each light only over the part it reaches (0.72 of its radius)
+            val reach = size.width * 0.62f * 0.72f
+            fun spot(c: Color, x: Float, y: Float, a: Float) {
+                if (c.alpha == 0f) return
+                val from = (size.width * x - reach).coerceAtLeast(0f); val to = (size.width * x + reach).coerceAtMost(size.width)
+                drawRect(
+                    Brush.radialGradient(0f to c.copy(alpha = c.alpha * a), 0.72f to c.copy(alpha = 0f), center = Offset(size.width * x, size.height * y), radius = size.width * 0.62f),
+                    topLeft = Offset(from, 0f), size = Size(to - from, (size.height * y + reach).coerceAtMost(size.height))
+                )
+            }
+            spot(left.value, 0.06f, -0.08f, 0.60f); spot(right.value, 0.98f, -0.04f, 0.50f)
+            return@drawBehind
+        }
         light(left.value, 0.06f, -0.08f, 0.60f); light(right.value, 0.98f, -0.04f, 0.50f)
     })
 }

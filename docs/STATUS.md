@@ -5,8 +5,10 @@ Rewrite this file at the end of every build session (do not append, keep it shor
 Updated: 2026-12-24. Published: round 119 (run 51550786513), after 118 (run 51498107286). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- After 119, committed but NOT published: Live TV's background does its fading once at load (`LIVE_BACKDROP_LIGHT_119`, `NuvioCLiveMelt119.kt`), same look. Goes out with the next build.
+- beta.10 trial merge (2026-12-24): 7 clashes in 6 files, none of them a feature to give up. Look twice at its stall watchdog (de22ff830) beside round 116's calm start, and its details opening (0512fdd9a) beside `DETAIL_OPEN_SMOOTH`.
 - Official `1.2.0-beta.10` is out and NOT merged. It edits the same lines as the fork, so a plain build stops at the patch step. Until it is merged (every conflict to the owner), build with `-f release=1.2.0-beta.9`.
-- Round 119 (canvas "Nuvio C: Round 119", plan in project doc `round119-plan`): 18 switches ending in `_119`. Tests: `NuvioCRound119Test.kt`, `NuvioCStreamInfo119Test.kt`. `MetaDetailsContent` lost 14 parameters without a switch; `DETAILS_PARTS_119` off reads them at the top again.
+- Round 119 (canvas "Nuvio C: Round 119", plan in project doc `round119-plan`): 19 switches ending in `_119`. Tests: `NuvioCRound119Test.kt`, `NuvioCStreamInfo119Test.kt`. `MetaDetailsContent` lost 14 parameters without a switch; `DETAILS_PARTS_119` off reads them at the top again.
 - Concierge's `rows()` is still over the 10,000 limit (10,858). It runs in the background once a day, so it slows nothing on screen; split it when next touched.
 - Not proven for 119: that the details page is smoother (the cause was reasoned; Diagnostics, "Last details page" now names the slowest frame and what came in), and that Live TV's background is light enough on the TCL.
 - Round 118 (canvas "Nuvio C: Round 118"): ten switches ending in `_118`. Without a switch: the details page, player and player events cut into parts (see Performance in FORK_CHANGES), On top gone from Multiview, credits moved from README and comments to `NOTICE.md` (the licences need them: keep that file). Tests: `NuvioCRound118Test.kt`.
