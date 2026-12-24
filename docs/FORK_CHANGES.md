@@ -13,11 +13,11 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 
 ## Player controls (OSD)
 - Two styles (`OSD_CLEAN`): Default (official row plus tweaks) and Modern (code says "Clean"): text pills left, centred playback, icon pill right, More sheet with a Sound section (`MORE_SOUND`). Files `ui/screens/player/NuvioCOsd*.kt`, `NuvioCCleanLayout.kt`, hooks in `PlayerScreen.kt`.
-- Clearlogo top-left, quality badges (details order, Dolby / DTS logos), focused-button labels, Start over / Previous episode, Next label, 8 s timeout, flat seek bar, Skip Intro above the bar, Modern Play 46 dp with no focus zoom (`PLAY_COMPACT_99`). Button order editor for both styles (`ui/screens/settings/NuvioCButtonsEditor69.kt`).
+- Clearlogo top-left, quality badges (details order, Dolby / DTS logos), focused-button labels, Start over / Previous episode, 8 s timeout, flat seek bar, Skip Intro above the bar (`PLAY_COMPACT_99`). Button order editor for both styles (`ui/screens/settings/NuvioCButtonsEditor69.kt`).
 - Modern panels (Subtitles, Audio, Sources, Episodes, Chapters, More, Details, Watch Party, Delay): one card look, 12 dp tiles, one 320 dp frame on the seek bar line, accent focus ring, slide-in like Sources (`PANEL_*`, `OSD_PANELS_*`, `player/NuvioCPanels70.kt`).
 - About panel: Story / Cast / Crew; five Known for (`OSD_ABOUT*`, `KNOWN_FIVE_116`, `NuvioCOsdCast.kt`, `NuvioCOsdAbout.kt`).
 - Start: a failing first source is opened twice, a skip says why (`SOURCE_RETRY_116`); subtitle matching waits for 15 s loaded (`START_CALM_116`, `player/NuvioCStart116.kt`).
-- Holding Left / Right pauses and shows pictures: OK plays, Back returns (`SEEK_THUMBS_115`, `SEEK_OK_117`). Index read as the film starts, one picture a minute while a key runs, the next one fetched ahead, low priority while the film plays on (`SEEK_FAST_118`, `player/NuvioCSeekThumbs115.kt`, `native/seekthumbs/`).
+- Holding Left / Right pauses and shows pictures: OK plays, Back returns (`SEEK_THUMBS_115`, `SEEK_OK_117`). Index read as the film starts, one picture a minute while a key runs (`SEEK_FAST_118`, `player/NuvioCSeekThumbs115.kt`, `native/seekthumbs/`).
 - While looking, Up and Down go to the next and previous chapter (`SEEK_CHAPTERS_119`); three pictures are downloaded ahead, only the next one is made (`SEEK_STOCK_119`).
 - Watch Party: panel in the card look and a top pill with up to two full names (+N); real switches and the accent colour (`PARTY_*`, `ui/screens/party/NuvioCParty89.kt`).
 - Stream info: five rows and the file name, every fact once, cut lines slide, clear of the subtitles (`STREAM_INFO_119`, `player/NuvioCStreamInfo119.kt`); Stats for nerds (HUD) one press away; Settings picks which opens (`HUD_STILL_114`, `STREAM_INFO_112`, `NuvioCStatsPanel.kt`). One message spot top-centre for night mode and sync notes (`player/NuvioCMessageSpot.kt`).
@@ -75,7 +75,7 @@ Base: official `1.2.0-beta.9` (merged 2026-12-22). Ours kept: episode row, Calen
 ## Explore (replaces Roulette)
 - Sidebar page: shuffle card left (Movies / Shows, fanned real matches, live count, Shuffle / See all), filter rows right; full-screen All filters; Genres panel, range popups; See all grid with pills and Sort (`EXPLORE_*`, `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`).
 - A minimum rating also needs enough TMDB votes (`EXPLORE_RATING_TRUST_100`, `data/nuvioc/NuvioCExploreQuery.kt`).
-- A sidebar visit starts fresh but keeps the last Pool pick; region and Reset hidden picks (this profile's 30-day list, `EXPLORE_RESET_105`) in Settings > Layout > Explore; kept from Roulette: `NuvioCRouletteRefine.kt`, `NuvioCSpinHistory77.kt`, the poster reel (`REEL_*`, `ui/components/NuvioCPosterReelV65.kt`).
+- A sidebar visit starts fresh but keeps the last Pool pick; region and Reset hidden picks (this profile's 30-day list, `EXPLORE_RESET_105`) in Settings > Layout > Explore; kept from Roulette: `NuvioCRouletteRefine.kt`, `NuvioCSpinHistory77.kt`, the poster reel (`REEL_*`).
 
 ## Calendar and Activity
 - Calendar (List / Month) is fully Nuvio C's: TVDB, Trakt, MDBList and TMDB sources, Coming Soon filters, shared bells, reminder pop-up, Dropped / On hold shows leave it; time zone picker with a suggestion; Home Upcoming row (`CALENDAR_*`, `UPCOMING_*`, `core/calendar/`, `ui/screens/calendar/`).
