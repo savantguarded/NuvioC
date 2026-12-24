@@ -39,6 +39,9 @@ import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.ui.components.NuvioCTrendingBg
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** Round 121 PROFILE_STILL_121: the title standing whole on the profile screen; the start-up screen shows that one at once and fades any other in. */
+internal object NuvioCTitleUp121 { @Volatile var id: String? = null }
+
 private class Shown(val entry: NuvioCTrendingBg.Entry, val logo: ImageRequest?)
 
 @Composable
@@ -47,6 +50,7 @@ internal fun NuvioCProfileTitle120(entry: NuvioCTrendingBg.Entry?, modifier: Mod
     var shown by remember { mutableStateOf<Shown?>(null) }
     val alpha = remember { Animatable(0f) }
     LaunchedEffect(entry?.id) {
+        NuvioCTitleUp121.id = null
         if (entry == null || shown?.entry?.id != entry.id) {
             if (alpha.value > 0f) alpha.animateTo(0f, tween(180))
             shown = null
@@ -56,6 +60,7 @@ internal fun NuvioCProfileTitle120(entry: NuvioCTrendingBg.Entry?, modifier: Mod
             shown = Shown(entry, request.takeIf { loaded })
         }
         alpha.animateTo(1f, tween(320))
+        NuvioCTitleUp121.id = entry?.id
     }
     val now = shown ?: return
     Column(

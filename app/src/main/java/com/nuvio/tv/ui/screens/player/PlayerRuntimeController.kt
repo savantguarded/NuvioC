@@ -595,6 +595,7 @@ class PlayerRuntimeController(
     internal var metaGenres: List<String> = emptyList()
     internal var nuvioCMetaRuntime: String? = null // [fork] round 120: for the loading page
     internal val nuvioCQueueEnd120 = kotlinx.coroutines.flow.MutableStateFlow(NuvioCQueueEnd120()) // [fork] round 120 QUEUE_120
+    internal var nuvioCNextHeld121 = false // [fork] round 121: the film was paused for the next episode's page
     internal var metaCountry: String? = null
     internal var metaFetchJob: Job? = null
     internal var nextEpisodeVideo: Video? = null

@@ -135,7 +135,9 @@ internal fun EpisodeOptionsOverlay(
     showWatchedActions: Boolean = true,
     isCurrentlyPlaying: Boolean = false,
     onNavigateEpisode: ((Int) -> Unit)? = null,
-    ratingMedia: TrackingMediaReference? = null
+    ratingMedia: TrackingMediaReference? = null,
+    nuvioCQueueLabel: String? = null, // [fork] round 121: "Add to queue", in the player
+    nuvioCOnQueue: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -304,6 +306,7 @@ internal fun EpisodeOptionsOverlay(
                 onClick = onPlay
             )
         )
+        if (nuvioCQueueLabel != null) add(EpisodeOverlayAction(label = nuvioCQueueLabel, onClick = nuvioCOnQueue)) // [fork] round 121
         if (showOpenEpisodeComments) {
             add(
                 EpisodeOverlayAction(

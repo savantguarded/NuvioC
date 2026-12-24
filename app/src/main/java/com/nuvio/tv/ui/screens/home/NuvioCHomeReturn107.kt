@@ -60,9 +60,12 @@ internal class NuvioCHomeHold120(private val until: Long) {
 
     fun holds(key: String?, rows: com.nuvio.tv.ui.util.StableList<HeroCarouselRow>, state: androidx.compose.foundation.lazy.LazyListState): Boolean {
         if (done) return false
-        if (android.os.SystemClock.elapsedRealtime() > until || placed(key, rows, state)) { done = true; return false }
-        return true
+        if (android.os.SystemClock.elapsedRealtime() > until || (!NuvioCFeatures.HOME_RETURN_121 && placed(key, rows, state))) { done = true; return false }
+        return !placed(key, rows, state)
     }
+
+    /** Round 121: within that moment a row that stands there but can't take the focus yet doesn't let another one have it. */
+    val strict: Boolean get() = NuvioCFeatures.HOME_RETURN_121 && !done && until > 0L
 
     fun placed(key: String?, rows: com.nuvio.tv.ui.util.StableList<HeroCarouselRow>, state: androidx.compose.foundation.lazy.LazyListState): Boolean {
         val at = key?.let { k -> rows.list.indexOfFirst { it.key == k } } ?: return false

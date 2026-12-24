@@ -86,7 +86,8 @@ fun NuvioNavHost(
     startDestination: String = Screen.Home.route,
     hideBuiltInHeaders: Boolean = false,
     discoverIsRoot: Boolean = false,
-    immediateRootRoutes: Set<String> = emptySet() // [fork] round 101 SIDEBAR_PRISM: sidebar page switches without a transition
+    immediateRootRoutes: Set<String> = emptySet(), // [fork] round 101 SIDEBAR_PRISM: sidebar page switches without a transition
+    immediateBackRoutes: Pair<String, String>? = null // [fork] round 121: this one way without a transition
 ) {
     PlaybackAvailabilityProvider {
         // The NavController keeps its back stack ViewModels in the store of the owner it is
@@ -103,7 +104,8 @@ fun NuvioNavHost(
                     startDestination = startDestination,
                     hideBuiltInHeaders = hideBuiltInHeaders,
                     discoverIsRoot = discoverIsRoot,
-                    immediateRootRoutes = immediateRootRoutes // [fork] round 101
+                    immediateRootRoutes = immediateRootRoutes, // [fork] round 101
+                    immediateBackRoutes = immediateBackRoutes // [fork] round 121
                 )
             }
         }
@@ -131,7 +133,8 @@ private fun PlaybackNavHost(
     startDestination: String,
     hideBuiltInHeaders: Boolean,
     discoverIsRoot: Boolean,
-    immediateRootRoutes: Set<String> = emptySet() // [fork] round 101
+    immediateRootRoutes: Set<String> = emptySet(), // [fork] round 101
+    immediateBackRoutes: Pair<String, String>? = null // [fork] round 121
 ) {
     val playbackAvailability = LocalPlaybackAvailability.current
     val context = LocalContext.current
@@ -148,7 +151,7 @@ private fun PlaybackNavHost(
     }
 
     fun immediateRootChange(from: String, to: String): Boolean = // [fork] round 101
-        from != to && from in immediateRootRoutes && to in immediateRootRoutes
+        (from != to && from in immediateRootRoutes && to in immediateRootRoutes) || (immediateBackRoutes != null && from == immediateBackRoutes.first && to == immediateBackRoutes.second)
 
     fun coversPreviousScreen(route: String): Boolean {
         return (route.startsWith("detail/") || route.startsWith("folder_detail/")) &&
@@ -1037,6 +1040,17 @@ private fun PlaybackNavHost(
                 val playbackRootRoute = postPlayRecommendationPopUpRoute(
                     navController.previousBackStackEntry?.destination?.route
                 )
+                val nuvioCOne = recommendation.nuvioCEpisode // [fork] round 121: a queued episode goes to its own sources
+                if (nuvioCOne != null && playOnLoad) {
+                    navController.navigate(
+                        Screen.Stream.createRoute(
+                            videoId = nuvioCOne.video ?: "${nuvioCOne.id}:${nuvioCOne.season}:${nuvioCOne.episode}", contentType = nuvioCOne.type, title = nuvioCOne.name, poster = nuvioCOne.poster,
+                            season = nuvioCOne.season, episode = nuvioCOne.episode, episodeName = nuvioCOne.episodeName, year = nuvioCOne.year?.toString(),
+                            contentId = nuvioCOne.id, contentName = nuvioCOne.name, manualSelection = manualSelection, returnToDetailOnBack = true, returnToHomeOnBack = returnToHomeOnBack
+                        )
+                    ) { popUpTo(playbackRootRoute) { inclusive = true } }
+                    return
+                }
                 navController.navigate(
                     Screen.Detail.createRoute(
                         itemId = recommendation.id,

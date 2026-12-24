@@ -464,7 +464,7 @@ internal fun buildContinueWatchingItem(
                 else -> episodeCode
             }
             HeroPreview(
-                nuvioCNewOf = item.info.takeIf { it.isReleaseAlert }, // [fork] round 113
+                nuvioCNewOf = item.info.takeIf { it.isReleaseAlert || com.nuvio.tv.NuvioCFeatures.NEW_COUNT_121 }, // [fork] round 113, 121
                 title = item.info.name,
                 logo = item.info.logo,
                 description = item.info.episodeDescription ?: if (item.info.badgeLabel != null) null else {

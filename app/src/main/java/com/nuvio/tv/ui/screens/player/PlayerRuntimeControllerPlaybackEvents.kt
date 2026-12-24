@@ -1643,7 +1643,7 @@ internal fun PlayerRuntimeController.schedulePauseOverlay() {
             s.showSourcesPanel || s.showChaptersPanel || s.showAudioOverlay || s.showStreamInfoOverlay ||
             s.showSubtitleTimingDialog || s.showSubtitleDelayOverlay || s.showPartyPanel || castPanelOpen
         val nuvioCHudUp = com.nuvio.tv.NuvioCFeatures.PAUSE_IDLE_NOT_OVER_HUD && s.playerStatsHudEnabled && s.playerStatsHudButtonAvailable // [fork] round 69
-        if (!s.isPlaying && s.pauseOverlayEnabled && s.error == null && !anyPanelOpen && !nuvioCHudUp && !nuvioCLooking117) { // [fork] round 117: not over a seek that waits for OK
+        if (!s.isPlaying && s.pauseOverlayEnabled && s.error == null && !anyPanelOpen && !nuvioCHudUp && !nuvioCLooking117 && s.nuvioCNext121 == null) { // [fork] round 117: not over a seek that waits for OK
             _uiState.update { it.copy(showPauseOverlay = true, showControls = false) }
         }
     }
@@ -1676,6 +1676,7 @@ fun PlayerRuntimeController.onEvent(
     event: PlayerEvent,
     showPlaybackControls: Boolean = true,
 ) {
+    if (nuvioCNextBlocks121(event)) return // [fork] round 121
     if (showPlaybackControls && event != PlayerEvent.OnParentalGuideHide) {
         onUserInteraction()
     }
@@ -2303,6 +2304,7 @@ internal fun PlayerRuntimeController.nuvioCOnEvent118c(event: PlayerEvent, showP
         PlayerEvent.OnDismissNextEpisodeCard -> {
             nextEpisodeAutoPlayJob?.cancel()
             nextEpisodeAutoPlayJob = null
+            nuvioCNextOff121() // [fork] round 121
             _uiState.update {
                 it.copy(
                     postPlayMode = null,

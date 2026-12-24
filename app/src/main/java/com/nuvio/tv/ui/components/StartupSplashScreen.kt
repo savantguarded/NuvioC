@@ -144,6 +144,11 @@ fun StartupSplashScreen(
 /** [fork] round 70 SPLASH_LOGO_GENRES: the profile screen's title block (logo or title, then the year · genres line). */
 @Composable
 private fun NuvioCSplashTitle70(entry: NuvioCTrendingBg.Entry, modifier: Modifier) {
+    val still = com.nuvio.tv.NuvioCFeatures.PROFILE_STILL_121 && com.nuvio.tv.NuvioCFeatures.PROFILE_TITLE_120
+    if (still && remember(entry.id) { com.nuvio.tv.ui.screens.profile.NuvioCTitleUp121.id != entry.id }) { // [fork] round 121
+        com.nuvio.tv.ui.screens.profile.NuvioCProfileTitle120(entry, modifier)
+        return
+    }
     val context = LocalContext.current
     androidx.compose.foundation.layout.Column(
         modifier = modifier.padding(end = if (com.nuvio.tv.NuvioCFeatures.PROFILE_TITLE_EDGE_90) 28.dp else 40.dp, bottom = 30.dp) /* [fork] round 90 */.widthIn(max = 320.dp),
@@ -156,6 +161,6 @@ private fun NuvioCSplashTitle70(entry: NuvioCTrendingBg.Entry, modifier: Modifie
             modifier = Modifier.width(200.dp).height(64.dp)
         ) else androidx.tv.material3.Text(entry.title, style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = Color.White, maxLines = 2)
         val line = entry.line.ifBlank { entry.meta }
-        if (line.isNotBlank()) androidx.tv.material3.Text(line, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
+        if (line.isNotBlank() || still) androidx.tv.material3.Text(line.ifBlank { " " }, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.82f), maxLines = 1)
     }
 }

@@ -48,7 +48,8 @@ fun PlayManualOverrideDialog(
                 colors = ButtonDefaults.colors(
                     containerColor = NuvioTheme.colors.BackgroundCard,
                     contentColor = NuvioTheme.colors.TextPrimary
-                )
+                ),
+                scale = ButtonDefaults.scale(focusedScale = 1.02f) // [fork] round 121: the default 1.1 grew past the card
             ) {
                 Text(stringResource(R.string.play_manually))
             }
@@ -63,7 +64,8 @@ fun PlayManualOverrideDialog(
                 colors = ButtonDefaults.colors(
                     containerColor = NuvioTheme.colors.BackgroundCard,
                     contentColor = NuvioTheme.colors.TextPrimary
-                )
+                ),
+                scale = ButtonDefaults.scale(focusedScale = 1.02f) // [fork] round 121: the default 1.1 grew past the card
             ) {
                 Text(stringResource(R.string.cw_action_start_from_beginning))
             }

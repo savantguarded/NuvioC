@@ -270,13 +270,16 @@ fun ProfileSelectionScreen(
         val theme = profileThemes[pid]
         theme?.brandWordmarkResource
     }
+    var nuvioCSignedIn121 by remember { mutableStateOf<Int?>(null) } // [fork] round 121 PROFILE_STILL_121: "Signed in" stays put while the page goes
     val selectProfile: (Int) -> Unit = { profileId ->
         if (!viewModel.isSelectingProfile) {
+            if (com.nuvio.tv.NuvioCFeatures.PROFILE_STILL_121) nuvioCSignedIn121 = activeProfileId
             onProfileClicked()
             viewModel.selectProfile(
                 id = profileId,
                 onComplete = onProfileSelected,
                 onFailure = {
+                    nuvioCSignedIn121 = null
                     onProfileSelectionFailed()
                     profileActionMessage = context.getString(R.string.account_error_generic_retry)
                 }
@@ -453,7 +456,7 @@ fun ProfileSelectionScreen(
                     enabled = !createOverlayVisibility.currentState &&
                         !createOverlayVisibility.targetState && profileToEdit == null,
                     profiles = profiles,
-                    activeProfileId = activeProfileId,
+                    activeProfileId = nuvioCSignedIn121 ?: activeProfileId, // [fork] round 121
                     canAddProfile = viewModel.canAddProfile && (isManagementMode || !com.nuvio.tv.NuvioCFeatures.PROFILE_NO_ADD_START || profiles.isEmpty()), // [fork] round 69: no Add Profile at start-up (Settings › Profiles keeps it)
                     profilePinEnabled = profilePinEnabled,
                     avatarImageUrlsById = avatarImageUrlsById,

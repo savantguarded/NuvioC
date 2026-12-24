@@ -115,7 +115,8 @@ internal fun EpisodesSidePanel(
     onEpisodeSelected: (Video) -> Unit,
     onEpisodeManualPlay: (Video) -> Unit,
     onStreamSelected: (Stream) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    nuvioCQueue: NuvioCEpisodeQueue121? = null // [fork] round 121: a held episode can join the queue
 ) {
     LaunchedEffect(
         uiState.showEpisodeStreams
@@ -184,7 +185,8 @@ internal fun EpisodesSidePanel(
                         episodesFocusRequester = episodesFocusRequester,
                         onSeasonSelected = onSeasonSelected,
                         onEpisodeSelected = onEpisodeSelected,
-                        onEpisodeManualPlay = onEpisodeManualPlay
+                        onEpisodeManualPlay = onEpisodeManualPlay,
+                        nuvioCQueue = nuvioCQueue
                     )
                 }
             }
@@ -540,7 +542,8 @@ private fun EpisodesListView(
     episodesFocusRequester: FocusRequester,
     onSeasonSelected: (Int) -> Unit,
     onEpisodeSelected: (Video) -> Unit,
-    onEpisodeManualPlay: (Video) -> Unit
+    onEpisodeManualPlay: (Video) -> Unit,
+    nuvioCQueue: NuvioCEpisodeQueue121? = null // [fork] round 121
 ) {
     val seasonTabFocusRequester = remember { FocusRequester() }
     val episodesListState = rememberLazyListState()
@@ -703,7 +706,10 @@ private fun EpisodesListView(
                 detailsEpisode = null
                 onEpisodeManualPlay(episode)
             },
-            onToggleWatched = {}
+            onToggleWatched = {},
+            nuvioCQueueLabel = nuvioCQueue?.takeIf { it.offers(episode) && !(episode.season == uiState.currentSeason && episode.episode == uiState.currentEpisode) }
+                ?.let { stringResource(if (it.has(episode)) R.string.nuvio_c_queue_take_out else R.string.nuvio_c_queue_add) }, // [fork] round 121
+            nuvioCOnQueue = { nuvioCQueue?.toggle(episode); detailsEpisode = null }
         )
     }
 }

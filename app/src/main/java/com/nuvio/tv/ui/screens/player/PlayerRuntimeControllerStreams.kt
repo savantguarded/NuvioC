@@ -2104,12 +2104,16 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
     }
 
     val episodeForMode = state.nextEpisode ?: nextInfo
+    val nuvioCPage = nuvioCNextPage121(userInitiated) // [fork] round 121 NEXT_FADE_121
     _uiState.update {
         it.copy(
             postPlayMode = PostPlayMode.AutoPlay(
                 nextEpisode = episodeForMode,
                 searching = true,
+                nuvioCPage = nuvioCPage,
             ),
+            showControls = it.showControls && !nuvioCPage,
+            showMoreDialog = it.showMoreDialog && !nuvioCPage,
             playbackEnded = false,
         )
     }
@@ -2141,6 +2145,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                         postPlayDismissedForCurrentEpisode = true,
                     )
                 }
+                nuvioCNextOff121() // [fork] round 121
                 // [fork] round 76: kept list instead of a new search; beta.7: official's preload counts too
                 showEpisodeStreamPicker(video = nextVideo, forceRefresh = !(nuvioCHasKeptNext(nextVideo.id) || wasPreloaded))
                 return@launch
@@ -2432,6 +2437,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                         playbackEnded = false,
                     )
                 }
+                if (streamToPlay.getStreamUrl().isNullOrBlank()) nuvioCNextOff121() else nuvioCNextHeld121 = false // [fork] round 121: one still to be resolved opens later
                 switchToEpisodeStream(
                     stream = streamToPlay,
                     forcedTargetVideo = nextVideo,
@@ -2452,6 +2458,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                         postPlayDismissedForCurrentEpisode = true,
                     )
                 }
+                nuvioCNextOff121() // [fork] round 121
                 showEpisodeStreamPicker(
                     video = nextVideo,
                     forceRefresh = lastError != null || selectedStream != null
@@ -2466,6 +2473,7 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
                     postPlayDismissedForCurrentEpisode = true,
                 )
             }
+            nuvioCNextOff121() // [fork] round 121
             showEpisodeStreamPicker(video = nextVideo, forceRefresh = false)
         }
     }

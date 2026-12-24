@@ -1,7 +1,15 @@
 package com.nuvio.tv.core.nuvioc
 
-/** [fork] round 120 QUEUE_120: one title in line. Nothing else is kept about it. */
-data class NuvioCQueueItem(val id: String, val type: String, val name: String, val year: Int?, val poster: String?) {
+/** [fork] round 120 QUEUE_120: one title in line. Round 121: with [episode] it is that one episode, [video] = the add-on's own name for it. */
+data class NuvioCQueueItem(
+    val id: String, val type: String, val name: String, val year: Int?, val poster: String?,
+    val season: Int? = null, val episode: Int? = null, val episodeName: String? = null, val video: String? = null
+) {
+    val single: Boolean get() = season != null && episode != null
+    /** What makes it one of its own in the line: two episodes of a show are two. */
+    val key: String get() = if (single) "$id|$season|$episode" else id
+    /** The small line under the name: "2015", or "S1 E7 \u00B7 Defiant Jazz". */
+    val detail: String get() = if (single) listOfNotNull("S$season E$episode", episodeName?.takeIf { it.isNotBlank() }).joinToString(" \u00B7 ") else year?.toString().orEmpty()
     val series: Boolean get() = type.trim().lowercase() in setOf("series", "tv", "show", "tvshow")
     val title: String get() = NuvioCRound120Rules.titled(name, year)
 }
@@ -21,7 +29,10 @@ object NuvioCQueueRules {
 
     fun encode(q: NuvioCQueueSaved?): String = if (q == null) "" else
         (listOf(listOf("1", q.at.toString(), clean(q.owner)).joinToString(F)) +
-            q.items.map { listOf(clean(it.id), clean(it.type), clean(it.name), it.year?.toString().orEmpty(), clean(it.poster)).joinToString(F) }).joinToString(L)
+            q.items.map { // an episode has four parts more; a TV on an older version leaves those lines out
+                (listOf(clean(it.id), clean(it.type), clean(it.name), it.year?.toString().orEmpty(), clean(it.poster)) +
+                    if (it.single) listOf(it.season.toString(), it.episode.toString(), clean(it.episodeName), clean(it.video)) else emptyList()).joinToString(F)
+            }).joinToString(L)
 
     fun decode(raw: String?): NuvioCQueueSaved? {
         val lines = raw?.split(L)?.takeIf { it.isNotEmpty() } ?: return null
@@ -29,9 +40,12 @@ object NuvioCQueueRules {
         if (head.size != 3 || head[0] != "1") return null
         val items = lines.drop(1).mapNotNull { l ->
             val p = l.split(F)
-            if (p.size != 5 || p[0].isEmpty() || p[1].isEmpty()) null else NuvioCQueueItem(p[0], p[1], p[2], p[3].toIntOrNull(), p[4].ifEmpty { null })
+            if ((p.size != 5 && p.size != 9) || p[0].isEmpty() || p[1].isEmpty()) return@mapNotNull null
+            val whole = NuvioCQueueItem(p[0], p[1], p[2], p[3].toIntOrNull(), p[4].ifEmpty { null })
+            if (p.size == 5) whole
+            else whole.copy(season = p[5].toIntOrNull() ?: return@mapNotNull null, episode = p[6].toIntOrNull() ?: return@mapNotNull null, episodeName = p[7].ifEmpty { null }, video = p[8].ifEmpty { null })
         }
-        return NuvioCQueueSaved(head[2], head[1].toLongOrNull() ?: return null, items.distinctBy { it.id }.take(MAX))
+        return NuvioCQueueSaved(head[2], head[1].toLongOrNull() ?: return null, items.distinctBy { it.key }.take(MAX))
     }
 
     fun encodeIntro(i: NuvioCIntroSaved?): String = if (i == null) "" else listOf("1", i.at.toString(), clean(i.owner), when (i.on) { true -> "on"; false -> "off"; null -> "" }).joinToString(F)
@@ -48,20 +62,24 @@ object NuvioCQueueRules {
 
     /** OK on a poster: in at the end, or out. Null when the line is full. */
     fun toggled(items: List<NuvioCQueueItem>, item: NuvioCQueueItem): List<NuvioCQueueItem>? = when {
-        items.any { it.id == item.id } -> items.filterNot { it.id == item.id }
+        items.any { it.key == item.key } -> items.filterNot { it.key == item.key }
         items.size >= MAX -> null
         else -> items + item
     }
 
-    fun moved(items: List<NuvioCQueueItem>, id: String, by: Int): List<NuvioCQueueItem> {
-        val at = items.indexOfFirst { it.id == id }
+    fun moved(items: List<NuvioCQueueItem>, key: String, by: Int): List<NuvioCQueueItem> {
+        val at = items.indexOfFirst { it.key == key }
         if (at < 0) return items
         val to = (at + by).coerceIn(0, items.lastIndex)
         return if (to == at) items else items.toMutableList().apply { add(to, removeAt(at)) }
     }
 
     /** 1 for the next one; null when it isn't in line. */
-    fun place(items: List<NuvioCQueueItem>, id: String): Int? = items.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.plus(1)
+    fun place(items: List<NuvioCQueueItem>, key: String): Int? = items.indexOfFirst { it.key == key }.takeIf { it >= 0 }?.plus(1)
+
+    /** The line without the episode on screen (watched by another way than the queue), [ids] = every name of its show. */
+    fun without(items: List<NuvioCQueueItem>, ids: Set<String>, season: Int?, episode: Int?): List<NuvioCQueueItem> =
+        if (season == null || episode == null) items else items.filterNot { it.single && it.id in ids && it.season == season && it.episode == episode }
 
     /** Every search add-on's answer as one list: titles named exactly so first, then those starting with it, each title once. */
     fun found(query: String, answers: List<List<NuvioCQueueItem>>): List<NuvioCQueueItem> {

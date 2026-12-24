@@ -29,11 +29,16 @@ object NuvioCQueue {
     private fun queueKey(p: Int) = "p$p:queue"
     private fun introKey(p: Int) = "p$p:intro"
 
-    private fun saved(context: Context, p: Int = NuvioCActiveProfile.id()) = NuvioCQueueRules.decode(prefs(context).getString(queueKey(p), null))
+    /** The line as last read, per profile: the player asks on every position update. */
+    private val read = java.util.concurrent.ConcurrentHashMap<Int, java.util.Optional<NuvioCQueueSaved>>()
+    private fun saved(context: Context, p: Int = NuvioCActiveProfile.id()): NuvioCQueueSaved? =
+        read.getOrPut(p) { java.util.Optional.ofNullable(NuvioCQueueRules.decode(prefs(context).getString(queueKey(p), null))) }.orElse(null)
     private fun intro(context: Context, p: Int = NuvioCActiveProfile.id()) = NuvioCQueueRules.decodeIntro(prefs(context).getString(introKey(p), null))
 
     @Synchronized private fun put(context: Context, q: NuvioCQueueSaved, p: Int = NuvioCActiveProfile.id()) {
-        prefs(context).edit { putString(queueKey(p), NuvioCQueueRules.encode(q)) }
+        val text = NuvioCQueueRules.encode(q)
+        prefs(context).edit { putString(queueKey(p), text) }
+        read[p] = java.util.Optional.ofNullable(NuvioCQueueRules.decode(text))
         _turn.value++
     }
     @Synchronized private fun put(context: Context, i: NuvioCIntroSaved, p: Int = NuvioCActiveProfile.id()) {
@@ -43,6 +48,9 @@ object NuvioCQueue {
 
     /** The line of the title known by any of [ids]. */
     fun items(context: Context, ids: Set<String>): List<NuvioCQueueItem> = saved(context)?.takeIf { it.owner in ids }?.items.orEmpty()
+
+    /** Whether there is nothing in line for any title. */
+    fun empty(context: Context): Boolean = saved(context)?.items.isNullOrEmpty()
 
     fun set(context: Context, ids: Set<String>, items: List<NuvioCQueueItem>) {
         val owner = ids.firstOrNull() ?: return
@@ -59,17 +67,22 @@ object NuvioCQueue {
     /** [next] starts from the line: the rest, and Auto skip intro, go along with it. */
     fun movedOn(context: Context, ids: Set<String>, next: NuvioCQueueItem) {
         val now = System.currentTimeMillis()
-        saved(context)?.takeIf { it.owner in ids }?.let { q -> put(context, NuvioCQueueSaved(next.id, now, q.items.filterNot { it.id == next.id })) }
+        saved(context)?.takeIf { it.owner in ids }?.let { q -> put(context, NuvioCQueueSaved(next.id, now, q.items.filterNot { it.key == next.key })) }
         intro(context)?.takeIf { it.owner in ids && it.on != null }?.let { put(context, NuvioCIntroSaved(next.id, now, it.on)) }
     }
 
     /** The title known by [ids] has played for a minute: what belongs to another one is over. */
-    fun playedAMinute(context: Context, ids: Set<String>) {
+    fun playedAMinute(context: Context, ids: Set<String>, season: Int? = null, episode: Int? = null) {
         val now = System.currentTimeMillis()
         saved(context)?.let { q ->
-            if (q.owner in ids || q.items.isEmpty()) return@let
+            if (q.owner in ids) {
+                val rest = NuvioCQueueRules.without(q.items, ids, season, episode)
+                if (rest.size != q.items.size) put(context, q.copy(at = now, items = rest))
+                return@let
+            }
+            if (q.items.isEmpty()) return@let
             // a title out of the line itself, opened from somewhere else: that is moving on too
-            val own = q.items.firstOrNull { it.id in ids }
+            val own = q.items.firstOrNull { it.id in ids && (!it.single || (it.season == season && it.episode == episode)) }
             if (own != null) movedOn(context, setOf(q.owner), own) else put(context, NuvioCQueueSaved(q.owner, now, emptyList()))
         }
         intro(context)?.let { i -> if (i.owner !in ids && i.on != null) put(context, NuvioCIntroSaved(i.owner, now, null)) }

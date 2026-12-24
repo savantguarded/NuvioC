@@ -7,8 +7,6 @@ import com.nuvio.tv.ui.screens.player.NuvioCCleanOrder
 import com.nuvio.tv.ui.screens.player.NuvioCCleanZone
 import com.nuvio.tv.ui.screens.player.NuvioCOsdButton
 import com.nuvio.tv.ui.screens.player.NuvioCOsdOrder
-import com.nuvio.tv.ui.screens.player.StreamInfoData
-import com.nuvio.tv.ui.screens.player.nuvioCInfoRows120
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -68,22 +66,6 @@ class NuvioCRound120Test {
     fun `the name under a player button stays on the screen`() {
         // a 40 dp icon, the tallest side button, in the row of 46 dp
         assertTrue(r.underName(NUVIO_C_CONTROLS_FOOT_DP_120.toFloat(), 46f, 40f, NUVIO_C_LABEL_GAP_120.toFloat(), NUVIO_C_LABEL_LINE_120.toFloat()) >= 4f)
-    }
-
-    @Test
-    fun `stream info, eight rows with one idea each`() {
-        fun rows(d: StreamInfoData, untouched: Boolean = false) =
-            nuvioCInfoRows120(d, "DV", untouched, "Off", "Inside the file", "Embedded", "Passthrough", "Decoded on the TV") { mapOf("en" to "English")[it] ?: it }
-        assertEquals(8, rows(StreamInfoData()).size)
-        assertEquals("Off", rows(StreamInfoData())[4].value)
-        val d = StreamInfoData(
-            addonName = "AIOStreams", streamName = "Torbox 4K", filename = "Film.2024.2160p.NF.WEB-DL.DDP5.1-FLUX.mkv", fileSize = 22_000_000_000L, videoCodec = "HEVC", videoWidth = 3840, videoHeight = 2160,
-            videoFrameRate = 24f, videoBitrate = 18_000_000, audioCodec = "E-AC-3 JOC", audioChannels = "5.1", audioLanguage = "en", subtitleName = "English SDH", subtitleLanguage = "en", subtitleCodec = "SRT", subtitleSource = "Embedded", playerEngine = "ExoPlayer"
-        )
-        val v = rows(d, untouched = true).map { it.value }
-        assertEquals("4K Dolby Vision \u00B7 24 fps", v[0]); assertEquals("HEVC \u00B7 18.0 Mbps", v[1]); assertEquals("Dolby Atmos 5.1 \u00B7 English", v[2]); assertEquals("Passthrough", v[3])
-        assertEquals("English SDH \u00B7 SRT \u00B7 Inside the file", v[4]); assertEquals("AIOStreams", v[6]); assertEquals("ExoPlayer", v[7])
-        assertTrue(v.none { "Torbox" in it })
     }
 
     @Test

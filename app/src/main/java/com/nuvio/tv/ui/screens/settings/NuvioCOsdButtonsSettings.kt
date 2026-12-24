@@ -82,35 +82,6 @@ internal fun NuvioCOsdStyleRow() {
     )
 }
 
-/** [fork] round 112 STREAM_INFO_112: "Info button opens", for the Modern controls. */
-@Composable
-internal fun NuvioCInfoOpensRow112() {
-    if (!NuvioCFeatures.STREAM_INFO_112 || !NuvioCFeatures.OSD_CLEAN) return
-    val context = LocalContext.current
-    val style by com.nuvio.tv.ui.screens.player.NuvioCOsdStyle.style.collectAsState()
-    if (style != com.nuvio.tv.ui.screens.player.NuvioCOsdStyle.CLEAN) return
-    var open by remember { mutableStateOf(false) }
-    var nerds by remember { mutableStateOf(com.nuvio.tv.ui.screens.player.NuvioCSimpleInfo112.nerdsFirst(context)) }
-    val simple = stringResource(R.string.nuvio_c_info112_simple)
-    val full = stringResource(R.string.nuvio_c_info112_nerds)
-    SettingsActionRow(
-        title = stringResource(R.string.nuvio_c_info112_opens),
-        subtitle = stringResource(R.string.nuvio_c_info112_opens_sub),
-        value = if (nerds) full else simple,
-        onClick = { open = true }
-    )
-    if (open) SettingsSingleChoiceDialog(
-        title = stringResource(R.string.nuvio_c_info112_opens),
-        options = listOf(
-            SettingsPickerOption(false, simple, stringResource(R.string.nuvio_c_info112_simple_desc)),
-            SettingsPickerOption(true, full, stringResource(R.string.nuvio_c_info112_nerds_desc))
-        ),
-        selectedValue = nerds,
-        onOptionSelected = { com.nuvio.tv.ui.screens.player.NuvioCSimpleInfo112.setNerdsFirst(context, it); nerds = it; open = false },
-        onDismiss = { open = false }
-    )
-}
-
 @Composable
 internal fun NuvioCOsdButtonsRow() {
     if (!NuvioCFeatures.OSD_BUTTON_ORDER) return

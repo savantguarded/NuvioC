@@ -148,7 +148,10 @@ internal fun NuvioCReviews70Row(
     val answered = st.sources.keys
     val tabs = NuvioCRound70Rules.reviewTabs(answered)
     var tab by remember(meta.id) { mutableStateOf(NuvioCRound70Rules.TRAKT) }
-    val shownSource = if (tab in answered) tab else NuvioCRound70Rules.SOURCE_ORDER.firstOrNull { it in answered } ?: tab
+    // [fork] round 121 REVIEWS_FIRST_TAB_121: without Trakt the source that answered first stayed open, also as the second tab
+    var picked by remember(meta.id) { mutableStateOf(false) }
+    val follows = com.nuvio.tv.NuvioCFeatures.REVIEWS_FIRST_TAB_121 && !picked
+    val shownSource = if (tab in answered && !follows) tab else NuvioCRound70Rules.SOURCE_ORDER.firstOrNull { it in answered } ?: tab
     LaunchedEffect(shownSource) { tab = shownSource }
     var newest by remember { mutableStateOf(false) }
     val list = remember(st, shownSource, newest) {
@@ -216,7 +219,7 @@ internal fun NuvioCReviews70Row(
 
     Column(
         Modifier.fillMaxWidth().padding(top = 20.dp, bottom = NuvioTheme.spacing.sm)
-            .onFocusChanged { rowHasFocus = it.hasFocus }
+            .onFocusChanged { rowHasFocus = it.hasFocus; if (it.hasFocus) picked = true } // [fork] round 121: nothing changes under you
     ) {
         Text("Reviews", style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary,
             modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin))
@@ -264,7 +267,7 @@ internal fun NuvioCReviews70Row(
             NuvioCRound70Rules.SOURCE_ORDER.forEach { t ->
                 AnimatedVisibility(visible = t in tabs, enter = fadeIn(tween(220)), exit = fadeOut(tween(120))) {
                     val label = when (t) { NuvioCRound70Rules.TRAKT -> "Trakt"; NuvioCRound70Rules.IMDB -> "IMDb"; else -> "TMDB" }
-                    ReviewPill(label, t == shownSource, listOfNotNull(tabReq(t), rowEntryFocusRequester.takeIf { !v71 && tabs.isNotEmpty() && t == tabs.first() })) { tab = t }
+                    ReviewPill(label, t == shownSource, listOfNotNull(tabReq(t), rowEntryFocusRequester.takeIf { !v71 && tabs.isNotEmpty() && t == tabs.first() })) { tab = t; picked = true }
                 }
             }
             Box {

@@ -309,7 +309,6 @@ fun PlayerScreen(
     } // [fork] round 118 part
     val nuvioCOsdAnchor = remember { NuvioCOsdAnchor() } // [fork] where the seek bar is, for Skip Intro
     val nuvioCCast = remember { NuvioCOsdCastState() } // [fork] round 28 osd_cast
-    androidx.compose.runtime.DisposableEffect(Unit) { NuvioCSimpleInfo112.open = false; onDispose { NuvioCSimpleInfo112.open = false } } // [fork] round 112
     LaunchedEffect(nuvioCCast.open || nuvioCSideOpen120) { viewModel.onCastPanelChanged(nuvioCCast.open || nuvioCSideOpen120) } // [fork] round 29: Cast acts like the other OSD panels
     val nuvioCCastScope = androidx.compose.runtime.rememberCoroutineScope() // [fork] round 28 osd_cast
     val nuvioCLift = remember { NuvioCOsdState() } // [fork] OSD layout facts + subtitle lift (OSD and pause screen share it)
@@ -505,6 +504,8 @@ fun PlayerScreen(
             viewModel.onEvent(PlayerEvent.OnDismissStillWatchingPrompt)
         } else if (uiState.showControls) {
             viewModel.hideControls()
+        } else if (viewModel.nuvioCInfoBack121(uiState)) { // [fork] round 121: Stream info was up and is gone
+            Unit
         } else {
             exitPlayer()
         }
@@ -736,7 +737,7 @@ fun PlayerScreen(
             nuvioCFocus.forget() // [fork] controls closed on their own: next open starts on Play/Pause
             // When controls are hidden, let skip intro button take focus if visible
             val skipVisible = uiState.activeSkipInterval != null && !uiState.skipIntervalDismissed
-            val nextEpisodeVisible = uiState.postPlayMode is PostPlayMode.AutoPlay
+            val nextEpisodeVisible = uiState.nuvioCNextCard121 // [fork] round 121: was postPlayMode is AutoPlay
             if (!skipVisible && !nextEpisodeVisible) {
                 try {
                     containerFocusRequester.requestFocus()
@@ -1151,8 +1152,8 @@ fun PlayerScreen(
                             true
                         }
                         KeyEvent.KEYCODE_INFO -> {
-                            if (com.nuvio.tv.NuvioCFeatures.STREAM_INFO_112 && NuvioCPanels70.on && !uiState.showStreamInfoOverlay) { // [fork] round 112: the Modern page here too
-                                NuvioCSimpleInfo112.open = true
+                            if (nuvioCStreamInfo121 && !uiState.showStreamInfoOverlay) { // [fork] round 121: the Modern panel here too
+                                viewModel.nuvioCInfoPressed121(uiState)
                             } else if (uiState.showStreamInfoOverlay) {
                                 viewModel.onEvent(PlayerEvent.OnDismissStreamInfo)
                                 if (hideControlsAfterStreamInfo) {
@@ -1205,7 +1206,7 @@ fun PlayerScreen(
         var seekClearancePx by remember { mutableFloatStateOf(0f) }
         val subtitleClearanceGapPx = with(LocalDensity.current) { SUBTITLE_CONTROLS_GAP.toPx() }
         val postPlayOverlayMode = uiState.postPlayMode.takeIf {
-            uiState.error == null &&
+            uiState.error == null && uiState.nuvioCNext121 == null && // [fork] round 121
                 !postPlayRecommendationState.isVisible &&
                 postPlayRecommendationState.recommendation == null &&
                 !shouldConfirmNextEpisodeOnEnd &&
@@ -1439,10 +1440,11 @@ fun PlayerScreen(
             )
         }
 
+        val nuvioCStill121 = rememberNuvioCNextStill121(uiState) { runCatching { containerFocusRequester.requestFocus() } } // [fork] round 121 NEXT_FADE_121
         LoadingOverlay(
-            visible = (uiState.showLoadingOverlay || uiState.showEpisodeAutoPlayLoadingOverlay) &&
+            visible = (uiState.showLoadingOverlay || uiState.showEpisodeAutoPlayLoadingOverlay || uiState.nuvioCNext121 != null) &&
                 uiState.error == null && !postPlayRecommendationState.isVisible,
-            backdropUrl = uiState.backdrop,
+            backdropUrl = nuvioCStill121 ?: uiState.backdrop,
             logoUrl = uiState.logo,
             title = uiState.title,
             message = if (uiState.isEpisodeAutoPlaySearching) {
@@ -1450,7 +1452,7 @@ fun PlayerScreen(
             } else {
                 uiState.loadingMessage.takeIf { (uiState.showPlayerLoadingStatus || uiState.isTorrentStream) && !com.nuvio.tv.NuvioCFeatures.LOADING_BAND } // [fork] round 36: no buffering text with the band
             },
-            progress = uiState.loadingProgress.takeUnless { uiState.isEpisodeAutoPlaySearching },
+            progress = uiState.loadingProgress.takeUnless { uiState.isEpisodeAutoPlaySearching || uiState.nuvioCNext121 != null },
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(2f),
@@ -1540,7 +1542,9 @@ fun PlayerScreen(
                 .nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork] media info panel dims with the OSD
         )
 
-        if (com.nuvio.tv.NuvioCFeatures.STATS_PANEL_RIGHT && uiState.playerStatsHudEnabled && uiState.playerStatsHudButtonAvailable && uiState.error == null &&
+        if (nuvioCStreamInfo121) NuvioCStreamInfoPanel121( // [fork] round 121
+            viewModel, uiState, postPlayRecommendationState.isVisible || uiState.nuvioCNext121 != null, nuvioCHdr, Modifier.align(Alignment.BottomEnd).zIndex(2.75f)
+        ) else if (com.nuvio.tv.NuvioCFeatures.STATS_PANEL_RIGHT && uiState.playerStatsHudEnabled && uiState.playerStatsHudButtonAvailable && uiState.error == null &&
             !(com.nuvio.tv.NuvioCFeatures.STATS_PANEL_SAFE && uiState.showLoadingOverlay)) { // [fork] round 32: not over the loading screen
             // [fork] round 54 hud_fixed: one box whether the controls show or not: from just under the clock to just
             // above the seek bar (its last measured top, kept after the controls hide), so the size never changes
@@ -1667,7 +1671,7 @@ fun PlayerScreen(
         )
         com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         SkipIntroButton(
-            interval = if (uiState.showPauseOverlay || uiState.showLoadingOverlay || postPlayRecommendationState.isVisible ||
+            interval = if (uiState.showPauseOverlay || uiState.showLoadingOverlay || uiState.nuvioCNext121 != null || postPlayRecommendationState.isVisible ||
                 (com.nuvio.tv.NuvioCFeatures.SKIP_INTRO_PANEL_HIDE && (uiState.showSubtitleOverlay || uiState.showAudioOverlay || // [fork] round 71: no Skip Intro over an open panel
                     uiState.showSourcesPanel || uiState.showEpisodesPanel || uiState.showChaptersPanel || uiState.showPartyPanel ||
                     uiState.showSubtitleDelayOverlay || uiState.showSubtitleStylePanel || uiState.showSpeedDialog || uiState.showMoreDialog || nuvioCCast.open || nuvioCSideOpen120))) {
@@ -2184,17 +2188,6 @@ fun PlayerScreen(
                 }
             }
         )
-        NuvioCSimpleInfoPanel112( // [fork] round 112
-            viewModel = viewModel,
-            hdrDim = nuvioCHdr,
-            onNerds = { viewModel.nuvioCToggleHud(uiState) },
-            onClosed = {
-                viewModel.scheduleHideControls()
-                if (uiState.showControls) nuvioCCastScope.launch {
-                    runCatching { nuvioCFocus.restore(playPauseFocusRequester) { viewModel.onEvent(PlayerEvent.OnShowMoreDialog) } }
-                }
-            }
-        )
         NuvioCOsdCastPanel(
             state = nuvioCCast,
             cast = uiState.castMembers,
@@ -2266,6 +2259,7 @@ fun PlayerScreen(
                         viewModel.onEvent(PlayerEvent.OnEpisodeSelected(it, manualSelection = true))
                     },
                     onStreamSelected = { viewModel.onEvent(PlayerEvent.OnEpisodeStreamSelected(it)) },
+                    nuvioCQueue = rememberNuvioCEpisodeQueue121(viewModel), // [fork] round 121
                     modifier = (if (NuvioCPanels70.on && !nuvioCEpOfficial74) Modifier.align(Alignment.BottomEnd).padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)) else Modifier.align(Alignment.CenterEnd)).nuvioCHdrDim(nuvioCHdr, isolated = true) // [fork]; round 70 bottom right
                 )
                 }
@@ -4145,7 +4139,6 @@ private fun NuvioCCleanControls(
     onHideControls: () -> Unit,
     reportCodeVisible: Boolean
 ) {
-    val nuvioCInfoContext = LocalContext.current // [fork] round 112
     // [fork] round 47: zones, centred Play, own order, overflow into More (the round 46 layout was removed 2026-11-20)
     NuvioCCleanControlsV2(
         uiState, viewModel, hasDuration, playPauseFocusRequester, streamInfoFocusRequester, progressUpTarget,
@@ -4155,7 +4148,7 @@ private fun NuvioCCleanControls(
         onSwitchEngine, onReportPlaybackIssue, onOpenInExternalPlayer,
         // [fork] round 53 modern_info_hud: the Modern Info button (and its More line) shows the HUD only; the remote's
         // INFO key keeps official stream info
-        if (com.nuvio.tv.NuvioCFeatures.MODERN_INFO_HUD) ({ viewModel.nuvioCInfoPressed112(nuvioCInfoContext, uiState) }) else onShowStreamInfo,
+        if (com.nuvio.tv.NuvioCFeatures.MODERN_INFO_HUD) ({ viewModel.nuvioCInfoPressed121(uiState) }) else onShowStreamInfo,
         onResetHideTimer, onHideControls,
         reportCodeVisible
     )

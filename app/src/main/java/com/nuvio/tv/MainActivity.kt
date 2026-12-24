@@ -269,6 +269,9 @@ data class DrawerItem(
     val icon: ImageVector? = null
 )
 
+/** [fork] round 121 HOME_RETURN_121: from the first to the second without a cross-fade: two pages at once lost the focus. */
+private val NUVIO_C_CONCIERGE_BACK_121 = if (com.nuvio.tv.NuvioCFeatures.HOME_RETURN_121) Screen.Concierge.route to Screen.Home.route else null
+
 private data class MainUiPrefs(
     val theme: AppTheme = AppTheme.WHITE,
     val customThemeColors: CustomThemeColors = CustomThemeColors.Default,
@@ -293,6 +296,16 @@ private data class MainUiPrefs(
     val landscapePosterMode: Boolean = false,
     val alwaysBackdropWithLogo: Boolean = false
 )
+
+/** [fork] round 121 PROFILE_STILL_121: [content] in the look of [prefs]. */
+@Composable
+private fun NuvioCHeldLook121(prefs: MainUiPrefs, content: @Composable () -> Unit) {
+    if (!com.nuvio.tv.NuvioCFeatures.PROFILE_STILL_121) { content(); return }
+    NuvioTheme(
+        appTheme = prefs.theme, customThemeColors = prefs.customThemeColors, appFont = prefs.font, amoledMode = prefs.amoledMode,
+        amoledSurfacesMode = prefs.amoledSurfacesMode, settingsUiStyle = prefs.settingsUiStyle
+    ) { CompositionLocalProvider(LocalMemberAccess provides prefs.memberAccess, content = content) }
+}
 
 @AndroidEntryPoint
 open class MainActivity : ComponentActivity() {
@@ -495,6 +508,8 @@ open class MainActivity : ComponentActivity() {
             // and whether the profile screen is still dissolving into it (it stays under the start-up screen until then).
             val nuvioCSplashAlpha = remember { androidx.compose.animation.core.Animatable(0f) }
             var nuvioCDissolving by remember { mutableStateOf(false) }
+            val nuvioCCovered121 by remember { androidx.compose.runtime.derivedStateOf { nuvioCSplashAlpha.value > 0f } } // [fork] round 121 PROFILE_STILL_121
+            val nuvioCLook121 = remember { arrayOfNulls<MainUiPrefs>(1) }
             // [fork] round 27b startup_to_profiles: when the last launch went to the profile screen, this one opens
             // straight onto it. Official shows the start-up screen while the saved profiles load (the app briefly
             // thinks there is one default profile), so it flashed before the profile screen.
@@ -748,6 +763,10 @@ open class MainActivity : ComponentActivity() {
                     addonRepository.getInstalledAddons()
                 }.collectAsState(initial = null)
             }
+            // [fork] round 121: a profile pick empties these until the new profile's are read; the profile page and the start-up screen
+            // keep the look they had
+            if (com.nuvio.tv.NuvioCFeatures.PROFILE_STILL_121 && mainUiPrefs.hasChosenLayout != null && !nuvioCCovered121 && !nuvioCDissolving &&
+                !(splashTriggered && !hasSelectedProfileThisSession)) nuvioCLook121[0] = mainUiPrefs
             val discoverLocation = mainUiPrefs.discoverLocation
             val hideCalendar = mainUiPrefs.hideCalendar
 
@@ -960,7 +979,7 @@ open class MainActivity : ComponentActivity() {
                     if (shouldShowProfileSelection) {
                         androidx.compose.runtime.SideEffect { nuvioCPickerShown = true } // [fork] startup_to_profiles
                         startupDestination = if (splashTriggered) StartupDestination.Loading else StartupDestination.ProfileSelection
-                        ProfileSelectionScreen(
+                        NuvioCHeldLook121(nuvioCLook121[0] ?: mainUiPrefs) { ProfileSelectionScreen( // [fork] round 121
                             onProfileClicked = {
                                 splashTriggered = true
                                 if (com.nuvio.tv.NuvioCFeatures.STARTUP_SETTLE_TRANSITION && startupSplashEnabled) nuvioCDissolving = true // [fork]
@@ -986,7 +1005,7 @@ open class MainActivity : ComponentActivity() {
                                     startupSyncService.requestSyncNow()
                                 }
                             }
-                        )
+                        ) }
                     } else {
 
                     val layoutChosen = mainUiPrefs.hasChosenLayout
@@ -1824,7 +1843,7 @@ open class MainActivity : ComponentActivity() {
                         }
                     }
                     if (splashAlpha > 0f) {
-                        com.nuvio.tv.ui.components.StartupSplashScreen(
+                        NuvioCHeldLook121(nuvioCLook121[0] ?: mainUiPrefs) { com.nuvio.tv.ui.components.StartupSplashScreen( // [fork] round 121
                             profileColorHex = splashBackground.profileColorHex,
                             profileBackgroundUrl = splashBackground.backgroundUrl,
                             backgroundCacheKey = splashBackground.backgroundCacheKey,
@@ -1837,7 +1856,7 @@ open class MainActivity : ComponentActivity() {
                                 }
                             }
                                 else Modifier.graphicsLayer { alpha = splashAlpha }
-                        )
+                        ) }
                     }
                     // [fork] beta.7 launch order (owner's pick 2026-12-16): official's launch animation plays first, over
                     // whatever is beneath (the profile screen, or our start-up screen when no profile pick is due).
@@ -2877,7 +2896,8 @@ private fun ModernSidebarScaffold(
                 NuvioNavHost(
                     navController = navController,
                     startDestination = startDestination,
-                    hideBuiltInHeaders = hideBuiltInHeaders
+                    hideBuiltInHeaders = hideBuiltInHeaders,
+                    immediateBackRoutes = NUVIO_C_CONCIERGE_BACK_121 // [fork] round 121 HOME_RETURN_121
                 )
             }
         }

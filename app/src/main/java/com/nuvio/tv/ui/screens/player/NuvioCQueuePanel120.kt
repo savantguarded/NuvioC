@@ -1,14 +1,16 @@
 package com.nuvio.tv.ui.screens.player
 
-// [fork] Nuvio C round 120 QUEUE_120: the queue's button and panel in the Modern controls. Posters only, four across, one row of
-// tabs. Up next: OK picks a poster up, the arrows move it, OK drops it, holding OK takes it out. The other tabs: OK adds, OK
-// again takes out. Back goes to the tabs, Back again closes. Its own window, built when it opens; a tab asks when it is
-// opened, once per sitting (NuvioCQueueViewModel120), and the posters leave the memory with the panel.
+// [fork] Nuvio C round 120 QUEUE_120, round 121: the queue's button and panel in the Modern controls. Rows in the
+// frame and place of the other panels. Up next: OK picks a row up, Up and Down move it, OK drops it; Right and OK, or holding
+// OK, takes it out. The other tabs: OK adds, OK again takes out; a show opens its episodes. Back goes a step out, then to the
+// tabs, then closes. Its own window, built when it opens; a tab asks when it is opened, once per sitting
+// (NuvioCQueueViewModel120), and the pictures leave the memory with the panel.
 
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -18,26 +20,30 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +62,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -74,6 +79,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import coil3.SingletonImageLoader
@@ -85,10 +92,10 @@ import com.nuvio.tv.R
 import com.nuvio.tv.core.nuvioc.NuvioCQueueItem
 import com.nuvio.tv.core.nuvioc.NuvioCQueueRules
 import com.nuvio.tv.data.nuvioc.NuvioCQueue
+import com.nuvio.tv.domain.model.Video
 import com.nuvio.tv.ui.components.NuvioCMessage112
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.NuvioTheme
-import com.nuvio.tv.ui.util.rememberLongPressKeyTracker
 import kotlinx.coroutines.delay
 
 // ---- the Modern controls' measures (CONTROLS_LOWER_120); the sum is checked in NuvioCRound120Test ----
@@ -102,8 +109,8 @@ internal val NUVIO_C_CONTROLS_FOOT get() = if (NuvioCFeatures.CONTROLS_LOWER_120
 
 internal object NuvioCQueueOpen120 { var open by mutableStateOf(false) }
 
-/** Stream info's plain page or the queue stands open. */
-internal val nuvioCSideOpen120: Boolean get() = NuvioCSimpleInfo112.open || NuvioCQueueOpen120.open
+/** The queue stands open. */
+internal val nuvioCSideOpen120: Boolean get() = NuvioCQueueOpen120.open
 
 /** What the button does; null where there is no queue (Live TV, files without a title, a Watch Party). */
 @Composable
@@ -117,19 +124,44 @@ private val OPEN: () -> Unit = { NuvioCQueueOpen120.open = true }
 
 internal enum class NuvioCQueueTab120(val label: Int, val none: Int) {
     NEXT(R.string.nuvio_c_queue_up_next, R.string.nuvio_c_queue_empty),
-    LIKE(R.string.nuvio_c_queue_like, R.string.nuvio_c_queue_none_like),
+    EPISODES(R.string.cd_episodes, R.string.nuvio_c_queue_none_search), // round 121: on a show, in Collection's place
     COLLECTION(R.string.nuvio_c_queue_collection, R.string.nuvio_c_queue_none_collection),
+    LIKE(R.string.nuvio_c_queue_like, R.string.nuvio_c_queue_none_like),
     LIBRARY(R.string.nuvio_c_queue_library, R.string.nuvio_c_queue_none_library),
     SEARCH(R.string.nuvio_c_queue_search, R.string.nuvio_c_queue_none_search)
 }
 
 private val QUIET = Color.White.copy(alpha = 0.72f)
-private val POSTER = RoundedCornerShape(6.dp)
+private val PICTURE = RoundedCornerShape(6.dp)
 private val PILL = RoundedCornerShape(50)
-private const val NOW = "\u0000now"
-private const val ACROSS = 4
+private val ROW_H = 58.dp
 
 private fun isOk(code: Int) = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || code == AndroidKeyEvent.KEYCODE_ENTER || code == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
+
+/** What the player's Episodes panel needs to put a held episode in line. Null where there is no queue. */
+internal class NuvioCEpisodeQueue121(private val context: android.content.Context, private val controller: PlayerRuntimeController) {
+    private val ids = controller.nuvioCTitleIds120()
+    private fun item(v: Video): NuvioCQueueItem? = controller.nuvioCOwnShow121()?.let { nuvioCEpisodeItem121(it, v) }
+    fun offers(v: Video): Boolean = item(v) != null
+    fun has(v: Video): Boolean = item(v)?.let { NuvioCQueueRules.place(NuvioCQueue.items(context, ids), it.key) } != null
+    fun toggle(v: Video) {
+        val item = item(v) ?: return
+        val now = NuvioCQueue.items(context, ids)
+        val then = NuvioCQueueRules.toggled(now, item)
+        if (then != null) NuvioCQueue.set(context, ids, then)
+        val said = if (then == null) context.getString(R.string.nuvio_c_queue_full, NuvioCQueueRules.MAX)
+            else context.getString(if (then.size > now.size) R.string.nuvio_c_queue_added else R.string.nuvio_c_queue_taken_out, "S${item.season} E${item.episode}")
+        NuvioCMessage112.makeText(context, said, android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
+@Composable
+internal fun rememberNuvioCEpisodeQueue121(viewModel: PlayerViewModel): NuvioCEpisodeQueue121? {
+    if (!NuvioCFeatures.QUEUE_120 || !NuvioCFeatures.QUEUE_EPISODE_121 || !NuvioCPanels70.on) return null
+    val context = LocalContext.current
+    val controller = viewModel.controller
+    return remember(controller) { if (controller.party.state.value.party != null || controller.nuvioCTitleIds120().isEmpty()) null else NuvioCEpisodeQueue121(context, controller) }
+}
 
 @Composable
 internal fun NuvioCQueuePanel120(viewModel: PlayerViewModel, hdrDim: Boolean, onClosed: () -> Unit) {
@@ -141,8 +173,8 @@ internal fun NuvioCQueuePanel120(viewModel: PlayerViewModel, hdrDim: Boolean, on
         SideEffect { window?.setWindowAnimations(0); window?.setDimAmount(0f) }
         val shown = remember { MutableTransitionState(false).apply { targetState = true } }
         Box(Modifier.fillMaxSize()) {
-            AnimatedVisibility(visibleState = shown, enter = NuvioCPanelMotion74.enter(false), modifier = Modifier.align(Alignment.TopEnd)) {
-                Panel(viewModel, Modifier.padding(top = 85.dp, end = 31.dp).nuvioCHdrDim(hdrDim, isolated = true).width(380.dp).clip(NuvioCPanels69.SHAPE).background(NuvioCPanels69.FILL).padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 9.dp), close)
+            AnimatedVisibility(visibleState = shown, enter = NuvioCPanelMotion74.enter(false), modifier = Modifier.align(Alignment.BottomEnd)) {
+                Panel(viewModel, Modifier.padding(bottom = NuvioCPanels69.real(NuvioCPanels70.BOTTOM - NuvioCPanels69.EDGE)).nuvioCHdrDim(hdrDim, isolated = true).nuvioCPanel70(NuvioCPanels69.WIDE), close)
             }
         }
     }
@@ -156,177 +188,261 @@ private fun Panel(viewModel: PlayerViewModel, modifier: Modifier, onClose: () ->
     val ids = remember { controller.nuvioCTitleIds120() }
     val turn by NuvioCQueue.turn.collectAsState()
     val saved = remember(turn) { NuvioCQueue.items(context, ids) }
-    /** While a poster is up in the air: the line as it would be. */
+    /** While a row is up in the air: the line as it would be. */
     var lifted by remember { mutableStateOf<String?>(null) }
     var order by remember { mutableStateOf<List<NuvioCQueueItem>>(emptyList()) }
     val line = if (lifted != null) order else saved
 
+    val ownShow = remember { controller.nuvioCOwnShow121() }
+    val shownTabs = remember { NuvioCQueueTab120.entries.filter { it != (if (ownShow != null) NuvioCQueueTab120.COLLECTION else NuvioCQueueTab120.EPISODES) } }
     var tab by remember { mutableStateOf(NuvioCQueueTab120.NEXT) }
     var at by remember { mutableStateOf(NuvioCQueueTab120.NEXT) }
     var onTabs by remember { mutableStateOf(true) }
-    var focused by remember { mutableStateOf<NuvioCQueueItem?>(null) }
+    /** The show whose episodes stand open in a list of titles. */
+    var picked by remember { mutableStateOf<NuvioCQueueItem?>(null) }
+    /** The focused row's cross is on, so OK takes it out. */
+    var cross by remember { mutableStateOf(false) }
+    /** A held OK that took a row out does nothing more until it is let go. */
+    val letGo = remember { booleanArrayOf(false) }
     val tabs = remember { NuvioCQueueTab120.entries.map { FocusRequester() } }
-    val posters = remember { HashMap<String, FocusRequester>() }
+    val rows = remember { HashMap<String, FocusRequester>() }
     val pictures = remember { HashSet<String>() }
     DisposableEffect(Unit) {
         onDispose { SingletonImageLoader.get(context).memoryCache?.let { cache -> pictures.forEach { cache.remove(MemoryCache.Key(it)) } } }
     }
     LaunchedEffect(Unit) { tabs[0].requestFocusAfterFrames() }
-    LaunchedEffect(at) { if (at != tab) { delay(260); tab = at; focused = null } } // passing over a tab doesn't open it
+    LaunchedEffect(at) { if (at != tab) { delay(260); picked = null; tab = at } } // passing over a tab doesn't open it
     LaunchedEffect(tab) { vm.open(tab, controller, ids) { viewModel.nuvioCRelated120() } }
+    val show = picked ?: ownShow?.takeIf { tab == NuvioCQueueTab120.EPISODES }
+    LaunchedEffect(show?.id) { show?.let { vm.openShow(it, controller) } }
 
     fun drop() {
         if (lifted == null) return
         if (order != saved) NuvioCQueue.set(context, ids, order)
         lifted = null
     }
-
-    val nowName = remember { controller.uiState.value.let { it.contentName ?: it.title } }
-    val now = remember { NuvioCQueueItem(NOW, controller.contentType.orEmpty(), nowName, controller.uiState.value.releaseYear?.let(NuvioCQueueRules::year), controller.navigationArgs.poster) }
-    val list: List<NuvioCQueueItem>? = when (tab) {
-        NuvioCQueueTab120.NEXT -> if (line.isEmpty()) emptyList() else listOf(now) + line
-        else -> vm.lists[tab]
+    fun toggle(item: NuvioCQueueItem) {
+        NuvioCQueueRules.toggled(saved, item)?.let { NuvioCQueue.set(context, ids, it) }
+            ?: NuvioCMessage112.makeText(context, context.getString(R.string.nuvio_c_queue_full, NuvioCQueueRules.MAX), android.widget.Toast.LENGTH_SHORT).show()
+    }
+    fun takeOut(item: NuvioCQueueItem) {
+        lifted = null; cross = false
+        val i = saved.indexOfFirst { it.key == item.key }
+        val beside = saved.getOrNull(i + 1) ?: saved.getOrNull(i - 1)
+        // the focus first, so it never falls out of the panel with the row
+        runCatching { (beside?.let { rows[it.key] } ?: tabs[0]).requestFocus() }
+        NuvioCQueue.set(context, ids, saved.filterNot { it.key == item.key })
+    }
+    /** Back out of a show: the focus on its row again. */
+    var returnTo by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(returnTo, picked) {
+        val key = returnTo ?: return@LaunchedEffect
+        if (picked != null) return@LaunchedEffect
+        if (rows[key]?.requestFocusAfterFrames() != true) runCatching { tabs[tab.ordinal].requestFocus() }
+        returnTo = null
     }
 
     Column(modifier.onPreviewKeyEvent { e ->
         val n = e.nativeKeyEvent
+        if (letGo[0] && isOk(n.keyCode)) { if (n.action == AndroidKeyEvent.ACTION_UP) letGo[0] = false; return@onPreviewKeyEvent true }
         if (n.keyCode != AndroidKeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
         if (n.action == AndroidKeyEvent.ACTION_UP) {
-            if (lifted != null) drop() else if (!onTabs) runCatching { tabs[tab.ordinal].requestFocus() } else onClose()
+            if (lifted != null) drop()
+            else if (picked != null) { returnTo = picked?.key; runCatching { tabs[tab.ordinal].requestFocus() }; picked = null }
+            else if (!onTabs) runCatching { tabs[tab.ordinal].requestFocus() } else onClose()
         }
         true
     }) {
-        Text(stringResource(R.string.nuvio_c_queue), Modifier.padding(start = 4.dp), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+        Text(
+            listOfNotNull(stringResource(R.string.nuvio_c_queue), picked?.name).joinToString(" \u00B7 ").uppercase(), Modifier.padding(start = 4.dp, top = 2.dp),
+            style = nuvioCPanelHeadingStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
         Row(
-            Modifier.padding(top = 7.dp, start = 1.dp).focusProperties { onEnter = { tabs[tab.ordinal].requestFocus() } }.onFocusChanged { onTabs = it.hasFocus }.focusGroup(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            Modifier.padding(top = 7.dp).focusProperties { onEnter = { tabs[tab.ordinal].requestFocus() } }.onFocusChanged { onTabs = it.hasFocus }.focusGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            NuvioCQueueTab120.entries.forEach { t ->
+            shownTabs.forEach { t ->
                 Tab(stringResource(t.label), t == tab, Modifier.focusRequester(tabs[t.ordinal]).onPreviewKeyEvent { e -> // Down before the tab has opened opens it first
                     val n = e.nativeKeyEvent
-                    if (n.keyCode == AndroidKeyEvent.KEYCODE_DPAD_DOWN && at != tab) { if (n.action == AndroidKeyEvent.ACTION_DOWN) { tab = at; focused = null }; true } else false
-                }, onFocus = { at = t; focused = null }) { at = t; tab = t }
+                    if (n.keyCode == AndroidKeyEvent.KEYCODE_DPAD_DOWN && at != tab) { if (n.action == AndroidKeyEvent.ACTION_DOWN) { picked = null; tab = at }; true } else false
+                }, onFocus = { at = t }) { at = t; if (tab != t) picked = null; tab = t }
             }
         }
-        if (tab == NuvioCQueueTab120.SEARCH) SearchField120(vm.query, { vm.search(it) }, viewModel, Modifier.padding(top = 9.dp))
-        val f = focused
-        Row(Modifier.fillMaxWidth().padding(start = 3.dp, end = 3.dp, top = 9.dp).height(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (f != null) {
-                Text(f.title, Modifier.weight(1f), fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val hint = when {
-                    f.id == NOW -> null
-                    lifted != null -> R.string.nuvio_c_queue_hint_move
-                    tab == NuvioCQueueTab120.NEXT -> R.string.nuvio_c_queue_hint_pick
-                    NuvioCQueueRules.place(line, f.id) != null -> R.string.nuvio_c_queue_hint_out
-                    else -> R.string.nuvio_c_queue_hint_add
-                }
-                if (hint != null) Text(stringResource(hint), fontSize = 10.sp, lineHeight = 14.sp, color = QUIET, maxLines = 1)
-            }
-        }
-        if (list.isNullOrEmpty()) {
-            val waiting = list == null
-            Text(
-                if (waiting || (tab == NuvioCQueueTab120.SEARCH && vm.query.trim().length < 2)) "" else stringResource(tab.none),
-                Modifier.padding(start = 3.dp, top = 4.dp, bottom = 14.dp), fontSize = 12.sp, lineHeight = 17.sp, color = QUIET, maxLines = 2
-            )
+        val state = remember(tab) { LazyListState() } // stays while a show's episodes stand in its place
+        if (show != null) {
+            Episodes121(vm.shows[show.id], line, controller, picked != null, rows, pictures, Modifier.weight(1f), onOk = { toggle(it) })
             return@Column
         }
-        val grid = rememberLazyGridState()
-        LaunchedEffect(tab, if (tab == NuvioCQueueTab120.SEARCH) list else null) { runCatching { grid.scrollToItem(0) } }
-        LaunchedEffect(lifted, order) { // the poster in the air stays in sight, and keeps the focus
-            val id = lifted ?: return@LaunchedEffect
-            val i = order.indexOfFirst { it.id == id } + 1
-            val seen = grid.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
-            if (seen == null || seen.offset.y < 0 || seen.offset.y + seen.size.height > grid.layoutInfo.viewportEndOffset) runCatching { grid.animateScrollToItem(i / ACROSS * ACROSS) }
-            posters[id]?.requestFocusAfterFrames()
+        if (tab == NuvioCQueueTab120.SEARCH) SearchField120(vm.query, { vm.search(it) }, viewModel, Modifier.padding(top = 9.dp, start = 1.dp, end = 1.dp))
+        val list: List<NuvioCQueueItem>? = if (tab == NuvioCQueueTab120.NEXT) line else vm.lists[tab]
+        if (list.isNullOrEmpty()) {
+            if (list != null && !(tab == NuvioCQueueTab120.SEARCH && vm.query.trim().length < 2)) Said(stringResource(tab.none))
+            return@Column
         }
-        LazyVerticalGrid(
-            GridCells.Fixed(ACROSS), Modifier.fillMaxWidth().padding(top = 5.dp).heightIn(max = 262.dp), state = grid,
-            contentPadding = PaddingValues(3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            itemsIndexed(list, key = { _, q -> q.id }) { _, item ->
-                val up = lifted == item.id
-                Poster(
-                    item, place = if (item.id == NOW) null else NuvioCQueueRules.place(line, item.id), playing = item.id == NOW, up = up,
-                    modifier = Modifier.animateItem().focusRequester(posters.getOrPut(item.id) { FocusRequester() }), pictures = pictures, onFocus = { focused = item },
-                    onArrow = arrow@{ by ->
-                        if (!up) return@arrow false
-                        order = NuvioCQueueRules.moved(order, item.id, by)
-                        true
-                    },
-                    onOk = {
-                        if (item.id == NOW) Unit
-                        else if (tab == NuvioCQueueTab120.NEXT) { if (up) drop() else { order = saved; lifted = item.id } }
-                        else NuvioCQueueRules.toggled(saved, item)?.let { NuvioCQueue.set(context, ids, it) }
-                            ?: NuvioCMessage112.makeText(context, context.getString(R.string.nuvio_c_queue_full, NuvioCQueueRules.MAX), android.widget.Toast.LENGTH_SHORT).show()
-                    },
-                    onHold = {
-                        if (tab == NuvioCQueueTab120.NEXT && item.id != NOW) {
-                            lifted = null
-                            val i = saved.indexOfFirst { it.id == item.id }
-                            val beside = saved.getOrNull(i + 1) ?: saved.getOrNull(i - 1)
-                            // the focus first, so it never falls out of the panel with the poster
-                            runCatching { (beside?.let { posters[it.id] } ?: tabs[0]).requestFocus() }
-                            NuvioCQueue.set(context, ids, saved.filterNot { it.id == item.id })
+        LaunchedEffect(tab, if (tab == NuvioCQueueTab120.SEARCH) list else null) { if (returnTo == null) runCatching { state.scrollToItem(0) } }
+        LaunchedEffect(lifted, order) { // the row in the air stays in sight, and keeps the focus
+            val key = lifted ?: return@LaunchedEffect
+            val i = order.indexOfFirst { it.key == key }
+            val seen = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }
+            if (seen == null || seen.offset < 0 || seen.offset + seen.size > state.layoutInfo.viewportEndOffset) runCatching { state.animateScrollToItem((i - 1).coerceAtLeast(0)) }
+            rows[key]?.requestFocusAfterFrames()
+        }
+        val next = tab == NuvioCQueueTab120.NEXT
+        val follows = stringResource(R.string.nuvio_c_queue_next_unwatched)
+        NuvioCPanelScroll70(state, ROW_H) {
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f).nuvioCListCap70(state, ROW_H), state,
+                contentPadding = PaddingValues(vertical = NuvioCPanels70.LIST_PAD), verticalArrangement = Arrangement.spacedBy(NuvioCPanels70.GAP)
+            ) {
+                itemsIndexed(list, key = { _, q -> q.key }) { _, item ->
+                    val up = lifted == item.key
+                    var lit by remember { mutableStateOf(false) }
+                    QueueRow(
+                        title = item.name, detail = if (next && item.series && !item.single) follows else item.detail, picture = item.poster, wide = false, up = up, pictures = pictures,
+                        modifier = Modifier.animateItem(), requester = rows.getOrPut(item.key) { FocusRequester() },
+                        onFocus = { lit = it; if (it) cross = false },
+                        onKey = key@{ code, down ->
+                            when (code) {
+                                AndroidKeyEvent.KEYCODE_DPAD_UP, AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {
+                                    if (!up) return@key false
+                                    if (down) order = NuvioCQueueRules.moved(order, item.key, if (code == AndroidKeyEvent.KEYCODE_DPAD_UP) -1 else 1)
+                                    true
+                                }
+                                AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> { if (next && !up && down) cross = true; next }
+                                AndroidKeyEvent.KEYCODE_DPAD_LEFT -> { if (down) cross = false; next }
+                                else -> false
+                            }
+                        },
+                        onHold = { if (next) { letGo[0] = true; takeOut(item) } },
+                        onOk = {
+                            if (next) { if (cross) takeOut(item) else if (up) drop() else { order = saved; lifted = item.key } }
+                            else if (item.series) { runCatching { tabs[tab.ordinal].requestFocus() }; picked = item } // its episodes, in the same place
+                            else toggle(item)
+                        }
+                    ) {
+                        when {
+                            up -> Icon(Icons.Default.SwapVert, null, Modifier.size(20.dp), tint = Color.White)
+                            next -> if (lit) Box(Modifier.size(24.dp).background(if (cross) NuvioTheme.colors.Secondary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Close, stringResource(R.string.nuvio_c_queue_take_out), Modifier.size(16.dp), tint = if (cross) NuvioTheme.colors.OnSecondary else QUIET)
+                            }
+                            else -> Mark(NuvioCQueueRules.place(line, item.key) ?: line.indexOfFirst { it.id == item.id }.takeIf { it >= 0 }?.plus(1), lit, opens = item.series)
                         }
                     }
-                )
+                }
+            }
+        }
+    }
+}
+
+/** A show's episodes: its seasons as small pills, then a row each. [picked]: opened from a list of titles, so "Next unwatched episode" stands first. */
+@Composable
+private fun Episodes121(
+    show: NuvioCQueueShow121?, line: List<NuvioCQueueItem>, controller: PlayerRuntimeController, picked: Boolean,
+    rows: HashMap<String, FocusRequester>, pictures: MutableSet<String>, modifier: Modifier, onOk: (NuvioCQueueItem) -> Unit
+) {
+    if (show == null) return // still asking
+    if (show.seasons.isEmpty()) { Said(stringResource(R.string.nuvio_c_queue_none_search)); return }
+    var season by remember(show) { mutableStateOf(show.start) }
+    var over by remember(show) { mutableStateOf(show.start) }
+    LaunchedEffect(over) { if (over != season) { delay(200); season = over } }
+    val pills = remember(show) { show.seasons.associateWith { FocusRequester() } }
+    if (show.seasons.size > 1) {
+        val at = rememberLazyListState((show.seasons.indexOf(show.start) - 1).coerceAtLeast(0))
+        LazyRow(
+            Modifier.padding(top = 7.dp).focusProperties { onEnter = { runCatching { pills[season]?.requestFocus() } } }.focusGroup(), at,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            items(show.seasons, key = { it }) { s ->
+                Tab(if (s == 0) stringResource(R.string.episodes_specials) else stringResource(R.string.episodes_season, s), s == season, Modifier.focusRequester(pills.getValue(s)), quiet = true, onFocus = { over = s }) { over = s; season = s }
+            }
+        }
+    }
+    val whole = show.item.takeIf { picked }
+    val list = remember(show, season, picked) { listOfNotNull(whole?.let { NuvioCQueueEpisode121(it, null, "") }) + show.episodes[season].orEmpty() }
+    // the next one after what plays stands at the top
+    val from = if (picked || season != controller.currentSeason) 0 else list.indexOfFirst { (it.item.episode ?: 0) > (controller.currentEpisode ?: 0) }.coerceAtLeast(0)
+    val state = remember(show, season) { LazyListState(from) }
+    LaunchedEffect(show, picked) { if (picked) list.firstOrNull()?.let { rows.getOrPut(it.item.key) { FocusRequester() }.requestFocusAfterFrames() } }
+    val follows = stringResource(R.string.nuvio_c_queue_next_unwatched)
+    NuvioCPanelScroll70(state, ROW_H) {
+        LazyColumn(
+            modifier.fillMaxWidth().nuvioCListCap70(state, ROW_H), state,
+            contentPadding = PaddingValues(vertical = NuvioCPanels70.LIST_PAD), verticalArrangement = Arrangement.spacedBy(NuvioCPanels70.GAP)
+        ) {
+            items(list, key = { it.item.key }) { e ->
+                var lit by remember { mutableStateOf(false) }
+                val one = e.item.single
+                QueueRow(
+                    title = if (one) e.item.episodeName ?: "S${e.item.season} E${e.item.episode}" else follows, detail = if (one) e.detail else e.item.name, picture = if (one) e.still else e.item.poster, wide = one, up = false, pictures = pictures,
+                    modifier = Modifier, requester = rows.getOrPut(e.item.key) { FocusRequester() }, onFocus = { lit = it },
+                    onKey = { code, _ -> code == AndroidKeyEvent.KEYCODE_DPAD_LEFT || code == AndroidKeyEvent.KEYCODE_DPAD_RIGHT }, onHold = {}, onOk = { onOk(e.item) }
+                ) { Mark(NuvioCQueueRules.place(line, e.item.key), lit, opens = false) }
             }
         }
     }
 }
 
 @Composable
-private fun Tab(text: String, on: Boolean, modifier: Modifier, onFocus: () -> Unit, onOk: () -> Unit) {
-    var lit by remember { mutableStateOf(false) }
-    Box(
-        modifier.height(25.dp).clip(PILL).background(if (on) Color.White else Color.White.copy(alpha = 0.10f)).then(if (lit) Modifier.border(NuvioTheme.focusRing.border(2.dp), PILL) else Modifier)
-            .onFocusChanged { lit = it.isFocused; if (it.isFocused) onFocus() }
-            .clickable(remember { MutableInteractionSource() }, null, onClick = onOk).padding(horizontal = 10.5.dp),
-        contentAlignment = Alignment.Center
-    ) { Text(text, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, color = if (on) Color(0xFF111215) else Color.White, maxLines = 1, softWrap = false) }
+private fun Said(text: String) = Text(text, Modifier.padding(start = 4.dp, top = 14.dp), fontSize = 12.sp, lineHeight = 17.sp, color = QUIET, maxLines = 2)
+
+/** The place in line, or on the focused row what OK does: a plus, or an arrow into the show. */
+@Composable
+private fun Mark(place: Int?, lit: Boolean, opens: Boolean) {
+    if (place != null) Box(Modifier.size(22.dp).background(NuvioTheme.colors.Secondary, CircleShape), contentAlignment = Alignment.Center) {
+        Text(place.toString(), fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = NuvioTheme.colors.OnSecondary, maxLines = 1)
+    }
+    if (opens || (place == null && lit)) Icon(if (opens) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.Add, null, Modifier.padding(start = 4.dp).size(18.dp), tint = if (lit) Color.White else QUIET)
 }
 
 @Composable
-private fun Poster(
-    item: NuvioCQueueItem, place: Int?, playing: Boolean, up: Boolean, modifier: Modifier, pictures: MutableSet<String>,
-    onFocus: () -> Unit, onArrow: (Int) -> Boolean, onOk: () -> Unit, onHold: () -> Unit
+private fun Tab(text: String, on: Boolean, modifier: Modifier, quiet: Boolean = false, onFocus: () -> Unit, onOk: () -> Unit) {
+    var lit by remember { mutableStateOf(false) }
+    val ground = if (lit) NuvioTheme.colors.Secondary else if (!on) NuvioCPanels70.TILE else if (quiet) Color.White.copy(alpha = 0.24f) else Color.White
+    Box(
+        modifier.height(if (quiet) 22.dp else 25.dp).clip(PILL).background(ground)
+            .onFocusChanged { lit = it.isFocused; if (it.isFocused) onFocus() }
+            .clickable(remember { MutableInteractionSource() }, null, onClick = onOk).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, fontSize = if (quiet) 10.5.sp else 11.5.sp, lineHeight = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (lit) NuvioTheme.colors.OnSecondary else if (on && !quiet) Color.Black else Color.White, maxLines = 1, softWrap = false) }
+}
+
+/** The other panels' tile with a picture before the words: a poster of 32 x 48, or an episode's still of 85 x 48. */
+@Composable
+private fun QueueRow(
+    title: String, detail: String, picture: String?, wide: Boolean, up: Boolean, pictures: MutableSet<String>, modifier: Modifier, requester: FocusRequester,
+    onFocus: (Boolean) -> Unit, onKey: (Int, Boolean) -> Boolean, onHold: () -> Unit, onOk: () -> Unit, trailing: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val width = if (wide) 85.dp else 32.dp
     var lit by remember { mutableStateOf(false) }
-    val keys = rememberLongPressKeyTracker()
-    val lift = with(density) { 5.dp.toPx() }
-    Box(
-        modifier.fillMaxWidth().aspectRatio(2f / 3f).graphicsLayer { if (up) { translationY = -lift; scaleX = 1.03f; scaleY = 1.03f } }
-            .clip(POSTER).background(Color.White.copy(alpha = 0.08f)).then(if (lit) Modifier.border(NuvioTheme.focusRing.border(2.dp), POSTER) else Modifier)
-            .onFocusChanged { lit = it.isFocused; if (it.isFocused) onFocus() }
-            .onPreviewKeyEvent { e ->
-                val n = e.nativeKeyEvent
-                val by = when (n.keyCode) {
-                    AndroidKeyEvent.KEYCODE_DPAD_LEFT -> -1; AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> 1
-                    AndroidKeyEvent.KEYCODE_DPAD_UP -> -ACROSS; AndroidKeyEvent.KEYCODE_DPAD_DOWN -> ACROSS; else -> 0
-                }
-                if (by != 0) return@onPreviewKeyEvent up && (n.action != AndroidKeyEvent.ACTION_DOWN || onArrow(by))
-                keys.handle(n, ::isOk, onHold)
-            }
-            .clickable(remember { MutableInteractionSource() }, null, onClick = onOk)
+    Card(
+        onClick = onOk, onLongClick = onHold,
+        modifier = modifier.padding(horizontal = NuvioCPanels70.ROOM).fillMaxWidth().height(ROW_H).focusRequester(requester).onFocusChanged { lit = it.isFocused; onFocus(it.isFocused) }
+            .onPreviewKeyEvent { e -> onKey(e.nativeKeyEvent.keyCode, e.nativeKeyEvent.action == AndroidKeyEvent.ACTION_DOWN) },
+        colors = CardDefaults.colors(containerColor = NuvioCPanels70.TILE, focusedContainerColor = if (up) Color.White.copy(alpha = 0.28f) else NuvioCPanels70.focusFill),
+        shape = CardDefaults.shape(NuvioCPanels70.TILE_SHAPE), border = CardDefaults.border(focusedBorder = NuvioCPanels70.focusBorder()),
+        scale = CardDefaults.scale(focusedScale = NuvioCPanels70.GROW, pressedScale = NuvioCPanels70.GROW)
     ) {
-        val address = remember(item.poster) { NuvioCQueueRules.small(item.poster) }
-        if (address != null) {
-            val key = "queue:$address"
-            val picture = remember(address) {
-                pictures += key
-                with(density) { ImageRequest.Builder(context).data(address).size(82.dp.roundToPx(), 123.dp.roundToPx()).memoryCacheKey(key).build() }
+        Row(Modifier.fillMaxSize().padding(start = 5.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(width, 48.dp).clip(PICTURE).background(Color.White.copy(alpha = 0.08f))) {
+                val address = remember(picture) { NuvioCQueueRules.small(picture) }
+                if (address != null) {
+                    val key = "queue:$address"
+                    val request = remember(address) {
+                        pictures += key
+                        with(density) { ImageRequest.Builder(context).data(address).size(width.roundToPx(), 48.dp.roundToPx()).memoryCacheKey(key).build() }
+                    }
+                    AsyncImage(request, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
             }
-            AsyncImage(picture, item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else Text(item.title, Modifier.align(Alignment.Center).padding(6.dp), fontSize = 10.sp, lineHeight = 13.sp, color = Color.White, maxLines = 5, overflow = TextOverflow.Ellipsis)
-        if (playing) Text(
-            stringResource(R.string.nuvio_c_queue_playing), Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.78f)).padding(vertical = 3.dp),
-            fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, color = NuvioTheme.focusRing.solidColor, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1
-        )
-        if (place != null) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(21.dp).background(NuvioTheme.focusRing.solidColor, CircleShape), contentAlignment = Alignment.Center) {
-            Text(place.toString(), fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B1016), maxLines = 1)
+            val slide = if (lit) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier
+            val over = if (lit) TextOverflow.Clip else TextOverflow.Ellipsis
+            Column(Modifier.weight(1f).padding(start = 10.dp, end = 8.dp)) {
+                Text(title, slide, fontSize = NuvioCPanels70.TITLE_SP, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = over)
+                if (detail.isNotEmpty()) Text(detail, slide, fontSize = 10.5.sp, lineHeight = 14.sp, color = Color.White.copy(alpha = if (lit) 0.8f else 0.66f), maxLines = 1, overflow = over)
+            }
+            trailing()
         }
     }
 }

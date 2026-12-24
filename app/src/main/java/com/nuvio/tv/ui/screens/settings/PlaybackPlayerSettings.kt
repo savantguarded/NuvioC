@@ -156,7 +156,6 @@ internal fun PlaybackPlayerInterfaceSection(
 
     NuvioCOsdStyleRow() // [fork] round 46 osd_clean
     NuvioCOsdButtonsRow() // [fork] round 31 osd_button_order
-    NuvioCInfoOpensRow112() // [fork] round 112
 
     SettingsToggleRow(
         title = stringResource(R.string.playback_loading_overlay),

@@ -14,15 +14,18 @@ import com.nuvio.tv.core.nuvioc.NuvioCQueueItem
 import com.nuvio.tv.core.nuvioc.NuvioCQueueRules
 import com.nuvio.tv.core.tmdb.TmdbMetadataService
 import com.nuvio.tv.core.tmdb.TmdbService
+import com.nuvio.tv.core.util.parseEpisodeReleaseInstant
 import com.nuvio.tv.data.local.TmdbSettingsDataStore
 import com.nuvio.tv.data.mediaserver.ServerCatalog
 import com.nuvio.tv.domain.model.ContentType
 import com.nuvio.tv.domain.model.MetaPreview
+import com.nuvio.tv.domain.model.Video
 import com.nuvio.tv.domain.model.enabledAddons
 import com.nuvio.tv.domain.model.supportsExtra
 import com.nuvio.tv.domain.repository.AddonRepository
 import com.nuvio.tv.domain.repository.CatalogRepository
 import com.nuvio.tv.domain.repository.LibraryRepository
+import com.nuvio.tv.ui.util.nuvioCRuntimeText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -34,6 +37,25 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+
+/** Round 121: one episode as a row; [still] null = none, or it would give something away. */
+internal data class NuvioCQueueEpisode121(val item: NuvioCQueueItem, val still: String?, val detail: String)
+/** A show's episodes that are out, by season (specials last); [start] = the season to open on. */
+internal class NuvioCQueueShow121(val item: NuvioCQueueItem, val seasons: List<Int>, val episodes: Map<Int, List<NuvioCQueueEpisode121>>, val start: Int)
+
+/** The show on screen as a title in line; null for a film. */
+internal fun PlayerRuntimeController.nuvioCOwnShow121(): NuvioCQueueItem? {
+    val id = contentId?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    if (resolvePostPlayContentType(contentType) != ContentType.SERIES) return null
+    val ui = uiState.value
+    return NuvioCQueueItem(id, contentType.orEmpty(), ui.contentName ?: ui.title, ui.releaseYear?.let(NuvioCQueueRules::year), navigationArgs.poster)
+}
+
+internal fun nuvioCEpisodeItem121(show: NuvioCQueueItem, v: Video): NuvioCQueueItem? {
+    val season = v.season ?: return null
+    val episode = v.episode ?: return null
+    return show.copy(season = season, episode = episode, episodeName = NuvioCEpisodeTitles.known(v) ?: v.title.takeIf { it.isNotBlank() }, video = v.id)
+}
 
 @HiltViewModel
 internal class NuvioCQueueViewModel120 @Inject constructor(
@@ -49,12 +71,49 @@ internal class NuvioCQueueViewModel120 @Inject constructor(
     val lists = mutableStateMapOf<NuvioCQueueTab120, List<NuvioCQueueItem>>()
     var query by mutableStateOf("")
         private set
+    /** Shows whose episodes were opened, by id; no entry = still asking. */
+    val shows = mutableStateMapOf<String, NuvioCQueueShow121>()
+    private val asking = HashSet<String>()
     private val asked = HashSet<NuvioCQueueTab120>()
     private var searching: Job? = null
 
+    fun openShow(show: NuvioCQueueItem, controller: PlayerRuntimeController) {
+        if (show.id in shows || !asking.add(show.id)) return
+        viewModelScope.launch {
+            try {
+                val own = show.id == controller.contentId
+                val videos = controller.metaVideos.takeIf { own && it.isNotEmpty() }
+                    ?: controller.metaRepository.getCachedMeta(show.type, show.id)?.videos?.takeIf { it.isNotEmpty() }
+                    ?: (controller.metaRepository.getMetaFromAllAddons(type = show.type, id = show.id).first { it !is NetworkResult.Loading } as? NetworkResult.Success)?.data?.videos.orEmpty()
+                val seen = controller.watchProgressRepository.getAllEpisodeProgress(show.id).first()
+                val now = System.currentTimeMillis()
+                val hide = controller.uiState.value.blurUnwatchedEpisodes
+                val out = videos.filter { it.season != null && it.episode != null && it.available != false && (parseEpisodeReleaseInstant(it.released)?.toEpochMilli() ?: 0L) <= now }
+                    .sortedWith(compareBy({ it.season }, { it.episode })).distinctBy { it.season to it.episode }
+                val rows = out.groupBy { it.season ?: 0 }.mapValues { (_, l) ->
+                    l.mapNotNull { v ->
+                        val item = nuvioCEpisodeItem121(show, v) ?: return@mapNotNull null
+                        val watched = seen[(v.season ?: 0) to (v.episode ?: 0)]?.isCompleted() == true
+                        val length = v.runtime?.takeIf { it > 0 }?.let(::nuvioCRuntimeText)
+                        NuvioCQueueEpisode121(item, v.thumbnail?.takeIf { watched || !hide }, listOfNotNull("S${v.season} E${v.episode}", length).joinToString(" \u00B7 "))
+                    }
+                }
+                val seasons = rows.keys.filter { it > 0 }.sorted() + rows.keys.filter { it <= 0 }
+                val last = out.lastOrNull { seen[(it.season ?: 0) to (it.episode ?: 0)] != null }?.season
+                val start = listOf(if (own) controller.currentSeason else last).firstOrNull { it in rows } ?: seasons.firstOrNull() ?: 1
+                shows[show.id] = NuvioCQueueShow121(show, seasons, rows, start)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                asking -= show.id // asked again the next time it opens
+                shows[show.id] = NuvioCQueueShow121(show, emptyList(), emptyMap(), 1)
+            }
+        }
+    }
+
     /** [ids]: the title on screen, which is never offered. */
     fun open(tab: NuvioCQueueTab120, controller: PlayerRuntimeController, ids: Set<String>, related: suspend () -> List<MetaPreview>) {
-        if (tab == NuvioCQueueTab120.NEXT || !asked.add(tab)) return
+        if (tab == NuvioCQueueTab120.NEXT || tab == NuvioCQueueTab120.EPISODES || !asked.add(tab)) return
         if (tab == NuvioCQueueTab120.SEARCH) { lists[tab] = emptyList(); return }
         viewModelScope.launch {
             val found = try {

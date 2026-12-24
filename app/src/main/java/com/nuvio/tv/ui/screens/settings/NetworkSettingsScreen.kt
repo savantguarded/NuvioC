@@ -581,7 +581,7 @@ fun AdvancedSettingsContent(
                         )
                     }
                 )
-                SettingsToggleRow(
+                if (!com.nuvio.tv.NuvioCFeatures.STREAM_INFO_121) SettingsToggleRow( // [fork] round 121: Stream info is always there
                     title = stringResource(R.string.advanced_player_stats_hud),
                     subtitle = stringResource(R.string.advanced_player_stats_hud_subtitle),
                     checked = uiState.playerStatsHudEnabled,

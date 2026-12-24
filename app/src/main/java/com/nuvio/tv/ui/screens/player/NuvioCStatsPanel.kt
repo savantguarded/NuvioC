@@ -403,6 +403,7 @@ private fun containerName(mime: String): String = when (mime) {
 @Composable
 private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) {
     val lines = remember(sections) { nuvioCHudLines69(sections) }
+    if (nuvioCStreamInfo121) { NuvioCStreamInfoLook121(lines, modifier); return } // [fork] round 121
     if (com.nuvio.tv.NuvioCFeatures.HUD_LOOK_112) { // [fork] round 112; shrunk only if warnings ever make it taller than its place
         val once = remember(lines.sumOf { it.rows.size }) { floatArrayOf(-1f) }
         NuvioCHudLook112(lines, modifier.nuvioCScaleToFitHeight(once))

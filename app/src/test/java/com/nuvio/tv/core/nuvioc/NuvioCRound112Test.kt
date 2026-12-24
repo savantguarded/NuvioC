@@ -9,9 +9,6 @@ import com.nuvio.tv.data.nuvioc.NuvioCConciergeCard
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeLines
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeRow
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeSide
-import com.nuvio.tv.ui.screens.player.StreamInfoData
-import com.nuvio.tv.ui.screens.player.nuvioCSimpleInfo112
-import com.nuvio.tv.ui.screens.player.nuvioCSoundName112
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -61,33 +58,6 @@ class NuvioCRound112Test {
         assertEquals(150f, NuvioCRound112Rules.pill(10f), 0.01f)
         assertEquals(182f, NuvioCRound112Rules.pill(75f), 0.01f)
         assertEquals(320f, NuvioCRound112Rules.pill(400f), 0.01f)
-    }
-
-    // ---- stream info ----
-
-    @Test
-    fun `stream info in plain words leaves out what is not known`() {
-        assertTrue(nuvioCSimpleInfo112(StreamInfoData(), null, { it }, null) { it }.isEmpty())
-        val rows = nuvioCSimpleInfo112(
-            StreamInfoData(addonName = "Torrentio", filename = "film.mkv", fileSize = 4_000_000_000, videoWidth = 3840, videoHeight = 2160, videoFrameRate = 23.976f, audioCodec = "E-AC-3 JOC", audioLanguage = "en", audioSampleRate = 48_000),
-            "DV", { it }, null
-        ) { "English" }
-        assertEquals(4, rows.size)
-        assertTrue(rows[0].main.endsWith("Dolby Vision") && "24 fps" in rows[0].detail)
-        assertEquals("Dolby Atmos", rows[1].main)
-        assertTrue("English" in rows[1].detail && "48 kHz" in rows[1].detail)
-        assertEquals("film.mkv", rows[2].detail)
-        assertEquals("Torrentio", rows[3].main)
-    }
-
-    @Test
-    fun `sound formats have their known names`() {
-        assertEquals("Dolby Digital Plus", nuvioCSoundName112("audio/eac3"))
-        assertEquals("Dolby Digital", nuvioCSoundName112("AC-3"))
-        assertEquals("Dolby TrueHD", nuvioCSoundName112("TrueHD"))
-        assertEquals("DTS-HD", nuvioCSoundName112("DTS-HD MA"))
-        assertEquals("AAC", nuvioCSoundName112("AAC"))
-        assertEquals(null, nuvioCSoundName112(" "))
     }
 
     // ---- Concierge ----

@@ -30,7 +30,8 @@ data class PostPlayRecommendation(
     val mdbListRatings: MDBListRatings? = null,
     val showStandardRatings: Boolean = true,
     val trailerVideoUrl: String? = null,
-    val trailerAudioUrl: String? = null
+    val trailerAudioUrl: String? = null,
+    val nuvioCEpisode: com.nuvio.tv.core.nuvioc.NuvioCQueueItem? = null // [fork] round 121: one episode out of the queue
 ) {
     val hasTrailer: Boolean
         get() = !trailerVideoUrl.isNullOrBlank()

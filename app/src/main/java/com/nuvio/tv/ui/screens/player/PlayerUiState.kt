@@ -42,6 +42,7 @@ sealed interface PostPlayMode {
         val searching: Boolean = false,
         val sourceName: String? = null,
         val countdownSec: Int? = null,
+        val nuvioCPage: Boolean = false, // [fork] round 121 NEXT_FADE_121: the episode's loading page instead of the card
     ) : PostPlayMode
 
     data class StillWatching(

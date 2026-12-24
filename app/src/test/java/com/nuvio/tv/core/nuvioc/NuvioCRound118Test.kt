@@ -1,12 +1,9 @@
 package com.nuvio.tv.core.nuvioc
 
-import com.nuvio.tv.R
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Page
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Pos
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Zone
-import com.nuvio.tv.ui.screens.player.StreamInfoData
-import com.nuvio.tv.ui.screens.player.nuvioCInfoBlocks118
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -64,20 +61,5 @@ class NuvioCRound118Test {
         assertEquals("Best Picture, Director, Actor, Supporting Actor, Cinematography, Film Editing, Original Score",
             NuvioCRound118Rules.awards("Best Picture, Best Director, Best Actor, Best Supporting Actor, Best Cinematography, Best Film Editing, Best Original Score"))
         assertEquals("Palme d'Or", NuvioCRound118Rules.awards("Palme d'Or"))
-    }
-
-    @Test
-    fun `stream info keeps the same lines whatever is known`() {
-        val empty = nuvioCInfoBlocks118(StreamInfoData(), null, "Off", "Add-on", "Inside the file", "embedded") { it }
-        val full = nuvioCInfoBlocks118(
-            StreamInfoData(addonName = "Torrentio", streamName = "TorBox\n4K", videoWidth = 3840, videoHeight = 1608, videoFrameRate = 23.976f, videoBitrate = 58_200_000, videoCodec = "HEVC", videoDolbyVisionInfo = "Profile 8.1", audioCodec = "TrueHD", audioChannels = "7.1", audioSampleRate = 48_000, audioLanguage = "en", subtitleLanguage = "en", subtitleSource = "add-on"),
-            "DV", "Off", "Add-on", "Inside the file", "embedded") { if (it == "en") "English" else it }
-        assertEquals(4, empty.size); assertEquals(empty.map { b -> b.facts.map { it.first } }, full.map { b -> b.facts.map { it.first } })
-        assertEquals("Off", empty[2].main); assertTrue(empty[0].facts.all { it.second == "\u2013" })
-        assertTrue(full[0].main.endsWith("Dolby Vision")); assertEquals("English", full[2].main)
-        val picture = full[0].facts.toMap()
-        assertEquals("3840 \u00D7 1608", picture[R.string.nuvio_c_info118_size]); assertEquals("24 fps", picture[R.string.nuvio_c_info118_frames])
-        assertEquals("58.2 Mbps", picture[R.string.nuvio_c_info118_bitrate]); assertEquals("HEVC, Profile 8.1", picture[R.string.nuvio_c_info118_codec])
-        assertEquals("TorBox \u00B7 4K", full[3].facts[0].second); assertEquals("Add-on", full[2].facts[2].second)
     }
 }

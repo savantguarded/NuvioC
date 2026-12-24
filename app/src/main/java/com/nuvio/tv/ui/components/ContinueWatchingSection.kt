@@ -545,7 +545,7 @@ fun ContinueWatchingCard(
                 }
                 airDateText ?: strUpcoming
             } else {
-                effectiveNextUpLabel
+                nuvioCNewText ?: effectiveNextUpLabel // [fork] round 121 NEW_COUNT_121
             }
         }
     }
@@ -564,7 +564,7 @@ fun ContinueWatchingCard(
         remainingText ?: nextUpBadgeText ?: effectiveNextUpLabel
     }
     val hideAiredBadge = !showAiredBadge && nextUp != null && nextUp.hasAired &&
-        !nextUp.isReleaseAlert && !nextUp.isPremiere
+        !nextUp.isReleaseAlert && !nextUp.isPremiere && nuvioCNew < 2 // [fork] round 121
     val progressFraction = remember(progress) { progress?.progressPercentage ?: 0f }
     val imageModel = remember(item, effectiveEpisodeThumbnails, usePosterArtwork) {
         continueWatchingImageModel(item, effectiveEpisodeThumbnails, usePosterArtwork)
@@ -649,11 +649,11 @@ fun ContinueWatchingCard(
     }
 
     val bgColor = NuvioTheme.colors.Background
-    val badgeBackground = remember(bgColor, nextUp) {
+    val badgeBackground = remember(bgColor, nextUp, nuvioCNew) { // [fork] round 121: the count too
         when {
             nextUp?.isPremiere == true -> CwPremiereBadgeColor
             nextUp?.isNewSeasonRelease == true -> CwNewSeasonBadgeColor
-            nextUp?.isReleaseAlert == true -> CwNewEpisodeBadgeColor
+            nextUp?.isReleaseAlert == true || nuvioCNew > 1 -> CwNewEpisodeBadgeColor
             else -> bgColor.copy(alpha = 0.8f)
         }
     }

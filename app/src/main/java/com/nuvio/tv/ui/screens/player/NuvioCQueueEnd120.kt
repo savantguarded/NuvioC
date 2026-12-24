@@ -76,6 +76,13 @@ private class Watch(val videoId: String?) {
     var settled = false
     var lookedUp: String? = null
     var notNow = false
+    private var ids: Set<String> = emptySet()
+    private var idsAt = 0L
+    /** The title's names, worked out again every ten seconds at most (its details may still arrive). */
+    fun names(now: Long, find: () -> Set<String>): Set<String> {
+        if (idsAt == 0L || now - idsAt > 10_000L) { ids = find(); idsAt = now }
+        return ids
+    }
 }
 
 private val watches = WeakHashMap<PlayerRuntimeController, Watch>()
@@ -110,16 +117,17 @@ internal fun PlayerRuntimeController.nuvioCQueueTick120(positionMs: Long, durati
         } else w.since = 0L
         if (w.played >= MINUTE_MS) {
             w.settled = true
-            nuvioCTitleIds120().takeIf { it.isNotEmpty() }?.let { NuvioCQueue.playedAMinute(context, it) }
+            nuvioCTitleIds120().takeIf { it.isNotEmpty() }?.let { NuvioCQueue.playedAMinute(context, it, currentSeason, currentEpisode) }
         }
     }
     if (!NuvioCFeatures.QUEUE_120) return false
-    val next = if (w.notNow || party.state.value.party != null) null else nuvioCQueueFirst120()
+    val next = if (w.notNow || NuvioCQueue.empty(context) || party.state.value.party != null) null
+        else NuvioCQueue.items(context, w.names(now) { nuvioCTitleIds120() }).firstOrNull()
     if (next == null) { nuvioCQueueEnd120.value = NuvioCQueueEnd120(); return false }
     val creditsAt = if (skipIntervals.any { it.type == "post-credits" }) null else skipIntervals.filter { it.type in CREDITS }.minOfOrNull { (it.startTime * 1000).toLong() }
     val left = durationMs - positionMs
-    if (durationMs > 0L && w.lookedUp != next.id && w.played >= 5_000L && (left <= LOOK_UP_MS || (creditsAt != null && creditsAt - positionMs <= LOOK_UP_MS))) {
-        w.lookedUp = next.id
+    if (durationMs > 0L && w.lookedUp != next.key && w.played >= 5_000L && (left <= LOOK_UP_MS || (creditsAt != null && creditsAt - positionMs <= LOOK_UP_MS))) {
+        w.lookedUp = next.key
         lookUp(next)
     }
     val series = resolvePostPlayContentType(contentType) == com.nuvio.tv.domain.model.ContentType.SERIES
@@ -137,7 +145,9 @@ private fun PlayerRuntimeController.lookUp(next: NuvioCQueueItem) {
     scope.launch {
         try {
             var video = next.id; var season: Int? = null; var episode: Int? = null
-            if (next.series) {
+            if (next.single) {
+                video = next.video ?: "${next.id}:${next.season}:${next.episode}"; season = next.season; episode = next.episode
+            } else if (next.series) {
                 val meta = (metaRepository.getMetaFromAllAddons(type = next.type, id = next.id).first { it !is NetworkResult.Loading } as? NetworkResult.Success)?.data ?: return@launch
                 val seen = watchProgressRepository.getAllEpisodeProgress(next.id).first()
                 val all = meta.videos.filter { (it.season ?: 0) > 0 && it.episode != null }.sortedWith(compareBy({ it.season }, { it.episode }))
@@ -180,7 +190,7 @@ internal fun NuvioCQueueCard120(viewModel: PlayerViewModel, uiState: PlayerUiSta
         onPlay(
             PostPlayRecommendation(
                 id = next.id, contentType = next.type, title = next.name, poster = next.poster, backdrop = null, logo = null, description = null,
-                releaseInfo = next.year?.toString(), rating = null, genres = emptyList(), runtime = null
+                releaseInfo = next.year?.toString(), rating = null, genres = emptyList(), runtime = null, nuvioCEpisode = next.takeIf { it.single }
             )
         )
     }
@@ -188,8 +198,8 @@ internal fun NuvioCQueueCard120(viewModel: PlayerViewModel, uiState: PlayerUiSta
         if (uiState.playbackEnded && end.holds && !busy) controller.nuvioCQueueFirst120()?.let { go(it) }
     }
     val card = end.card
-    var left by remember(card?.id) { mutableIntStateOf(NUVIO_C_QUEUE_COUNT_120) }
-    LaunchedEffect(card?.id, busy, uiState.isPlaying) { // waits while the film is paused or a panel is open
+    var left by remember(card?.key) { mutableIntStateOf(NUVIO_C_QUEUE_COUNT_120) }
+    LaunchedEffect(card?.key, busy, uiState.isPlaying) { // waits while the film is paused or a panel is open
         if (card == null || busy || !uiState.isPlaying) return@LaunchedEffect
         while (left > 0) { delay(1_000); left-- }
         go(card)
@@ -216,7 +226,8 @@ internal fun NuvioCQueueCard120(viewModel: PlayerViewModel, uiState: PlayerUiSta
             AsyncImage(NuvioCQueueRules.small(item.poster), item.name, Modifier.size(71.dp, 106.dp).clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.08f)), contentScale = ContentScale.Crop)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.nuvio_c_queue_next), fontSize = 11.sp, lineHeight = 15.sp, color = Color.White.copy(alpha = 0.76f), maxLines = 1)
-                Text(item.title, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(if (item.single) item.name else item.title, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = if (item.single) 1 else 2, overflow = TextOverflow.Ellipsis)
+                if (item.single) Text(item.detail, fontSize = 12.sp, lineHeight = 16.sp, color = Color.White.copy(alpha = 0.76f), maxLines = 1, overflow = TextOverflow.Ellipsis) // [fork] round 121
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CardButton(stringResource(R.string.nuvio_c_queue_play, left), Modifier.focusRequester(play)) { go(item) }
                     CardButton(stringResource(R.string.nuvio_c_queue_not_now), Modifier) { controller.nuvioCQueueNotNow120() }

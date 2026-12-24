@@ -1116,7 +1116,8 @@ internal fun PlayerRuntimeController.observePlayerStatsHud() {
         combine(
             deviceLocalPlayerPreferences.playerStatsHudButtonEnabled,
             deviceLocalPlayerPreferences.playerStatsHudActive
-        ) { buttonAvailable, active ->
+        ) { nuvioCButton, active ->
+            val buttonAvailable = nuvioCButton || com.nuvio.tv.NuvioCFeatures.STREAM_INFO_121 // [fork] round 121: no setting for it any more
             val isHudEnabled = buttonAvailable && active
             buttonAvailable to isHudEnabled
         }.distinctUntilChanged()

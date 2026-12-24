@@ -1862,8 +1862,6 @@ object NuvioCFeatures {
     const val INFO_GRID_112 = true
     /** Profile screen: the film's logo and genres stand still while the picture settles, and the genre line keeps its place before it is known. Off = they move with the picture. */
     const val PROFILE_TEXT_STILL_112 = true
-    /** Modern player: Info opens a plain page of what official's stream info knows, with Stats for nerds one press away (or first, in Settings). Off = Info opens the stats at once. */
-    const val STREAM_INFO_112 = true
     /** Stats for nerds: the same lines, bigger, with the section names down the side and the card of the other panels. Off = round 81 look. */
     const val HUD_LOOK_112 = true
     /** Concierge's front page: one pick and four ways in; the rows below are landscape cards with names underneath, films and shows mixed, and their wording changes from day to day. Off = round 110's page. */
@@ -1906,8 +1904,6 @@ object NuvioCFeatures {
     const val CONCIERGE_BACKDROP_114 = true
     /** Information: every fact always in the same place (a dash when unknown), Based on across the whole tile, the three most popular services only. */
     const val INFO_STEADY_114 = true
-    /** Stream info: two tiles a row and a panel only as tall as what is in it. */
-    const val STREAM_INFO_TILES_114 = true
     /** Live TV: one picture band over Channels and Guide, roomier rows, larger game cards, and Sports up to 14 days ahead. */
     const val LIVE_LOOK_114 = true
 
@@ -1950,8 +1946,6 @@ object NuvioCFeatures {
     const val INFO_PLAIN_118 = true
     /** Loading: the logo breathes in the middle, year or episode and ratings under it; the synopsis only when it takes longer than 4 s. */
     const val LOADING_CENTRE_118 = true
-    /** Stream info: four blocks with every fact named on its own line, nothing scrolls. */
-    const val STREAM_INFO_118 = true
     /** Concierge: "How was it?" opens the app's own rating panel. */
     const val CONCIERGE_RATE_118 = true
     /** Home, the Concierge bar: a pick stays lit for 7 s (was 3.4). */
@@ -1966,8 +1960,6 @@ object NuvioCFeatures {
     const val CONCIERGE_ROWS_119 = true
     /** The boxes that hold a place while something loads carry the same moving light as Home's cards; it stands still off screen. */
     const val WAIT_SHIMMER_119 = true
-    /** Stream info: five rows, every fact once, the file name under them; a line too long for its place slides. */
-    const val STREAM_INFO_119 = true
     /** Loading: one compact block, ratings at the end of the line of facts, a lighter picture. */
     const val LOADING_COMPACT_119 = true
     /** Seek pictures: Up and Down go to the next and the previous chapter. */
@@ -2018,10 +2010,26 @@ object NuvioCFeatures {
     const val LOADING_SMALL_120 = true
     /** Loading: a skipped source is one plain line above the file name, not a message. */
     const val SOURCE_SKIPPED_120 = true
-    /** Stream info: eight lower rows, one idea each, the add-on's name only. */
-    const val STREAM_INFO_120 = true
     /** Modern player: the controls stand 8 dp lower, the focused button's name is smaller and closer, so it stays whole. */
     const val CONTROLS_LOWER_120 = true
     /** Modern player: the queue, its button and its card at the end of a film. */
     const val QUEUE_120 = true
+
+    // ---- Round 121 (2026-12-25) ----
+    /** Picking a profile: font, colours and "Signed in" stay as they are until Home shows, and the title never jumps into the start-up screen. */
+    const val PROFILE_STILL_121 = true
+    /** Home: back from Concierge the page changes at once with every sidebar, and only the remembered row may take the focus. */
+    const val HOME_RETURN_121 = true
+    /** Details, Reviews: the first source's tab is the open one until you pick another. */
+    const val REVIEWS_FIRST_TAB_121 = true
+    /** Continue Watching: counts what came out in the last 60 days, also on a show you are behind on. */
+    const val NEW_COUNT_121 = true
+    /** Player, Episodes panel: a held episode can join the queue. */
+    const val QUEUE_EPISODE_121 = true
+    /** Modern player: the Info panel (once About) has the other panels' heading. */
+    const val INFO_HEADING_121 = true
+    /** Modern player: one Stream info, every number, in the other panels' frame. */
+    const val STREAM_INFO_121 = true
+    /** A press on Next: straight to the next episode's loading page, over its own picture; the film waits behind it. */
+    const val NEXT_FADE_121 = true
 }

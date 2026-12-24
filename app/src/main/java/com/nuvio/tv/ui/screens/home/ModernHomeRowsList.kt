@@ -300,6 +300,9 @@ internal fun ModernHomeRowsList(
                 .focusProperties {
                     onEnter = {
                         if (nuvioCHold120.holds(activeRowKey.value, carouselRows, verticalRowListState)) cancelFocusChange() // [fork] round 120 HOME_RETURN_HOLD_120
+                        else if (nuvioCHold120.strict) { // [fork] round 121: NuvioCHomeFocusRetry107 asks again
+                            if (!(focusRestorerRequester().takeIf { it != FocusRequester.Default }?.let { r -> runCatching { r.requestFocus() }.getOrDefault(false) } ?: false)) cancelFocusChange()
+                        }
                         else focusRestorerRequester().takeIf { it != FocusRequester.Default }?.requestFocus()
                     }
                 }

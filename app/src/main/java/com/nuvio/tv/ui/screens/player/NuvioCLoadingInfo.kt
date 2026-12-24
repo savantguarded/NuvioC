@@ -46,8 +46,10 @@ private val BLOCK_HEIGHT = 142.dp
 private val BLOCK_WIDTH = 600.dp
 
 @Composable
-internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, uiState: PlayerUiState) {
+internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, playerState: PlayerUiState) {
     if (!NuvioCFeatures.LOADING_SYNOPSIS) return
+    val coming121 = playerState.nuvioCNext121 != null // [fork] round 121: the next episode's page, its source not known yet
+    val uiState = if (coming121) remember(playerState) { playerState.nuvioCLoadingWords121() } else playerState
     val controller = viewModel.controller
     val about = remember(uiState.currentSeason, uiState.currentEpisode, uiState.description, uiState.title) {
         nuvioCAboutInfo(controller, uiState)
@@ -88,8 +90,8 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, uiState: PlayerUiStat
             NuvioCFeatures.LOADING_STATUS_BAND && it.isNotBlank() && (uiState.showPlayerLoadingStatus || uiState.isTorrentStream)
         }
         if (NuvioCFeatures.LOADING_LEFT_106) { // [fork] round 106: the same facts in the left column, in small quiet text
-            val filename = remember(controller.currentFilename, controller.currentStreamDescription) {
-                if (NuvioCFeatures.LOADING_FILENAME) NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription) else null
+            val filename = remember(controller.currentFilename, controller.currentStreamDescription, coming121) {
+                if (coming121) null else if (NuvioCFeatures.LOADING_FILENAME) NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription) else null
             }
             NuvioCLoadingText106(line, episodeRating, filmRatings, ratings.order, about.synopsis, filename, NuvioCSkippedNote120.shown() ?: status) { if (slide108) steady108.value else alpha.value }
             return

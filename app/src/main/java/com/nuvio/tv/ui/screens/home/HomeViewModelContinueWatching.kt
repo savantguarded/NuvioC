@@ -184,6 +184,11 @@ internal data class CwVideoSummary(
     val rating: Double? = null
 )
 
+/** [fork] round 121 NEW_COUNT_121. */
+private fun nuvioCNote121(contentId: String, meta: CwMetaSummary) {
+    if (com.nuvio.tv.NuvioCFeatures.NEW_COUNT_121) NuvioCNewCount113.note(contentId, meta.watchableEpisodes().mapNotNull { v -> v.season?.let { s -> v.episode?.let { e -> Triple(s, e, v.released) } } })
+}
+
 private fun Meta.toCwSummary(): CwMetaSummary = CwMetaSummary(
     id = id,
     name = name,
@@ -2084,6 +2089,7 @@ private suspend fun HomeViewModel.buildNextUpItem(
                 ?: cwMetaCache["tv:${progress.contentId}"]
         }
         if (cachedMeta != null) {
+            nuvioCNote121(progress.contentId, cachedMeta) // [fork] round 121
             val episodes = cachedMeta.watchableEpisodes()
                 .mapNotNull { v -> v.season?.let { s -> v.episode?.let { e -> s to e } } }
                 .toSet()
@@ -2785,6 +2791,7 @@ private suspend fun HomeViewModel.resolveBadgeEpisodes(
         cwMetaCache[cacheKey] ?: cwMetaCache["series:$contentId"] ?: cwMetaCache["tv:$contentId"]
     }
     if (existingSummary != null) {
+        nuvioCNote121(contentId, existingSummary) // [fork] round 121
         val episodes = existingSummary.watchableEpisodes()
             .mapNotNull { v -> v.season?.let { s -> v.episode?.let { e -> s to e } } }
             .toSet()
@@ -2819,6 +2826,7 @@ private suspend fun HomeViewModel.resolveBadgeEpisodes(
             } ?: continue
             val meta = (result as? NetworkResult.Success<*>)?.data as? Meta ?: continue
             val summary = meta.toCwSummary()
+            nuvioCNote121(contentId, summary) // [fork] round 121
             val episodes = summary.watchableEpisodes()
                 .mapNotNull { v -> v.season?.let { s -> v.episode?.let { e -> s to e } } }
                 .toSet()

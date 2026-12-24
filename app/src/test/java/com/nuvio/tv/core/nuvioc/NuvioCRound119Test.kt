@@ -82,15 +82,6 @@ class NuvioCRound119Test {
     }
 
     @Test
-    fun `what a file name says about its release`() {
-        assertEquals(NuvioCRound119Rules.Release("WEB-DL from ALL4", "RAWR"), NuvioCRound119Rules.release("Utopia.S02E03.1080p.ALL4.WEB-DL.AAC2.0.H.264-RAWR.mkv"))
-        assertEquals(NuvioCRound119Rules.Release("Blu-ray REMUX", "FraMeSToR"), NuvioCRound119Rules.release("Dune.2021.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.Atmos-FraMeSToR.mkv"))
-        assertEquals("WEB-DL from Netflix", NuvioCRound119Rules.release("The Film 2024 2160p NF WEB-DL DDP5.1 HEVC-GRP")?.words)
-        assertEquals("WEB-DL", NuvioCRound119Rules.release("Mad.Max.2015.1080p.WEB-DL.x264.mkv")?.words) // Max is the title here
-        assertNull(NuvioCRound119Rules.release("holiday video.mp4")); assertNull(NuvioCRound119Rules.release(null))
-    }
-
-    @Test
     fun `no ratings is no line`() {
         assertFalse(NuvioCRound119Rules.any(MDBListRatings())); assertTrue(NuvioCRound119Rules.any(MDBListRatings(imdb = 7.1)))
     }

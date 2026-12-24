@@ -17,37 +17,6 @@ object NuvioCRound119Rules {
     fun further(times: LongArray, ms: Long, way: Int): List<Int> =
         listOf(2, 3).map { NuvioCSeekThumbRules.closest(times, (ms + way * STEP_MS * it).coerceAtLeast(0L)) }.filter { it >= 0 }.distinct()
 
-    // ---- Stream info: what a file name says about where the film comes from ----
-
-    data class Release(val words: String, val group: String?)
-
-    private val SERVICES = mapOf(
-        "ALL4" to "ALL4", "AMZN" to "Prime Video", "NF" to "Netflix", "DSNP" to "Disney+", "HMAX" to "Max", "MAX" to "Max", "ATVP" to "Apple TV+", "ATV" to "Apple TV", "HULU" to "Hulu",
-        "PCOK" to "Peacock", "PMTP" to "Paramount+", "iP" to "BBC iPlayer", "ITVX" to "ITVX", "NOW" to "NOW", "STAN" to "Stan", "CR" to "Crunchyroll", "MA" to "Movies Anywhere",
-        "iT" to "iTunes", "SHO" to "Showtime", "STARZ" to "Starz", "MUBI" to "MUBI", "CRAV" to "Crave", "PLAY" to "Google Play"
-    )
-    private val KINDS = listOf(
-        Regex("(?i)\\bremux\\b") to "Blu-ray REMUX", Regex("(?i)\\bweb-?dl\\b") to "WEB-DL", Regex("(?i)\\bweb-?rip\\b") to "WEBRip", Regex("(?i)\\b(blu-?ray|bdrip|brrip)\\b") to "Blu-ray",
-        Regex("(?i)\\bweb\\b") to "WEB", Regex("(?i)\\bhdtv\\b") to "HDTV", Regex("(?i)\\b(dvd|dvdrip)\\b") to "DVD", Regex("(?i)\\b(hdcam|cam|telesync|hdts)\\b") to "Cinema recording"
-    )
-    private val EXTENSION = Regex("\\.(mkv|mp4|avi|ts|m2ts|mov|webm)$", RegexOption.IGNORE_CASE)
-    private val GROUP = Regex("-([A-Za-z][A-Za-z0-9]{1,19})(?:\\[[^]]*])?$")
-    private val NOT_A_GROUP = setOf("dl", "ray", "hd", "rip", "ma", "x")
-
-    /** Null when the name says nothing about it. */
-    fun release(filename: String?): Release? {
-        val name = filename?.trim()?.replace(EXTENSION, "")?.takeIf { it.isNotEmpty() } ?: return null
-        val plain = name.replace('.', ' ').replace('_', ' ')
-        val kind = KINDS.firstOrNull { it.first.containsMatchIn(plain) } ?: return null
-        val group = GROUP.find(name)?.groupValues?.get(1)?.takeIf { it.lowercase() !in NOT_A_GROUP }
-        val service = if (!kind.second.startsWith("WEB")) null else {
-            // it stands right before the word WEB; anywhere else "MAX" or "NOW" may be the title
-            val before = plain.substring(0, kind.first.find(plain)!!.range.first).trim().split(' ', '-').takeLast(2)
-            before.asReversed().firstNotNullOfOrNull { SERVICES[it] }
-        }
-        return Release(if (service != null) "${kind.second} from $service" else kind.second, group)
-    }
-
     // ---- Live TV, Sports ----
 
     /** One of a team's two colours as a card's ground: dark enough for white words, never white or grey when the other one isn't. ARGB. */
