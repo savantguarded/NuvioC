@@ -2,10 +2,9 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-24. Published: rounds 112 and 113 together (run 51437677793), after round 111 (run 51353891354). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-24. Published: rounds 114, 115 and 116 together (run 51473062006), after 112 and 113 (run 51437677793). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Rounds 114, 115 and 116 go out together in one build (owner, 2026-12-24).
 - Round 116 (canvas "Nuvio C: Round 116"): six switches ending in `_116`. Without a switch: the new Live TV errors, the wider Add a channel, Multiview beside Search, the round controls, the line without a guide, the name About. Tests: `NuvioCRound116Test.kt`.
 - Round 116, two causes NOT PROVEN: the skipped first source (faults fixed: no second try, clock started too early, a fallback was remembered as the preferred release) and the pause after a few seconds (subtitle matching reads up to 24 MB of the same file; it now waits). Settings, Diagnostics shows Last skipped source and Last rebuffer: ask for those first.
 - Round 115 (canvas "Nuvio C: Seek thumbnails"): `SEEK_THUMBS_115`. Tests: `NuvioCRound115Test.kt`. Engine tried on a computer, never on a TV.
