@@ -5,9 +5,8 @@ Rewrite this file at the end of every build session (do not append, keep it shor
 Updated: 2026-12-24. Published: round 119 (run 51550786513), after 118 (run 51498107286). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- After 119, committed but NOT published: Live TV's background does its fading once at load (`LIVE_BACKDROP_LIGHT_119`, `NuvioCLiveMelt119.kt`), same look. Goes out with the next build.
-- beta.10 trial merge (2026-12-24): 7 clashes in 6 files, none of them a feature to give up. Look twice at its stall watchdog (de22ff830) beside round 116's calm start, and its details opening (0512fdd9a) beside `DETAIL_OPEN_SMOOTH`.
-- Official `1.2.0-beta.10` is out and NOT merged. It edits the same lines as the fork, so a plain build stops at the patch step. Until it is merged (every conflict to the owner), build with `-f release=1.2.0-beta.9`.
+- Merge of `1.2.0-beta.10` (2026-12-24), nothing of either side dropped. Ours on top of theirs, no switch: their dark side over the loading picture also stands under our 180 ms fade (`NuvioCLoadingShade`); their player rebuild waits while a second try or the next source is under way (`PlayerRuntimeControllerObservers.kt`); our list panel opens at once and says "Saving" only when saving.
+- Live TV's background does its fading once at load, same look (`LIVE_BACKDROP_LIGHT_119`, `NuvioCLiveMelt119.kt`).
 - Round 119 (canvas "Nuvio C: Round 119", plan in project doc `round119-plan`): 19 switches ending in `_119`. Tests: `NuvioCRound119Test.kt`, `NuvioCStreamInfo119Test.kt`. `MetaDetailsContent` lost 14 parameters without a switch; `DETAILS_PARTS_119` off reads them at the top again.
 - Concierge's `rows()` is still over the 10,000 limit (10,858). It runs in the background once a day, so it slows nothing on screen; split it when next touched.
 - Not proven for 119: that the details page is smoother (the cause was reasoned; Diagnostics, "Last details page" now names the slowest frame and what came in), and that Live TV's background is light enough on the TCL.
@@ -15,7 +14,7 @@ Updated: 2026-12-24. Published: round 119 (run 51550786513), after 118 (run 5149
 - Proven for 118: the details page, the player and its event handler are all under Android's 10,000 limit in the released APK (largest screen function 9,493 since round 119, in the details package: little room left, so new code there goes in its own part). Not proven: smoothness on a TV, and why Upcoming was skipped (two causes reasoned, both fixed).
 - Rounds 114 to 117: switches ending in the round's number. Sports asks ESPN one New York day at a time (ranges answer 400).
 - Round 116, two causes NOT PROVEN: the skipped first source and the pause after a few seconds. Settings, Diagnostics shows Last skipped source, Last rebuffer and Last seek picture: ask for those first.
-- Branch `nuvio-c` = official `1.2.0-beta.9` (merged 2026-12-22) + every fork round through 119.
+- Branch `nuvio-c` = official `1.2.0-beta.10` (merged 2026-12-24) + every fork round through 119.
 - Round 112 (canvas "Nuvio C: Round 112"): switches ending in `_112`. Live TV changes, corners (6 / 10 / 16 dp in fork files) and " · " in place of the round dot have no switch. Tests: `NuvioCRound112Test.kt`, `NuvioCLiveTvTest.kt`.
 - Round 113 (canvas "Nuvio C: Round 113"): five switches ending in `_113`. Tests: `NuvioCRound113Test.kt`.
 - Not proven, only reasoned: smoothness of the details page and Live TV, the Cast focus fix, the profile text jump.
@@ -26,14 +25,17 @@ Updated: 2026-12-24. Published: round 119 (run 51550786513), after 118 (run 5149
 - Not done from the round 106 list: splitting the Library and player screen state. The fast-moving part (position) is already separate, so the gain is small and the merge risk is not.
 - Taste is called Insights on screen; the code keeps the name Taste.
 - Prism is called Modern on screen; the code keeps the name Prism. Official's Modern sidebar code stays, unreachable.
-- Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Fixing the first is waiting on the owner; until then rerun.
-- CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true -f release=1.2.0-beta.9` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
+- Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Rerun.
+- CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
 
 ## Known gaps (owner accepted)
 - Explore: See all keeps loaded poster data in memory; seen memory 30 days per profile; age ratings are US; Play on a show starts S1E1 on the sources screen.
 - Home Upcoming cards use the Continue Watching placeholder for missing art; collection covers reload on a slow cold start.
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
+
+## Still to check on the TV (beta.10 merge)
+- Opening and leaving details and folders: no flicker, no jump in light. Up from an episode lands on the season you are in. A Trakt list added from details.
 
 ## Still to check on the TV (round 119), riskiest first
 - Details of a title never opened before, holding Down: smooth; ratings, reviews and more like this still fill in; then Settings, Diagnostics, Last details page.

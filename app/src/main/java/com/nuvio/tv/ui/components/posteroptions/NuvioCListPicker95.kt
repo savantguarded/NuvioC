@@ -110,7 +110,10 @@ internal fun NuvioCListPicker95(
     }
 
     val ticked = NuvioCRound95Rules.tickedCount(tabs.map { it.key }, membership)
-    val summary = if (ticked == 0) stringResource(R.string.nuvio_c_lists_none)
+    // beta.10 merge: the panel now opens before the lists have answered, so "waiting" is no longer only "saving"
+    var saving by remember { mutableStateOf(false) }
+    val reading = isPending && !saving
+    val summary = if (reading) " " else if (ticked == 0) stringResource(R.string.nuvio_c_lists_none)
         else pluralStringResource(R.plurals.nuvio_c_lists_in, ticked, ticked)
 
     NuvioDialog(
@@ -179,8 +182,8 @@ internal fun NuvioCListPicker95(
                         ListRow(
                             label = tab.localizedTitle(),
                             checked = membership[tab.key] == true,
-                            enabled = !isPending,
-                            onClick = { onToggle(tab.key) },
+                            enabled = !isPending || reading, // a row keeps its look and the highlight while its tick is on the way
+                            onClick = { if (!isPending) onToggle(tab.key) },
                             modifier = Modifier
                                 .then(if (index == 0) Modifier.focusRequester(firstListRequester) else Modifier)
                                 .then(if (index == 0 && showTabs && selectedTab != null) Modifier.focusProperties { up = selectedTab } else Modifier)
@@ -216,7 +219,7 @@ internal fun NuvioCListPicker95(
             horizontalArrangement = Arrangement.End
         ) {
             Surface(
-                onClick = { if (!isPending) onSave() },
+                onClick = { if (!isPending) { saving = true; onSave() } },
                 modifier = Modifier
                     .height(40.dp)
                     .nuvioCHoldStop(NuvioCHoldDir.DOWN) { true }
@@ -232,7 +235,7 @@ internal fun NuvioCListPicker95(
             ) {
                 Box(Modifier.padding(horizontal = 28.dp).height(40.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        text = if (isPending) stringResource(R.string.action_saving) else stringResource(R.string.action_save),
+                        text = if (isPending && saving) stringResource(R.string.action_saving) else stringResource(R.string.action_save),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )

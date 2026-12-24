@@ -117,7 +117,7 @@ private fun Bar(width: Dp, height: Dp, brush: Brush, radius: Dp) {
  * placeholder to the page and never through black.
  */
 @Composable
-internal fun NuvioCOpenUnderlay(backdropUrl: String?) {
+internal fun NuvioCOpenUnderlay(backdropUrl: String?, shade: @Composable () -> Unit = {}) {
     if (!backdropUrl.isNullOrBlank()) {
         val context = androidx.compose.ui.platform.LocalContext.current
         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -134,6 +134,7 @@ internal fun NuvioCOpenUnderlay(backdropUrl: String?) {
             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
             alignment = Alignment.TopEnd
         )
+        shade()
     }
     NuvioCDetailSkeleton(backdropAware = !backdropUrl.isNullOrBlank())
 }

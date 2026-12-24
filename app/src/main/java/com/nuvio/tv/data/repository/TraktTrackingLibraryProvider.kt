@@ -83,7 +83,8 @@ class TraktTrackingLibraryProvider @Inject constructor(
     ) = service.applyMembershipChanges(item, changes)
 
     override suspend fun refresh(intent: TrackingRefreshIntent) {
-        if (::nuvioCWatched.isInitialized) nuvioCWatched.refreshTrakt(force = true) // [fork] library_watched
-        service.refreshNow()
+        val automatic = intent == TrackingRefreshIntent.AUTOMATIC
+        if (::nuvioCWatched.isInitialized) nuvioCWatched.refreshTrakt(force = !automatic) // [fork] library_watched
+        if (automatic) service.ensureFresh() else service.refreshNow()
     }
 }

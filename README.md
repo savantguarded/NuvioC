@@ -2,7 +2,7 @@
 
 A personal Android TV app built on [Nuvio TV](https://github.com/NuvioMedia/NuvioTV): everything in the official app, plus daily picks, Live TV, a deeper calendar, viewing stats and a reworked player.
 
-**[Download the latest release](https://github.com/savantguarded/NuvioC/releases/latest)** · Based on official 1.2.0-beta.9
+**[Download the latest release](https://github.com/savantguarded/NuvioC/releases/latest)** · Based on official 1.2.0-beta.10
 
 - Installs beside the official app and updates itself from this repository.
 - Your Nuvio account, add-ons and integrations work as before.
