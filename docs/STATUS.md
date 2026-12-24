@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-24. Published: round 119 (run 51550786513), after 118 (run 51498107286). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-24. Published: merge of official beta.10 (run 51579836701), after round 119 (run 51550786513). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
 - Merge of `1.2.0-beta.10` (2026-12-24), nothing of either side dropped. Ours on top of theirs, no switch: their dark side over the loading picture also stands under our 180 ms fade (`NuvioCLoadingShade`); their player rebuild waits while a second try or the next source is under way (`PlayerRuntimeControllerObservers.kt`); our list panel opens at once and says "Saving" only when saving.
