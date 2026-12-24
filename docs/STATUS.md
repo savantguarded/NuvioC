@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-24. Published: round 120 (run RUNID), after the beta.10 merge (run 51579836701). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-24. Published: round 120 (run 51673072138), after the beta.10 merge (run 51579836701). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
 - Round 120 (canvas "Nuvio C: Round 120", plan in project doc `round120-plan`): 12 switches ending in `_120`. Tests: `NuvioCRound120Test.kt`. Every cause was read from code, none proven on a TV.
