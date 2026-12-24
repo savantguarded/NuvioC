@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 118, on official `1.2.0-beta.9`), 2026-12-24.
+Last verified against: branch `nuvio-c` (rounds 114 to 119, on official `1.2.0-beta.9`), 2026-12-24.
 
 ## 1. What this is
 
@@ -146,7 +146,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | First seconds: retry, skipped source, calm start | `ui/screens/player/NuvioCStart116.kt`, rules `core/nuvioc/NuvioCRound116Rules.kt` |
 | Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, keys while looking `NuvioCSeekLook117.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, engine `native/seekthumbs/` |
 | Playback start, sources | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
-| Stream info, HUD, message spot | `player/NuvioCStreamInfo118.kt`, `NuvioCStatsPanel.kt`, `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
+| Stream info, HUD, message spot | `player/NuvioCStreamInfo119.kt` (rows), `NuvioCStreamInfo112.kt` (panel), `NuvioCStatsPanel.kt`, `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
 | Home rows, hero | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`), `ui/components/HeroCarousel.kt` |
 | Featured carousel | `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`, rules `core/nuvioc/NuvioCRound88Rules.kt`, `NuvioCRound90Rules.kt`, `NuvioCRound91Rules.kt` |
 | Card sizes, posters | `ui/components/NuvioCCardSize.kt`, `ContentCard.kt`, `PosterCardDefaults.kt` |
@@ -163,8 +163,8 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Explore | `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`, settings `NuvioCExploreSettings.kt` |
 | Calendar, Upcoming row | `core/calendar/`, `ui/screens/calendar/`, `ui/screens/home/HomeComingUp.kt`, settings `CalendarSettingsSection.kt`, `NuvioCCalendarSettings78.kt` |
 | Activity | `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`, `NuvioCActivityStore.kt` |
-| Live TV | page `ui/screens/livetv/NuvioCLiveScreen.kt`, player and Multiview `NuvioCLivePlayerScreen.kt` + `NuvioCLiveEngine.kt` (own ExoPlayer, one per picture), highlight rules `core/nuvioc/live/NuvioCLiveNav.kt` (pure: one focus holder per page, no per-row focus), names / retries `NuvioCLiveRules.kt`, readers `NuvioCLiveParsers.kt`, storage `data/nuvioc/live/NuvioCLiveDb.kt`, updates `NuvioCLiveRepo.kt`, games `NuvioCLiveSports.kt`, phone page `core/server/NuvioCLiveSetupServer.kt`; text is in the Kotlin files, not strings.xml |
-| Concierge | page `ui/screens/concierge/NuvioCConciergePage112.kt`, its rows and doors `data/nuvioc/NuvioCConciergeLines.kt`, all its wording `core/nuvioc/NuvioCConciergeWords112.kt`, Home bar `ui/screens/home/NuvioCConciergeHome109.kt`, choosing `core/nuvioc/NuvioCConciergeEngine.kt` (pure) and `NuvioCConciergeThemes.kt`, data `data/nuvioc/NuvioCConcierge.kt`, settings `NuvioCConciergeSettings.kt` |
+| Live TV | page `ui/screens/livetv/NuvioCLiveScreen.kt`, looks `NuvioCLiveLook119.kt`, player and Multiview `NuvioCLivePlayerScreen.kt` + `NuvioCLiveEngine.kt`, highlight rules `core/nuvioc/live/NuvioCLiveNav.kt` (pure: one focus holder per page, no per-row focus), names / retries `NuvioCLiveRules.kt`, readers `NuvioCLiveParsers.kt`, storage `data/nuvioc/live/NuvioCLiveDb.kt`, updates `NuvioCLiveRepo.kt`, games `NuvioCLiveSports.kt`, phone page `core/server/NuvioCLiveSetupServer.kt`; text is in the Kotlin files, not strings.xml |
+| Concierge | page `ui/screens/concierge/NuvioCConciergePage112.kt`, its rows and doors `data/nuvioc/NuvioCConciergeLines.kt`, all its wording `core/nuvioc/NuvioCConciergeWords112.kt`, Home bar `ui/screens/home/NuvioCConciergeHome109.kt`, choosing `core/nuvioc/NuvioCConciergeEngine.kt` (pure) and `NuvioCConciergeThemes.kt`, daily subjects `NuvioCConciergeRows119.kt`, data `data/nuvioc/NuvioCConcierge.kt`, settings `NuvioCConciergeSettings.kt` |
 | Insights (Taste in the code) | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt` |
 | Focus ring on Home rows (Fixed / Gliding) | `ui/components/LightweightCard.kt`, `ui/components/NuvioCFocusGlide106.kt`, row scroll in `ui/screens/home/ModernHomeRows.kt`; other rows and grids: `NuvioCGlideRow107` / `NuvioCGlideGrid107` in the same file |
 | Your ratings, all services together | `data/nuvioc/NuvioCRatingService.kt` (`allRated`), merge rules in `core/nuvioc/NuvioCRound107Rules.kt` |
@@ -172,6 +172,8 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Library bar, add-to-lists panel | `ui/screens/library/NuvioCLibraryBar95.kt`, `ui/components/posteroptions/NuvioCListPicker95.kt` |
 | Collections, Cast | `ui/screens/collection/FolderDetailViewModel.kt`, `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
 | Service health | `core/nuvioc/health/`, `ui/screens/addon/NuvioCHealth*.kt`, `AddonManagerScreen.kt` |
+| Details data that arrives late | add it to `ui/screens/detail/NuvioCLate119.kt` and read it inside the row, never as a parameter of `MetaDetailsContent` |
+| Boxes that hold a place | `ui/components/NuvioCWaitBox119.kt` (one light per `NuvioCWaitGroup119`) |
 | Details rows that arrive late | `core/nuvioc/NuvioCStill112.kt` (when they may load and draw), `ui/screens/detail/NuvioCLateRow112.kt` |
 | Skip times | `data/repository/SkipIntroRepository.kt`, `data/nuvioc/NuvioCSkipSources113.kt`, settings `NuvioCSkipSourcesSettings113.kt` |
 | Short messages | `ui/components/NuvioCMessage112.kt` (use it, not `Toast.makeText`) |
