@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-25. Published: round 122 (run RUNID), after round 121 (run 51686403287). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-25. Published: round 122 (run 51702112059), after round 121 (run 51686403287). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
 - Round 122 (canvas "Nuvio C: Round 122", plan in project doc `round122-plan`): 10 switches ending in `_122`. Tests: `NuvioCRound122Test.kt`. Without a switch: Chapters redraws only the playing row. Certain from code: the Skip button's gaps (ring and card had different corners), Queue rows against the tabs, tabs drawing nothing while loading. Strong, not proven: Concierge to Home on Fade (on the way IN both pages stood for 300 ms and shared one focus requester).
