@@ -224,6 +224,7 @@ internal fun LazyListScope.diagnosticsCardItems(
             com.nuvio.tv.data.repository.NuvioCSkip120.last?.let { DiagnosticRow("Last skip", it) } // [fork] round 120
             com.nuvio.tv.ui.screens.player.NuvioCStart116.lastSkipped?.let { DiagnosticRow("Last skipped source", it) } // [fork] round 116
             com.nuvio.tv.ui.screens.detail.NuvioCDetailsTrace119.last?.let { DiagnosticRow("Last details page", it) } // [fork] round 119
+            com.nuvio.tv.ui.screens.player.NuvioCOsdTrace122.last?.let { DiagnosticRow("Last player opening", it) } // [fork] round 122
             DiagnosticRow(
                 stringResource(R.string.diag_label_result),
                 diagnostics.result,

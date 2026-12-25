@@ -22,6 +22,7 @@ internal fun SidebarPagesRows108() {
     if (NuvioCFeatures.EXPLORE) ExploreMenuRow108()
     if (NuvioCFeatures.LIVE_TV_111) LiveMenuRow111() // [fork] round 111
     ActivityMenuRow()
+    NuvioCPageOrderRow122() // [fork] round 122
 }
 
 @Composable

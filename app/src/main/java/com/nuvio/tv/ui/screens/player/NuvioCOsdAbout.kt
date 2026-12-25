@@ -125,41 +125,63 @@ internal fun NuvioCAboutCastTabs(
     val crewTab = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (tab == 0) aboutTab.requestFocusAfterFrames() }
     val p70 = NuvioCPanels70.on // [fork] round 70: small pills, About in one tile, content height
+    // [fork] round 122 PANEL_TABS_122
+    val tabs122 = p70 && com.nuvio.tv.NuvioCFeatures.PANEL_TABS_122
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    var over by remember { mutableStateOf<Int?>(null) } // the tab under the highlight; null until one was
+    val latestTab by androidx.compose.runtime.rememberUpdatedState(tab)
+    if (tabs122) LaunchedEffect(over) { over?.let { o -> if (o != latestTab) { kotlinx.coroutines.delay(com.nuvio.tv.core.nuvioc.NuvioCRound122Rules.TAB_WAIT_MS); onTab(o) } } }
     val fill89 = p70 && nuvioCAboutFill89() // [fork] round 89: the About tile takes the whole frame
     Column(if (p70 && !fill89) Modifier.fillMaxWidth() else if (fill89) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(NuvioTheme.spacing.xl)) {
         if (p70 && com.nuvio.tv.NuvioCFeatures.INFO_HEADING_121) Text(stringResource(R.string.nuvio_c_osd_details).uppercase(), style = nuvioCPanelHeadingStyle(), maxLines = 1, modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 8.dp)) // [fork] round 121
         Row(horizontalArrangement = Arrangement.spacedBy(if (p70) 6.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            NuvioCTabPill(stringResource(R.string.nuvio_c_osd_story), tab == 0, aboutTab) { onTab(0) }
-            if (hasCast) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_cast), tab == 1, castTab) { onTab(1) }
-            if (hasCrew && crewContent != null) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_crew), tab == 2, crewTab) { onTab(2) }
+            // [fork] round 122 PANEL_TABS_122: a tab opens as the highlight stays on it; OK goes into its list
+            fun ok(t: Int) { if (tabs122 && tab == t) focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) else onTab(t) }
+            NuvioCTabPill(stringResource(R.string.nuvio_c_osd_story), tab == 0, aboutTab, { over = 0 }) { ok(0) }
+            if (hasCast) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_cast), tab == 1, castTab, { over = 1 }) { ok(1) }
+            if (hasCrew && crewContent != null) NuvioCTabPill(stringResource(R.string.nuvio_c_osd_crew), tab == 2, crewTab, { over = 2 }) { ok(2) }
         }
         Spacer(Modifier.height(if (p70) 6.dp else NuvioTheme.spacing.md))
         val currentTab = when { tab == 2 && hasCrew && crewContent != null -> crewTab; tab == 0 || !hasCast -> aboutTab; else -> castTab }
         Box(Modifier.weight(1f, fill = !p70 || fill89).fillMaxWidth().then(
             // [fork] round 69b: Left or Right from the About text, the Cast list or the Crew list goes to the tabs
-            if (com.nuvio.tv.NuvioCFeatures.PANELS_V69B) Modifier.onPreviewKeyEvent { e ->
+            if (tabs122) Modifier.onPreviewKeyEvent { e -> // round 122: to the next tab, as in Sources
+                if (e.key != Key.DirectionLeft && e.key != Key.DirectionRight) return@onPreviewKeyEvent false
+                if (e.type == KeyEventType.KeyDown) {
+                    val all = listOfNotNull(0 to aboutTab, (1 to castTab).takeIf { hasCast }, (2 to crewTab).takeIf { hasCrew && crewContent != null })
+                    com.nuvio.tv.core.nuvioc.NuvioCRound122Rules.step(all.size, all.indexOfFirst { it.first == tab }, if (e.key == Key.DirectionLeft) -1 else 1)
+                        ?.let { runCatching { all[it].second.requestFocus() } }
+                }
+                true
+            } else if (com.nuvio.tv.NuvioCFeatures.PANELS_V69B) Modifier.onPreviewKeyEvent { e ->
                 if (e.key != Key.DirectionLeft && e.key != Key.DirectionRight) return@onPreviewKeyEvent false
                 if (e.type == KeyEventType.KeyDown) runCatching { currentTab.requestFocus() }
                 true
             } else Modifier
         )) {
+            // round 122: a list opened from its tab leaves the highlight there; back from a person it takes it, as before
+            androidx.compose.runtime.CompositionLocalProvider(LocalNuvioCListTakesFocus122 provides (!tabs122 || over == null)) {
             when {
                 tab == 2 && hasCrew && crewContent != null -> crewContent(crewTab)
                 tab == 0 || !hasCast -> NuvioCAboutContent(about)
                 else -> castContent(castTab)
             }
+            }
         }
     }
 }
 
+/** [fork] round 122: whether a list that has just been opened takes the highlight. */
+internal val LocalNuvioCListTakesFocus122 = androidx.compose.runtime.compositionLocalOf { true }
+
 @Composable
-private fun NuvioCTabPill(label: String, selected: Boolean, requester: FocusRequester, onClick: () -> Unit) {
+private fun NuvioCTabPill(label: String, selected: Boolean, requester: FocusRequester, onFocused: () -> Unit = {}, onClick: () -> Unit) {
     val p70 = NuvioCPanels70.on // [fork] round 70: small pills (selected 24% white, focus white)
     // [fork] round 76 OSD_ACCENT_TABS_76: official's tab look, focus = solid accent, selected = white
     if (p70 && com.nuvio.tv.NuvioCFeatures.OSD_ACCENT_TABS_76) {
         Surface(
             onClick = onClick,
-            modifier = Modifier.focusRequester(requester),
+            modifier = Modifier.focusRequester(requester).onFocusChanged { if (it.isFocused) onFocused() },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
             colors = ClickableSurfaceDefaults.colors(

@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 121, on official `1.2.0-beta.10`), 2026-12-25.
+Last verified against: branch `nuvio-c` (rounds 114 to 122, on official `1.2.0-beta.10`), 2026-12-25.
 
 ## 1. What this is
 
@@ -38,7 +38,7 @@ Root (skip anything marked "ignore"):
 |---|---|
 | `app/` | The whole app. Almost every task lives here. |
 | `app/src/main/java/com/nuvio/tv/` | Source root (about 1,500 Kotlin files). Called `src/` below. |
-| `app/src/test/java/` | JVM unit tests (about 720 files, 106 are `NuvioC*Test`). |
+| `app/src/test/java/` | JVM unit tests (about 720 files, 107 are `NuvioC*Test`). |
 | `app/src/full/java/com/nuvio/tv/updater/` | In-app updater (fork: `NuvioCUpdateBuild.kt`, `NuvioCUpdatedReceiver.kt`). |
 | `app/src/main/res/`, `app/src/main/assets/` | Resources. Fork files are prefixed `nuvio_c_` (icons, fonts, `assets/nuvio_c_subfonts/`). |
 | `app/libs/` | Prebuilt AARs (Media3, libass, QuickJS, Nuvio engine). Ignore unless changing a decoder. |
@@ -170,7 +170,10 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Insights (Taste in the code) | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt` |
 | Focus ring on Home rows (Fixed / Gliding) | `ui/components/LightweightCard.kt`, `ui/components/NuvioCFocusGlide106.kt`, row scroll in `ui/screens/home/ModernHomeRows.kt`; other rows and grids: `NuvioCGlideRow107` / `NuvioCGlideGrid107` in the same file |
 | Your ratings, all services together | `data/nuvioc/NuvioCRatingService.kt` (`allRated`), merge rules in `core/nuvioc/NuvioCRound107Rules.kt` |
-| Loading screen | `ui/screens/player/NuvioCLoadingLeft106.kt`, `ui/screens/player/NuvioCLoadingInfo.kt` |
+| Loading screen | `ui/screens/player/NuvioCLoadingLeft106.kt` (picture, logo), `ui/screens/player/NuvioCOsd122.kt` (file name), hook in `NuvioCLoadingInfo.kt` |
+| Tabs of the player's panels | `ui/screens/player/NuvioCOsdAbout.kt` (Info), `NuvioCQueuePanel120.kt`, `EpisodesSidePanel.kt` (seasons), `StreamComponents.kt` (sources), list fades `NuvioCPanels70.kt`, rules `core/nuvioc/NuvioCRound122Rules.kt` |
+| Sidebar's page order | `ui/components/NuvioCSidebarOrder122.kt`, `ui/screens/settings/NuvioCPageOrder122.kt` |
+| Late fade-ins on Details | `ui/components/NuvioCFade122.kt` |
 | Library bar, add-to-lists panel | `ui/screens/library/NuvioCLibraryBar95.kt`, `ui/components/posteroptions/NuvioCListPicker95.kt` |
 | Collections, Cast | `ui/screens/collection/FolderDetailViewModel.kt`, `ui/screens/cast/`, `core/tmdb/NuvioCFilmography.kt` |
 | Service health | `core/nuvioc/health/`, `ui/screens/addon/NuvioCHealth*.kt`, `AddonManagerScreen.kt` |

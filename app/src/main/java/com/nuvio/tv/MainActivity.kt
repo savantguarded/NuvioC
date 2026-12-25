@@ -272,6 +272,9 @@ data class DrawerItem(
 /** [fork] round 121 HOME_RETURN_121: from the first to the second without a cross-fade: two pages at once lost the focus. */
 private val NUVIO_C_CONCIERGE_BACK_121 = if (com.nuvio.tv.NuvioCFeatures.HOME_RETURN_121) Screen.Concierge.route to Screen.Home.route else null
 
+/** [fork] round 122 CONCIERGE_WAY_122: both ways. Opening Concierge, its page asked for the focus while Home still stood beside it, and Home remembered another row. */
+private val NUVIO_C_CONCIERGE_WAY_122: Set<String> = if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_WAY_122) setOf(Screen.Home.route, Screen.Concierge.route) else emptySet()
+
 private data class MainUiPrefs(
     val theme: AppTheme = AppTheme.WHITE,
     val customThemeColors: CustomThemeColors = CustomThemeColors.Default,
@@ -1338,6 +1341,7 @@ open class MainActivity : ComponentActivity() {
                     val strNavActivity = stringResource(R.string.nuvio_c_activity) // [fork] round 84
                     val strNavConcierge = stringResource(R.string.nuvio_c_concierge) // [fork] round 109
                     val strNavLive = stringResource(R.string.nuvio_c_live_tv) // [fork] round 111
+                    val nuvioCPageOrder by com.nuvio.tv.ui.components.NuvioCSidebarOrder122.order.collectAsState() // [fork] round 122 PAGE_ORDER_122
                     val drawerItems = remember(
                         strNavLive,
                         liveInMenu,
@@ -1354,7 +1358,8 @@ open class MainActivity : ComponentActivity() {
                         strNavShuffle,
                         discoverLocation,
                         calendarInMenu,
-                        shuffleInMenu
+                        shuffleInMenu,
+                        nuvioCPageOrder
                     ) {
                         buildList {
                             add(
@@ -1438,7 +1443,7 @@ open class MainActivity : ComponentActivity() {
                             }
                         }.let { items ->
                             if (!com.nuvio.tv.NuvioCFeatures.SIDEBAR_ORDER_109) items
-                            else com.nuvio.tv.ui.components.NuvioCSidebarOrder109.sort(items) { it.route }
+                            else com.nuvio.tv.ui.components.NuvioCSidebarOrder109.sort(items, nuvioCPageOrder) { it.route }
                         }
                     }
                     val selectedDrawerRoute = drawerItems.firstOrNull { item ->
@@ -1560,7 +1565,7 @@ open class MainActivity : ComponentActivity() {
                             CompositionLocalProvider(LocalNavViewModelStoreOwner provides navViewModelStoreOwner) {
                                 val nuvioCFadeSidebar by com.nuvio.tv.ui.components.NuvioCSidebarStyle.fade.collectAsState() // [fork] round 69
                                 val nuvioCStyleContext = androidx.compose.ui.platform.LocalContext.current
-                                LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCStyleContext); com.nuvio.tv.ui.components.NuvioCFocusMove106.reload(nuvioCStyleContext) }
+                                LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCStyleContext); com.nuvio.tv.ui.components.NuvioCSidebarOrder122.reload(nuvioCStyleContext); com.nuvio.tv.ui.components.NuvioCFocusMove106.reload(nuvioCStyleContext) }
                                 val nuvioCPrism by com.nuvio.tv.ui.components.NuvioCSidebarStyle.prism.collectAsState() // [fork] round 101
                                 if (modernSidebarEnabled && com.nuvio.tv.NuvioCFeatures.SIDEBAR_PRISM && nuvioCPrism) {
                                     NuvioCPrismScaffold( // [fork] round 101 SIDEBAR_PRISM
@@ -1882,6 +1887,7 @@ open class MainActivity : ComponentActivity() {
 
         jankStats = JankStats.createAndTrack(window) { frameData ->
             com.nuvio.tv.ui.screens.detail.NuvioCDetailsTrace119.frame(frameData.frameDurationUiNanos) // [fork] round 119
+            com.nuvio.tv.ui.screens.player.NuvioCOsdTrace122.frame(frameData.frameDurationUiNanos) // [fork] round 122
             if (frameData.isJank) {
                 Log.w(
                     "JankStats",
@@ -2446,7 +2452,8 @@ private fun LegacySidebarScaffold(
                     navController = navController,
                     startDestination = startDestination,
                     hideBuiltInHeaders = hideBuiltInHeaders,
-                    discoverIsRoot = Screen.Discover.route in rootRoutes
+                    discoverIsRoot = Screen.Discover.route in rootRoutes,
+                    immediateRootRoutes = NUVIO_C_CONCIERGE_WAY_122 // [fork] round 122
                 )
             }
         }
@@ -2897,6 +2904,7 @@ private fun ModernSidebarScaffold(
                     navController = navController,
                     startDestination = startDestination,
                     hideBuiltInHeaders = hideBuiltInHeaders,
+                    immediateRootRoutes = NUVIO_C_CONCIERGE_WAY_122, // [fork] round 122
                     immediateBackRoutes = NUVIO_C_CONCIERGE_BACK_121 // [fork] round 121 HOME_RETURN_121
                 )
             }

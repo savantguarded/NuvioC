@@ -54,8 +54,8 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun ChaptersSidePanel(
     chapters: List<PlayerChapter>,
-    positionMs: Long,
-    durationMs: Long,
+    positionMs: () -> Long, // [fork] round 122: read in the playing chapter's row only, so a tick doesn't redraw the panel
+    durationMs: () -> Long,
     focusRequester: FocusRequester,
     onChapterSelected: (Int) -> Unit,
     onClose: () -> Unit,
@@ -64,9 +64,10 @@ internal fun ChaptersSidePanel(
     val listState = rememberLazyListState()
     // Fixed while the panel is open: it marks where focus starts, not a live highlight.
     val openedAtIndex = remember(chapters) {
-        PlayerChapters.indexAt(chapters, positionMs).coerceAtLeast(0)
+        PlayerChapters.indexAt(chapters, positionMs()).coerceAtLeast(0)
     }
-    val currentIndex = PlayerChapters.indexAt(chapters, positionMs)
+    val latestPosition by androidx.compose.runtime.rememberUpdatedState(positionMs)
+    val currentIndex by remember(chapters) { androidx.compose.runtime.derivedStateOf { PlayerChapters.indexAt(chapters, latestPosition()) } }
 
     LaunchedEffect(chapters) {
         runCatching {
@@ -113,17 +114,18 @@ internal fun ChaptersSidePanel(
                 modifier = if (p70) Modifier.nuvioCListCap70(listState, if (com.nuvio.tv.NuvioCFeatures.CHAPTERS_OFFICIAL_78) 46.dp else 40.dp) else Modifier.fillMaxHeight()
             ) {
                 itemsIndexed(chapters, key = { _, chapter -> chapter.startMs }) { index, chapter ->
-                    val endMs = chapters.getOrNull(index + 1)?.startMs ?: durationMs
+                    val nowMs = if (index == currentIndex) positionMs() else 0L
+                    val endMs = chapters.getOrNull(index + 1)?.startMs ?: durationMs()
                     ChapterItem(
                         number = index + 1,
                         chapter = chapter,
                         isCurrent = index == currentIndex,
                         progress = if (index == currentIndex && endMs > chapter.startMs) {
-                            ((positionMs - chapter.startMs).toFloat() / (endMs - chapter.startMs)).coerceIn(0f, 1f)
+                            ((nowMs - chapter.startMs).toFloat() / (endMs - chapter.startMs)).coerceIn(0f, 1f)
                         } else {
                             null
                         },
-                        remainingMs = if (index == currentIndex) (endMs - positionMs).coerceAtLeast(0L) else null,
+                        remainingMs = if (index == currentIndex) (endMs - nowMs).coerceAtLeast(0L) else null,
                         modifier = if (index == openedAtIndex) Modifier.focusRequester(focusRequester) else Modifier,
                         onClick = { onChapterSelected(index) }
                     )

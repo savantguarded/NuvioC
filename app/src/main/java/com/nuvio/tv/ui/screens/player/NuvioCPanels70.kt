@@ -170,6 +170,13 @@ internal fun Modifier.nuvioCListCap70(state: LazyListState, nominalRow: Dp, gap:
                 val fadeFrom = (1f - (row.toPx() * 0.6f + NuvioCPanels70.LIST_PAD.toPx()) / size.height).coerceIn(0f, 1f)
                 drawRect(Brush.verticalGradient(0f to Color.Black, fadeFrom to Color.Black, 1f to Color.Black.copy(alpha = 0.15f)), blendMode = BlendMode.DstIn)
             }
+            // [fork] round 122 PANEL_TABS_122: rows going up fade out below the tabs or the heading, never cut against them
+            val span = 27.dp.toPx()
+            val top = if (com.nuvio.tv.NuvioCFeatures.PANEL_TABS_122) com.nuvio.tv.core.nuvioc.NuvioCRound122Rules.topFade(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset, span) else 0f
+            if (top > 0f) drawRect(
+                Brush.verticalGradient(0f to Color.Black.copy(alpha = 1f - top), 1f to Color.Black, startY = 0f, endY = span),
+                size = androidx.compose.ui.geometry.Size(size.width, span), blendMode = BlendMode.DstIn
+            )
         }
 }
 

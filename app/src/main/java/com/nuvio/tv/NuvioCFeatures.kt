@@ -2032,4 +2032,26 @@ object NuvioCFeatures {
     const val STREAM_INFO_121 = true
     /** A press on Next: straight to the next episode's loading page, over its own picture; the film waits behind it. */
     const val NEXT_FADE_121 = true
+
+    // ---- Round 122 (2026-12-25) ----
+    /** Settings, Layout, Sidebar: your own order of the pages, per profile, synced (off = the usual order). */
+    const val PAGE_ORDER_122 = true
+    /** Home to Concierge and back changes at once with the Fade and Classic sidebars too: standing side by side, a row above the bar took the focus. */
+    const val CONCIERGE_WAY_122 = true
+    /** Details: late reviews, their tabs, late rows and Information fade in once, in places kept for them. */
+    const val DETAILS_FADE_122 = true
+    /** Modern player's panels: a tab opens as the highlight reaches it, Left and Right in a list go to the next tab, one look, lists fade out below the tabs. */
+    const val PANEL_TABS_122 = true
+    /** Queue: rows with a moving light while a tab loads. */
+    const val QUEUE_WAIT_122 = true
+    /** Queue: how many titles wait, on its button. */
+    const val QUEUE_COUNT_122 = true
+    /** Loading: only the logo and the file name, which fades in. */
+    const val LOADING_FILE_122 = true
+    /** Skip Intro / Credits: the ring is part of the button, with the same corners, so nothing shows between them. */
+    const val SKIP_BUTTON_122 = true
+    /** Modern player: the Default row's icons aren't loaded and More's lines aren't made until they are needed. */
+    const val CONTROLS_LIGHT_122 = true
+    /** Settings, Diagnostics: "Last player opening", the slowest frame as the controls and each panel opened. */
+    const val OSD_TRACE_122 = true
 }

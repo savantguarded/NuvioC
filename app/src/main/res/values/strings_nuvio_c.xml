@@ -597,4 +597,9 @@
     <string name="nuvio_c_queue_next">Next in your queue</string>
     <string name="nuvio_c_queue_play">Play now \u00B7 %1$d</string>
     <string name="nuvio_c_queue_not_now">Not now</string>
+    <string name="nuvio_c_page_order">Page order</string>
+    <string name="nuvio_c_page_order_sub">Move the menu\u2019s pages up or down</string>
+    <string name="nuvio_c_page_order_note">Home always comes first and Settings last. The same in every sidebar style.</string>
+    <string name="nuvio_c_page_order_hidden">Hidden</string>
+    <string name="nuvio_c_page_order_reset">Reset order</string>
 </resources>

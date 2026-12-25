@@ -82,6 +82,7 @@ import com.nuvio.tv.ui.components.SourceChipStatus
 import com.nuvio.tv.ui.screens.detail.EpisodeOptionsOverlay
 import com.nuvio.tv.ui.screens.detail.adjacentEpisode
 import com.nuvio.tv.ui.screens.detail.formatReleaseDate
+import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Visibility
@@ -548,6 +549,14 @@ private fun EpisodesListView(
     val seasonTabFocusRequester = remember { FocusRequester() }
     val episodesListState = rememberLazyListState()
     var seasonTabsFocused by remember { mutableStateOf(false) }
+    // [fork] round 122 PANEL_TABS_122: Left / Right in the list go to the next season's tab, and the highlight stays there
+    val tabs122 = nuvioCEpTiles && com.nuvio.tv.NuvioCFeatures.PANEL_TABS_122
+    var tabWanted by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(tabWanted, uiState.episodesSelectedSeason) {
+        if (tabWanted == null || tabWanted != uiState.episodesSelectedSeason) return@LaunchedEffect
+        seasonTabFocusRequester.requestFocusAfterFrames(2)
+        tabWanted = null
+    }
     var detailsEpisode by remember { mutableStateOf<Video?>(null) }
     val isEpisodeWatched: (Video) -> Boolean = { episode ->
         val episodeKey = episode.season?.let { s -> episode.episode?.let { e -> s to e } }
@@ -669,7 +678,10 @@ private fun EpisodesListView(
                             requestInitialFocus = requestInitialFocus,
                             availableSeasons = sortedSeasons,
                             currentSeason = uiState.episodesSelectedSeason,
-                            onSeasonNavigate = onSeasonSelected,
+                            onSeasonNavigate = { s ->
+                                if (tabs122) { runCatching { seasonTabFocusRequester.requestFocus() }; tabWanted = s }
+                                onSeasonSelected(s)
+                            },
                             onPreviousFromFirstSeason = {
                                 runCatching { seasonTabFocusRequester.requestFocus() }.isSuccess
                             },
@@ -761,6 +773,7 @@ private fun EpisodesSeasonTabs(
     ) {
         itemsIndexed(seasons, key = { _, season -> season }) { index, season ->
             val isSelected = selectedSeason == season
+            val look122 = nuvioCEpTiles && com.nuvio.tv.NuvioCFeatures.PANEL_TABS_122
             var isFocused by remember { mutableStateOf(false) }
 
             Card(
@@ -781,13 +794,13 @@ private fun EpisodesSeasonTabs(
                     },
                 shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.spacing.xl)),
                 colors = if (nuvioCEpTiles) CardDefaults.colors( // [fork] round 70: panel pills
-                    containerColor = if (isSelected) Color.White.copy(alpha = 0.24f) else NuvioCPanels70.TILE,
-                    focusedContainerColor = NuvioCPanels70.focusFill // [fork] round 71: accent focus
+                    containerColor = if (isSelected) (if (look122) Color.White else Color.White.copy(alpha = 0.24f)) else NuvioCPanels70.TILE,
+                    focusedContainerColor = if (look122) NuvioTheme.colors.Secondary else NuvioCPanels70.focusFill // [fork] round 71: accent focus; round 122: the other panels' tabs
                 ) else CardDefaults.colors(
                     containerColor = if (isSelected) NuvioPrimitives.neutral100 else NuvioTheme.colors.BackgroundCard,
                     focusedContainerColor = if (isSelected) Color.White else NuvioTheme.colors.Secondary
                 ),
-                border = if (nuvioCEpTiles) CardDefaults.border(border = Border.None, focusedBorder = NuvioCPanels70.focusBorder(RoundedCornerShape(NuvioTheme.spacing.xl))) else CardDefaults.border(
+                border = if (nuvioCEpTiles) CardDefaults.border(border = Border.None, focusedBorder = if (look122) Border.None else NuvioCPanels70.focusBorder(RoundedCornerShape(NuvioTheme.spacing.xl))) else CardDefaults.border(
                     border = Border(
                         border = BorderStroke(NuvioTheme.spacing.hairline, if (isSelected) Color.Transparent else NuvioTheme.colors.Border),
                         shape = RoundedCornerShape(NuvioTheme.spacing.xl)
@@ -803,6 +816,7 @@ private fun EpisodesSeasonTabs(
                     text = if (season == 0) stringResource(R.string.episodes_specials) else stringResource(R.string.episodes_season, season),
                     style = MaterialTheme.typography.labelLarge,
                     color = when {
+                        look122 -> if (isFocused) NuvioTheme.colors.OnSecondary else if (isSelected) Color.Black else Color.White // [fork] round 122
                         nuvioCEpTiles -> if (isFocused) NuvioCPanels70.ink else Color.White // [fork] round 70
                         isSelected -> Color.Black
                         isFocused -> NuvioTheme.colors.OnSecondary
@@ -894,6 +908,7 @@ private fun EpisodeItem(
                                 return@onPreviewKeyEvent true
                             }
                         }
+                        if (nuvioCEpTiles && com.nuvio.tv.NuvioCFeatures.PANEL_TABS_122) return@onPreviewKeyEvent true // [fork] round 122: nothing past the last season
                     }
                 }
                 false

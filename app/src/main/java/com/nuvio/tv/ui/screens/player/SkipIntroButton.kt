@@ -95,6 +95,7 @@ fun SkipIntroButton(
     val activeFocusRequester = focusRequester ?: internalFocusRequester
     var isFocused by remember { mutableStateOf(false) }
     val progress = remember { Animatable(1f) }
+    val nuvioCOwnRing = com.nuvio.tv.NuvioCFeatures.SKIP_BUTTON_122 // [fork] round 122
 
     // Reset auto-hide and progress when interval category changes (opening/ending/recap),
     // but not when the same category switches provider (e.g. op[aniskip] -> intro[chapters]).
@@ -215,15 +216,26 @@ fun SkipIntroButton(
                 },
             colors = CardDefaults.colors(
                 containerColor = NuvioPrimitives.neutral875.copy(alpha = 0.85f),
-                focusedContainerColor = NuvioTheme.colors.Secondary
+                focusedContainerColor = if (nuvioCOwnRing) Color.Transparent else NuvioTheme.colors.Secondary
             ),
+            border = if (nuvioCOwnRing) CardDefaults.border(focusedBorder = androidx.tv.material3.Border.None) else CardDefaults.border(),
+            scale = if (nuvioCOwnRing) CardDefaults.scale(focusedScale = 1.05f, pressedScale = 1.02f) else CardDefaults.scale(),
             shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md))
         ) {
+            val nuvioCFill = NuvioTheme.colors.Secondary
+            val nuvioCCorner = NuvioTheme.radii.md
             androidx.compose.foundation.layout.Column(
                 modifier = Modifier.width(IntrinsicSize.Max)
+                    // [fork] round 122 SKIP_BUTTON_122: the ring first, the fill over it with matching corners: no gap can show
+                    .then(if (nuvioCOwnRing && isFocused) Modifier.drawBehind {
+                        val ring = 2.dp.toPx()
+                        val r = nuvioCCorner.toPx()
+                        drawRoundRect(Color.White, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r))
+                        drawRoundRect(nuvioCFill, Offset(ring, ring), Size(size.width - 2 * ring, size.height - 2 * ring), androidx.compose.ui.geometry.CornerRadius(r - ring, r - ring))
+                    } else Modifier)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = NuvioTheme.spacing.md),
+                    modifier = Modifier.padding(horizontal = 18.dp).padding(top = NuvioTheme.spacing.md + (if (nuvioCOwnRing) 2.dp else 0.dp), bottom = NuvioTheme.spacing.md - (if (nuvioCOwnRing) 2.dp else 0.dp)), // [fork] round 122: words in the middle, the time line's room counted in
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -240,13 +252,15 @@ fun SkipIntroButton(
                     )
                 }
                 val showProgressBar = !(controlsVisible || autoHidden || dismissed)
+                val nuvioCInset = if (nuvioCOwnRing && isFocused) 2.dp else 0.dp // [fork] round 122: the time line stays inside the ring
                 val trackColor = Color.White.copy(alpha = 0.15f)
                 val fillColor = NuvioPrimitives.neutral875.copy(alpha = 0.85f)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(NuvioTheme.spacing.xs)
-                        .clip(RoundedCornerShape(bottomStart = NuvioTheme.spacing.md, bottomEnd = NuvioTheme.spacing.md))
+                        .padding(start = nuvioCInset, end = nuvioCInset, bottom = nuvioCInset)
+                        .height(NuvioTheme.spacing.xs - nuvioCInset)
+                        .clip(RoundedCornerShape(bottomStart = NuvioTheme.spacing.md - nuvioCInset, bottomEnd = NuvioTheme.spacing.md - nuvioCInset))
                         .drawBehind {
                             if (!showProgressBar) return@drawBehind
                             drawRect(color = trackColor)

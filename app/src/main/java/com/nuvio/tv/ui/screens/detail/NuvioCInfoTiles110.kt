@@ -109,8 +109,15 @@ private fun SideBySide(facts: @Composable () -> Unit, watch: (@Composable () -> 
     // [fork] round 119: while a tile waits its words are laid out but not drawn, so it already has its height
     @Composable fun ground(wait: Boolean) { if (wait) com.nuvio.tv.ui.components.NuvioCWaitBox119(Modifier, TILE_SHAPE, TILE) else Box(Modifier.background(TILE, TILE_SHAPE)) }
     val grounds: @Composable () -> Unit = { ground(waits); ground(waits); ground(awardsWait) }
-    fun hidden(wait: Boolean, content: @Composable () -> Unit): @Composable () -> Unit = if (!wait) content else ({ Box(Modifier.graphicsLayer { alpha = 0f }) { content() } })
-    if (awardsWait || waits) com.nuvio.tv.ui.components.NuvioCWaitGroup119 { Tiles119(hidden(waits, facts), hidden(waits, watch ?: none), hidden(awardsWait, awards ?: none), grounds) }
+    // [fork] round 122 DETAILS_FADE_122: the words come up in place instead of standing there at once (the strengths live here, above the switch below)
+    val fade = NuvioCFeatures.DETAILS_FADE_122
+    val factsUp = com.nuvio.tv.ui.components.rememberNuvioCFade122(!waits)
+    val awardsUp = com.nuvio.tv.ui.components.rememberNuvioCFade122(!awardsWait)
+    fun hidden(wait: Boolean, up: androidx.compose.runtime.State<Float>, content: @Composable () -> Unit): @Composable () -> Unit =
+        if (fade) ({ Box(Modifier.graphicsLayer { alpha = up.value; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }) { content() } })
+        else if (!wait) content else ({ Box(Modifier.graphicsLayer { alpha = 0f }) { content() } })
+    if (awardsWait || waits) com.nuvio.tv.ui.components.NuvioCWaitGroup119 { Tiles119(hidden(waits, factsUp, facts), if (watch == null) none else hidden(waits, factsUp, watch), if (awards == null) none else hidden(awardsWait, awardsUp, awards), grounds) }
+    else if (fade) Tiles119(hidden(false, factsUp, facts), if (watch == null) none else hidden(false, factsUp, watch), if (awards == null) none else hidden(false, awardsUp, awards), grounds)
     else Tiles119(facts, watch ?: none, awards ?: none, grounds)
 }
 

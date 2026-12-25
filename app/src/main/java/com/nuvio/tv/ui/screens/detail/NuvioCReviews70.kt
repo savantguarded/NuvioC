@@ -17,6 +17,8 @@ import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.ui.components.nuvioCGlideCard108
 import com.nuvio.tv.ui.components.nuvioCGlideCards108
 import com.nuvio.tv.ui.components.nuvioCGlow119
+import com.nuvio.tv.ui.components.nuvioCFade122
+import com.nuvio.tv.ui.components.rememberNuvioCFade122
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.Icons
 import android.os.Build
@@ -154,8 +156,19 @@ internal fun NuvioCReviews70Row(
     val shownSource = if (tab in answered && !follows) tab else NuvioCRound70Rules.SOURCE_ORDER.firstOrNull { it in answered } ?: tab
     LaunchedEffect(shownSource) { tab = shownSource }
     var newest by remember { mutableStateOf(false) }
-    val list = remember(st, shownSource, newest) {
-        st.sources[shownSource]?.items?.let { items ->
+    // [fork] round 122 DETAILS_FADE_122: the first source in order gets a moment to answer before anything is shown, so the row
+    // comes in once, and every expected tab has its place from the start
+    val fade122 = com.nuvio.tv.NuvioCFeatures.DETAILS_FADE_122 && com.nuvio.tv.NuvioCFeatures.REVIEWS_STEADY
+    val due122 = st.expected?.let { e -> NuvioCRound70Rules.SOURCE_ORDER.firstOrNull { it in e } }
+    var settled122 by remember(meta.id) { mutableStateOf(!fade122 || (answered.isNotEmpty() && !st.loading)) }
+    val here122 = remember(meta.id) { settled122 } // back on a page that has its reviews: no fade
+    if (!settled122) LaunchedEffect(due122 != null && due122 in answered, st.loading, answered.isNotEmpty()) {
+        if ((due122 != null && due122 in answered) || (!st.loading && st.expected != null)) settled122 = true
+        else if (answered.isNotEmpty()) { kotlinx.coroutines.delay(900); settled122 = true }
+    }
+    val places122 = if (fade122 && st.loading) NuvioCRound70Rules.reviewTabs(answered + st.expected.orEmpty()) else tabs
+    val list = remember(st, shownSource, newest, settled122) {
+        if (!settled122) emptyList() else st.sources[shownSource]?.items?.let { items ->
             NuvioCRound70Rules.sortReviews(shownSource, items, newest, likes = { it.likes }, date = { it.createdAt ?: it.updatedAt })
         }.orEmpty()
     }
@@ -260,12 +273,30 @@ internal fun NuvioCReviews70Row(
                     if (commentsMode == CommentsMode.EPISODE && allEpisodes.isNotEmpty()) { pickerSeason = episode?.season ?: allEpisodes.first().season; showPicker = true }
                     else onCommentsModeSelected(CommentsMode.EPISODE)
                 }
-                AnimatedVisibility(visible = tabs.isNotEmpty(), enter = fadeIn(tween(220)), exit = fadeOut(tween(120))) {
+                AnimatedVisibility(visible = places122.isNotEmpty(), enter = fadeIn(tween(220)), exit = fadeOut(tween(120))) {
                     Box(Modifier.padding(horizontal = 2.dp).width(1.dp).height(18.dp).background(Color.White.copy(alpha = 0.2f)))
                 }
             }
             NuvioCRound70Rules.SOURCE_ORDER.forEach { t ->
-                AnimatedVisibility(visible = t in tabs, enter = fadeIn(tween(220)), exit = fadeOut(tween(120))) {
+                if (fade122) {
+                    val label = when (t) { NuvioCRound70Rules.TRAKT -> "Trakt"; NuvioCRound70Rules.IMDB -> "IMDb"; else -> "TMDB" }
+                    AnimatedVisibility(
+                        visible = t in places122, enter = fadeIn(tween(300)) + androidx.compose.animation.expandHorizontally(tween(300)),
+                        exit = fadeOut(tween(220)) + androidx.compose.animation.shrinkHorizontally(tween(300))
+                    ) {
+                        val on = t in tabs && settled122
+                        val strength = rememberNuvioCFade122(on)
+                        Box {
+                            // the place: as wide as the tab will be
+                            if (!on) Box(Modifier.height(32.dp).background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(50)).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                                Text(label, style = MaterialTheme.typography.labelLarge, color = Color.Transparent, maxLines = 1)
+                            }
+                            if (t in tabs) Box(Modifier.nuvioCFade122 { strength.value }) {
+                                ReviewPill(label, t == shownSource, listOf(tabReq(t))) { tab = t; picked = true }
+                            }
+                        }
+                    }
+                } else AnimatedVisibility(visible = t in tabs, enter = fadeIn(tween(220)), exit = fadeOut(tween(120))) {
                     val label = when (t) { NuvioCRound70Rules.TRAKT -> "Trakt"; NuvioCRound70Rules.IMDB -> "IMDb"; else -> "TMDB" }
                     ReviewPill(label, t == shownSource, listOfNotNull(tabReq(t), rowEntryFocusRequester.takeIf { !v71 && tabs.isNotEmpty() && t == tabs.first() })) { tab = t; picked = true }
                 }
@@ -289,8 +320,20 @@ internal fun NuvioCReviews70Row(
         }
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().height(REVIEW_CARD_H + 12.dp)) {
+            // [fork] round 122: the cards come up over their places; another tab's cards come up a little quicker
+            val cards122 = remember(meta.id, shownSource) { androidx.compose.animation.core.Animatable(if (!fade122 || here122) 1f else 0f) }
+            var first122 by remember(meta.id) { mutableStateOf(true) }
+            val behind122 by remember(cards122) { androidx.compose.runtime.derivedStateOf { cards122.value < 1f } }
+            if (fade122 && list.isNotEmpty()) LaunchedEffect(cards122) {
+                cards122.animateTo(1f, tween(if (first122) com.nuvio.tv.ui.components.NUVIO_C_FADE_MS_122 else 240, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                first122 = false
+            }
+            if (behind122 && first122 && list.isNotEmpty()) Row(
+                Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
+            ) { repeat(4) { ReviewPlaceholderCard() } }
             if (list.isEmpty()) {
-                if (st.loading || st.expected == null) {
+                if (st.loading || st.expected == null || !settled122) {
                     Row(
                         Modifier.padding(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, top = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
@@ -316,7 +359,7 @@ internal fun NuvioCReviews70Row(
             } else {
                 com.nuvio.tv.ui.components.NuvioCGlideRow108(com.nuvio.tv.ui.components.nuvioCDetailMargin) { // [fork] round 108 GLIDE_REST_108
         LazyRow(
-                    modifier = Modifier.nuvioCGlideExit107(),
+                    modifier = Modifier.nuvioCGlideExit107().then(if (behind122) Modifier.nuvioCFade122 { cards122.value } else Modifier),
                     state = listState,
                     contentPadding = PaddingValues(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)

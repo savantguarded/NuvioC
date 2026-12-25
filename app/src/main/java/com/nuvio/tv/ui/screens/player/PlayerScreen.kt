@@ -1857,6 +1857,7 @@ fun PlayerScreen(
         val nuvioCControlsVisible = playerControlsVisible // [fork] also drives the Nuvio C subtitle lift
         com.nuvio.tv.ui.util.NuvioCPart118 { // [fork] round 118: a function of its own, so the TV compiles it
         NuvioCOsdWarmup() // [fork] round 64 osd_warmup
+        NuvioCOsdTraceEffect122(nuvioCControlsVisible, uiState, nuvioCCast.open) // [fork] round 122
         LaunchedEffect(nuvioCControlsVisible) { com.nuvio.tv.core.NuvioCPerf.mark(if (nuvioCControlsVisible) "OSD open" else "OSD close") } // [fork] round 64b trace_labels
         NuvioCSubtitleLiftEffect(viewModel, nuvioCControlsVisible, nuvioCLift, uiState.subtitleStyle, pauseShown = com.nuvio.tv.NuvioCFeatures.PAUSE_SCREEN_C && nuvioCPauseVisible, officialLiftPx = if (com.nuvio.tv.NuvioCFeatures.PLAYER_LIFT_LIGHT) 0f else nuvioCOfficialLiftKey, officialLift = if (com.nuvio.tv.NuvioCFeatures.PLAYER_LIFT_LIGHT) nuvioCOfficialLiftRead else null) // [fork] subtitles clear the OSD / the pause screen's progress line
         AnimatedVisibility(
@@ -2150,13 +2151,13 @@ fun PlayerScreen(
             exit = if (NuvioCPanelMotion74.on) NuvioCPanelMotion74.exit(false) else slideOutHorizontally(animationSpec = tween(220), targetOffsetX = { it.towardEnd(isRtl) }),
             modifier = playerControlsDim
         ) {
-            val chaptersTimeline by viewModel.playbackTimeline.collectAsState()
+            val chaptersTimeline = viewModel.playbackTimeline.collectAsState()
             Box(modifier = Modifier.fillMaxSize()) {
                 NuvioCPanelContent { // [fork] round 69b: shared panel scale
                 ChaptersSidePanel(
                     chapters = uiState.chapters,
-                    positionMs = chaptersTimeline.currentPosition,
-                    durationMs = chaptersTimeline.duration,
+                    positionMs = { chaptersTimeline.value.currentPosition },
+                    durationMs = { chaptersTimeline.value.duration },
                     focusRequester = chaptersFocusRequester,
                     onChapterSelected = { viewModel.onEvent(PlayerEvent.OnSelectChapter(it)) },
                     onClose = { viewModel.onEvent(PlayerEvent.OnDismissChaptersPanel) },
@@ -3401,13 +3402,6 @@ private fun PlayerControlsOverlay(
     LaunchedEffect(subtitleReportingActive, progressBarClearancePx, titleRightPx) {
         if (subtitleReportingActive) latestTitleBoundsCallback(progressBarClearancePx, titleRightPx)
     }
-    val customPlayPainter = rememberRawSvgPainter(R.raw.ic_player_play)
-    val customPausePainter = rememberRawSvgPainter(R.raw.ic_player_pause)
-    val customSubtitlePainter = rememberRawSvgPainter(R.raw.ic_player_subtitles)
-    val customAudioPainter = rememberRawSvgPainter(R.raw.ic_player_audio_filled)
-    val customSourcePainter = rememberRawSvgPainter(R.raw.ic_player_source)
-    val customAspectPainter = rememberRawSvgPainter(R.raw.ic_player_aspect_ratio)
-    val customEpisodesPainter = rememberRawSvgPainter(R.raw.ic_player_episodes)
     var showEngineSwitchConfirm by remember { mutableStateOf(false) }
     // [fork] read through derivedStateOf: the timeline ticks twice a second, the controls only
     // need to change when these two facts do (was a full recomposition of the OSD every tick)
@@ -3420,6 +3414,15 @@ private fun PlayerControlsOverlay(
     val nuvioCStyle by NuvioCOsdStyle.style.collectAsState()
     val nuvioCClean = com.nuvio.tv.NuvioCFeatures.OSD_CLEAN && nuvioCStyle == NuvioCOsdStyle.CLEAN && !isLivePlayback
     val nuvioCCleanTimeTop = nuvioCClean && com.nuvio.tv.NuvioCFeatures.CLEAN_TIME_TOP // [fork] round 48
+    // [fork] round 122 CONTROLS_LIGHT_122: Modern has its own icons, so the Default row's aren't loaded for it
+    val nuvioCOwnIcons = nuvioCClean && com.nuvio.tv.NuvioCFeatures.CONTROLS_LIGHT_122 && com.nuvio.tv.NuvioCFeatures.CLEAN_ICONS
+    val customPlayPainter = if (nuvioCOwnIcons) null else rememberRawSvgPainter(R.raw.ic_player_play)
+    val customPausePainter = if (nuvioCOwnIcons) null else rememberRawSvgPainter(R.raw.ic_player_pause)
+    val customSubtitlePainter = if (nuvioCOwnIcons) null else rememberRawSvgPainter(R.raw.ic_player_subtitles)
+    val customAudioPainter = if (nuvioCOwnIcons) null else rememberRawSvgPainter(R.raw.ic_player_audio_filled)
+    val customSourcePainter = if (nuvioCOwnIcons) null else rememberRawSvgPainter(R.raw.ic_player_source)
+    val customAspectPainter = if (nuvioCOwnIcons) null else rememberRawSvgPainter(R.raw.ic_player_aspect_ratio)
+    val customEpisodesPainter = if (nuvioCOwnIcons) null else rememberRawSvgPainter(R.raw.ic_player_episodes)
     val progressUpTarget = if (isLivePlayback) {
         progressBarUpFocusRequester ?: playPauseFocusRequester
     } else {
@@ -4325,6 +4328,7 @@ private fun NuvioCCleanControlsV2(
     val queueLabel = labels.getValue(NuvioCOsdButton.QUEUE) // [fork] round 120
     val queuePainter = nuvioCCleanIcon(R.drawable.nuvio_c_ic_clean_queue)
     val queueOpens = nuvioCQueueOpener120(viewModel, partyActive)
+    val queueCount = nuvioCQueueCount122(viewModel) // [fork] round 122
     /** Whether a button applies to this title right now. */
     fun applies(b: NuvioCOsdButton): Boolean = when (b) {
         NuvioCOsdButton.SUBTITLES -> hasSubtitles
@@ -4375,7 +4379,11 @@ private fun NuvioCCleanControlsV2(
         NuvioCOsdButton.SOURCES -> pill(sourcesLabel, sourcePainter, Icons.Default.SwapHoriz, onShowSourcesPanel, compact)
         NuvioCOsdButton.CAST -> pill(detailsLabel, detailsPainter, Icons.Default.Info, { castState?.open = true }, compact)
         NuvioCOsdButton.EPISODES -> pill(episodesLabel, episodesPainter, Icons.AutoMirrored.Filled.List, onShowEpisodesPanel, compact)
-        NuvioCOsdButton.QUEUE -> queueOpens?.let { pill(queueLabel, queuePainter, Icons.AutoMirrored.Filled.List, it, compact) } // [fork] round 120
+        NuvioCOsdButton.QUEUE -> if (queueOpens == null) null else { // [fork] round 120; round 122: how many wait
+            val plain = pill(queueLabel, queuePainter, Icons.AutoMirrored.Filled.List, queueOpens, compact)
+            val counted: @Composable () -> Unit = { NuvioCQueueCounted122(queueCount, plain) }
+            counted
+        }
         NuvioCOsdButton.CHAPTERS -> { { icon(Icons.AutoMirrored.Filled.Toc, labels.getValue(b), onShowChaptersPanel, painter = chaptersPainter) } }
         NuvioCOsdButton.SPEED -> { { icon(Icons.Default.Speed, labels.getValue(b), onShowSpeedDialog, painter = speedPainter) } }
         NuvioCOsdButton.ASPECT -> { { icon(Icons.Default.AspectRatio, labels.getValue(b), onToggleAspectRatio, painter = aspectPainter) } }
@@ -4411,7 +4419,9 @@ private fun NuvioCCleanControlsV2(
     fun inMore(b: NuvioCOsdButton) = (zoneOf(b) == NuvioCCleanZone.MORE || b in overflow) &&
         !(b == NuvioCOsdButton.PARTY && partyActive && b !in overflow)
 
-    val moreItems = buildList<NuvioCMoreItem> {
+    // [fork] round 122 CONTROLS_LIGHT_122: More's lines are made while it is open; it always has some (the Sound ones)
+    val nuvioCMoreLater = com.nuvio.tv.NuvioCFeatures.CONTROLS_LIGHT_122 && com.nuvio.tv.NuvioCFeatures.MORE_SOUND
+    val moreItems = if (nuvioCMoreLater && !sheet.open) emptyList() else buildList<NuvioCMoreItem> {
         // [fork] 47b: Watch party first, in its own section
         if (inMore(NuvioCOsdButton.PARTY) && onShowPartyPanel != null) add(NuvioCMoreItem.Action("party", partyLabel, partyLabel, arrow = true, onClick = onShowPartyPanel))
         // Playback (Chapters first)
@@ -4623,7 +4633,7 @@ private fun NuvioCCleanControlsV2(
                         )
                     }
                 }
-                if (moreItems.isNotEmpty()) {
+                if (nuvioCMoreLater || moreItems.isNotEmpty()) {
                     // [fork] round 54 more_ring_match: More's focus circle is the same 32 dp, no-zoom circle as the
                     // buttons in the right pill
                     val matchRing = com.nuvio.tv.NuvioCFeatures.MORE_RING_MATCH && com.nuvio.tv.NuvioCFeatures.CLEAN_PILL_HEIGHT_MATCH && nuvioCPillFix && com.nuvio.tv.NuvioCFeatures.CLEAN_RIGHT_PILL

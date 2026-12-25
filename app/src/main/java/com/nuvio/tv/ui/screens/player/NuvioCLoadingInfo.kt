@@ -51,6 +51,14 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, playerState: PlayerUi
     val coming121 = playerState.nuvioCNext121 != null // [fork] round 121: the next episode's page, its source not known yet
     val uiState = if (coming121) remember(playerState) { playerState.nuvioCLoadingWords121() } else playerState
     val controller = viewModel.controller
+    if (NuvioCFeatures.LOADING_FILE_122) { // [fork] round 122: the logo and the file name, nothing to look up
+        val file = remember(controller.currentFilename, controller.currentStreamDescription, coming121) {
+            if (coming121) null else NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription)
+        }
+        val said = uiState.loadingMessage?.takeIf { it.isNotBlank() && (uiState.showPlayerLoadingStatus || uiState.isTorrentStream) }
+        NuvioCLoadingFile122(file, NuvioCSkippedNote120.shown() ?: said)
+        return
+    }
     val about = remember(uiState.currentSeason, uiState.currentEpisode, uiState.description, uiState.title) {
         nuvioCAboutInfo(controller, uiState)
     }

@@ -565,7 +565,9 @@ private fun CastList(
     val targetKey = ui.lastKey?.takeIf { it in personKeys } ?: personKeys.firstOrNull()
     val target = remember { FocusRequester() }
     val targetIndex = entries.indexOfFirst { it.first == targetKey }.coerceAtLeast(0)
+    val takesFocus = LocalNuvioCListTakesFocus122.current // [fork] round 122
     LaunchedEffect(targetKey) {
+        if (!takesFocus) return@LaunchedEffect
         if (targetIndex > 1) listState.scrollToItem((targetIndex - 1).coerceAtLeast(0))
         target.requestFocusAfterFrames()
     }

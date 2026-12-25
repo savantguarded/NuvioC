@@ -1,9 +1,9 @@
 package com.nuvio.tv.ui.screens.player
 
 // [fork] Nuvio C round 120 QUEUE_120, round 121: the queue's button and panel in the Modern controls. Rows in the
-// frame and place of the other panels. Up next: OK picks a row up, Up and Down move it, OK drops it; Right and OK, or holding
-// OK, takes it out. The other tabs: OK adds, OK again takes out; a show opens its episodes. Back goes a step out, then to the
-// tabs, then closes. Its own window, built when it opens; a tab asks when it is opened, once per sitting
+// frame and place of the other panels. Up next: OK picks a row up, Up and Down move it, Right and OK takes it out, OK drops
+// it; holding OK takes it out at once. The other tabs: OK adds, OK again takes out; a show opens its episodes. Left and Right
+// in a list go to the next tab (PANEL_TABS_122); Back closes, after a step out of a show. Its own window, built when it opens; a tab asks when it is opened, once per sitting
 // (NuvioCQueueViewModel120), and the pictures leave the memory with the panel.
 
 import android.view.KeyEvent as AndroidKeyEvent
@@ -97,6 +97,7 @@ import com.nuvio.tv.ui.components.NuvioCMessage112
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // ---- the Modern controls' measures (CONTROLS_LOWER_120); the sum is checked in NuvioCRound120Test ----
 
@@ -135,6 +136,8 @@ private val QUIET = Color.White.copy(alpha = 0.72f)
 private val PICTURE = RoundedCornerShape(6.dp)
 private val PILL = RoundedCornerShape(50)
 private val ROW_H = 58.dp
+/** Room between the tabs and the first row. */
+private val LIST_TOP get() = if (NuvioCFeatures.PANEL_TABS_122) 4.dp else 0.dp
 
 private fun isOk(code: Int) = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || code == AndroidKeyEvent.KEYCODE_ENTER || code == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
 
@@ -198,6 +201,7 @@ private fun Panel(viewModel: PlayerViewModel, modifier: Modifier, onClose: () ->
     var tab by remember { mutableStateOf(NuvioCQueueTab120.NEXT) }
     var at by remember { mutableStateOf(NuvioCQueueTab120.NEXT) }
     var onTabs by remember { mutableStateOf(true) }
+    val tabs122 = NuvioCFeatures.PANEL_TABS_122
     /** The show whose episodes stand open in a list of titles. */
     var picked by remember { mutableStateOf<NuvioCQueueItem?>(null) }
     /** The focused row's cross is on, so OK takes it out. */
@@ -210,8 +214,15 @@ private fun Panel(viewModel: PlayerViewModel, modifier: Modifier, onClose: () ->
     DisposableEffect(Unit) {
         onDispose { SingletonImageLoader.get(context).memoryCache?.let { cache -> pictures.forEach { cache.remove(MemoryCache.Key(it)) } } }
     }
-    LaunchedEffect(Unit) { tabs[0].requestFocusAfterFrames() }
-    LaunchedEffect(at) { if (at != tab) { delay(260); picked = null; tab = at } } // passing over a tab doesn't open it
+    LaunchedEffect(Unit) { // round 122: on the first title in line, as Sources opens on a source; an empty line opens on its tab
+        val row = saved.firstOrNull()?.takeIf { tabs122 }?.let { rows.getOrPut(it.key) { FocusRequester() } }
+        if (row == null || !row.requestFocusAfterFrames(3)) tabs[0].requestFocusAfterFrames()
+    }
+    /** Left or Right in a list: the highlight goes to the next tab, which opens. */
+    fun toTab(by: Int) {
+        com.nuvio.tv.core.nuvioc.NuvioCRound122Rules.step(shownTabs.size, shownTabs.indexOf(tab), by)?.let { runCatching { tabs[shownTabs[it].ordinal].requestFocus() } }
+    }
+    LaunchedEffect(at) { if (at != tab) { delay(if (tabs122) com.nuvio.tv.core.nuvioc.NuvioCRound122Rules.TAB_WAIT_MS else 260L); picked = null; tab = at } } // passing over a tab doesn't open it
     LaunchedEffect(tab) { vm.open(tab, controller, ids) { viewModel.nuvioCRelated120() } }
     val show = picked ?: ownShow?.takeIf { tab == NuvioCQueueTab120.EPISODES }
     LaunchedEffect(show?.id) { show?.let { vm.openShow(it, controller) } }
@@ -249,7 +260,7 @@ private fun Panel(viewModel: PlayerViewModel, modifier: Modifier, onClose: () ->
         if (n.action == AndroidKeyEvent.ACTION_UP) {
             if (lifted != null) drop()
             else if (picked != null) { returnTo = picked?.key; runCatching { tabs[tab.ordinal].requestFocus() }; picked = null }
-            else if (!onTabs) runCatching { tabs[tab.ordinal].requestFocus() } else onClose()
+            else if (!onTabs && !tabs122) runCatching { tabs[tab.ordinal].requestFocus() } else onClose()
         }
         true
     }) {
@@ -258,7 +269,7 @@ private fun Panel(viewModel: PlayerViewModel, modifier: Modifier, onClose: () ->
             style = nuvioCPanelHeadingStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         Row(
-            Modifier.padding(top = 7.dp).focusProperties { onEnter = { tabs[tab.ordinal].requestFocus() } }.onFocusChanged { onTabs = it.hasFocus }.focusGroup(),
+            Modifier.padding(top = 7.dp, start = if (tabs122) 4.dp else 0.dp).focusProperties { onEnter = { tabs[tab.ordinal].requestFocus() } }.onFocusChanged { onTabs = it.hasFocus }.focusGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             shownTabs.forEach { t ->
@@ -270,11 +281,12 @@ private fun Panel(viewModel: PlayerViewModel, modifier: Modifier, onClose: () ->
         }
         val state = remember(tab) { LazyListState() } // stays while a show's episodes stand in its place
         if (show != null) {
-            Episodes121(vm.shows[show.id], line, controller, picked != null, rows, pictures, Modifier.weight(1f), onOk = { toggle(it) })
+            Episodes121(vm.shows[show.id], line, controller, picked != null, rows, pictures, Modifier.weight(1f), onSide = { if (tabs122) toTab(it) }, onOk = { toggle(it) })
             return@Column
         }
         if (tab == NuvioCQueueTab120.SEARCH) SearchField120(vm.query, { vm.search(it) }, viewModel, Modifier.padding(top = 9.dp, start = 1.dp, end = 1.dp))
         val list: List<NuvioCQueueItem>? = if (tab == NuvioCQueueTab120.NEXT) line else vm.lists[tab]
+        if (list == null) NuvioCQueueWaiting122(wide = false, row = ROW_H) // round 122: still asking
         if (list.isNullOrEmpty()) {
             if (list != null && !(tab == NuvioCQueueTab120.SEARCH && vm.query.trim().length < 2)) Said(stringResource(tab.none))
             return@Column
@@ -291,7 +303,7 @@ private fun Panel(viewModel: PlayerViewModel, modifier: Modifier, onClose: () ->
         val follows = stringResource(R.string.nuvio_c_queue_next_unwatched)
         NuvioCPanelScroll70(state, ROW_H) {
             LazyColumn(
-                Modifier.fillMaxWidth().weight(1f).nuvioCListCap70(state, ROW_H), state,
+                Modifier.padding(top = LIST_TOP).fillMaxWidth().weight(1f).nuvioCListCap70(state, ROW_H), state,
                 contentPadding = PaddingValues(vertical = NuvioCPanels70.LIST_PAD), verticalArrangement = Arrangement.spacedBy(NuvioCPanels70.GAP)
             ) {
                 itemsIndexed(list, key = { _, q -> q.key }) { _, item ->
@@ -305,26 +317,30 @@ private fun Panel(viewModel: PlayerViewModel, modifier: Modifier, onClose: () ->
                             when (code) {
                                 AndroidKeyEvent.KEYCODE_DPAD_UP, AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {
                                     if (!up) return@key false
+                                    cross = false
                                     if (down) order = NuvioCQueueRules.moved(order, item.key, if (code == AndroidKeyEvent.KEYCODE_DPAD_UP) -1 else 1)
                                     true
                                 }
-                                AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> { if (next && !up && down) cross = true; next }
-                                AndroidKeyEvent.KEYCODE_DPAD_LEFT -> { if (down) cross = false; next }
+                                AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> if (tabs122) { if (down) { if (up) cross = true else toTab(1) }; true } else { if (next && !up && down) cross = true; next }
+                                AndroidKeyEvent.KEYCODE_DPAD_LEFT -> if (tabs122) { if (down) { if (up) cross = false else toTab(-1) }; true } else { if (down) cross = false; next }
                                 else -> false
                             }
                         },
                         onHold = { if (next) { letGo[0] = true; takeOut(item) } },
                         onOk = {
-                            if (next) { if (cross) takeOut(item) else if (up) drop() else { order = saved; lifted = item.key } }
+                            if (next) { if (cross) takeOut(item) else if (up) drop() else { cross = false; order = saved; lifted = item.key } }
                             else if (item.series) { runCatching { tabs[tab.ordinal].requestFocus() }; picked = item } // its episodes, in the same place
                             else toggle(item)
                         }
                     ) {
                         when {
-                            up -> Icon(Icons.Default.SwapVert, null, Modifier.size(20.dp), tint = Color.White)
-                            next -> if (lit) Box(Modifier.size(24.dp).background(if (cross) NuvioTheme.colors.Secondary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Close, stringResource(R.string.nuvio_c_queue_take_out), Modifier.size(16.dp), tint = if (cross) NuvioTheme.colors.OnSecondary else QUIET)
+                            up && tabs122 -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Default.SwapVert, null, Modifier.size(20.dp), tint = if (cross) QUIET else Color.White)
+                                Cross(cross)
                             }
+                            next && tabs122 -> if (lit) Icon(Icons.Default.SwapVert, null, Modifier.size(18.dp), tint = QUIET)
+                            up -> Icon(Icons.Default.SwapVert, null, Modifier.size(20.dp), tint = Color.White)
+                            next -> if (lit) Cross(cross)
                             else -> Mark(NuvioCQueueRules.place(line, item.key) ?: line.indexOfFirst { it.id == item.id }.takeIf { it >= 0 }?.plus(1), lit, opens = item.series)
                         }
                     }
@@ -338,18 +354,28 @@ private fun Panel(viewModel: PlayerViewModel, modifier: Modifier, onClose: () ->
 @Composable
 private fun Episodes121(
     show: NuvioCQueueShow121?, line: List<NuvioCQueueItem>, controller: PlayerRuntimeController, picked: Boolean,
-    rows: HashMap<String, FocusRequester>, pictures: MutableSet<String>, modifier: Modifier, onOk: (NuvioCQueueItem) -> Unit
+    rows: HashMap<String, FocusRequester>, pictures: MutableSet<String>, modifier: Modifier, onSide: (Int) -> Unit, onOk: (NuvioCQueueItem) -> Unit
 ) {
-    if (show == null) return // still asking
+    if (show == null) { NuvioCQueueWaiting122(wide = !picked, row = ROW_H); return } // still asking
     if (show.seasons.isEmpty()) { Said(stringResource(R.string.nuvio_c_queue_none_search)); return }
     var season by remember(show) { mutableStateOf(show.start) }
     var over by remember(show) { mutableStateOf(show.start) }
-    LaunchedEffect(over) { if (over != season) { delay(200); season = over } }
+    LaunchedEffect(over) { if (over != season) { delay(if (NuvioCFeatures.PANEL_TABS_122) com.nuvio.tv.core.nuvioc.NuvioCRound122Rules.TAB_WAIT_MS else 200L); season = over } }
     val pills = remember(show) { show.seasons.associateWith { FocusRequester() } }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val at = rememberLazyListState((show.seasons.indexOf(show.start) - 1).coerceAtLeast(0))
+    /** Left or Right in the list: the next season's tab; with one season, the panel's own tabs. */
+    fun side(by: Int) {
+        if (show.seasons.size <= 1) { onSide(by); return }
+        val next = com.nuvio.tv.core.nuvioc.NuvioCRound122Rules.step(show.seasons.size, show.seasons.indexOf(season), by) ?: return
+        scope.launch {
+            if (at.layoutInfo.visibleItemsInfo.none { it.index == next }) runCatching { at.scrollToItem((next - 1).coerceAtLeast(0)) }
+            pills.getValue(show.seasons[next]).requestFocusAfterFrames(1)
+        }
+    }
     if (show.seasons.size > 1) {
-        val at = rememberLazyListState((show.seasons.indexOf(show.start) - 1).coerceAtLeast(0))
         LazyRow(
-            Modifier.padding(top = 7.dp).focusProperties { onEnter = { runCatching { pills[season]?.requestFocus() } } }.focusGroup(), at,
+            Modifier.padding(top = 7.dp, start = if (NuvioCFeatures.PANEL_TABS_122) 4.dp else 0.dp).focusProperties { onEnter = { runCatching { pills[season]?.requestFocus() } } }.focusGroup(), at,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             items(show.seasons, key = { it }) { s ->
@@ -366,7 +392,7 @@ private fun Episodes121(
     val follows = stringResource(R.string.nuvio_c_queue_next_unwatched)
     NuvioCPanelScroll70(state, ROW_H) {
         LazyColumn(
-            modifier.fillMaxWidth().nuvioCListCap70(state, ROW_H), state,
+            Modifier.padding(top = LIST_TOP).then(modifier).fillMaxWidth().nuvioCListCap70(state, ROW_H), state,
             contentPadding = PaddingValues(vertical = NuvioCPanels70.LIST_PAD), verticalArrangement = Arrangement.spacedBy(NuvioCPanels70.GAP)
         ) {
             items(list, key = { it.item.key }) { e ->
@@ -375,11 +401,21 @@ private fun Episodes121(
                 QueueRow(
                     title = if (one) e.item.episodeName ?: "S${e.item.season} E${e.item.episode}" else follows, detail = if (one) e.detail else e.item.name, picture = if (one) e.still else e.item.poster, wide = one, up = false, pictures = pictures,
                     modifier = Modifier, requester = rows.getOrPut(e.item.key) { FocusRequester() }, onFocus = { lit = it },
-                    onKey = { code, _ -> code == AndroidKeyEvent.KEYCODE_DPAD_LEFT || code == AndroidKeyEvent.KEYCODE_DPAD_RIGHT }, onHold = {}, onOk = { onOk(e.item) }
+                    onKey = { code, down ->
+                        val by = when (code) { AndroidKeyEvent.KEYCODE_DPAD_LEFT -> -1; AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> 1; else -> 0 }
+                        if (by != 0 && down && NuvioCFeatures.PANEL_TABS_122) side(by)
+                        by != 0
+                    }, onHold = {}, onOk = { onOk(e.item) }
                 ) { Mark(NuvioCQueueRules.place(line, e.item.key), lit, opens = false) }
             }
         }
     }
+}
+
+/** Takes the row out; [on]: OK would do it now. */
+@Composable
+private fun Cross(on: Boolean) = Box(Modifier.size(24.dp).background(if (on) NuvioTheme.colors.Secondary else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
+    Icon(Icons.Default.Close, stringResource(R.string.nuvio_c_queue_take_out), Modifier.size(16.dp), tint = if (on) NuvioTheme.colors.OnSecondary else QUIET)
 }
 
 @Composable

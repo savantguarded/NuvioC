@@ -42,6 +42,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.ui.components.NuvioCWaitBox119
+import com.nuvio.tv.ui.components.nuvioCFade122
 import com.nuvio.tv.ui.components.nuvioCDetailMargin
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.flow.first
@@ -79,7 +80,12 @@ internal fun NuvioCLateRow112(
     if (!NuvioCFeatures.DETAIL_STILL_112) { content(); return }
     var held by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().then(if (ready) Modifier.onSizeChanged { heights[key] = it.height } else Modifier)) {
-        if (ready) content()
+        // [fork] round 122 DETAILS_FADE_122: the cards come up over the plain ones they replace
+        val fade = NuvioCFeatures.DETAILS_FADE_122
+        val strength = com.nuvio.tv.ui.components.rememberNuvioCFade122(ready || !fade)
+        val coming by remember(strength) { androidx.compose.runtime.derivedStateOf { strength.value < 1f } }
+        if (ready && fade && coming) Box(Modifier.matchParentSize()) { PlainCards(key, title, corner, false) }
+        if (ready) Box(if (coming) Modifier.fillMaxWidth().nuvioCFade122 { strength.value } else Modifier.fillMaxWidth()) { content() }
         if (!ready || held) Box(
             Modifier
                 .then(if (ready) Modifier.size(1.dp) else Modifier.fillMaxWidth())
