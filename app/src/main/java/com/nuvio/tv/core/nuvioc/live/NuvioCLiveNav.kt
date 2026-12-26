@@ -1,5 +1,7 @@
 package com.nuvio.tv.core.nuvioc.live
 
+import com.nuvio.tv.core.nuvioc.NuvioCRound125Rules
+
 // [fork] Nuvio C round 111 LIVE_TV_111: where the highlight is on the Live TV page and where each key takes it, as plain rules
 // (unit-tested). One place holds the whole page's focus, so it can't get lost, and a held key stops at every edge.
 
@@ -35,7 +37,10 @@ object NuvioCLiveNav {
         val away: Boolean = false
     )
 
-    class Page(val groups: Int, val rows: Int, val live: Int, val later: Int, val now: Long, val span: Long, val programs: (Int) -> List<LiveProgram>)
+    /** [lines]: how many games each row holds (round 125 SPORTS_PARTS_125: every part starts a new row); null = [ACROSS] in all but the last. */
+    class Page(val groups: Int, val rows: Int, val live: Int, val later: Int, val now: Long, val span: Long, val programs: (Int) -> List<LiveProgram>) {
+        var lines: List<Int>? = null
+    }
 
     /** The new place; the same one = a hard stop; null = not handled here, so the sidebar opens. */
     fun move(p: Pos, page: Page, dx: Int, dy: Int, held: Boolean): Pos? = step(p, page, dx, dy, held)?.let { if (it == p) p else settle(it) }
@@ -92,7 +97,7 @@ object NuvioCLiveNav {
             page.later > 0 -> p.copy(zone = Zone.LATER, later = 0)
             else -> p
         }
-        Zone.LATER -> when {
+        Zone.LATER -> if (page.lines != null) inParts(p, page.lines.orEmpty(), dx, dy, held) else when {
             dx < 0 && p.later % ACROSS == 0 -> if (held) p else null
             dx < 0 -> p.copy(later = p.later - 1)
             dx > 0 -> if (p.later % ACROSS < ACROSS - 1 && p.later + 1 < page.later) p.copy(later = p.later + 1) else p
@@ -105,6 +110,18 @@ object NuvioCLiveNav {
         }
     }
 
+    /** Sports in parts: a row can be short in the middle of the page. */
+    private fun inParts(p: Pos, lines: List<Int>, dx: Int, dy: Int, held: Boolean): Pos? {
+        val (row, col) = NuvioCRound125Rules.place(lines, p.later)
+        return when {
+            dx < 0 && col == 0 -> if (held) p else null
+            dx < 0 -> p.copy(later = p.later - 1)
+            dx > 0 -> if (col + 1 < (lines.getOrNull(row) ?: 0)) p.copy(later = p.later + 1) else p
+            dy < 0 && row == 0 -> if (held) p else p.copy(zone = Zone.DAYS)
+            else -> NuvioCRound125Rules.beside(lines, p.later, dy)?.let { p.copy(later = it) } ?: p
+        }
+    }
+
     private fun up(p: Pos) = p.copy(zone = Zone.HEAD, head = p.tab)
     private fun toGroup(p: Pos, dy: Int, page: Page): Pos = (p.group + dy).coerceIn(0, maxOf(0, page.groups - 1)).let { if (it == p.group) p else p.copy(group = it, row = 0) }
 
@@ -112,9 +129,10 @@ object NuvioCLiveNav {
 
     /** Into the page from the tabs: back to the exact row that was left. */
     fun enter(p: Pos, page: Page): Pos = when (p.tab) {
-        CHANNELS -> p.copy(zone = if (page.rows > 0) Zone.LIST else Zone.GROUPS)
+        // round 125 LIVE_TABS_125: from the tab to the group being shown, not into the middle of its channels
+        CHANNELS -> p.copy(zone = if (page.rows > 0 && !(com.nuvio.tv.NuvioCFeatures.LIVE_TABS_125 && p.zone == Zone.HEAD)) Zone.LIST else Zone.GROUPS)
         GUIDE -> p.copy(zone = if (page.rows > 0) Zone.LIST else Zone.PANEL)
-        else -> below(p, page).let { if (it == p) p.copy(zone = Zone.DAYS) else it }
+        else -> below(if (com.nuvio.tv.NuvioCFeatures.LIVE_TABS_125 && p.zone == Zone.HEAD) p.copy(live = 0, later = 0) else p, page).let { if (it.zone == p.zone) p.copy(zone = Zone.DAYS) else it }
     }
 
     /** Opens a tab; the Guide starts at now. */

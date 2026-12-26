@@ -56,6 +56,24 @@ fun BoxScope.NuvioCLiveReminders(repo: () -> NuvioCLiveRepo) {
             }
         }
     }
+    // round 125 LIVE_TEAM_BELLS_125: today's and tomorrow's games of the teams you follow, looked up a while after the start and every six hours
+    if (com.nuvio.tv.NuvioCFeatures.LIVE_TEAM_BELLS_125) LaunchedEffect(Unit) {
+        var who = -1; var at = 0L
+        while (true) {
+            delay(90_000)
+            val id = com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id()
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (id == who && now - at < 6 * 3_600_000L) continue
+            if (runCatching { repo().playing }.getOrDefault(false)) continue // a stream has the connection to itself
+            who = id; at = now
+            runCatching {
+                val live = repo()
+                live.start()
+                val cfg = NuvioCLivePrefs.config.value
+                if (cfg.teamBells && cfg.teams.isNotEmpty()) live.gamesAhead(tomorrow = true)
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+        }
+    }
     AnimatedVisibility(on, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
         Row(Modifier.padding(top = 22.dp).clip(RoundedCornerShape(50)).background(Color(0xF0121821)).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(NuvioCLiveIcons.bell, null, Modifier.size(15.dp), tint = NuvioTheme.colors.Secondary)

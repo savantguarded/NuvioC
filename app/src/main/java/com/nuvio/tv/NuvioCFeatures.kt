@@ -2084,4 +2084,36 @@ object NuvioCFeatures {
     const val CONCIERGE_ROWS_124 = true
     /** Settings, Layout, Sidebar: three style cards and one list of pages to switch and move; Insights can be hidden. */
     const val SIDEBAR_SETTINGS_124 = true
+
+    // ---- Round 125 (2026-12-27) ----
+    /** Queue button: how many wait stands inside the button, beside the icon, so the highlight never covers it. */
+    const val QUEUE_COUNT_125 = true
+    /** Modern player: a narrower Watch Party panel, one line a person, Invite and Leave side by side, as tall as its content. */
+    const val PARTY_SLIM_125 = true
+    /** Modern player: Episodes is a card like the other panels again, tall enough for four episodes (off = round 74's full height). */
+    const val EPISODES_CARD_125 = true
+    /** Episodes panel: how long each episode is, on its date line. */
+    const val EPISODE_LENGTH_125 = true
+    /** Full screen trailer: the logo fades after five seconds and comes back with the seek bar or a pause. */
+    const val TRAILER_LOGO_125 = true
+    /** Skip times: IntroHater's own community times join the sources (episodes only). */
+    const val SKIP_INTROHATER_125 = true
+    /** Skip times and Integrations: Anime Skip is gone; AniSkip stays. */
+    const val NO_ANIMESKIP_125 = true
+    /** Closing the sidebar returns to the very item that was left, on every page. */
+    const val SIDEBAR_RETURN_125 = true
+    /** Live TV: Down from Channels goes to the group shown, from Guide to the guide, from Sports to the first game. */
+    const val LIVE_TABS_125 = true
+    /** Live TV, Sports: Live, Later and Finished each under a heading. */
+    const val SPORTS_PARTS_125 = true
+    /** Live TV, Sports: channels are looked up as each league answers, live games first, and kept until the guide changes. */
+    const val SPORTS_FAST_125 = true
+    /** Live TV, the player's channel list: a small mark at the end of the row shows the channel playing. */
+    const val LIVE_WATCHING_125 = true
+    /** Live TV: a wider channel column in the Guide and group column in Channels, smaller rows, more on screen. */
+    const val LIVE_WIDE_125 = true
+    /** Live TV: games of the teams you follow get a reminder by themselves (a switch in Settings, Live TV). */
+    const val LIVE_TEAM_BELLS_125 = true
+    /** Live TV: hold OK on a favourite to move it. */
+    const val LIVE_FAV_ORDER_125 = true
 }

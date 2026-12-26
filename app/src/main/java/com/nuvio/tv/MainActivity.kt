@@ -2135,6 +2135,7 @@ private fun LegacySidebarScaffold(
     val focusManager = LocalFocusManager.current
     val isRtl = isRtlLayout()
     val contentFocusRequester = remember { FocusRequester() }
+    val return125 = com.nuvio.tv.ui.components.rememberNuvioCReturn125() // [fork] round 125
     var pendingContentFocusTransfer by remember { mutableStateOf(false) }
     var pendingSidebarFocusRequest by remember { mutableStateOf(false) }
     var drawerHasFocus by remember { mutableStateOf(false) }
@@ -2145,6 +2146,7 @@ private fun LegacySidebarScaffold(
 
     BackHandler(enabled = currentRoute in rootRoutes && drawerState.currentValue == DrawerValue.Closed) {
         pendingSidebarFocusRequest = true
+        return125.leave() // [fork] round 125
         drawerState.setValue(DrawerValue.Open)
     }
 
@@ -2158,7 +2160,7 @@ private fun LegacySidebarScaffold(
             return@LaunchedEffect
         }
         repeat(2) { withFrameNanos { } }
-        runCatching { contentFocusRequester.requestFocus() }
+        if (runCatching { contentFocusRequester.requestFocus() }.getOrDefault(false) != true) return125.back() // [fork] round 125 SIDEBAR_RETURN_125
         pendingContentFocusTransfer = false
     }
 
@@ -2211,7 +2213,7 @@ private fun LegacySidebarScaffold(
                             val closeKey = if (isRtl) Key.DirectionLeft else Key.DirectionRight
                             if (keyEvent.key == closeKey && keyEvent.type == KeyEventType.KeyDown) {
                                 drawerState.setValue(DrawerValue.Closed)
-                                pendingContentFocusTransfer = false
+                                pendingContentFocusTransfer = com.nuvio.tv.NuvioCFeatures.SIDEBAR_RETURN_125 // [fork] round 125 (was false)
                                 true
                             } else {
                                 false
@@ -2412,6 +2414,7 @@ private fun LegacySidebarScaffold(
                             if (!longPressBackHeld.value) {
                                 longPressBackHeld.value = true
                                 pendingSidebarFocusRequest = true
+                                return125.leave() // [fork] round 125
                                 drawerState.setValue(DrawerValue.Open)
                             }
                             return@onPreviewKeyEvent true
@@ -2437,6 +2440,7 @@ private fun LegacySidebarScaffold(
                             true // [fork] roulette_page: a held Left stops at the edge; a fresh press is needed to open the sidebar
                         } else {
                             pendingSidebarFocusRequest = true
+                            return125.leave() // [fork] round 125
                             drawerState.setValue(DrawerValue.Open)
                             true
                         }
@@ -2627,6 +2631,7 @@ private fun ModernSidebarScaffold(
     val focusManager = LocalFocusManager.current
     val isRtl = isRtlLayout()
     val contentFocusRequester = remember { FocusRequester() }
+    val return125 = com.nuvio.tv.ui.components.rememberNuvioCReturn125() // [fork] round 125
     val drawerItemFocusRequesters = rememberDrawerItemFocusRequesters(drawerItems)
     val sidebarProfileFocusRequester = remember { FocusRequester() } // [fork] round 53 sidebar_up_profile
     val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -2677,6 +2682,7 @@ private fun ModernSidebarScaffold(
     }
 
     BackHandler(enabled = currentRoute in rootRoutes && !isSidebarExpanded && !sidebarCollapsePending) {
+        return125.leave() // [fork] round 125
         isSidebarExpanded = true
         sidebarCollapsePending = false
         pendingSidebarFocusRequest = true
@@ -2771,7 +2777,7 @@ private fun ModernSidebarScaffold(
             return@LaunchedEffect
         }
         repeat(2) { withFrameNanos { } }
-        runCatching { contentFocusRequester.requestFocus() }
+        if (runCatching { contentFocusRequester.requestFocus() }.getOrDefault(false) != true) return125.back() // [fork] round 125 SIDEBAR_RETURN_125
         pendingContentFocusTransfer = false
     }
 
@@ -2843,6 +2849,7 @@ private fun ModernSidebarScaffold(
                         ) {
                             if (!longPressBackHeld.value) {
                                 longPressBackHeld.value = true
+                                return125.leave() // [fork] round 125
                                 isSidebarExpanded = true
                                 sidebarCollapsePending = false
                                 pendingSidebarFocusRequest = true
@@ -2885,6 +2892,7 @@ private fun ModernSidebarScaffold(
                             } else if (!nuvioCOfficial && (currentRoute == Screen.Explore.route || nuvioCTw.sidebar_hold_left_stops) && keyEvent.nativeKeyEvent.repeatCount > 0) {
                                 true // [fork] roulette_page: a held Left stops at the edge; a fresh press is needed to open the sidebar
                             } else {
+                                return125.leave() // [fork] round 125
                                 isSidebarExpanded = true
                                 sidebarCollapsePending = false
                                 pendingSidebarFocusRequest = true
@@ -3104,6 +3112,7 @@ private fun ModernSidebarScaffold(
                             transformOrigin = TransformOrigin(0f, 0f)
                         },
                     onExpand = {
+                        return125.leave() // [fork] round 125
                         isSidebarExpanded = true
                         sidebarCollapsePending = false
                         pendingSidebarFocusRequest = true

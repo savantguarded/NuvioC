@@ -258,9 +258,9 @@ internal fun BoxScope.LiveDays119(vm: NuvioCLiveViewModel, at: () -> Int) {
 
 // ---- the games ----
 
-private val CARD_W = 285.dp
-private val CARD_H = 162.dp
-private val CARD_GAP = 12.dp
+internal val CARD_W = 285.dp
+internal val CARD_H = 162.dp
+internal val CARD_GAP = 12.dp
 private val CARD_SHAPE = RoundedCornerShape(12.dp)
 private val CARD_DARK = Color(0xFF11161F)
 private val LIVE_WORD = Color(0xFFFF8080)
@@ -274,7 +274,7 @@ internal fun BoxScope.SportsGrid119(vm: NuvioCLiveViewModel, focused: Boolean, h
     Row(Modifier.offset(x = SIDE, y = 69.dp).width(880.dp).height(29.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         LivePill(nuvioCLiveDayName(vm.day), on = true, focused = focused && at == NuvioCLiveNav.DAY, icon = NuvioCLiveIcons.down)
         LivePill(listOfNotNull("Filter", if (vm.mine) "My teams" else null, if (hide) "Scores hidden" else null).joinToString(" \u00B7 "), on = vm.mine || hide, focused = focused && at == NuvioCLiveNav.FILTER)
-        Line(NuvioCRound118Rules.count(games.map { it.state }), live(12), Color(0xFFC3C7CE), Modifier.weight(1f), TextAlign.End)
+        if (!NuvioCFeatures.SPORTS_PARTS_125) Line(NuvioCRound118Rules.count(games.map { it.state }), live(12), Color(0xFFC3C7CE), Modifier.weight(1f), TextAlign.End)
     }
     if (games.isEmpty()) {
         if (!vm.gamesReady) NuvioCWaitGroup119 {
@@ -283,6 +283,7 @@ internal fun BoxScope.SportsGrid119(vm: NuvioCLiveViewModel, focused: Boolean, h
         else Text(if (vm.gamesFailed) "The scores service is not answering. Trying again every half minute." else if (vm.mine) "None of your teams play. Turn off My teams in Filter to see every game." else "No games in your leagues that day. Choose more leagues in Settings, Live TV.", Modifier.offset(x = SIDE, y = 122.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
         return
     }
+    if (NuvioCFeatures.SPORTS_PARTS_125) { SportsParts125(vm, games, focused, hide); SportsFoot119(); return }
     val across = NuvioCLiveNav.ACROSS
     val on by rememberUpdatedState(focused)
     val ring = if (!NuvioCFeatures.LIVE_GLIDE_119) null else remember {
@@ -297,12 +298,17 @@ internal fun BoxScope.SportsGrid119(vm: NuvioCLiveViewModel, focused: Boolean, h
             }
         }
     }
+    SportsFoot119()
+}
+
+@Composable
+private fun BoxScope.SportsFoot119() {
     val foot = NuvioTheme.colors.Background
     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(60.dp).background(Brush.verticalGradient(listOf(foot.copy(alpha = 0f), foot.copy(alpha = 0.88f)))))
 }
 
 @Composable
-private fun GameCard119(vm: NuvioCLiveViewModel, g: LiveGame, on: Boolean, hide: Boolean) {
+internal fun GameCard119(vm: NuvioCLiveViewModel, g: LiveGame, on: Boolean, hide: Boolean) {
     val away = g.second
     val over = g.state == "post"
     val left = remember(g.first) { ground(g.first) }

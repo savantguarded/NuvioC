@@ -77,6 +77,24 @@ class NuvioCSkipSources113 @Inject constructor(@ApplicationContext private val c
             }
         }
 
+        /**
+         * Pure, for tests. IntroHater: [{ start, end, label, source, votes, seriesSkip }] in seconds. It also passes on
+         * TheIntroDB, IntroDB and AniSkip, which are asked here already, so only its own community's rows count; else one
+         * source would agree with itself. A time given for a whole series says nothing sure about one episode.
+         */
+        fun introHater(body: String): List<NuvioCRound113Rules.Skip> {
+            val root = Json.parseToJsonElement(body)
+            val rows = (root as? JsonArray ?: (root as? JsonObject)?.get("segments") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+            fun JsonObject.p(k: String) = this[k] as? JsonPrimitive
+            return rows.filter { it.p("source")?.contentOrNull?.lowercase() == "community" && it.p("seriesSkip")?.contentOrNull != "true" && (it.p("votes")?.doubleOrNull ?: 0.0) >= 0 }
+                .sortedByDescending { it.p("votes")?.doubleOrNull ?: 0.0 }
+                .mapNotNull { o ->
+                    val part = when (o.p("label")?.contentOrNull?.lowercase()) { "intro", "opening" -> "intro"; "recap" -> "recap"; "credits", "outro", "ending" -> "outro"; else -> return@mapNotNull null }
+                    val start = o.p("start")?.doubleOrNull; val end = o.p("end")?.doubleOrNull
+                    if (start == null || end == null || !start.isFinite() || !end.isFinite() || start < 0 || end <= start) null else NuvioCRound113Rules.Skip("introhater", part, start, end)
+                }.distinctBy { it.part }
+        }
+
         private fun span(source: String, part: String, o: JsonObject, openEnd: Boolean, openStart: Boolean = false): NuvioCRound113Rules.Skip? {
             fun ms(k: String): Double? = (o[k] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it >= 0 }?.div(1000.0)
             val start = ms("start_ms") ?: if (openStart) 0.0 else return null
@@ -106,6 +124,10 @@ class NuvioCSkipSources113 @Inject constructor(@ApplicationContext private val c
 
     suspend fun theIntroDb(imdb: String, season: Int?, episode: Int?): List<SkipInterval> =
         get("theintrodb", url("https://api.theintrodb.org/v4/media", imdb, season, episode), ::theIntroDb, movie = season == null)
+
+    /** Round 125. Episodes only: IntroHater has no films. */
+    suspend fun introHater(imdb: String, season: Int, episode: Int): List<SkipInterval> =
+        get("introhater", "https://introhater.com/api/v1/segments".toHttpUrl().newBuilder().addPathSegment("$imdb:$season:$episode").build(), ::introHater, movie = false)
 
     private fun url(base: String, imdb: String, season: Int?, episode: Int?): HttpUrl = base.toHttpUrl().newBuilder().addQueryParameter("imdb_id", imdb).apply {
         if (season != null && episode != null) { addQueryParameter("season", season.toString()); addQueryParameter("episode", episode.toString()) }

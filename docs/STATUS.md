@@ -2,27 +2,25 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-26. Published: round 122 (run 51702112059). **Rounds 123 and 124 are pushed but NOT built or compiled** (owner asked to wait): their first build is the first compile check of both. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-27. Rounds 123, 124 and 125 go out as one release (their first build together). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- Round 125 (canvas "Nuvio C: Round 125"): 15 switches ending in `_125`, tests `NuvioCRound125Test.kt`. The thicker " · " has no switch: it is drawn in the font files (`res/font`), so a font added or updated later needs it again. IntroHater passes on other sources' times too: only `community` rows count, or a source would agree with itself. Finding channels for games: faster by reasoning, not measured on a TV.
 - Round 124 (canvas "Nuvio C: Round 124", project doc `round124-plan`): 7 switches ending in `_124`, tests `NuvioCRound124Test.kt`. "+3" top left on Continue Watching, official's own tags untouched; with shuffle it stands by the shuffle icon. Concierge chooses again once after the update. Causes read from the code, not measured on a TV.
 - Round 123 (canvas "Nuvio C: Details redesign"): 6 switches ending in `_123`, tests `NuvioCRound123Test.kt`. Details hero and Featured carousel in one look. Chosen without asking: the next-episode countdown sits with the genre pills; the shade keeps the theme's colour (the mock tinted it per title); real font weights only in the hero, carousel and row titles.
 - Round 122 (canvas "Nuvio C: Round 122", plan in project doc `round122-plan`): 10 switches ending in `_122`, tests `NuvioCRound122Test.kt`. Strong, not proven: Concierge to Home on Fade (both pages stood for 300 ms and shared one focus requester).
 - More, Info and Queue are windows of their own (Dialog). Whether to move them into the player: decide on Diagnostics, "Last player opening", from the TCL.
 - Queue: a film's card waits for the credits or the last 15 s; a show uses the Next episode card's own moment. A queue made in another title goes after a minute of play.
-- Round 119 (canvas "Nuvio C: Round 119", plan in project doc `round119-plan`): 19 switches ending in `_119`. Tests: `NuvioCRound119Test.kt`. `MetaDetailsContent` lost 14 parameters without a switch; `DETAILS_PARTS_119` off reads them at the top again.
+- Round 119 (canvas "Nuvio C: Round 119", plan in project doc `round119-plan`): 19 switches ending in `_119`. `MetaDetailsContent` lost 14 parameters without a switch; `DETAILS_PARTS_119` off reads them at the top again.
 - Concierge's `rows()` was cut up in round 124 (`Shelf`, `moods`, `because`): check it is under 10,000 in the next APK.
-- Round 118 (canvas "Nuvio C: Round 118"): ten switches ending in `_118`. Without a switch: the details page, player and player events cut into parts (see Performance in FORK_CHANGES), On top gone from Multiview, credits moved from README and comments to `NOTICE.md` (the licences need them: keep that file). Tests: `NuvioCRound118Test.kt`.
+- Round 118 (canvas "Nuvio C: Round 118"): ten switches ending in `_118`. Without a switch: the details page, player and player events cut into parts (see Performance in FORK_CHANGES), On top gone from Multiview, credits moved from README and comments to `NOTICE.md` (the licences need them: keep that file).
 - Proven for 118: the details page, the player and its event handler are all under Android's 10,000 limit in the released APK (largest screen function 9,493 since round 119, in the details package: little room left, so new code there goes in its own part). Not proven: smoothness on a TV, and why Upcoming was skipped (two causes reasoned, both fixed).
 - Rounds 114 to 117: switches ending in the round's number. Sports asks ESPN one New York day at a time (ranges answer 400).
 - Round 116, causes NOT PROVEN: the skipped first source, the pause after a few seconds. Ask for Diagnostics first (Last skipped source, Last rebuffer).
-- Branch `nuvio-c` = official `1.2.0-beta.10` (merged 2026-12-24) + every fork round through 124.
+- Branch `nuvio-c` = official `1.2.0-beta.10` (merged 2026-12-24) + every fork round through 125.
 - Round 112 (canvas "Nuvio C: Round 112"): switches ending in `_112`. Live TV changes, corners (6 / 10 / 16 dp in fork files) and " · " in place of the round dot have no switch. Tests: `NuvioCRound112Test.kt`, `NuvioCLiveTvTest.kt`.
 - Round 111 (canvas and walkthrough "Nuvio C: Live TV", plan in project doc `live-tv-plan`): Live TV, one switch `LIVE_TV_111`. Tests: `NuvioCLiveTvTest.kt`. Written without a provider to try it on: nothing in it has played a real stream yet.
-- Round 110 (canvas "Nuvio C: Concierge round 110", decisions in project doc `concierge-build-status`): 8 switches ending in `_110`. The Concierge page itself was rewritten without a switch (`CONCIERGE_109` off = no page). Tests: `NuvioCRound110Test.kt`.
-- Round 109: Concierge, switches `CONCIERGE_109`, `CONCIERGE_HOME_109`, `SIDEBAR_ORDER_109`. Design, tests and numbers: project doc `concierge-v3-proposal`. Tests: `NuvioCRound109Test.kt`. Age limits do not exist in the app, so Concierge has none.
 - Older rounds: switches end in the round's number, each with what it does in `NuvioCFeatures.kt`; rules and tests `NuvioCRound<number>*`.
-- Not done from the round 106 list: splitting the Library and player screen state. The fast-moving part (position) is already separate, so the gain is small and the merge risk is not.
 - Taste is called Insights on screen; the code keeps the name Taste.
 - Prism is called Modern on screen; the code keeps the name Prism. Official's Modern sidebar code stays, unreachable.
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Rerun.
@@ -41,8 +39,13 @@ Updated: 2026-12-26. Published: round 122 (run 51702112059). **Rounds 123 and 12
 - Sidebar settings: move a page (OK, Up / Down, OK), Back cancels, the menu follows at once; Insights off and on; the three style cards on pure black.
 - The fade under headers: Library, Explore, See all, a folder, Activity, Calendar list. No focused poster under it.
 
+## Still to check on the TV (round 125)
+- Sidebar opened and closed on every page, all three styles: back on the same item.
+- Live TV: Sports with a provider (channels appear one by one, at once on a second visit), Down from each tab, long names, moving a favourite, a followed team's bell.
+- Queue count, the Watch Party panel with 1 and 4 people, Episodes next to the other panels, the trailer logo.
+
 ## Still to check on the TV (earlier builds: see this file at the commit)
-- Round 123: `28645b1`. Round 122: `65cd0e0`. Round 121: `34fde22`. Round 120: `1eea0e7`. Round 119, beta.10: `7ad0cbb`. Rounds 112 to 118: `4c851cd`.
+- Round 124: above. Round 123: `28645b1`. Round 122: `65cd0e0`. Round 121: `34fde22`. Round 120: `1eea0e7`. Round 119, beta.10: `7ad0cbb`. Rounds 112 to 118: `4c851cd`.
 - Rounds 109 to 111: see this file at commit `59d0f77`. Rounds 107 and 108: at `8b0605d`.
 - Rounds 104 to 106 and beta.9: see this file at commit `d5b60db`. DV Profile 7 remuxes on Auto are the riskiest.
 - Rounds 97 to 103: at `5a4dc46`. Rounds 88 to 95: at `fb76fcb`. Rounds 115 to 117 in full: at `7050d6a`.

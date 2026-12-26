@@ -261,7 +261,7 @@ internal fun NuvioCPartyContent89(
 
 /** [fork] round 105 PARTY_TOGGLES_105: the settings switch at panel size, accent when on. */
 @Composable
-private fun PartySwitch105(on: Boolean, label: String) {
+internal fun PartySwitch105(on: Boolean, label: String) {
     val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary
     val place by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, androidx.compose.animation.core.tween(140), label = "partySwitch")
     val off = Color(0xFF3A3A40)

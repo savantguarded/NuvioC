@@ -136,6 +136,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     }
 
     private fun readRows(wait: Long) {
+        drop(keep = false) // round 125: the list is about to be another one
         loadRows?.cancel()
         rowsReady = false
         val g = groups.getOrNull(pos.group) ?: return
@@ -158,9 +159,11 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     private var landed = false
 
     fun page() = NuvioCLiveNav.Page(groups.size, rows.size, if (NuvioCLiveNav.GRID) 0 else liveGames().size, laterGames().size, now, SPAN) { r -> rows.getOrNull(r)?.let { programs[it.key] }.orEmpty() }
+        .also { if (NuvioCLiveNav.GRID && com.nuvio.tv.NuvioCFeatures.SPORTS_PARTS_125) it.lines = com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.rows(laterGames().map { g -> g.state }, NuvioCLiveNav.ACROSS) }
 
     /** Null = let the sidebar have it. */
     fun move(dx: Int, dy: Int, held: Boolean): Boolean {
+        if (moving != null) { shift(dy); return true }
         val before = pos
         val after = NuvioCLiveNav.move(before, page(), dx, dy, held) ?: return false
         if (after == before) return true
@@ -172,7 +175,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     }
 
     /** Back: tabs first, then the sidebar. */
-    fun back(): Boolean = when (pos.zone) {
+    fun back(): Boolean = if (moving != null) { drop(keep = false); true } else when (pos.zone) {
         Zone.HEAD -> false
         Zone.PANEL -> if (rows.isNotEmpty()) { pos = pos.copy(zone = Zone.LIST); true } else { pos = NuvioCLiveNav.settle(pos.copy(zone = Zone.HEAD, head = pos.tab)); true }
         else -> { pos = NuvioCLiveNav.settle(pos.copy(zone = Zone.HEAD, head = pos.tab)); true }
@@ -226,6 +229,36 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     fun favourite(ch: LiveChannel) {
         NuvioCLivePrefs.toggleFavourite(context, ch.key)
         refreshSpecial()
+    }
+
+    // round 125 LIVE_FAV_ORDER_125: a favourite being moved
+    /** Its key; null when none is. */
+    var moving by mutableStateOf<String?>(null); private set
+    private var before: Pair<List<LiveChannel>, Int>? = null
+    val inFavourites: Boolean get() = groups.getOrNull(pos.group)?.special == LiveGroup.Special.FAVOURITES
+
+    fun lift(ch: LiveChannel) {
+        val at = rows.indexOfFirst { it.key == ch.key }
+        if (at < 0 || rows.size < 2) return
+        before = rows to at
+        pos = NuvioCLiveNav.settle(pos.copy(zone = Zone.LIST, row = at)); moving = ch.key
+        said?.cancel(); message = "Up and Down move ${ch.name}. OK keeps it there, Back puts it back."
+    }
+
+    private fun shift(by: Int) {
+        val at = pos.row; val to = at + by
+        if (by == 0 || to !in rows.indices || rows.getOrNull(at)?.key != moving) return
+        rows = rows.toMutableList().apply { add(to, removeAt(at)) }
+        pos = NuvioCLiveNav.settle(pos.copy(row = to))
+        near()
+    }
+
+    fun drop(keep: Boolean) {
+        if (moving == null) return
+        val old = before
+        moving = null; before = null; message = null
+        if (keep) NuvioCLivePrefs.list(context, "fav", com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.merged(config.value.favourites, rows.map { it.key }))
+        else if (old != null) { rows = old.first; pos = NuvioCLiveNav.fit(pos.copy(row = old.second), page()) }
     }
 
     fun hide(ch: LiveChannel) { NuvioCLivePrefs.list(context, "hidden", config.value.hidden + ch.key); say("Hidden. Bring it back in Settings, Live TV."); readRows(0) }
@@ -295,7 +328,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
         }
     }
 
-    fun follow(team: String) { NuvioCLivePrefs.toggleTeam(context, team) }
+    fun follow(team: String) { NuvioCLivePrefs.toggleTeam(context, team); repo.ringTeams(games, gameChannels); bells = NuvioCLivePrefs.reminders(context).toSet() }
     fun wrongChannel(g: LiveGame, ch: LiveChannel) {
         NuvioCLivePrefs.setNote(context, "team", g.home.name, ch.key)
         gameChannels = gameChannels + (g.id to (listOf(ch) + gameChannels[g.id].orEmpty().filter { it.key != ch.key }))
@@ -309,6 +342,28 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
         loadGames = viewModelScope.launch {
             var found = emptyMap<String, List<LiveChannel>>()
             var known = 0
+            // round 125 SPORTS_FAST_125: the search runs beside the scoreboards and starts with the first league that answers
+            val fast = com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125
+            val more = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+            if (fast) launch {
+                var last = emptySet<String>()
+                for (u in more) {
+                    val ask = games.filter { it.state != "post" }
+                    val ids = ask.map { "${it.id}@${it.start}" }.toSet()
+                    if (ids == last) continue
+                    last = ids
+                    finding = ask.count { it.id !in gameChannels }
+                    try {
+                        // the ones being watched for now first, in handfuls, so their channels show without waiting for the rest
+                        com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.soonest(ask, System.currentTimeMillis(), { it.live }, { it.start }).chunked(12).forEach { part ->
+                            gameChannels = gameChannels + repo.findGames(part)
+                            finding = ask.count { it.id !in gameChannels }
+                        }
+                        repo.ringTeams(ask, gameChannels)
+                        bells = NuvioCLivePrefs.reminders(context).toSet()
+                    } finally { finding = 0 }
+                }
+            }
             suspend fun read(list: List<NuvioCLiveSports.League>) {
                 var answered = 0
                 list.chunked(3).forEach { part ->
@@ -321,6 +376,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
                     // round 118: a game that starts moves to the front; the highlight stays on the game it was on
                     if (under != null) laterGames().indexOfFirst { it.id == under }.takeIf { it >= 0 }?.let { pos = pos.copy(later = it) }
                     pos = NuvioCLiveNav.fit(pos, page())
+                    if (fast) more.trySend(Unit)
                 }
                 if (list.size == leagues.size) gamesFailed = answered == 0 && leagues.isNotEmpty()
             }
@@ -328,7 +384,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
             read(leagues)
             gamesReady = true
             while (isActive) {
-                if (games.size != known) { known = games.size; val ask = games.filter { it.state != "post" }; if (gameChannels.isEmpty()) finding = ask.size; try { found = repo.findGames(ask) } finally { finding = 0 }; gameChannels = found }
+                if (!fast && games.size != known) { known = games.size; val ask = games.filter { it.state != "post" }; if (gameChannels.isEmpty()) finding = ask.size; try { found = repo.findGames(ask) } finally { finding = 0 }; gameChannels = found }
                 delay(30_000)
                 val t = System.currentTimeMillis()
                 val busy = games.filter { it.live || (it.state == "pre" && it.start < t) }.map { it.leagueId }.toSet()
@@ -343,7 +399,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
 
     companion object {
         /** The time across the Guide: 2 h 50 min; round 114 LIVE_LOOK_114 2 h 6 min, so more names fit their block. */
-        val SPAN = (if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) (if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 117 else 126) else 170) * 60_000L
+        val SPAN = (if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) (if (com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125) 108 else if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 117 else 126) else 170) * 60_000L
         private const val BLOCK = 12
     }
 }

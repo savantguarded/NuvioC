@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 122, on official `1.2.0-beta.10`), 2026-12-25.
+Last verified against: branch `nuvio-c` (rounds 114 to 125, on official `1.2.0-beta.10`), 2026-12-27.
 
 ## 1. What this is
 
@@ -166,8 +166,9 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Explore | `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`, settings `NuvioCExploreSettings.kt` |
 | Calendar, Upcoming row | `core/calendar/`, `ui/screens/calendar/`, `ui/screens/home/HomeComingUp.kt`, settings `CalendarSettingsSection.kt`, `NuvioCCalendarSettings78.kt` |
 | Activity | `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`, `NuvioCActivityStore.kt` |
-| Live TV | page `ui/screens/livetv/NuvioCLiveScreen.kt`, looks `NuvioCLiveLook119.kt`, player and Multiview `NuvioCLivePlayerScreen.kt` + `NuvioCLiveEngine.kt`, highlight rules `core/nuvioc/live/NuvioCLiveNav.kt` (pure: one focus holder per page, no per-row focus), names / retries `NuvioCLiveRules.kt`, readers `NuvioCLiveParsers.kt`, storage `data/nuvioc/live/NuvioCLiveDb.kt`, updates `NuvioCLiveRepo.kt`, games `NuvioCLiveSports.kt`, phone page `core/server/NuvioCLiveSetupServer.kt`; text is in the Kotlin files, not strings.xml |
+| Live TV | page `ui/screens/livetv/NuvioCLiveScreen.kt`, looks `NuvioCLiveLook119.kt`, Sports `NuvioCLiveSports125.kt`, player and Multiview `NuvioCLivePlayerScreen.kt` + `NuvioCLiveEngine.kt`, highlight rules `core/nuvioc/live/NuvioCLiveNav.kt` (pure: one focus holder per page, no per-row focus), names / retries `NuvioCLiveRules.kt`, readers `NuvioCLiveParsers.kt`, storage `data/nuvioc/live/NuvioCLiveDb.kt`, updates `NuvioCLiveRepo.kt`, games `NuvioCLiveSports.kt`, phone page `core/server/NuvioCLiveSetupServer.kt`; text is in the Kotlin files, not strings.xml |
 | Concierge | page `ui/screens/concierge/NuvioCConciergePage112.kt`, its rows and doors `data/nuvioc/NuvioCConciergeLines.kt`, all its wording `core/nuvioc/NuvioCConciergeWords112.kt`, Home bar `ui/screens/home/NuvioCConciergeHome109.kt`, choosing `core/nuvioc/NuvioCConciergeEngine.kt` (pure) and `NuvioCConciergeThemes.kt`, daily subjects `NuvioCConciergeRows119.kt`, how a row is mixed `NuvioCConciergeRows124.kt`, data `data/nuvioc/NuvioCConcierge.kt` (`Shelf` = one side's rows being made, `ahead` / `adopt` = tomorrow's page), settings `NuvioCConciergeSettings.kt` |
+| Where focus goes when the sidebar closes | `ui/components/NuvioCReturn125.kt` (the focused node at opening), hooks in `NuvioCPrismScaffold.kt` and `MainActivity.kt` |
 | Sidebar settings | `ui/screens/settings/NuvioCSidebarSettings124.kt`, page names and rules `NuvioCPageOrder122.kt`, `ui/components/NuvioCInsightsMenu124.kt` |
 | Insights (Taste in the code) | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt` |
 | Focus ring on Home rows (Fixed / Gliding) | `ui/components/LightweightCard.kt`, `ui/components/NuvioCFocusGlide106.kt`, row scroll in `ui/screens/home/ModernHomeRows.kt`; other rows and grids: `NuvioCGlideRow107` / `NuvioCGlideGrid107` in the same file |

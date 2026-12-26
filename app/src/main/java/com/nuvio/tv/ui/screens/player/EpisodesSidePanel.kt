@@ -137,7 +137,7 @@ internal fun EpisodesSidePanel(
     val h79 = p70 || (nuvioCEpOfficial74 && com.nuvio.tv.NuvioCFeatures.EPISODES_HEADING_79)
     val w70 = if (p70 && com.nuvio.tv.NuvioCFeatures.PANEL_WIDTHS_72) 460.dp /* [fork] round 72 */ else if (p70) rememberNuvioCPanelWidth70(NuvioCPanelKind.WIDE, uiState.episodes.map { it.title }, extra = 132.dp) else 0.dp
     Box(
-        modifier = if (p70) modifier.nuvioCPanel70(w70)
+        modifier = if (p70) modifier.nuvioCPanel70(w70, tall = if (com.nuvio.tv.NuvioCFeatures.EPISODES_CARD_125) NuvioCPanels70.TALL_125 else null)
             else if (nuvioCEpOfficial74) modifier // [fork] round 74: official's panel on the fork's see-through card (90%, 1 dp edge)
                 .fillMaxHeight()
                 .width(520.dp)
@@ -1043,17 +1043,19 @@ private fun EpisodeItem(
                     val s = episode.season; val e = episode.episode
                     if (s != null && e != null) map[s to e]?.takeIf { it > 0.0 }?.let { String.format(java.util.Locale.US, "%.1f", it) } else null
                 }
-                if (formattedDate != null || nuvioCRating != null) {
+                // [fork] round 125 EPISODE_LENGTH_125: how long it is, after the date
+                val nuvioCDateLine = if (com.nuvio.tv.NuvioCFeatures.EPISODE_LENGTH_125) com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.dateLine(formattedDate, episode.runtime) else formattedDate
+                if (nuvioCDateLine != null || nuvioCRating != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (formattedDate != null) {
+                        if (nuvioCDateLine != null) {
                             Text(
-                                text = formattedDate,
+                                text = nuvioCDateLine,
                                 style = if (p70) MaterialTheme.typography.bodySmall.copy(fontSize = NuvioCPanels70.DETAIL_SP) else MaterialTheme.typography.bodySmall,
                                 color = fg70?.copy(alpha = 0.6f) ?: NuvioTheme.extendedColors.textTertiary
                             )
                         }
                         if (nuvioCRating != null) {
-                            if (formattedDate != null) {
+                            if (nuvioCDateLine != null) {
                                 Text(" · ", style = MaterialTheme.typography.bodySmall, color = NuvioTheme.extendedColors.textTertiary)
                             }
                             if (com.nuvio.tv.NuvioCFeatures.IMDB_LOGO_EVERYWHERE) {
@@ -1099,5 +1101,5 @@ internal object NuvioCEpisodeRatingsHolder {
 
 // [fork] round 74 EPISODES_PANEL_OFFICIAL_74: Modern style shows official's Episodes panel content on the fork's card; the
 // round 70 tile look only when the switch is off.
-private val nuvioCEpOfficial74: Boolean get() = com.nuvio.tv.NuvioCFeatures.EPISODES_PANEL_OFFICIAL_74 && NuvioCPanels70.on
-private val nuvioCEpTiles: Boolean get() = NuvioCPanels70.on && !com.nuvio.tv.NuvioCFeatures.EPISODES_PANEL_OFFICIAL_74
+private val nuvioCEpOfficial74: Boolean get() = com.nuvio.tv.NuvioCFeatures.EPISODES_PANEL_OFFICIAL_74 && !com.nuvio.tv.NuvioCFeatures.EPISODES_CARD_125 && NuvioCPanels70.on
+private val nuvioCEpTiles: Boolean get() = NuvioCPanels70.on && (com.nuvio.tv.NuvioCFeatures.EPISODES_CARD_125 || !com.nuvio.tv.NuvioCFeatures.EPISODES_PANEL_OFFICIAL_74)

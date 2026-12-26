@@ -567,6 +567,8 @@
     <string name="nuvio_c_skip113_theintrodb">Shows and films, no key needed</string>
     <string name="nuvio_c_skip113_introdb">Shows and films, also knows post-credits scenes</string>
     <string name="nuvio_c_skip113_aniskip">Anime only</string>
+    <string name="nuvio_c_skip125_introhater">Shows only, times marked by its own community</string>
+    <string name="nuvio_c_skip125_credit_introhater">Skip times for shows come in part from IntroHater (introhater.com), whose data is available under the Open Database License (ODbL). Nuvio C asks for them while you watch and keeps no copy.</string>
     <string name="nuvio_c_skip113_animeskip">Anime only, needs your client ID</string>
     <string name="nuvio_c_skip113_credit_skipdb">Skip times for shows and films come in part from SkipDB (skipdb.tv), whose data is available under the Open Database License (ODbL). Nuvio C asks for them while you watch and keeps no copy.</string>
     <string name="nuvio_c_skip113_credit_theintrodb">Skip times for shows and films come in part from TheIntroDB (theintrodb.org), gathered by its community.</string>

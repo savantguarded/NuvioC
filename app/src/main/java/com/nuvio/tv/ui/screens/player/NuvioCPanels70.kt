@@ -80,6 +80,8 @@ internal object NuvioCPanels70 {
     val BOTTOM: Dp get() = if (com.nuvio.tv.NuvioCFeatures.PANEL_LOWER_73) (if (com.nuvio.tv.NuvioCFeatures.CONTROLS_LOWER_120) 72.dp else 80.dp) /* round 120: the controls stand 8 dp lower */ else 112.dp // [fork] round 73: bottom on the seek bar line, same size
     /** [fork] round 71 PANEL_FRAME_71: every panel (not Stream info, not More) is this tall, same top and bottom lines. */
     val FRAME_H = 320.dp
+    /** [fork] round 125 EPISODES_CARD_125: the Episodes card, on screen: four episodes under the season tabs. */
+    val TALL_125 = 412.dp
     val frame: Boolean get() = on && com.nuvio.tv.NuvioCFeatures.PANEL_FRAME_71
     /** [fork] round 71 PANEL_ACCENT_FOCUS: focused rows keep a light tile with an accent ring; text stays white. */
     val accent: Boolean get() = com.nuvio.tv.NuvioCFeatures.PANEL_ACCENT_FOCUS
@@ -127,7 +129,7 @@ internal fun rememberNuvioCPanelWidth70(kind: NuvioCPanelKind, labels: List<Stri
 }
 
 /** The round 70 outer card: [width] wide (inside its kind's range), at most [maxHeight] tall, padding above the grow. */
-internal fun Modifier.nuvioCPanel70(width: Dp, maxHeight: Dp = Dp.Unspecified, frame: Boolean = true): Modifier =
+internal fun Modifier.nuvioCPanel70(width: Dp, maxHeight: Dp = Dp.Unspecified, frame: Boolean = true, tall: Dp? = null): Modifier =
     if (frame && NuvioCPanels70.slot72) this.composed {
         // [fork] round 72 PANEL_SLOT_72: Subtitles / Audio / Watch Party are drawn unscaled, Sources / Episodes / Chapters /
         // Details inside NuvioCPanelContent (0.85). Edge and height are the unscaled panels' real sizes, converted to
@@ -135,7 +137,7 @@ internal fun Modifier.nuvioCPanel70(width: Dp, maxHeight: Dp = Dp.Unspecified, f
         val k = if (LocalNuvioCPanelScaled.current) 1f / NuvioCPanels69.CONTENT_SCALE else 1f
         Modifier.padding(NuvioCPanels69.real(NuvioCPanels69.EDGE) * k)
             .width(NuvioCPanels69.real(width))
-            .height(NuvioCPanels69.real(NuvioCPanels70.FRAME_H) * k)
+            .height(if (tall != null) tall * k else NuvioCPanels69.real(NuvioCPanels70.FRAME_H) * k)
             .nuvioCPanel70Card(width)
     } else this
     .padding(NuvioCPanels69.real(NuvioCPanels69.EDGE))

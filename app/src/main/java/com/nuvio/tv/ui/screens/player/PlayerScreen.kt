@@ -2244,7 +2244,7 @@ fun PlayerScreen(
                     val nuvioCEpRatings by nuvioCInfo.state.collectAsState()
                     LaunchedEffect(nuvioCEpRatings.allEpisodeRatings) { NuvioCEpisodeRatingsHolder.map = nuvioCEpRatings.allEpisodeRatings }
                 }
-                val nuvioCEpOfficial74 = com.nuvio.tv.NuvioCFeatures.EPISODES_PANEL_OFFICIAL_74 && NuvioCPanels70.on // [fork] round 74: official size, no panel scale
+                val nuvioCEpOfficial74 = com.nuvio.tv.NuvioCFeatures.EPISODES_PANEL_OFFICIAL_74 && !com.nuvio.tv.NuvioCFeatures.EPISODES_CARD_125 && NuvioCPanels70.on // [fork] round 74: official size, no panel scale
                 NuvioCPanelContent(scaled = !nuvioCEpOfficial74) { // [fork] round 69b: shared panel scale
                 EpisodesSidePanel(
                     uiState = uiState,
@@ -4381,7 +4381,10 @@ private fun NuvioCCleanControlsV2(
         NuvioCOsdButton.EPISODES -> pill(episodesLabel, episodesPainter, Icons.AutoMirrored.Filled.List, onShowEpisodesPanel, compact)
         NuvioCOsdButton.QUEUE -> if (queueOpens == null) null else { // [fork] round 120; round 122: how many wait
             val plain = pill(queueLabel, queuePainter, Icons.AutoMirrored.Filled.List, queueOpens, compact)
-            val counted: @Composable () -> Unit = { NuvioCQueueCounted122(queueCount, plain) }
+            val counted: @Composable () -> Unit = {
+                if (com.nuvio.tv.NuvioCFeatures.QUEUE_COUNT_125) androidx.compose.runtime.CompositionLocalProvider(LocalNuvioCCount125 provides queueCount, content = plain) // [fork] round 125
+                else NuvioCQueueCounted122(queueCount, plain)
+            }
             counted
         }
         NuvioCOsdButton.CHAPTERS -> { { icon(Icons.AutoMirrored.Filled.Toc, labels.getValue(b), onShowChaptersPanel, painter = chaptersPainter) } }
@@ -4884,15 +4887,24 @@ private fun ControlButton(
     // circle is drawn 36 dp, flush with the pill's edges; the button itself (and the pill) keep their size
     val nuvioCFlush = com.nuvio.tv.NuvioCFeatures.PILL_FOCUS_FLUSH_75 && LocalNuvioCPillButton.current != null
     val nuvioCFlushColor = nuvioCOsd(Color.White)
+    val nuvioCCount = LocalNuvioCCount125.current // [fork] round 125 QUEUE_COUNT_125
 
     IconButton(
         onClick = { nuvioCFocus?.onClick(contentDescription); onClick() }, // [fork] was onClick
         onLongClick = onLongClick,
         enabled = enabled,
         modifier = Modifier
-            .size(LocalNuvioCPillButton.current ?: nuvioCSize ?: NuvioTheme.spacing.xxxl) // [fork] round 53c: smaller inside the group pill
+            .size(LocalNuvioCPillButton.current ?: nuvioCSize ?: NuvioTheme.spacing.xxxl).let { m -> // [fork] round 53c: smaller inside the group pill
+                val side = LocalNuvioCPillButton.current ?: nuvioCSize ?: NuvioTheme.spacing.xxxl
+                if (nuvioCCount == 0) m else Modifier.size(width = side + nuvioCCountRoom125(nuvioCCount), height = side) // [fork] round 125: room for the queue's number
+            }
             .then(if (nuvioCFlush) Modifier.drawBehind {
-                if (isFocused) drawCircle(nuvioCFlushColor, radius = size.minDimension / 2f + 2.dp.toPx())
+                val room = 2.dp.toPx()
+                if (isFocused && nuvioCCount > 0) drawRoundRect(
+                    nuvioCFlushColor, androidx.compose.ui.geometry.Offset(-room, -room),
+                    androidx.compose.ui.geometry.Size(size.width + 2 * room, size.height + 2 * room),
+                    androidx.compose.ui.geometry.CornerRadius(size.height / 2f + room)
+                ) else if (isFocused) drawCircle(nuvioCFlushColor, radius = size.minDimension / 2f + 2.dp.toPx())
             } else Modifier)
             .nuvioCFocusLabel(isFocused, nuvioCLabel ?: contentDescription) // [fork]
             .then(
@@ -4944,7 +4956,14 @@ private fun ControlButton(
             else -> IconButtonDefaults.scale()
         }
     ) {
-        if (iconPainter != null) {
+        if (nuvioCCount > 0) androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) { // [fork] round 125
+            val glyph = Modifier.size(LocalNuvioCPillButton.current?.let { it * 0.66f } ?: nuvioCGlyph ?: 22.dp)
+            if (iconPainter != null) Icon(iconPainter, contentDescription, glyph) else Icon(icon, contentDescription, glyph)
+            Text(
+                nuvioCCount.toString(), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                color = if (isFocused) Color.Black else nuvioCOsd(NuvioTheme.colors.Secondary)
+            )
+        } else if (iconPainter != null) {
             Icon(
                 painter = iconPainter,
                 contentDescription = contentDescription,

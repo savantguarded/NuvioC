@@ -128,17 +128,24 @@ internal fun NuvioCTrailerScreenLogo(
     logo: String?,
     contentDescription: String?,
     visible: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    awake: Boolean = false // [fork] round 125 TRAILER_LOGO_125: the seek bar shows, or the trailer is paused
 ) {
     if (!com.nuvio.tv.NuvioCFeatures.TRAILER_SCREEN_LOGO) return
     val url = logo?.takeIf { it.isNotBlank() } ?: return
     var failed by remember(url) { mutableStateOf(false) }
+    // [fork] round 125: there for the first five seconds, then only with the seek bar or a pause
+    var greeting by remember(url) { mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(url, visible) {
+        greeting = true
+        if (visible && com.nuvio.tv.NuvioCFeatures.TRAILER_LOGO_125) { kotlinx.coroutines.delay(5_000); greeting = false }
+    }
     val alpha by animateFloatAsState(
-        targetValue = if (visible && !failed) 1f else 0f,
+        targetValue = if (visible && !failed && (greeting || awake)) 1f else 0f,
         animationSpec = tween(NuvioMotion.tokens.durations.overlay),
         label = "nuvioCTrailerScreenLogo"
     )
-    if (!visible && alpha <= 0f) return
+    if (!(visible && (greeting || awake)) && alpha <= 0f) return
     Column(modifier = modifier.fillMaxWidth()) {
         val nuvioCContext = androidx.compose.ui.platform.LocalContext.current
         val nuvioCModel = androidx.compose.runtime.remember(nuvioCContext, url) {

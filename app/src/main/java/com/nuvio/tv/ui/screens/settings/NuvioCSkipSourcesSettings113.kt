@@ -60,6 +60,7 @@ private fun sourceName(id: String) = when (id) {
     "theintrodb" -> "TheIntroDB"
     "introdb" -> "IntroDB"
     "aniskip" -> "AniSkip"
+    "introhater" -> "IntroHater"
     else -> "Anime Skip"
 }
 
@@ -68,6 +69,7 @@ private fun sourceText(id: String) = when (id) {
     "theintrodb" -> R.string.nuvio_c_skip113_theintrodb
     "introdb" -> R.string.nuvio_c_skip113_introdb
     "aniskip" -> R.string.nuvio_c_skip113_aniskip
+    "introhater" -> R.string.nuvio_c_skip125_introhater
     else -> R.string.nuvio_c_skip113_animeskip
 }
 

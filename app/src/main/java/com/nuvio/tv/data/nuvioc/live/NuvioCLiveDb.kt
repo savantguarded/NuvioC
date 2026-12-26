@@ -154,6 +154,11 @@ class NuvioCLiveDb(context: Context) : SQLiteOpenHelper(context, "nuvio_c_live.d
         "SELECT gid, s, e, t, d FROM prog WHERE s > ? AND s < ? AND e > ?", arrayOf((from - 6 * 3_600_000L).toString(), to.toString(), from.toString())
     ).use { c -> while (c.moveToNext()) on(c.getString(0), c.getLong(1), c.getLong(2), c.getString(3), c.getString(4)) }
 
+    /** Round 125: only what starts in [window], so finding one evening's games does not read the whole day. */
+    fun eachStarting(window: LongRange, on: (gid: String, start: Long, end: Long, title: String, text: String) -> Unit) = readableDatabase.rawQuery(
+        "SELECT gid, s, e, t, substr(d, 1, 220) FROM prog WHERE s >= ? AND s <= ?", arrayOf(window.first.toString(), window.last.toString())
+    ).use { c -> while (c.moveToNext()) on(c.getString(0), c.getLong(1), c.getLong(2), c.getString(3).orEmpty(), c.getString(4).orEmpty()) }
+
     /** Every kept channel's key and name. */
     fun eachKept(on: (key: String, name: String) -> Unit) = readableDatabase.rawQuery("SELECT DISTINCT pid, k, name FROM ch WHERE EXISTS $kept", null)
         .use { c -> while (c.moveToNext()) on("${c.getString(0)}|${c.getString(1)}", c.getString(2)) }

@@ -41,7 +41,27 @@ object NuvioCLiveRules {
     }
 
     /** Lower case, no accents, letters and digits only, "&" and "+" kept as words. */
-    fun norm(raw: String): String = MARKS.replace(Normalizer.normalize(raw.replace("&", " and ").replace("+", " plus "), Normalizer.Form.NFD), "")
+    fun norm(raw: String): String = (if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125) plainNorm(raw) else null) ?: slowNorm(raw)
+
+    /** Round 125: the same for text without accents, in one pass; a guide has tens of thousands of titles. Null when it has any. */
+    internal fun plainNorm(raw: String): String? {
+        val out = StringBuilder(raw.length + 8)
+        var gap = false
+        fun word(w: String) { if (out.isNotEmpty()) out.append(' '); out.append(w); gap = true }
+        for (c in raw) {
+            if (c.code >= 128) return null
+            when {
+                c == '&' -> word("and")
+                c == '+' -> word("plus")
+                c in 'a'..'z' || c in '0'..'9' -> { if (gap && out.isNotEmpty()) out.append(' '); gap = false; out.append(c) }
+                c in 'A'..'Z' -> { if (gap && out.isNotEmpty()) out.append(' '); gap = false; out.append(c + 32) }
+                else -> gap = true
+            }
+        }
+        return out.toString()
+    }
+
+    internal fun slowNorm(raw: String): String = MARKS.replace(Normalizer.normalize(raw.replace("&", " and ").replace("+", " plus "), Normalizer.Form.NFD), "")
         .lowercase().map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("").replace(SPACES, " ").trim()
 
     /** Heading rows some providers put between channels: "##### SPORTS #####", "-----". */

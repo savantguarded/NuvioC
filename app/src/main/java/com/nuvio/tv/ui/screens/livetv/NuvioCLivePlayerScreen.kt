@@ -427,9 +427,11 @@ private fun QuickRow(vm: NuvioCLivePlayerViewModel, i: Int) {
     ) {
         ChannelTile(ch, 48.dp, 29.dp)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Line("${ch.num} ${ch.name}" + if (ch.key == vm.channel?.key) " \u00B7 watching" else "", live(11, line = 14), Color(0xFFA0A6AF))
+            Line("${ch.num} ${ch.name}" + if (!com.nuvio.tv.NuvioCFeatures.LIVE_WATCHING_125 && ch.key == vm.channel?.key) " \u00B7 watching" else "", live(11, line = 14), Color(0xFFA0A6AF))
             LiveScroll(vm.on(ch)?.title ?: "No guide", on, live(13, FontWeight.Medium, 17), Color.White)
         }
+        // round 125: outside the text, so a long name is what gives way
+        if (com.nuvio.tv.NuvioCFeatures.LIVE_WATCHING_125 && ch.key == vm.channel?.key) Icon(NuvioCLiveIcons.playing, "Watching", Modifier.padding(start = 8.dp).size(15.dp), tint = NuvioTheme.colors.Secondary)
     }
 }
 

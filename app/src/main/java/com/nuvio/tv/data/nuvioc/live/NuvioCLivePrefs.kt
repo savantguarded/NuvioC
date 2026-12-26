@@ -24,6 +24,8 @@ data class NuvioCLiveConfig(
     val matchRate: Boolean = false,
     val hideScores: Boolean = false,
     val remindEarly: Boolean = false,
+    /** Round 125: games of [teams] get a reminder by themselves. */
+    val teamBells: Boolean = true,
     val leagues: Set<String> = emptySet(),
     val teams: Set<String> = emptySet(),
     val favourites: List<String> = emptyList(),
@@ -58,7 +60,7 @@ object NuvioCLivePrefs {
             menu = p.getBoolean(k("menu"), true), openGuide = p.getBoolean(k("guide"), false), startLast = p.getBoolean(k("last"), false),
             prefer = Prefer.entries.firstOrNull { it.name == p.getString(k("prefer"), null) } ?: Prefer.BEST,
             bigBuffer = p.getBoolean(k("buffer"), false), reverse = p.getBoolean(k("reverse"), false), matchRate = p.getBoolean(k("rate"), false),
-            hideScores = p.getBoolean(k("scores"), false), remindEarly = p.getBoolean(k("early"), false),
+            hideScores = p.getBoolean(k("scores"), false), remindEarly = p.getBoolean(k("early"), false), teamBells = p.getBoolean(k("teambells"), true),
             leagues = if (p.contains(k("leagues"))) set("leagues").toSet() else NuvioCLiveSports.DEFAULT, teams = set("teams").toSet(),
             favourites = set("fav"), recent = set("recent"), hidden = set("hidden").toSet(), group = p.getString(k("group"), "").orEmpty(),
             playlist = p.getString(k("playlist"), "").orEmpty()
@@ -66,13 +68,13 @@ object NuvioCLivePrefs {
     }
 
     private fun put(c: Context, change: SharedPreferences.Editor.() -> Unit) { p(c).edit { change() }; load(c, profile) }
-    fun flag(c: Context, key: String, on: Boolean) = put(c) { putBoolean(k(key), on) }
+    fun flag(c: Context, key: String, on: Boolean) { put(c) { putBoolean(k(key), on) }; if (key == "teambells") clearTeamBells(c) }
     fun prefer(c: Context, v: Prefer) = put(c) { putString(k("prefer"), v.name) }
     fun group(c: Context, v: String) = put(c) { putString(k("group"), v) }
     fun playlist(c: Context, v: String) = put(c) { putString(k("playlist"), v) }
     /** The chosen playlist, or null for all: also when it was removed, or it is the only one. */
     fun shownPlaylist(): String? = _config.value.playlist.takeIf { com.nuvio.tv.NuvioCFeatures.LIVE_PLAYLISTS_116 && _providers.value.size > 1 && _providers.value.any { p -> p.id == it } }
-    fun list(c: Context, key: String, v: Collection<String>) = put(c) { putString(k(key), v.joinToString("\n")) }
+    fun list(c: Context, key: String, v: Collection<String>) { put(c) { putString(k(key), v.joinToString("\n")) }; if (key == "teams") clearTeamBells(c) }
 
     fun toggleFavourite(c: Context, key: String) = _config.value.favourites.let { f -> list(c, "fav", if (key in f) f - key else f + key) }
     fun watched(c: Context, key: String) = list(c, "recent", (listOf(key) + (_config.value.recent - key)).take(20))
@@ -106,5 +108,34 @@ object NuvioCLivePrefs {
         p(c).edit { putString(k("bells"), (if (same != null) old - same else old + id).joinToString("\n")) }
         return same == null
     }
+    // ---- round 125: which of them the app set itself: "game@start|title|home|away" ("*" for home: that bell was set by hand, so it is never taken off here). One taken off by hand stays here, so it is not set again. ----
+    private fun autoBells(c: Context) = p(c).getString(k("autobells"), "").orEmpty().split('\n').filter { it.isNotEmpty() }
+    private fun autoStart(line: String) = line.substringBefore('|').substringAfterLast('@').toLongOrNull() ?: 0L
+    fun teamBells(c: Context): Set<String> = autoBells(c).map { it.substringBefore('|') }.toSet()
+
+    fun ringTeam(c: Context, g: LiveGame, channel: String) {
+        fun clean(t: String) = t.replace('|', ' ').replace('\n', ' ')
+        val now = System.currentTimeMillis()
+        // the same game at another time: it was moved, so its old bell goes
+        val (moved, rest) = autoBells(c).filter { autoStart(it) > now - 86_400_000L }.partition { it.startsWith("${g.id}@") }
+        val bells = reminders(c).filterNot { b -> moved.any { m -> b.startsWith("${autoStart(m)}|${m.split('|')[1]}|") } }
+        val there = bells.any { it.startsWith("${g.start}|${clean(g.title)}|") }
+        p(c).edit {
+            putString(k("bells"), (if (there) bells else bells + "${g.start}|${clean(g.title)}|$channel").joinToString("\n"))
+            putString(k("autobells"), (rest + "${g.id}@${g.start}|${clean(g.title)}|${if (there) "*" else clean(g.home.name)}|${clean(g.away?.name.orEmpty())}").joinToString("\n"))
+        }
+    }
+
+    /** After a team is no longer followed, or all of it is switched off: the coming bells the app set for it go. */
+    private fun clearTeamBells(c: Context) {
+        val cfg = _config.value
+        val (stay, go) = autoBells(c).partition { l -> cfg.teamBells && l.split('|').drop(2).any { it == "*" || it.isNotEmpty() && it in cfg.teams } }
+        if (go.isEmpty()) return
+        p(c).edit {
+            putString(k("bells"), reminders(c).filterNot { b -> go.any { b.startsWith("${autoStart(it)}|${it.split('|').getOrNull(1)}|") } }.joinToString("\n"))
+            putString(k("autobells"), stay.joinToString("\n"))
+        }
+    }
+
     fun dropReminder(c: Context, id: String) = p(c).edit { putString(k("bells"), (reminders(c) - id).joinToString("\n")) }
 }

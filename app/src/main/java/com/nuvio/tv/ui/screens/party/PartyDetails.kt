@@ -495,6 +495,11 @@ internal fun InviteDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = NuvioTheme.colors.TextSecondary,
                 )
+                if (com.nuvio.tv.NuvioCFeatures.PARTY_SLIM_125) Text( // [fork] round 125: moved here from the panel
+                    text = stringResource(R.string.party_phone_chat_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NuvioTheme.colors.TextSecondary,
+                )
             }
         }
         SettingsDialogActionRow {

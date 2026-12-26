@@ -99,7 +99,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
     suspend fun allGroups(): List<LiveGroup> = io { db.groups(null, keptOnly = false) }
 
     suspend fun keepGroups(names: Set<String>) {
-        io { db.keep(names) }
+        io { db.keep(names); forgetGames() }
         _changes.value++
         updateLater(guideOnly = true) // the guide of newly kept channels
     }
@@ -131,6 +131,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
     /** Which channels show which games: game id to channels, best first. */
     suspend fun findGames(games: List<LiveGame>): Map<String, List<LiveChannel>> = io {
         if (games.isEmpty()) return@io emptyMap()
+        if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125) return@io findGames125(games)
         val m = NuvioCLiveSports.Matcher(games)
         val shift = NuvioCLivePrefs.providers.value.associate { it.id to it.shiftMin * 60_000L }
         db.eachOn(games.minOf { it.start } - 3_600_000L, games.maxOf { it.start } + 3_600_000L) { gid, s, e, t, d -> (shift[gid.substringBefore('|')] ?: 0L).let { x -> m.guide(gid, s + x, e + x, t, d) } }
@@ -142,6 +143,79 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
             val own = byKey[NuvioCLivePrefs.note(context, "team", g.home.name)]
             g.id to (listOfNotNull(own) + m.found(g.id).flatMap { h -> if (h.gid) byGid[h.id].orEmpty() else listOfNotNull(byKey[h.id]) }).distinctBy { it.key }.filter { it.key !in hidden }.take(12)
         }
+    }
+
+    // round 125 SPORTS_FAST_125: what was found is kept on the TV until channels or guide change, so a second visit asks nothing
+    private val foundLock = Mutex()
+    private val foundBy = HashMap<String, List<String>>() // "game@start" to channel keys, best first
+    private var foundStamp: String? = null
+    private fun foundFile() = context.getSharedPreferences("nuvio_c_live_games", Context.MODE_PRIVATE)
+    private fun stamp() = NuvioCLivePrefs.providers.value.joinToString(";") { "${it.id},${it.channelsMs},${it.guideMs},${it.shiftMin}" }
+    private fun LiveGame.mark() = "$id@$start"
+    private suspend fun forgetGames() = foundLock.withLock { foundBy.clear(); foundStamp = null; foundFile().edit().clear().apply() }
+
+    private suspend fun findGames125(games: List<LiveGame>): Map<String, List<LiveChannel>> {
+        val keys = foundLock.withLock {
+            val now = stamp()
+            if (foundStamp != now) {
+                foundBy.clear()
+                val f = foundFile()
+                if (f.getString("stamp", null) == now) f.getString("found", "").orEmpty().split('\n').forEach { l -> l.split('\t').let { p -> if (p[0].isNotEmpty()) foundBy[p[0]] = p.drop(1).filter(String::isNotEmpty) } }
+                foundStamp = now
+            }
+            val ask = games.filter { it.mark() !in foundBy }
+            if (ask.isNotEmpty()) {
+                val got = searchGames(ask)
+                // a guide that arrived meanwhile makes these stale: used once, not kept
+                if (stamp() == now) {
+                    foundBy.putAll(got)
+                    val old = System.currentTimeMillis() - DAY
+                    foundBy.keys.removeAll { (it.substringAfterLast('@').toLongOrNull() ?: 0L) < old }
+                    foundFile().edit().putString("stamp", now).putString("found", foundBy.entries.joinToString("\n") { (k, v) -> (listOf(k) + v).joinToString("\t") }).apply()
+                }
+                games.associate { it.id to (got[it.mark()] ?: foundBy[it.mark()]).orEmpty() }
+            } else games.associate { it.id to foundBy[it.mark()].orEmpty() }
+        }
+        val hidden = NuvioCLivePrefs.config.value.hidden
+        val own = games.associate { it.id to NuvioCLivePrefs.note(context, "team", it.home.name) }
+        val by = db.byKeys((keys.values.flatten() + own.values.filter { it.isNotEmpty() }).distinct()).associateBy { it.key }
+        return games.associate { g -> g.id to (listOf(own[g.id].orEmpty()) + keys[g.id].orEmpty()).distinct().mapNotNull { by[it] }.filter { it.key !in hidden }.take(12) }
+    }
+
+    /** Channel keys for each game, by its mark. */
+    private fun searchGames(games: List<LiveGame>): Map<String, List<String>> {
+        val m = NuvioCLiveSports.Matcher(games)
+        val shift = NuvioCLivePrefs.providers.value.associate { it.id to it.shiftMin * 60_000L }
+        val slack = shift.values.maxOfOrNull { kotlin.math.abs(it) } ?: 0L
+        NuvioCLiveSports.windows(games.map { it.start }, slack).forEach { w ->
+            db.eachStarting(w) { gid, s, e, t, d -> (shift[gid.substringBefore('|')] ?: 0L).let { x -> m.guide(gid, s + x, e + x, t, d) } }
+        }
+        db.eachKept(m::channel)
+        val byGid = db.byGid(m.gids()).groupBy({ it.gid }, { it.key })
+        return games.associate { g -> g.mark() to m.found(g.id).flatMap { h -> if (h.gid) byGid[h.id].orEmpty() else listOf(h.id) }.distinct().take(16) }
+    }
+
+    private var aheadMs = 0L
+
+    /** Quietly: today's games (and tomorrow's when [tomorrow]) with their channels, so Sports opens with them; bells for followed teams. */
+    suspend fun gamesAhead(tomorrow: Boolean) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (NuvioCLivePrefs.providers.value.isEmpty() || (!tomorrow && aheadMs > 0 && now - aheadMs < 30 * 60_000L)) return
+        if (!tomorrow) aheadMs = now
+        val leagues = NuvioCLiveSports.LEAGUES.filter { it.id in NuvioCLivePrefs.config.value.leagues }
+        val zone = java.time.ZoneId.systemDefault()
+        for (d in if (tomorrow) 0L..1L else 0L..0L) {
+            val games = leagues.flatMap { l -> scoreboard(l, java.time.LocalDate.now().plusDays(d), zone).orEmpty() }.filter { it.state != "post" }
+            if (games.isNotEmpty()) ringTeams(games, findGames(games))
+        }
+    }
+
+    /** Round 125 LIVE_TEAM_BELLS_125: a bell for every coming game of a followed team that has not had one. */
+    fun ringTeams(games: List<LiveGame>, channels: Map<String, List<LiveChannel>>) {
+        val cfg = NuvioCLivePrefs.config.value
+        if (!com.nuvio.tv.NuvioCFeatures.LIVE_TEAM_BELLS_125 || !cfg.teamBells || cfg.teams.isEmpty()) return
+        com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.bells(games, System.currentTimeMillis(), { it.start }, { it.state }, { NuvioCLiveSports.isMine(it, cfg.teams) }, { it.mark() }, NuvioCLivePrefs.teamBells(context))
+            .forEach { g -> NuvioCLivePrefs.ringTeam(context, g, channels[g.id]?.firstOrNull()?.key.orEmpty()) }
     }
 
     /** One league's games on a day here; null when it did not answer. */
@@ -163,7 +237,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
         db.searchChannels(text, 6) to found.mapNotNull { (g, p) -> by[g]?.let { it to p } }.take(12)
     }
     suspend fun guideNames(text: String) = io { db.guideNames(text, 40) }
-    suspend fun fixGuide(channel: LiveChannel, gid: String) { io { db.fixGuide(channel.key, gid) }; _changes.value++; updateLater(guideOnly = true) }
+    suspend fun fixGuide(channel: LiveChannel, gid: String) { io { db.fixGuide(channel.key, gid); forgetGames() }; _changes.value++; updateLater(guideOnly = true) }
 
     // ---- updating ----
 
@@ -177,6 +251,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
             val list = NuvioCLivePrefs.providers.value
             list.filter { now - it.channelsMs > DAY }.forEach { runCatching { update(it.id, channels = true, guide = true) } }
             NuvioCLivePrefs.providers.value.filter { now - it.guideMs > DAY / 2 && now - it.channelsMs <= DAY }.forEach { runCatching { update(it.id, channels = false, guide = true) } }
+            if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125 && !playing) runCatching { gamesAhead(tomorrow = false) } // round 125
         }
     }
 

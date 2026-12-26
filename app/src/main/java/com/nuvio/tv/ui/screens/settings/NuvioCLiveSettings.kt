@@ -116,6 +116,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             SettingsActionRow("Teams", "They come first on the Sports page.", config.teams.size.toString(), onClick = { open = "teams" })
             SettingsToggleRow("Hide scores", "Scores stay hidden on the Sports page.", config.hideScores, onToggle = { NuvioCLivePrefs.flag(context, "scores", !config.hideScores) })
             SettingsActionRow("Remind me", "For games and programmes with a reminder, while Nuvio C is open.", if (config.remindEarly) "10 minutes before" else "When it starts", onClick = { open = "early" })
+            if (com.nuvio.tv.NuvioCFeatures.LIVE_TEAM_BELLS_125) SettingsToggleRow("Remind me of my teams", "Their games get a reminder by themselves.", config.teamBells, onToggle = { NuvioCLivePrefs.flag(context, "teambells", !config.teamBells) })
             SettingsActionRow("Forget channel fixes", "Clears every \"Wrong channel?\" choice.", if (open == "forgot") "Done" else null, onClick = { NuvioCLivePrefs.clearNotes(context, "team"); open = "forgot" })
         }
         SettingsGroupCard(title = "Multiview") {

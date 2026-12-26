@@ -74,7 +74,11 @@ object NuvioCRound113Rules {
 
     const val AGREE_SECONDS = 8.0
     val PARTS = listOf("intro", "recap", "outro")
-    val DEFAULT_ORDER = listOf("skipdb", "theintrodb", "introdb", "aniskip", "animeskip")
+    /** Round 125: IntroHater joins (SKIP_INTROHATER_125), Anime Skip leaves (NO_ANIMESKIP_125); a saved order loses and gains them by itself. */
+    val DEFAULT_ORDER = listOfNotNull(
+        "skipdb", "theintrodb", "introdb", if (com.nuvio.tv.NuvioCFeatures.SKIP_INTROHATER_125) "introhater" else null,
+        "aniskip", if (com.nuvio.tv.NuvioCFeatures.NO_ANIMESKIP_125) null else "animeskip"
+    )
 
     /** Saved order made whole: unknown names dropped, new ones at their usual place at the end. */
     fun order(saved: List<String>): List<String> = (saved.filter { it in DEFAULT_ORDER } + DEFAULT_ORDER).distinct()

@@ -18,6 +18,10 @@
     <string name="nuvio_c_panel_subtitle_track">Subtitle track</string>
     <!-- Round 89 Watch Party -->
     <string name="nuvio_c_party_code">Code</string>
+    <string name="nuvio_c_party_seats_125">%1$d of %2$d</string>
+    <string name="nuvio_c_party_invite_125">Invite</string>
+    <string name="nuvio_c_party_leave_125">Leave</string>
+    <string name="nuvio_c_party_remove_125">Remove %1$s</string>
     <string name="nuvio_c_party_invite_hint">QR + code</string>
     <string name="nuvio_c_party_in_sync">All in sync</string>
     <string name="nuvio_c_party_on">On</string>

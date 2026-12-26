@@ -183,6 +183,7 @@ internal fun NuvioCPrismScaffold(
     val isRtl = isRtlLayout()
     val contentFocusRequester = remember { FocusRequester() }
     val pageFocusRequester = remember { FocusRequester() }
+    val return125 = com.nuvio.tv.ui.components.rememberNuvioCReturn125() // [fork] round 125
     val closeKeyGuard = remember { PrismCloseKeyGuard() }
     val drawerItemFocusRequesters = rememberDrawerItemFocusRequesters(drawerItems)
     val profilePillLabel = stringResource(R.string.nuvio_c_sidebar_switch_profile)
@@ -210,6 +211,7 @@ internal fun NuvioCPrismScaffold(
     val keepSidebarFocusDuringCollapse = isSidebarExpanded || sidebarCollapsePending || pendingContentFocusTransfer || openingProfiles
     fun openSidebar() {
         if (pendingContentFocusTransfer || sidebarCollapsePending || isSidebarExpanded) return
+        return125.leave() // [fork] round 125 SIDEBAR_RETURN_125
         isSidebarExpanded = true
         pendingSidebarFocusRequest = true
     }
@@ -424,7 +426,7 @@ internal fun NuvioCPrismScaffold(
             return@LaunchedEffect
         }
         repeat(2) { withFrameNanos { } }
-        if (!contentFocusRequester.prismTryFocus()) {
+        if (!contentFocusRequester.prismTryFocus() && !return125.back()) { // [fork] round 125: the very item that was left
             // Other root pages may not register a content focus target.
             pageFocusRequester.prismTryFocus()
         }

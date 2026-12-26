@@ -104,12 +104,12 @@ class NuvioCRound113Test {
 
     @Test
     fun `the choices survive being saved`() {
-        val c = NuvioCSkipSources113.Config(listOf("introdb", "skipdb", "theintrodb", "aniskip", "animeskip"), setOf("skipdb"), majority = false)
+        val c = NuvioCSkipSources113.Config(listOf("introdb", "skipdb", "theintrodb", "introhater", "aniskip"), setOf("skipdb"), majority = false)
         assertEquals(c, NuvioCSkipSources113.decode(c.encode()))
         assertEquals(NuvioCSkipSources113.Config(), NuvioCSkipSources113.decode(null))
         assertEquals(NuvioCSkipSources113.Config(), NuvioCSkipSources113.decode("rubbish"))
         // an unknown name goes, a missing one comes back at the end
-        assertEquals(listOf("introdb", "skipdb", "theintrodb", "aniskip", "animeskip"), NuvioCSkipSources113.decode("major|introdb,old").order)
+        assertEquals(listOf("introdb", "skipdb", "theintrodb", "introhater", "aniskip"), NuvioCSkipSources113.decode("major|introdb,old,-animeskip").order)
     }
 
     @Test

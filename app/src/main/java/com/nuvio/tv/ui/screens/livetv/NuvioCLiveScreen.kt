@@ -85,7 +85,7 @@ import java.util.Locale
 
 internal val SIDE = 40.dp
 private val ROOM_112 = 47.dp // what the tabs give back to the lists
-internal val GROUPS_W = 208.dp
+internal val GROUPS_W = if (com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125) 236.dp else 208.dp
 
 @Composable
 fun NuvioCLiveScreen(viewModel: NuvioCLiveViewModel = hiltViewModel(), onPlay: () -> Unit) {
@@ -140,6 +140,7 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
     val play: (LiveChannel, Int?) -> Unit = { ch, v -> open = null; vm.play(ch, v); onPlay() }
 
     fun ok() {
+        if (vm.moving != null) { vm.drop(keep = true); return } // round 125
         val pos = vm.pos
         val ch = vm.rows.getOrNull(pos.row)
         when (pos.zone) {
@@ -156,6 +157,7 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
         }
     }
     fun hold() {
+        if (vm.moving != null) return
         val pos = vm.pos
         when (pos.zone) {
             Zone.LIST -> vm.rows.getOrNull(pos.row)?.let { open = Open.Menu(it) }
@@ -197,7 +199,8 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
 
     when (val o = open) {
         null -> Unit
-        is Open.Menu -> LiveMenu(o.ch.name, null, listOf(
+        is Open.Menu -> LiveMenu(o.ch.name, null, listOfNotNull(
+            if (com.nuvio.tv.NuvioCFeatures.LIVE_FAV_ORDER_125 && vm.inFavourites && vm.rows.size > 1) LiveOption("Move") { vm.lift(o.ch) } else null, // round 125
             LiveOption(if (o.ch.key in config.favourites) "Remove from favourites" else "Add to favourites") { vm.favourite(o.ch) },
             LiveOption("Add to Multiview") { vm.multi(o.ch); onPlay() },
             LiveOption("Versions", o.ch.versions.joinToString(", ") { it.label.ifEmpty { "Standard" } }) { open = Open.Versions(o.ch) },
@@ -316,23 +319,23 @@ internal fun LivePlaylistButton(on: Boolean, modifier: Modifier) {
 
 @Composable
 internal fun LiveGroups(vm: NuvioCLiveViewModel, on: Boolean, modifier: Modifier, visible: Int) =
-    LiveList({ vm.pos.group }, vm.groups.size, 41.dp, visible, modifier, id = { vm.groups.getOrNull(it)?.name ?: it }) { i -> GroupRow(vm, i, on) }
+    LiveList({ vm.pos.group }, vm.groups.size, if (com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125) 37.dp else 41.dp, visible, modifier, id = { vm.groups.getOrNull(it)?.name ?: it }) { i -> GroupRow(vm, i, on) }
 
 @Composable
 private fun GroupRow(vm: NuvioCLiveViewModel, i: Int, on: Boolean) {
     val g = vm.groups.getOrNull(i) ?: return
     val here by remember(i) { derivedStateOf { i == vm.pos.group } }
-    LiveGroupRow(g, here, on)
+    LiveGroupRow(g, here, on, slim = com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125)
 }
 
 /** Round 112: wider and bolder, the same on the page, in the player and when picking for Multiview. */
 @Composable
-internal fun LiveGroupRow(g: LiveGroup, here: Boolean, on: Boolean) = Row(
-    Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(37.dp).liveCard(here && on, if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) 10.dp else 7.dp, when { here && on -> NuvioTheme.colors.FocusBackground; here -> Color(0xFF2B2F36); else -> Color.Transparent }).padding(horizontal = 12.dp),
+internal fun LiveGroupRow(g: LiveGroup, here: Boolean, on: Boolean, slim: Boolean = false) = Row(
+    Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(if (slim) 34.dp else 37.dp).liveCard(here && on, if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) 10.dp else 7.dp, when { here && on -> NuvioTheme.colors.FocusBackground; here -> Color(0xFF2B2F36); else -> Color.Transparent }).padding(horizontal = 12.dp),
     verticalAlignment = Alignment.CenterVertically
 ) {
     val color = if (here) NuvioTheme.colors.TextPrimary else Color(0xFFC6CBD3)
-    Text(g.name, Modifier.weight(1f).then(if (here && on) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier), style = MaterialTheme.typography.bodyMedium.merge(live(14, FontWeight.Medium, 19)).copy(fontSize = 14.5.sp), color = color, maxLines = 1, softWrap = false, overflow = if (here && on) TextOverflow.Clip else TextOverflow.Ellipsis)
+    Text(g.name, Modifier.weight(1f).then(if (here && on) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier), style = MaterialTheme.typography.bodyMedium.merge(live(14, FontWeight.Medium, 19)).copy(fontSize = if (slim) 13.sp else 14.5.sp), color = color, maxLines = 1, softWrap = false, overflow = if (here && on) TextOverflow.Clip else TextOverflow.Ellipsis)
     Line(g.count.toString(), live(12), NuvioTheme.colors.TextTertiary, Modifier.padding(start = 8.dp))
 }
 

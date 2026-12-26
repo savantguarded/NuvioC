@@ -93,6 +93,12 @@ internal fun NuvioCQueueCounted122(count: Int, button: @Composable () -> Unit) {
     }
 }
 
+/** Round 125 QUEUE_COUNT_125: a number the button inside draws beside its icon; 0 = none. */
+internal val LocalNuvioCCount125 = androidx.compose.runtime.staticCompositionLocalOf { 0 }
+
+/** How much wider a button gets for [count]. */
+internal fun nuvioCCountRoom125(count: Int): Dp = if (count <= 0) 0.dp else (6 + 8 * count.toString().length).dp
+
 private val WAIT_BOX = Color(0xFF1B1C22)
 
 /** The rows' places with a light passing over them; a quick answer never shows them. [wide]: an episode's picture, else a poster. */

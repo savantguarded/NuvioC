@@ -80,6 +80,13 @@ private val SOFT = Color(0xFFC0C4CB)
 private val DIM = Color(0xFF959BA5)
 private val QUIET117 = live(11, line = 15)
 private val LIVE_RED = Color(0xFFD8343A)
+/** Round 125 LIVE_WIDE_125 (boards 6 and 7 of canvas "Nuvio C: Round 125"): wider names, lower rows. */
+private val WIDE = com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125
+private val GROUP_W125 = if (WIDE) 236.dp else 190.dp
+private val LIST_X125 = if (WIDE) 290.dp else 246.dp
+private val LIST_W125 = if (WIDE) 630.dp else 674.dp
+private val LIST_H125 = if (WIDE) 38.dp else 47.dp
+private val CELL_H125 = if (WIDE) 34.dp else 42.dp
 private val UNDER = 226.dp // where the lists start, below the band
 
 // ---- the band ----
@@ -154,10 +161,10 @@ internal fun BoxScope.Channels114(vm: NuvioCLiveViewModel, focused: Boolean, fav
     val drop = if (NuvioCLiveNav.PICKS) 44.dp else 0.dp
     if (NuvioCLiveNav.PICKS) {
         val onPick by remember { derivedStateOf { vm.pos.zone == Zone.PICK } }
-        LivePlaylistButton(focused && onPick, Modifier.offset(x = SIDE, y = UNDER).width(190.dp))
+        LivePlaylistButton(focused && onPick, Modifier.offset(x = SIDE, y = UNDER).width(GROUP_W125))
     }
-    LiveGroups(vm, focused && inGroups, Modifier.offset(x = SIDE - 4.dp, y = UNDER - 4.dp + drop).width(198.dp).height(361.dp - drop).clipToBounds(), if (away) 8 - (if (NuvioCLiveNav.PICKS) 1 else 0) else 7 - (if (NuvioCLiveNav.PICKS) 1 else 0))
-    val x = 246.dp
+    LiveGroups(vm, focused && inGroups, Modifier.offset(x = SIDE - 4.dp, y = UNDER - 4.dp + drop).width(GROUP_W125 + 8.dp).height(361.dp - drop).clipToBounds(), (if (away) 8 else 7) - (if (NuvioCLiveNav.PICKS && !WIDE) 1 else 0))
+    val x = LIST_X125
     if (vm.rows.isEmpty()) {
         val special by remember { derivedStateOf { vm.groups.getOrNull(vm.pos.group)?.special != null } }
         if (vm.rowsReady) Text(
@@ -167,8 +174,8 @@ internal fun BoxScope.Channels114(vm: NuvioCLiveViewModel, focused: Boolean, fav
         return
     }
     val lit by androidx.compose.runtime.rememberUpdatedState(focused)
-    val ring = if (!com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_119) null else remember { LiveRing(10.dp) { if (lit && vm.pos.zone == Zone.LIST) LiveSpot(vm.pos.row.toFloat(), 4.dp, 674.dp, 47.dp) else null } }
-    LiveList({ vm.pos.row }, vm.rows.size, 52.dp, 6, Modifier.offset(x = x - 4.dp, y = UNDER - 4.dp).width(682.dp).height(361.dp), id = { vm.rows.getOrNull(it)?.key ?: it }, ring = ring, clip = true) { i -> ChannelRow114(vm, i, focused && inList, favourites) }
+    val ring = if (!com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_119) null else remember { LiveRing(10.dp) { if (lit && vm.pos.zone == Zone.LIST) LiveSpot(vm.pos.row.toFloat(), 4.dp, LIST_W125, LIST_H125) else null } }
+    LiveList({ vm.pos.row }, vm.rows.size, if (WIDE) 42.dp else 52.dp, if (WIDE) (if (away) 8 else 7) else 6, Modifier.offset(x = x - 4.dp, y = UNDER - 4.dp).width(LIST_W125 + 8.dp).height(361.dp), id = { vm.rows.getOrNull(it)?.key ?: it }, ring = ring, clip = true) { i -> ChannelRow114(vm, i, focused && inList, favourites) }
 }
 
 /** Logo, number, what is on with the channel's name under it, how far it is, and what comes next. */
@@ -181,29 +188,29 @@ private fun ChannelRow114(vm: NuvioCLiveViewModel, i: Int, listOn: Boolean, favo
     val p = list?.let { NuvioCLiveRules.at(it, vm.now) }
     val next = list?.firstOrNull { it.start >= (p?.end ?: vm.now) }
     Row(
-        Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(47.dp).liveCard(on && !com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_119, 10.dp, if (on) NuvioTheme.colors.FocusBackground else if (com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_119) ROW.copy(alpha = 0.62f) else ROW).padding(start = 8.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(LIST_H125).liveCard(on && !com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_119, 10.dp, if (on) NuvioTheme.colors.FocusBackground else if (com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_119) ROW.copy(alpha = 0.62f) else ROW).padding(start = if (WIDE) 6.dp else 8.dp, end = if (WIDE) 12.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (WIDE) 9.dp else 10.dp)
     ) {
-        ChannelTile(ch, 66.dp, 33.dp)
-        Line(ch.num.toString(), live(12), DIM, Modifier.width(if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 40.dp else 32.dp))
+        ChannelTile(ch, if (WIDE) 52.dp else 66.dp, if (WIDE) 27.dp else 33.dp)
+        Line(ch.num.toString(), live(if (WIDE) 11 else 12), DIM, Modifier.width(if (WIDE) 34.dp else if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 40.dp else 32.dp))
         val bare = com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117 && list != null && list.none { it.end > vm.now } // round 117: nothing to say, so the name has the row
         Column(Modifier.weight(1f)) {
-            LiveScroll(p?.title ?: ch.name, on, live(15, FontWeight.Medium, 19), NuvioTheme.colors.TextPrimary)
+            LiveScroll(p?.title ?: ch.name, on, live(if (WIDE) 13 else 15, FontWeight.Medium, if (WIDE) 17 else 19), NuvioTheme.colors.TextPrimary)
             if (!bare || ch.key in favourites) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Line(if (p != null) ch.name else if (list != null && !bare) "No guide for this channel" else "", live(11, line = 14), DIM, Modifier.weight(1f, fill = false))
+                Line(if (p != null) ch.name else if (list != null && !bare) "No guide for this channel" else "", if (WIDE) live(10, line = 13) else live(11, line = 14), DIM, Modifier.weight(1f, fill = false))
                 if (ch.key in favourites) Icon(NuvioCLiveIcons.starOn, null, Modifier.size(9.dp), tint = NuvioTheme.colors.Secondary)
             }
         }
-        if (!bare) Column(Modifier.width(118.dp)) {
+        if (!bare) Column(Modifier.width(if (WIDE) 95.dp else 118.dp)) {
             if (p != null) {
                 LiveBar(nuvioCLiveDone(p, vm.now), Modifier.fillMaxWidth())
-                Line(nuvioCLiveLeft(p.end, vm.now), live(11, line = 14), Color(0xFFB4BAC3), Modifier.padding(top = 4.dp))
+                Line(nuvioCLiveLeft(p.end, vm.now), if (WIDE) live(10, line = 13) else live(11, line = 14), Color(0xFFB4BAC3), Modifier.padding(top = if (WIDE) 3.dp else 4.dp))
             }
         }
-        if (!bare) Column(Modifier.width(160.dp)) {
+        if (!bare) Column(Modifier.width(if (WIDE) 150.dp else 160.dp)) {
             if (next != null) {
-                Line("Next \u00B7 ${nuvioCLiveClock(next.start)}", live(11, line = 14), DIM)
-                LiveScroll(next.title, on, live(12, line = 17), Color(0xFFD4D7DC))
+                Line("Next \u00B7 ${nuvioCLiveClock(next.start)}", if (WIDE) live(10, line = 13) else live(11, line = 14), DIM)
+                LiveScroll(next.title, on, live(12, line = if (WIDE) 16 else 17), Color(0xFFD4D7DC))
             }
         }
     }
@@ -211,8 +218,8 @@ private fun ChannelRow114(vm: NuvioCLiveViewModel, i: Int, listOn: Boolean, favo
 
 // ---- Guide ----
 
-private val NAMES114 = if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 218.dp else 168.dp
-private val TIMES114 = if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 270.dp else 220.dp // where the first half hour starts
+private val NAMES114 = if (WIDE) 270.dp else if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 218.dp else 168.dp
+private val TIMES114 = if (WIDE) 322.dp else if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 270.dp else 220.dp // where the first half hour starts
 private val HALF114 = 175.dp
 
 @Composable
@@ -230,7 +237,7 @@ internal fun BoxScope.Guide114(vm: NuvioCLiveViewModel, focused: Boolean) {
         val drop = if (NuvioCLiveNav.PICKS) 44.dp else 0.dp
         val less = if (NuvioCLiveNav.PICKS) 1 else 0
         if (NuvioCLiveNav.PICKS) LivePlaylistButton(focused && onPick, Modifier.offset { IntOffset((SIDE - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), UNDER.roundToPx()) }.width(GROUPS_W - 8.dp))
-        LiveGroups(vm, focused && inPanel && !onPick, Modifier.offset { IntOffset((SIDE - 4.dp - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), (UNDER - 4.dp + drop).roundToPx()) }.width(GROUPS_W).height(361.dp - drop).clipToBounds(), (if (away) 8 else 7) - less)
+        LiveGroups(vm, focused && inPanel && !onPick, Modifier.offset { IntOffset((SIDE - 4.dp - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), (UNDER - 4.dp + drop).roundToPx()) }.width(GROUPS_W).height(361.dp - drop).clipToBounds(), (if (away) 8 else 7) - (if (WIDE) 0 else less))
     }
     Box(Modifier.fillMaxSize().offset { IntOffset(over.value.roundToPx(), 0) }) {
         Line(group?.name.orEmpty(), live(13, FontWeight.SemiBold, 17), NuvioTheme.colors.TextPrimary, Modifier.offset(x = SIDE, y = UNDER).width(NAMES114))
@@ -243,7 +250,7 @@ internal fun BoxScope.Guide114(vm: NuvioCLiveViewModel, focused: Boolean) {
         val lit by androidx.compose.runtime.rememberUpdatedState(focused)
         val ring = if (!com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_119) null else remember { LiveRing(9.dp, acrossOnly = true) { if (lit && vm.pos.zone == Zone.LIST) guideSpot119(vm) else null } }
         com.nuvio.tv.ui.components.NuvioCWaitGroup119 {
-            LiveList({ vm.pos.row }, vm.rows.size, 47.dp, if (away) 7 else 6, Modifier.offset(y = UNDER + 21.dp).fillMaxWidth().height(340.dp), id = { vm.rows.getOrNull(it)?.key ?: it }, ring = ring, clip = true) { i -> GuideRow114(vm, i, focused, floor) }
+            LiveList({ vm.pos.row }, vm.rows.size, if (WIDE) 38.dp else 47.dp, if (WIDE) (if (away) 8 else 7) else if (away) 7 else 6, Modifier.offset(y = UNDER + 21.dp).fillMaxWidth().height(340.dp), id = { vm.rows.getOrNull(it)?.key ?: it }, ring = ring, clip = true) { i -> GuideRow114(vm, i, focused, floor) }
         }
         if (nowOn) Box(Modifier.offset(x = nowAt - 3.5.dp, y = UNDER + 17.dp).size(8.dp).background(NuvioTheme.colors.Secondary, CircleShape))
     }
@@ -255,18 +262,18 @@ private fun guideSpot119(vm: NuvioCLiveViewModel): LiveSpot {
     val per = HALF114 / NuvioCLiveRules.HALF_HOUR.toFloat()
     val p = vm.rows.getOrNull(vm.pos.row)?.let { vm.programs[it.key] }?.firstOrNull { it.end > from && it.start < to && vm.pos.time >= it.start && vm.pos.time < it.end }
     val a = maxOf(p?.start ?: from, from); val b = minOf(p?.end ?: to, to)
-    return LiveSpot(vm.pos.row.toFloat(), TIMES114 + per * (a - from).toFloat(), (per * (b - a).toFloat() - 4.dp).coerceAtLeast(8.dp), 42.dp)
+    return LiveSpot(vm.pos.row.toFloat(), TIMES114 + per * (a - from).toFloat(), (per * (b - a).toFloat() - 4.dp).coerceAtLeast(8.dp), CELL_H125)
 }
 
 @Composable
 private fun GuideRow114(vm: NuvioCLiveViewModel, i: Int, focused: Boolean, floor: Long) {
     val ch = vm.rows.getOrNull(i) ?: return
     val here by remember(i) { derivedStateOf { i == vm.pos.row && vm.pos.zone == Zone.LIST } }
-    Box(Modifier.fillMaxWidth().height(42.dp)) {
-        Row(Modifier.offset(x = SIDE).width(NAMES114).height(42.dp), verticalAlignment = Alignment.CenterVertically) {
-            ChannelTile(ch, 56.dp, 30.dp)
+    Box(Modifier.fillMaxWidth().height(CELL_H125)) {
+        Row(Modifier.offset(x = SIDE).width(NAMES114).height(CELL_H125), verticalAlignment = Alignment.CenterVertically) {
+            ChannelTile(ch, if (WIDE) 48.dp else 56.dp, if (WIDE) 26.dp else 30.dp)
             Column(Modifier.weight(1f).padding(start = 9.dp)) {
-                LiveScroll(ch.name, here && focused, live(13, FontWeight.Medium, 16), if (here) NuvioTheme.colors.TextPrimary else Color(0xFFD3D8DF))
+                LiveScroll(ch.name, here && focused, live(if (WIDE) 12 else 13, FontWeight.Medium, if (WIDE) 15 else 16), if (here) NuvioTheme.colors.TextPrimary else Color(0xFFD3D8DF))
                 Line("${ch.num}" + if (ch.versions.first().quality == 4) " \u00B7 4K" else "", live(10, line = 13), DIM)
             }
         }
@@ -283,7 +290,7 @@ private fun BoxScope.Cells114(vm: NuvioCLiveViewModel, ch: LiveChannel, rowOn: B
     if (known == null && com.nuvio.tv.NuvioCFeatures.LIVE_NOTICE_119) { // round 119: still on their way
         val cut = WAITS119[(ch.num % WAITS119.size + WAITS119.size) % WAITS119.size]
         var x = TIMES114
-        cut.forEach { w -> com.nuvio.tv.ui.components.NuvioCWaitBox119(Modifier.offset(x = x).width(w - 4.dp).height(42.dp), androidx.compose.foundation.shape.RoundedCornerShape(9.dp), NOW118); x += w }
+        cut.forEach { w -> com.nuvio.tv.ui.components.NuvioCWaitBox119(Modifier.offset(x = x).width(w - 4.dp).height(CELL_H125), androidx.compose.foundation.shape.RoundedCornerShape(9.dp), NOW118); x += w }
         return
     }
     @Composable
@@ -294,19 +301,19 @@ private fun BoxScope.Cells114(vm: NuvioCLiveViewModel, ch: LiveChannel, rowOn: B
         val on = rowOn && (if (p == null) true else vm.pos.time >= p.start && vm.pos.time < p.end)
         val live = p != null && p.start <= vm.now && p.end > vm.now
         if (p == null && !on && com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) { // round 117: a thin line instead of an empty block
-            if (known != null) Row(Modifier.offset(x = TIMES114 + x).width(w).height(42.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (known != null) Row(Modifier.offset(x = TIMES114 + x).width(w).height(CELL_H125), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Line("No schedule", QUIET117, DIM, if (com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_119) Modifier else Modifier.background(NuvioTheme.colors.Background))
                 Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color(0xFF33373F), Color(0x0033373F)))))
             }
             return
         }
         Column(
-            Modifier.offset(x = TIMES114 + x).width(w).height(42.dp).liveCard(on && !com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_119, 9.dp, when { on -> HERE118; live -> NOW118; else -> LATER118 }).padding(horizontal = if (w > 34.dp) 10.dp else 3.dp),
+            Modifier.offset(x = TIMES114 + x).width(w).height(CELL_H125).liveCard(on && !com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_119, 9.dp, when { on -> HERE118; live -> NOW118; else -> LATER118 }).padding(horizontal = if (w > 34.dp) 10.dp else 3.dp),
             verticalArrangement = Arrangement.Center
         ) {
             if (w > 38.dp) {
-                LiveScroll(p?.title ?: if (known != null) (if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) "No schedule" else "No guide for this channel") else "", on && p != null, live(13, FontWeight.Medium, 17), if (p == null) NuvioTheme.colors.TextTertiary else NuvioTheme.colors.TextPrimary)
-                if (w > 100.dp && p != null) Line(nuvioCLiveRange(p), live(10, line = 14), if (on) Color(0xFFD3DCEA) else Color(0xFFA3A8B2))
+                LiveScroll(p?.title ?: if (known != null) (if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) "No schedule" else "No guide for this channel") else "", on && p != null, live(if (WIDE) 12 else 13, FontWeight.Medium, if (WIDE) 15 else 17), if (p == null) NuvioTheme.colors.TextTertiary else NuvioTheme.colors.TextPrimary)
+                if (w > 100.dp && p != null) Line(nuvioCLiveRange(p), live(10, line = if (WIDE) 13 else 14), if (on) Color(0xFFD3DCEA) else Color(0xFFA3A8B2))
             }
         }
     }
@@ -314,8 +321,8 @@ private fun BoxScope.Cells114(vm: NuvioCLiveViewModel, ch: LiveChannel, rowOn: B
     else shown.forEach { key(it.start) { cell(it.start, it.end, it) } }
 }
 
-/** Blocks as wide as programmes are, over the 117 minutes shown. */
-private val WAITS119 = listOf(listOf(262.dp, 210.dp, 210.dp), listOf(402.dp, 280.dp), listOf(175.dp, 315.dp, 192.dp), listOf(350.dp, 332.dp))
+/** Blocks as wide as programmes are, over the 117 minutes shown (round 125: 108). */
+private val WAITS119 = if (WIDE) listOf(listOf(262.dp, 210.dp, 158.dp), listOf(402.dp, 228.dp), listOf(175.dp, 315.dp, 140.dp), listOf(350.dp, 280.dp)) else listOf(listOf(262.dp, 210.dp, 210.dp), listOf(402.dp, 280.dp), listOf(175.dp, 315.dp, 192.dp), listOf(350.dp, 332.dp))
 
 // ---- Sports ----
 

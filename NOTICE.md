@@ -10,4 +10,5 @@ Nuvio C is distributed under the GNU GPL v3.0 ([LICENSE](./LICENSE)). It contain
 | The list of subjects behind Concierge's daily rows (`NuvioCConciergeRows119.kt`) | [Watchly](https://github.com/TimilsinaBimal/Watchly), Bimal Timilsina, changed since | MIT |
 | `native/seekthumbs/` and its built library | [AIOStreams media](https://github.com/AIOStreams/media), Viren070 | AGPL-3.0 ([text](./native/seekthumbs/LICENSE)) |
 | Usenet engine, FFmpeg downmix, audio sync | see `native/usenet/licenses/`, `ffmpeg-decoder-downmix/NOTICE.md`, `app/src/main/assets/licenses/` | as stated there |
-| Some skip times (data) | [SkipDB](https://skipdb.tv) (ODbL), [TheIntroDB](https://theintrodb.org) | as stated there |
+| App fonts in `app/src/main/res/font/` | their makers, named inside each file; the middle dot is drawn thicker here | SIL OFL 1.1 |
+| Some skip times (data) | [SkipDB](https://skipdb.tv) (ODbL), [TheIntroDB](https://theintrodb.org), [IntroHater](https://introhater.com) (ODbL) | as stated there |

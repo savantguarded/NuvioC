@@ -114,6 +114,21 @@ object NuvioCLiveSports {
 
     data class Hit(val gid: Boolean, val id: String, val score: Int)
 
+    /** A listing that shows a game starts at most this long before or after kick-off. */
+    const val BEFORE = 150 * 60_000L
+    const val AFTER = 45 * 60_000L
+
+    /** The stretches of time in which such listings start, put together where they touch. */
+    fun windows(starts: List<Long>, slack: Long): List<LongRange> {
+        val out = ArrayList<LongRange>()
+        starts.sorted().forEach { s ->
+            val from = s - BEFORE - slack; val to = s + AFTER + slack
+            val last = out.lastOrNull()
+            if (last != null && from <= last.last) out[out.lastIndex] = last.first..maxOf(last.last, to) else out += from..to
+        }
+        return out
+    }
+
     /** Offered every guide row and channel name once; keeps the best few channels per game. */
     class Matcher(private val games: List<LiveGame>) {
         private class Side(val game: LiveGame, val home: Boolean, val name: List<String>)
@@ -131,8 +146,23 @@ object NuvioCLiveSports {
 
         private fun put(s: Side) { first.getOrPut(s.name.first()) { ArrayList() }.add(s) }
 
+        /** Round 125: a quick look before the slow one: does any word of [text] begin a team's name? Accents: always look. */
+        private fun maybe(text: String): Boolean {
+            var from = -1
+            for (i in 0..text.length) {
+                val c = if (i < text.length) text[i] else ' '
+                if (c.code >= 128) return true
+                if (c.isLetterOrDigit()) { if (from < 0) from = i }
+                else { if (from >= 0 && text.substring(from, i).lowercase() in first) return true; from = -1; if (c == '&' && "and" in first || c == '+' && "plus" in first) return true }
+            }
+            return false
+        }
+
+        private val kickOffs = games.map { it.start }.distinct()
+
         /** Games whose two sides are both in [text]. */
         private fun both(text: String): Set<LiveGame> {
+            if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125 && !maybe(text)) return emptySet()
             val words = NuvioCLiveRules.norm(text).split(' ')
             var home: MutableSet<LiveGame>? = null; var away: MutableSet<LiveGame>? = null
             words.forEachIndexed { i, w ->
@@ -150,6 +180,7 @@ object NuvioCLiveSports {
         private fun keep(g: LiveGame, hit: Hit) { hits.getOrPut(g.id) { HashMap() }.let { m -> if ((m[hit.id]?.score ?: 0) < hit.score) m[hit.id] = hit } }
 
         fun guide(gid: String, start: Long, end: Long, title: String, text: String) {
+            if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125 && kickOffs.none { start <= it + AFTER && start >= it - BEFORE && end > it + 20 * 60_000L }) return
             fun fits(g: LiveGame) = start <= g.start + 45 * 60_000L && start >= g.start - 150 * 60_000L && end > g.start + 20 * 60_000L
             val inTitle = both(title).filter(::fits)
             val old = listOf("highlights", "replay", "classic", "review", "repeat").any { it in title.lowercase() }

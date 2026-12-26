@@ -263,7 +263,8 @@ class SkipIntroRepository @Inject constructor(
             async { place()?.let { (i, s, e) -> nuvioCSources.ask("theintrodb", config) { nuvioCSources.theIntroDb(i, s, e) } }.orEmpty() },
             async { if (!introDbConfigured) emptyList() else place()?.let { (i, s, e) -> nuvioCSources.ask("introdb", config) { fetchFromIntroDb(i, s, e) } }.orEmpty() },
             async { anime.await()?.let { a -> a.mal?.let { m -> nuvioCSources.ask("aniskip", config) { fetchFromAniSkip(m, a.episode) } } }.orEmpty() },
-            async { anime.await()?.let { a -> a.anilist?.let { l -> nuvioCSources.ask("animeskip", config) { fetchFromAnimeSkip(l, a.episode, season = null) } } }.orEmpty() }
+            async { if (!com.nuvio.tv.NuvioCFeatures.SKIP_INTROHATER_125) emptyList() else place()?.let { (i, s, e) -> nuvioCSources.ask("introhater", config) { nuvioCSources.introHater(i, s, e) } }.orEmpty() }, // [fork] round 125
+            async { if (com.nuvio.tv.NuvioCFeatures.NO_ANIMESKIP_125) emptyList() else anime.await()?.let { a -> a.anilist?.let { l -> nuvioCSources.ask("animeskip", config) { fetchFromAnimeSkip(l, a.episode, season = null) } } }.orEmpty() }
         )
         val all = asked.flatMap { it.await() }
         NuvioCSkip120.answered(all)

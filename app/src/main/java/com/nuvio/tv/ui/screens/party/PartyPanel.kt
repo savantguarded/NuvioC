@@ -82,7 +82,7 @@ fun PartyPanel(
     val p70 = com.nuvio.tv.ui.screens.player.NuvioCPanels70.on // [fork] round 70: 220-280 dp, content height, tiles, no Close button
     androidx.compose.runtime.CompositionLocalProvider(com.nuvio.tv.ui.screens.player.LocalNuvioCPanelTiles70 provides p70) {
     Box(
-        modifier = if (p70) with(com.nuvio.tv.ui.screens.player.NuvioCPanels70) { modifier.padding(bottom = BOTTOM - com.nuvio.tv.ui.screens.player.NuvioCPanels69.EDGE).then(Modifier.nuvioCPanel70(if (com.nuvio.tv.NuvioCFeatures.PANEL_WIDTHS_72) 380.dp /* [fork] round 72 */ else if (com.nuvio.tv.NuvioCFeatures.PARTY_WIDE) 420.dp else com.nuvio.tv.ui.screens.player.NuvioCPanelKind.TRACKS.max, maxHeight = 460.dp)) } // [fork] round 71 party_wide
+        modifier = if (p70) with(com.nuvio.tv.ui.screens.player.NuvioCPanels70) { modifier.padding(bottom = BOTTOM - com.nuvio.tv.ui.screens.player.NuvioCPanels69.EDGE).then(if (NuvioCParty125.on) NuvioCParty125.card() else Modifier.nuvioCPanel70(if (com.nuvio.tv.NuvioCFeatures.PANEL_WIDTHS_72) 380.dp /* [fork] round 72 */ else if (com.nuvio.tv.NuvioCFeatures.PARTY_WIDE) 420.dp else com.nuvio.tv.ui.screens.player.NuvioCPanelKind.TRACKS.max, maxHeight = 460.dp)) } // [fork] round 71 party_wide
         else if (com.nuvio.tv.ui.screens.player.NuvioCPanels69.active) with(com.nuvio.tv.ui.screens.player.NuvioCPanels69) { // [fork] round 69: the Modern card
             modifier.padding(EDGE).width(NARROW).clip(SHAPE).background(FILL).border(1.dp, BORDER, SHAPE)
         } else modifier
@@ -116,7 +116,7 @@ fun PartyPanel(
                 contentKey = { it != null },
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
                 label = "partyPanelContent",
-                modifier = if (p70 && !p89) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
+                modifier = if (p70 && (!p89 || NuvioCParty125.on)) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
             ) { party ->
                 if (party == null) {
                     StartContent(
@@ -125,6 +125,21 @@ fun PartyPanel(
                         isSupported = isSupported,
                         canStart = canStart,
                         onStart = onStart,
+                    )
+                } else if (NuvioCParty125.on) { // [fork] round 125 PARTY_SLIM_125: narrower, one line a person
+                    NuvioCPartyContent125(
+                        party = party,
+                        playerMedia = playerMedia,
+                        canShareStream = canShareStream,
+                        behindMs = behindMs,
+                        onCatchUp = onCatchUp,
+                        onSwitchParty = onSwitchParty,
+                        onWatchWithParty = onWatchWithParty,
+                        onLeave = onLeave,
+                        onEnd = onEnd,
+                        onRemove = onRemove,
+                        onHostOnlyChange = onHostOnlyChange,
+                        onSharingChange = onSharingChange,
                     )
                 } else if (NuvioCParty89.on) { // [fork] round 89 PARTY_PANEL_89: the panel look
                     NuvioCPartyContent89(

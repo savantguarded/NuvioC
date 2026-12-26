@@ -120,6 +120,7 @@ internal fun NuvioCOsdPill(
 ) {
     val memory = LocalNuvioCFocusMemory.current
     val requester = memory?.requester(label, focusRequester) ?: focusRequester
+    val count125 = LocalNuvioCCount125.current // [fork] round 125 QUEUE_COUNT_125
     var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = { memory?.onClick(label); onClick() },
@@ -160,7 +161,7 @@ internal fun NuvioCOsdPill(
                 Modifier.widthIn(min = if (NuvioCFeatures.CLEAN_PILLS_NARROW) 74.dp else 80.dp).padding(horizontal = if (NuvioCFeatures.CLEAN_PILLS_NARROW) 13.dp else 16.dp).fillMaxHeight(), // [fork] round 66
                 contentAlignment = Alignment.Center
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 16.sp), fontWeight = FontWeight.Medium, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(count125.let { if (it > 0) "$label  $it" else label }, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 16.sp), fontWeight = FontWeight.Medium, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             return@Surface
         }

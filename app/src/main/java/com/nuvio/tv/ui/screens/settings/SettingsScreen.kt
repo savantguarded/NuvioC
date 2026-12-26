@@ -1224,7 +1224,7 @@ private fun IntegrationSettingsContent(
                                     }
                                 )
                             }
-                            item(key = "integration_hub_animeskip") {
+                            if (!com.nuvio.tv.NuvioCFeatures.NO_ANIMESKIP_125) item(key = "integration_hub_animeskip") { // [fork] round 125: AniSkip covers anime
                                 SettingsActionRow(
                                     title = "Anime-Skip",
                                     subtitle = stringResource(R.string.settings_animeskip_subtitle),

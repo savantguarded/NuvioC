@@ -37,7 +37,7 @@ internal fun PlayerRuntimeController.nuvioCSkipTo120(part: SkipInterval, targetM
     // exactly on the end, or on a key frame at most a second after it (quicker), never before it: the part would count as playing again
     seekPlaybackTo(targetMs, SeekParameters(0L, 1_000_000L), exact = true)
     val name = when (part.provider) {
-        "skipdb" -> "SkipDB"; "theintrodb" -> "TheIntroDB"; "introdb" -> "IntroDB"; "aniskip" -> "AniSkip"; "animeskip" -> "Anime-Skip"; "chapters" -> "The file\u2019s chapters"; else -> part.provider
+        "skipdb" -> "SkipDB"; "theintrodb" -> "TheIntroDB"; "introdb" -> "IntroDB"; "aniskip" -> "AniSkip"; "introhater" -> "IntroHater"; "animeskip" -> "Anime-Skip"; "chapters" -> "The file\u2019s chapters"; else -> part.provider
     }
     NuvioCSkip120.last = NuvioCRound120Rules.skipNote(name, part.startTime, part.endTime, NuvioCSkip120.sources)
 }

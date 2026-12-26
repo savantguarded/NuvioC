@@ -1372,6 +1372,7 @@ fun MetaDetailsScreen(
             logo = uiState.meta?.logo,
             contentDescription = uiState.meta?.name,
             visible = uiState.isTrailerPlaying && uiState.showTrailerControls,
+            awake = trailerSeekOverlayVisible || isTrailerPaused, // [fork] round 125
             modifier = Modifier.align(Alignment.BottomStart)
         )
 

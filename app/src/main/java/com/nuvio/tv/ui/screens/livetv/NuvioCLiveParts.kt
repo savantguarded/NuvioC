@@ -265,6 +265,8 @@ internal object NuvioCLiveIcons {
     /** The sidebar's: a set with its aerial, filled like the others. */
     val tv by lazy { make("NuvioCLive", listOf("M8,3l4,4l4,-4"), listOf("M4.5,7h15a2,2 0 0 1 2,2v9a2,2 0 0 1 -2,2h-15a2,2 0 0 1 -2,-2v-9a2,2 0 0 1 2,-2z")) }
     val list by lazy { make("list", listOf("M8,6h13M8,12h13M8,18h13M3.5,6h0.01M3.5,12h0.01M3.5,18h0.01")) }
+    /** Round 125: three bars, the channel that is playing. */
+    val playing by lazy { make("playing", fills = listOf("M4.5,11h1a1.5,1.5 0 0 1 1.5,1.5v7a1.5,1.5 0 0 1 -1.5,1.5h-1a1.5,1.5 0 0 1 -1.5,-1.5v-7a1.5,1.5 0 0 1 1.5,-1.5zM11.5,4h1a1.5,1.5 0 0 1 1.5,1.5v14a1.5,1.5 0 0 1 -1.5,1.5h-1a1.5,1.5 0 0 1 -1.5,-1.5v-14a1.5,1.5 0 0 1 1.5,-1.5zM18.5,8h1a1.5,1.5 0 0 1 1.5,1.5v10a1.5,1.5 0 0 1 -1.5,1.5h-1a1.5,1.5 0 0 1 -1.5,-1.5v-10a1.5,1.5 0 0 1 1.5,-1.5z")) }
     val tick by lazy { make("tick", listOf("M5,12.5l4.5,4.5l9.5,-9.5")) }
     val down by lazy { make("down", listOf("M6,9l6,6l6,-6")) }
     val search by lazy { make("search", listOf("M11,4.5a6.5,6.5 0 1 1 0,13a6.5,6.5 0 1 1 0,-13zM16,16l4.5,4.5")) }
