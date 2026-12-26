@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.calendar
 
+import com.nuvio.tv.ui.components.nuvioCHeadFade124
 import com.nuvio.tv.ui.components.nuvioCGlow119
 import com.nuvio.tv.ui.util.nuvioCListGate
 import android.view.KeyEvent as AndroidKeyEvent
@@ -482,6 +483,7 @@ private fun CalendarList(
     LazyColumn(
         state = listState,
         modifier = modifier
+            .nuvioCHeadFade124(listState) // [fork] round 124
             .focusRestorer()
             .onPreviewKeyEvent { event ->
                 val native = event.nativeKeyEvent

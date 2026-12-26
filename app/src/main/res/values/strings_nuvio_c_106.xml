@@ -21,7 +21,7 @@
     <string name="nuvio_c_focus_gliding_desc">The focus glides to the next poster, and the row moves only at its edge.</string>
     <!-- round 108 SETTINGS_ORDER_108 -->
     <string name="nuvio_c_focus_move_sub_108">How the focus travels along rows and grids, on every page. This profile, on every TV.</string>
-    <string name="nuvio_c_sidebar_section_desc">Sidebar style and the pages it shows.</string>
+    <string name="nuvio_c_sidebar_section_desc">How the menu looks, and the pages in it.</string>
     <string name="nuvio_c_calendar_section_desc">Days shown, time zone and hidden shows</string>
     <string name="nuvio_c_explore_section_desc">Region and hidden picks</string>
     <string name="nuvio_c_card_section_desc">Focus movement, card width and corner radius.</string>

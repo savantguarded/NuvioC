@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.collection
 
+import com.nuvio.tv.ui.components.nuvioCHeadFade124
 import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
@@ -550,6 +551,7 @@ private fun TabbedGridContent(
                 columns = GridCells.Adaptive(minSize = if (globalLandscape) posterCardStyle.height else posterCardStyle.width),
                 modifier = Modifier
                     .fillMaxSize()
+                    .nuvioCHeadFade124(gridState) // [fork] round 124
                     .nuvioCGlideExit107()
                     .onFocusChanged { gridHasFocus = it.hasFocus }
                     .focusRestorer {

@@ -48,6 +48,7 @@ object NuvioCConciergeWords112 {
         "left" -> turn(day, id, "You left these halfway", "Unfinished business", "They\u2019re still where you left them")
         "sets" -> turn(day, id, "The next one in line", "You started the set", "Part one is done. Next.")
         "mini" -> turn(day, id, "One season and done", "A whole story in one season", "Start it, finish it")
+        "again" -> turn(day, id, "Watch it again", "Worth a second time", "Old favourites", "You know you want to") // round 124
         "rate" -> turn(day, id, "You watched these. How were they?", "One tap each: how were these?")
         else -> null
     }
@@ -65,6 +66,9 @@ object NuvioCConciergeWords112 {
         "sets" -> "You have seen the ones before"
         "mini" -> "Finished, no waiting for more"
         "rate" -> "It makes every other row better"
+        "again" -> turn(day, "w$id", "It has been a while", "Seen before, on purpose") // round 124
+        "otd" -> "In cinemas on this date"
+        "behind" -> turn(day, "w$id", "Same director, same faces", "They have done it more than once")
         "season" -> season(day)
         else -> ""
     }
@@ -97,6 +101,9 @@ object NuvioCConciergeWords112 {
         "mini" -> turn(day, "d$id", "A beginning, a middle and an end", "Done in a week")
         "best" -> turn(day, "d$id", "Nearly everyone agrees on these", "When you can\u2019t risk a bad one")
         "old" -> turn(day, "d$id", "Older than most of what you watch", "Proof they used to make them")
+        "again" -> turn(day, "d$id", "It has been a while", "You already know they\u2019re good") // round 124
+        "otd" -> "In cinemas on this date"
+        "behind" -> turn(day, "d$id", "Same director, same faces", "They have done it more than once")
         "season" -> season(day)
         "theme" -> turn(day, "d$id", "Today\u2019s subject, gone tomorrow", "One idea, told many ways")
         "because" -> turn(day, "d$id", "People who love it love these", "The same itch, scratched")

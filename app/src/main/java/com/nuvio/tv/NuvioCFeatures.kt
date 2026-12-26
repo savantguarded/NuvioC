@@ -2068,4 +2068,20 @@ object NuvioCFeatures {
     const val DETAILS_ROWS_TEXT_123 = true
     /** Home, Featured carousel: the details page's new order and buttons. */
     const val FEATURED_LOOK_123 = true
+
+    // ---- Round 124 (2026-12-26) ----
+    /** Library, Explore See all, folders, catalog See all, Activity, Calendar list: what scrolls up melts into the page under the fixed header. */
+    const val HEAD_FADE_124 = true
+    /** Continue Watching: "+3" on the left of the card (beside the shuffle icon), saved, so it is there at once; the tags on the right are official's again. */
+    const val NEW_COUNT_124 = true
+    /** Concierge: tomorrow's whole page is made ahead, a page being made shows each part as it is ready, and opening it speeds the making up. */
+    const val CONCIERGE_AHEAD_124 = true
+    /** Concierge: each profile has its own daily chance, so two profiles lean to different titles. */
+    const val CONCIERGE_OWN_DICE_124 = true
+    /** Concierge: no films under 40 minutes or of unknown length. */
+    const val CONCIERGE_NO_SHORTS_124 = true
+    /** Concierge rows: On this day, Watch it again, From the people behind; quiet titles in every third place, famous ones at most one in four, two of a film series at most, closer "because" rows. */
+    const val CONCIERGE_ROWS_124 = true
+    /** Settings, Layout, Sidebar: three style cards and one list of pages to switch and move; Insights can be hidden. */
+    const val SIDEBAR_SETTINGS_124 = true
 }

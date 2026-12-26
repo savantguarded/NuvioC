@@ -186,6 +186,10 @@ internal data class CwVideoSummary(
 
 /** [fork] round 121 NEW_COUNT_121. */
 private fun nuvioCNote121(contentId: String, meta: CwMetaSummary) {
+    if (com.nuvio.tv.NuvioCFeatures.NEW_COUNT_124) { // [fork] round 124: no grouping, no reading of old dates
+        NuvioCNewCount113.note124(contentId, meta.videos.mapNotNull { v -> v.season?.takeIf { it > 0 && v.available != false }?.let { s -> v.episode?.let { e -> Triple(s, e, v.released) } } })
+        return
+    }
     if (com.nuvio.tv.NuvioCFeatures.NEW_COUNT_121) NuvioCNewCount113.note(contentId, meta.watchableEpisodes().mapNotNull { v -> v.season?.let { s -> v.episode?.let { e -> Triple(s, e, v.released) } } })
 }
 
@@ -455,6 +459,9 @@ internal fun HomeViewModel.loadContinueWatchingPipeline(
                     recentSeedsCount = recentNextUpSeeds.size,
                     cutoffMs = cutoffMs
                 )
+
+                // [fork] round 124 NEW_COUNT_124: the saved "+3" of each show, read beside the cards, which don't wait for it
+                launch(Dispatchers.IO) { NuvioCNewCount113.load(appContext, pipelineProfileId) { profileManager.activeProfileId.value } }
 
                 // Load cached CW snapshots for instant render before Trakt responds
                 val (cachedNextUp, cachedInProgress) = coroutineScope {
@@ -831,6 +838,10 @@ internal fun HomeViewModel.loadContinueWatchingPipeline(
                 // Uses getWatchedShowEpisodes() as the single source of truth.
                 launch(Dispatchers.IO) {
                     val allWatchedEpisodes = watchProgressRepository.getWatchedShowEpisodes()
+                    if (profileManager.activeProfileId.value == pipelineProfileId) { // [fork] round 124: the counts don't wait for every show's check
+                        NuvioCNewCount113.watched(allWatchedEpisodes)
+                        NuvioCNewCount113.save(appContext, pipelineProfileId)
+                    }
 
                     // Skip badge evaluation if watched episodes haven't changed since
                     // last cycle (e.g. position save triggered pipeline restart).
@@ -2123,6 +2134,7 @@ private suspend fun HomeViewModel.buildNextUpItem(
         return null
     }
     val seedMeta = resolveMetaForProgress(progress, cwMetaCache, debug)
+    if (com.nuvio.tv.NuvioCFeatures.NEW_COUNT_124 && seedMeta != null) nuvioCNote121(progress.contentId, seedMeta) // [fork] round 124: from what the card is made with
 
     val name = NuvioCNameGuard.showName(progress.name, seedMeta?.name) // [fork] round 34 upcoming_name_guard (was saved name first)
         ?: progress.contentId
@@ -3150,7 +3162,10 @@ private fun HomeViewModel.publishBadgeUpdate(
     allWatchedEpisodes: Map<String, Set<Pair<Int, Int>>>,
     pipelineProfileId: Int
 ) {
-    if (profileManager.activeProfileId.value == pipelineProfileId) NuvioCNewCount113.update(cwBadgeEpisodeCache, allWatchedEpisodes) // [fork] round 113
+    if (profileManager.activeProfileId.value == pipelineProfileId) {
+        NuvioCNewCount113.update(cwBadgeEpisodeCache, allWatchedEpisodes) // [fork] round 113
+        NuvioCNewCount113.save(appContext, pipelineProfileId) // [fork] round 124
+    }
     val validatedNotFullyWatched = mutableSetOf<String>()
     val updatedFullyWatched = allWatchedEpisodes.keys
         .filter { contentId ->

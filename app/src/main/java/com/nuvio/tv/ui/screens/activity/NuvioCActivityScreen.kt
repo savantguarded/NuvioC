@@ -6,6 +6,7 @@ package com.nuvio.tv.ui.screens.activity
 // scrolled into view with 10 dp clear so rings are never cut, Right from a row = the side card's first button,
 // hold OK / Menu = options, one-line text that ends in "…" or scrolls on focus like Calendar's rows.
 
+import com.nuvio.tv.ui.components.nuvioCHeadFade124
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
@@ -445,7 +446,7 @@ private fun ActivityListView(
         Column(Modifier.weight(0.62f).fillMaxHeight()) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxWidth().weight(1f).focusRestorer().nuvioCListGate(),
+                modifier = Modifier.fillMaxWidth().weight(1f).nuvioCHeadFade124(listState).focusRestorer().nuvioCListGate(),
                 contentPadding = PaddingValues(start = NuvioTheme.spacing.sm, end = NuvioTheme.spacing.sm, top = NuvioTheme.spacing.sm, bottom = NuvioTheme.spacing.xxxl),
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)
             ) {

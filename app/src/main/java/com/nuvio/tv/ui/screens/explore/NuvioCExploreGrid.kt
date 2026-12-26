@@ -5,6 +5,7 @@ package com.nuvio.tv.ui.screens.explore
 // as pills (OK removes one, Undo 6 s); an info line for the focused poster; a 7-wide grid in the Library's poster
 // card (bookmark on titles in the library). Pages of 20 load as you scroll; images are decoded at display size.
 
+import com.nuvio.tv.ui.components.nuvioCHeadFade124
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -259,7 +260,7 @@ internal fun ExploreGrid(
                         val room = 12.dp.roundToPx()
                         val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * room, maxWidth = constraints.maxWidth + 2 * room))
                         layout(constraints.maxWidth, placeable.height) { placeable.place(-room, 0) }
-                    } else Modifier.offset(x = if (NuvioCFeatures.EXPLORE_GRID_BIG) (-12).dp else 0.dp)).fillMaxSize()
+                    } else Modifier.offset(x = if (NuvioCFeatures.EXPLORE_GRID_BIG) (-12).dp else 0.dp)).fillMaxSize().nuvioCHeadFade124(gridState)
                         .nuvioCGlideExit107().onFocusChanged { gridHasFocus = it.hasFocus }.nuvioCHoldStops {
                         val col = focusedIndex % COLUMNS
                         setOfNotNull(

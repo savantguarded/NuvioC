@@ -400,6 +400,7 @@ internal fun LayoutSidebarSection(
     uiState: LayoutSettingsUiState,
     onEvent: (LayoutSettingsEvent) -> Unit
 ) {
+    if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_SETTINGS_124) { NuvioCSidebarSettings124(uiState, onEvent); return } // [fork] round 124
     // [fork] round 69 SIDEBAR_FADE: one "Sidebar style" choice (Classic / Modern / Fade) instead of the Modern switch
     val nuvioCContext = androidx.compose.ui.platform.LocalContext.current
     if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORDER_108) ActivityMenuRow() // [fork] round 108: else with the other pages, below

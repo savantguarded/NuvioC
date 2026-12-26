@@ -58,7 +58,7 @@ import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 /** The pages this build has; Discover only where Explore doesn't replace it. */
-private fun offered(route: String): Boolean = when (route) {
+internal fun nuvioCPageOffered(route: String): Boolean = when (route) {
     Screen.Discover.route -> !NuvioCFeatures.EXPLORE_REPLACES_DISCOVER
     Screen.Concierge.route -> NuvioCFeatures.CONCIERGE_109
     Screen.Explore.route -> NuvioCFeatures.EXPLORE
@@ -70,7 +70,7 @@ private fun offered(route: String): Boolean = when (route) {
 }
 
 @Composable
-private fun pageName(route: String): String = stringResource(
+internal fun nuvioCPageName(route: String): String = stringResource(
     when (route) {
         Screen.Search.route -> R.string.nav_search
         Screen.Concierge.route -> R.string.nuvio_c_concierge
@@ -112,11 +112,11 @@ private fun Page(hidden: Set<String>, onDismiss: () -> Unit) {
     val saved by NuvioCSidebarOrder122.order.collectAsState()
     var moving by remember { mutableStateOf<String?>(null) }
     // the order while a page is being moved; saved when it is put down
-    var order by remember { mutableStateOf(saved.filter(::offered)) }
+    var order by remember { mutableStateOf(saved.filter(::nuvioCPageOffered)) }
     val first = remember { order.firstOrNull() }
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstFocus.requestFocusAfterFrames() }
-    fun putBack() { order = saved.filter(::offered); moving = null }
+    fun putBack() { order = saved.filter(::nuvioCPageOffered); moving = null }
     Dialog(onDismissRequest = { if (moving != null) putBack() else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
             TvReorderList(
@@ -138,7 +138,7 @@ private fun Page(hidden: Set<String>, onDismiss: () -> Unit) {
                             Text(stringResource(R.string.nuvio_c_page_order_note), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
                         }
                         Surface(
-                            onClick = { if (moving == null) { order = NuvioCSidebarOrder122.STANDARD.filter(::offered); NuvioCSidebarOrder122.save(context, NuvioCSidebarOrder122.STANDARD) } },
+                            onClick = { if (moving == null) { order = NuvioCSidebarOrder122.STANDARD.filter(::nuvioCPageOffered); NuvioCSidebarOrder122.save(context, NuvioCSidebarOrder122.STANDARD) } },
                             colors = ClickableSurfaceDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, contentColor = NuvioTheme.colors.TextPrimary, focusedContainerColor = Color.White, focusedContentColor = Color.Black),
                             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)), scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
                         ) { Text(stringResource(R.string.nuvio_c_page_order_reset), Modifier.padding(horizontal = 15.dp, vertical = 7.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
@@ -153,7 +153,7 @@ private fun Page(hidden: Set<String>, onDismiss: () -> Unit) {
                         .then(if (isMoving) Modifier.border(BorderStroke(2.dp, NuvioTheme.colors.FocusRing), shape) else Modifier).padding(start = 16.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(pageName(route), style = MaterialTheme.typography.titleSmall, color = if (off) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary, maxLines = 1)
+                    Text(nuvioCPageName(route), style = MaterialTheme.typography.titleSmall, color = if (off) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextPrimary, maxLines = 1)
                     Text(if (off) stringResource(R.string.nuvio_c_page_order_hidden) else "", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1)
                     val label = stringResource(R.string.nuvio_c_skip113_move)
                     Surface(

@@ -89,9 +89,9 @@ class NuvioCConciergeViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             concierge.state.collect { s ->
-                if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it.copy(stage = s.stage, filling = s.filling), s) }
+                if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it.copy(stage = s.stage, filling = s.filling), s, was = it.takeIf { u -> NuvioCFeatures.CONCIERGE_AHEAD_124 && u.filling }) }
                 else {
-                    _ui.update { it.copy(stage = s.stage, progress = s.progress) }
+                    _ui.update { it.copy(stage = s.stage, progress = s.progress, filling = false) }
                     if (s.stage == NuvioCConciergeStage.FIRST_VISIT && _ui.value.known.isEmpty()) {
                         val known = runCatching { concierge.wellKnown() }.getOrDefault(emptyList())
                         _ui.update { it.copy(known = known, stage = if (known.isEmpty()) NuvioCConciergeStage.FAILED else it.stage) }
@@ -101,12 +101,15 @@ class NuvioCConciergeViewModel @Inject constructor(
         }
     }
 
-    private fun arranged(ui: NuvioCConciergeUi, s: NuvioCConciergeState): NuvioCConciergeUi {
+    /** [was]: round 124, what stood there while the page was still being made; it stays where it is. */
+    private fun arranged(ui: NuvioCConciergeUi, s: NuvioCConciergeState, was: NuvioCConciergeUi? = null): NuvioCConciergeUi {
         if (!NuvioCFeatures.CONCIERGE_FRONT_112) return ui.copy(lines = NuvioCConciergeLines.of(s.films, s.shows, hour))
         val day = NuvioCConciergeEngine.dayOf(System.currentTimeMillis(), java.time.ZoneId.systemDefault())
-        val lines = NuvioCConciergeLines.page(s.films, s.shows, hour, day)
+        val made = NuvioCConciergeLines.page(s.films, s.shows, hour, day, NuvioCFeatures.CONCIERGE_AHEAD_124 && s.filling)
+        val lines = if (was == null) made else NuvioCConciergeLines.steady(was.lines, made)
+        val front = NuvioCConciergeLines.front(s.films, s.shows, lines, hour, day)
         return ui.copy(
-            lines = lines, front = NuvioCConciergeLines.front(s.films, s.shows, lines, hour, day),
+            lines = lines, front = if (NuvioCFeatures.CONCIERGE_AHEAD_124) NuvioCConciergeLines.steady(was?.front, front, lines, s.filling) else front,
             hello = NuvioCConciergeWords112.greeting(hour, concierge.profileName()), under = NuvioCConciergeWords112.under(day)
         )
     }

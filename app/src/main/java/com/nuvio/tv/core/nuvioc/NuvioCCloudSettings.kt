@@ -203,6 +203,7 @@ class NuvioCCloudSettings @Inject constructor(
         (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, false))) else emptyMap()) + // [fork] round 69
         (if (NuvioCFeatures.SIDEBAR_PRISM) mapOf("sidebar_prism" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY_PRISM, false))) else emptyMap()) + // [fork] round 101
         mapOf("sidebar_order" to JsonPrimitive(prefs.getString("sidebar_order", "") ?: "")) + // [fork] round 122: the sidebar's page order
+        mapOf("insights_menu" to JsonPrimitive(prefs.getBoolean("insights_menu", true))) + // [fork] round 124
         mapOf("skip_sources" to JsonPrimitive(prefs.getString("skip_sources", "") ?: "")) + // [fork] round 113: skip sources, their order and switches
         mapOf("seek_thumbs" to JsonPrimitive(prefs.getBoolean("seek_thumbs", true))) + // [fork] round 115
         mapOf(com.nuvio.tv.ui.components.NuvioCFocusMove106.KEY to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCFocusMove106.KEY, false))) + // [fork] round 106
@@ -327,6 +328,7 @@ class NuvioCCloudSettings @Inject constructor(
             v["addon_subs_first"]?.booleanOrNull.let { if (it == null) remove("addon_subs_first") else putBoolean("addon_subs_first", it) }
             v["trailer_idle_full"]?.intOrNull.let { if (it == null) remove("trailer_idle_full") else putInt("trailer_idle_full", it.coerceIn(0, 120)) }
             v["sidebar_order"]?.contentOrNull.let { if (it.isNullOrBlank()) remove("sidebar_order") else putString("sidebar_order", it) } // [fork] round 122
+            v["insights_menu"]?.booleanOrNull.let { if (it == null) remove("insights_menu") else putBoolean("insights_menu", it) } // [fork] round 124
             v["skip_sources"]?.contentOrNull.let { if (it.isNullOrBlank()) remove("skip_sources") else putString("skip_sources", it) } // [fork] round 113
             v["seek_thumbs"]?.booleanOrNull.let { if (it == null) remove("seek_thumbs") else putBoolean("seek_thumbs", it) } // [fork] round 115
             com.nuvio.tv.ui.components.NuvioCFocusMove106.KEY.let { k -> v[k]?.booleanOrNull.let { if (it == null) remove(k) else putBoolean(k, it) } } // [fork] round 106
@@ -337,6 +339,7 @@ class NuvioCCloudSettings @Inject constructor(
         }
         com.nuvio.tv.ui.components.NuvioCFocusMove106.reload(context) // [fork] round 106
         com.nuvio.tv.ui.components.NuvioCSidebarOrder122.reload(context) // [fork] round 122
+        com.nuvio.tv.ui.components.NuvioCInsightsMenu124.reload(context) // [fork] round 124
         if (NuvioCFeatures.SIDEBAR_FADE || NuvioCFeatures.SIDEBAR_PRISM) com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(context)
         v["calendar_start"]?.contentOrNull
             ?.let { runCatching { NuvioCCalendarStart.valueOf(it) }.getOrNull() }
@@ -427,6 +430,7 @@ class NuvioCCloudSettings @Inject constructor(
                 "focus_glide" to JsonPrimitive(false), // [fork] round 106
                 "skip_sources" to JsonPrimitive(""), // [fork] round 113
                 "sidebar_order" to JsonPrimitive(""), // [fork] round 122
+                "insights_menu" to JsonPrimitive(true), // [fork] round 124
                 "seek_thumbs" to JsonPrimitive(true), // [fork] round 115
                 "trailer_idle_full" to JsonPrimitive(NuvioCPrefs.TRAILER_IDLE_DEFAULT),
                 "subtitle_font" to JsonPrimitive(""),

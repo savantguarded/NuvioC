@@ -86,20 +86,20 @@ object NuvioCConciergeRows119 {
     }
 
     /** Stable for a day, different on the next. */
-    private fun chance(key: String, day: LocalDate) = NuvioCConciergeEngine.dayPush("row|$key", day)
+    private fun chance(key: String, day: LocalDate, who: String) = NuvioCConciergeEngine.dayPush(who + "row|$key", day)
 
     /**
      * Today's subjects in the order they are tried: the first four, then a few to stand in for one that comes up short.
-     * [shown]: subject -> the last day it stood on the page.
+     * [shown]: subject -> the last day it stood on the page. [who]: round 124, the profile, so two of them differ.
      */
-    fun choose(day: LocalDate, shown: Map<String, String>, usual: List<String>, rain: Boolean): List<Spec> {
+    fun choose(day: LocalDate, shown: Map<String, String>, usual: List<String>, rain: Boolean, who: String = ""): List<Spec> {
         val since = day.minusDays(REST_DAYS - 1).toString()
         val top = usual.map { it.lowercase() }.take(4).toSet()
         val open = ALL.filter { s -> fits(s, day, rain) && (shown[s.key] ?: "").let { it < since || it == day.toString() } && (s.moods.isEmpty() || top.isEmpty() || s.moods.any { it in top }) }
         val out = ArrayList<Spec>()
         val crowded = HashSet<String>()
         fun take(ok: (Spec) -> Boolean): Boolean {
-            val s = open.filter { it !in out && ok(it) && it.groups.none { g -> g in crowded } }.minWithOrNull(compareBy<Spec>({ s -> (shown[s.key] ?: "").takeIf { it != day.toString() } ?: "" }, { chance(it.key, day) })) ?: return false
+            val s = open.filter { it !in out && ok(it) && it.groups.none { g -> g in crowded } }.minWithOrNull(compareBy<Spec>({ s -> (shown[s.key] ?: "").takeIf { it != day.toString() } ?: "" }, { chance(it.key, day, who) })) ?: return false
             out += s; crowded += s.groups
             return true
         }
@@ -168,13 +168,13 @@ object NuvioCConciergeRows119 {
     // ---- the title a "because" row is built around ----
 
     /** How strongly a title asks to be one: how much you liked it, leaning gently to what you watched lately. */
-    fun seedOrder(liked: List<NuvioCConciergeEngine.Signal>, used: Map<String, String>, day: LocalDate, now: Long): List<NuvioCConciergeEngine.Signal> {
+    fun seedOrder(liked: List<NuvioCConciergeEngine.Signal>, used: Map<String, String>, day: LocalDate, now: Long, who: String = ""): List<NuvioCConciergeEngine.Signal> {
         val since = day.minusDays(29).toString()
         val (resting, fresh) = liked.partition { s -> used[s.key]?.let { it >= since && it != day.toString() } == true }
         fun draw(s: NuvioCConciergeEngine.Signal): Double {
             val age = ((now - s.at) / 86_400_000L).coerceAtLeast(0L)
             val weight = s.z.coerceAtLeast(0.05) * (0.5 + 0.5 / (1 + age / 365.0))
-            val luck = (NuvioCConciergeEngine.dayPush("seed|" + s.key, day) / 0.7 + 0.5).coerceIn(0.0001, 0.9999)
+            val luck = (NuvioCConciergeEngine.dayPush(who + "seed|" + s.key, day) / 0.7 + 0.5).coerceIn(0.0001, 0.9999)
             return Math.pow(luck, 1 / weight)
         }
         return fresh.sortedByDescending(::draw) + resting.sortedBy { used[it.key] }
@@ -193,10 +193,12 @@ object NuvioCConciergeRows119 {
         return words >= 2 || (words == 1 && genres >= 0.34) || (rank < 12 && genres >= 0.5)
     }
 
+    /** Whether a title stood in a row in the last 14 days, not counting today. */
+    fun rests(key: String, inRows: Map<String, String>, day: LocalDate): Boolean = inRows[key]?.let { it >= day.minusDays(13).toString() && it != day.toString() } == true
+
     /** Titles not shown in a row for 14 days first, in their order; then the ones shown longest ago. */
     fun <T> rested(list: List<T>, inRows: Map<String, String>, day: LocalDate, key: (T) -> String): List<T> {
-        val since = day.minusDays(13).toString()
-        val (resting, fresh) = list.partition { t -> inRows[key(t)]?.let { it >= since && it != day.toString() } == true }
+        val (resting, fresh) = list.partition { rests(key(it), inRows, day) }
         return fresh + resting.sortedBy { inRows[key(it)] }
     }
 

@@ -510,7 +510,10 @@ fun ContinueWatchingCard(
     val effectiveNextUpLabel = if (useShortLabels) strNextUpShort else strNextUp
     val effectiveNewEpisodeLabel = if (useShortLabels) strNewEpisodeShort else strNewEpisode
     val today = java.time.LocalDate.now()
-    val nuvioCNew = com.nuvio.tv.ui.screens.home.rememberNuvioCNew113(nextUp) // [fork] round 113: "3 new"
+    val nuvioCCount = com.nuvio.tv.ui.screens.home.rememberNuvioCNew113(remember(item) { (item as? ContinueWatchingItem.NextUp)?.let(com.nuvio.tv.ui.screens.home.NuvioCNewCount113::whole) }) // [fork] round 113: "3 new"
+    // [fork] round 124 NEW_COUNT_124: the count is a "+3" on the left; the tag on the right says what official says
+    val nuvioCPlus = if (com.nuvio.tv.NuvioCFeatures.NEW_COUNT_124) nuvioCCount else 0
+    val nuvioCNew = if (com.nuvio.tv.NuvioCFeatures.NEW_COUNT_124) 0 else nuvioCCount
     val nuvioCNewText = if (nuvioCNew < 2) null else stringResource(if (nextUp?.isNewSeasonRelease == true) R.string.nuvio_c_cw113_season else R.string.nuvio_c_cw113_new, nuvioCNew)
     val nextUpBadgeText = remember(
         nuvioCNewText, // [fork]
@@ -733,6 +736,7 @@ fun ContinueWatchingCard(
                 badgeBackground = badgeBackground,
                 showBadge = progress == null && !hideAiredBadge,
                 shufflePlayback = item.shufflePlayback,
+                nuvioCPlus = nuvioCPlus,
                 progressFraction = progressFraction,
                 hasProgress = progress != null,
                 onImageError = {
@@ -838,7 +842,7 @@ fun ContinueWatchingCard(
                     )
                 }
 
-                if (item.shufflePlayback) EpisodeShuffleBadge(Modifier.align(Alignment.TopStart))
+                NuvioCCorner124(item.shufflePlayback, nuvioCPlus, stacked = isPosterStyle, modifier = Modifier.align(Alignment.TopStart)) // [fork] round 124
 
                 // Content info at bottom
                 if (!textBelowArtwork) {
@@ -980,6 +984,7 @@ private fun WideCardContent(
     badgeBackground: Color,
     showBadge: Boolean,
     shufflePlayback: Boolean,
+    nuvioCPlus: Int, // [fork] round 124
     progressFraction: Float,
     hasProgress: Boolean,
     onImageError: () -> Unit
@@ -1018,7 +1023,7 @@ private fun WideCardContent(
                     onError = { onImageError() }
                 )
             }
-            if (shufflePlayback) EpisodeShuffleBadge(Modifier.align(Alignment.TopStart))
+            NuvioCCorner124(shufflePlayback, nuvioCPlus, stacked = true, modifier = Modifier.align(Alignment.TopStart)) // [fork] round 124
         }
 
         Column(

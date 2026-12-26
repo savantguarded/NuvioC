@@ -5,7 +5,9 @@ package com.nuvio.tv.data.nuvioc
 // can be tested.
 
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine
+import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeRows119
+import com.nuvio.tv.core.nuvioc.NuvioCConciergeRows124
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeWords112
 import java.time.LocalDate
 
@@ -63,7 +65,7 @@ object NuvioCConciergeLines {
     private const val EVENING = 19
 
     /** The rows under the front page. */
-    fun page(films: NuvioCConciergeSide, shows: NuvioCConciergeSide, hour: Int, day: LocalDate): List<NuvioCConciergeLine> {
+    fun page(films: NuvioCConciergeSide, shows: NuvioCConciergeSide, hour: Int, day: LocalDate, /** Round 124: more rows are coming. */ filling: Boolean = false): List<NuvioCConciergeLine> {
         val late = NuvioCConciergeEngine.isLate(hour)
         val lead = lead(films, shows, hour)?.fact?.key
         val out = ArrayList<NuvioCConciergeLine>()
@@ -79,21 +81,26 @@ object NuvioCConciergeLines {
         fun own(id: String) = listOf("f" to films, "s" to shows).forEach { (mark, side) -> side.rows.filter { it.id == id }.forEach { r -> line(id, "${mark}_$id", r.title, r.cards, r.rate) } }
         // round 119: the day's subjects between the rows made for you; only the two moods of the day
         val subjects = (films.rows + shows.rows).map { it.id }.filter { it.startsWith(NuvioCConciergeRows119.PREFIX) }.distinct()
-        if (subjects.isNotEmpty()) {
+        if (subjects.isNotEmpty() || filling) {
             fun kind(k: NuvioCConciergeRows119.Kind) = subjects.filter { NuvioCConciergeRows119.spec(it)?.kind == k }
             val rest = kind(NuvioCConciergeRows119.Kind.EVERGREEN)
-            val moods = NuvioCConciergeRows119.moods(day)
+            // round 124: a page made ahead may be used a day later than meant, so the moods are the ones it holds
+            val held = NuvioCConciergeRows119.moods(day)
+            val moods = if (!NuvioCFeatures.CONCIERGE_AHEAD_124) held else (films.rows + shows.rows).map { it.id }.distinct().filter { it in NuvioCConciergeRows119.ALL_MOODS && (it != "short" || it in held) }
             kind(NuvioCConciergeRows119.Kind.SEASON).forEach(::mixed)
             line("today", "today", null, if (late) shortFirst(today) else today)
             own("rate")
             if (hour >= EVENING || late) mixed("short")
             kind(NuvioCConciergeRows119.Kind.MOMENT).forEach(::mixed)
+            mixed(NuvioCConciergeRows124.ON_THIS_DAY) // round 124
             own("because")
             rest.take(1).forEach(::mixed)
             moods.filter { m -> out.none { it.key == m } }.forEach(::mixed)
             rest.drop(1).forEach(::mixed)
             listOf("left", "makers", "sets", "mini").forEach(::mixed)
+            own(NuvioCConciergeRows124.BEHIND) // round 124
             own("mild")
+            mixed(NuvioCConciergeRows124.AGAIN) // round 124
             return out.distinctBy { it.key }
         }
         own("season")
@@ -125,7 +132,7 @@ object NuvioCConciergeLines {
             addAll(subjects.filter { NuvioCConciergeRows119.spec(it)?.kind == NuvioCConciergeRows119.Kind.SEASON })
             add("season"); add("left")
             // the others take turns, so the doors are not the same every day
-            val others = listOf("odd", "gems", "light", "makers", "theme", "because", "sets", "mini", "new", "dark", "best", "old", "short").let { l -> subjects.flatMapIndexed { i, s -> listOf(s) + l.drop(i * 3).take(3) } + l } // round 119: the day's subjects among them
+            val others = listOf("odd", "gems", "light", "makers", "theme", "because", "otd", "behind", "again", "sets", "mini", "new", "dark", "best", "old", "short").let { l -> subjects.flatMapIndexed { i, s -> listOf(s) + l.drop(i * 3).take(3) } + l } // round 119: the day's subjects among them
             val from = (day.toEpochDay() * 3).mod(others.size.toLong()).toInt()
             addAll(others.drop(from) + others.take(from))
         }.distinct()
@@ -139,6 +146,27 @@ object NuvioCConciergeLines {
             doors += NuvioCConciergeDoor(l.key, l.title, NuvioCConciergeWords112.door(id, day, hour, l.cards.size), c)
         }
         return NuvioCConciergeFront(lead, NuvioCConciergeWords112.sentence(lead.role ?: NuvioCConciergeEngine.Role.NEXT, lead.fact, lead.evidence.firstOrNull(), day, hour, lead.fact.tmdb), doors)
+    }
+
+    /** Round 124: while a page is being made, rows and titles already on screen keep their places and new ones follow them. */
+    fun steady(shown: List<NuvioCConciergeLine>, now: List<NuvioCConciergeLine>): List<NuvioCConciergeLine> {
+        if (shown.isEmpty()) return now
+        val next = now.associateBy { it.key }
+        val kept = shown.mapNotNull { s ->
+            val n = next[s.key] ?: return@mapNotNull null
+            val have = s.cards.map { it.fact.key }
+            val cards = n.cards.associateBy { it.fact.key }
+            n.copy(cards = have.mapNotNull { cards[it] } + n.cards.filter { it.fact.key !in have })
+        }
+        val placed = kept.map { it.key }.toSet()
+        return kept + now.filter { it.key !in placed }
+    }
+
+    /** Round 124: the same for the four doors: none until there are four, then those stay while their rows do. */
+    fun steady(shown: NuvioCConciergeFront?, now: NuvioCConciergeFront?, lines: List<NuvioCConciergeLine>, filling: Boolean): NuvioCConciergeFront? {
+        if (now == null) return null
+        val same = shown != null && shown.doors.size == DOORS && shown.lead.fact.key == now.lead.fact.key && shown.doors.all { d -> lines.any { it.key == d.line } }
+        return if (same) now.copy(doors = shown!!.doors) else if (filling && now.doors.size < DOORS) now.copy(doors = emptyList()) else now
     }
 
     private fun shortFirst(l: List<NuvioCConciergeCard>) = l.partition { (it.fact.runtime ?: Int.MAX_VALUE) in 1..LATE_MINUTES }.let { it.first + it.second }

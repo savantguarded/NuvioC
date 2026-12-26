@@ -608,4 +608,14 @@
     <string name="nuvio_c_hero_watched_off">Not watched</string>
     <string name="nuvio_c_hero_watched_on">Watched</string>
     <string name="nuvio_c_hero_shuffle_on">Shuffle on</string>
+    <!-- [fork] round 124: Settings, Layout, Sidebar -->
+    <string name="nuvio_c_sidebar124_style">Style</string>
+    <string name="nuvio_c_sidebar124_hide">Hide until I press Left</string>
+    <string name="nuvio_c_sidebar124_hide_sub">Nothing of the menu shows while you browse</string>
+    <string name="nuvio_c_sidebar124_blur">Blur behind the menu</string>
+    <string name="nuvio_c_sidebar124_blur_sub">Turn it off if the menu stutters</string>
+    <string name="nuvio_c_sidebar124_pages">Pages</string>
+    <string name="nuvio_c_sidebar124_pages_sub">Home stays first, Settings last. The button on the right moves a page.</string>
+    <string name="nuvio_c_sidebar124_always">Always shown</string>
+    <string name="nuvio_c_sidebar124_move">Move %1$s</string>
 </resources>

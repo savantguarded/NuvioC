@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens
 
+import com.nuvio.tv.ui.components.nuvioCHeadFade124
 import com.nuvio.tv.domain.model.catalogRowLegacyKey
 import com.nuvio.tv.ui.theme.NuvioTheme
 
@@ -245,7 +246,7 @@ fun CatalogSeeAllScreen(
                     columns = GridCells.Adaptive(
                         minSize = if (com.nuvio.tv.ui.components.LocalLandscapePosterMode.current) posterCardStyle.height else posterCardStyle.width
                     ),
-                    modifier = Modifier.dpadRepeatThrottle(),
+                    modifier = Modifier.nuvioCHeadFade124(gridState).dpadRepeatThrottle(), // [fork] round 124: the fade
                     contentPadding = PaddingValues(
                         start = NuvioTheme.spacing.xxxl,
                         end = NuvioTheme.spacing.xl,

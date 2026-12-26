@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.library
 
+import com.nuvio.tv.ui.components.nuvioCHeadFade124
 import com.nuvio.tv.ui.components.nuvioCGlideExit107
 import com.nuvio.tv.ui.components.NUVIO_C_FOCUS_ROOM // [fork] focus room
 import com.nuvio.tv.ui.components.nuvioCFocusRoom // [fork] focus room
@@ -503,6 +504,7 @@ fun LibraryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
+            .then(if (static97) Modifier.nuvioCHeadFade124(gridState) else Modifier) // [fork] round 124
             .nuvioCGlideExit107()
             .onFocusChanged { nuvioCGridFocus106 = it.hasFocus } // [fork] round 106
             .restoreGridFocus(direct = { nuvioCToFirst[0] }) {

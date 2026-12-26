@@ -1295,7 +1295,8 @@ open class MainActivity : ComponentActivity() {
                             .map { com.nuvio.tv.NuvioCFeatures.EXPLORE && it.menuVisible }
                             .distinctUntilChanged()
                     }.collectAsState(initial = false)
-                    val tasteInMenu = com.nuvio.tv.NuvioCFeatures.TASTE_PAGE // [fork] round 39 taste_page
+                    val insightsOn124 by com.nuvio.tv.ui.components.NuvioCInsightsMenu124.on.collectAsState() // [fork] round 124
+                    val tasteInMenu = com.nuvio.tv.NuvioCFeatures.TASTE_PAGE && insightsOn124 // [fork] round 39 taste_page
                     // [fork] round 84 ACTIVITY: Activity sits right after Library when its setting is on (per profile)
                     val nuvioCActivityProfile by profileManager.activeProfileId.collectAsState()
                     LaunchedEffect(nuvioCActivityProfile) {
@@ -1312,7 +1313,7 @@ open class MainActivity : ComponentActivity() {
                     LaunchedEffect(nuvioCActivityProfile) { if (com.nuvio.tv.NuvioCFeatures.LIVE_TV_111) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs.load(this@MainActivity, nuvioCActivityProfile) } }
                     val liveConfig by com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs.config.collectAsState()
                     val liveInMenu = com.nuvio.tv.NuvioCFeatures.LIVE_TV_111 && liveConfig.menu
-                    val rootRoutes = remember(discoverLocation, calendarInMenu, shuffleInMenu, activityInMenu, conciergeInMenu, liveInMenu) {
+                    val rootRoutes = remember(discoverLocation, calendarInMenu, shuffleInMenu, activityInMenu, conciergeInMenu, liveInMenu, tasteInMenu) {
                         buildSet {
                             add(Screen.Home.route)
                             add(Screen.Search.route)
@@ -1359,6 +1360,7 @@ open class MainActivity : ComponentActivity() {
                         discoverLocation,
                         calendarInMenu,
                         shuffleInMenu,
+                        tasteInMenu,
                         nuvioCPageOrder
                     ) {
                         buildList {
@@ -1565,7 +1567,7 @@ open class MainActivity : ComponentActivity() {
                             CompositionLocalProvider(LocalNavViewModelStoreOwner provides navViewModelStoreOwner) {
                                 val nuvioCFadeSidebar by com.nuvio.tv.ui.components.NuvioCSidebarStyle.fade.collectAsState() // [fork] round 69
                                 val nuvioCStyleContext = androidx.compose.ui.platform.LocalContext.current
-                                LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCStyleContext); com.nuvio.tv.ui.components.NuvioCSidebarOrder122.reload(nuvioCStyleContext); com.nuvio.tv.ui.components.NuvioCFocusMove106.reload(nuvioCStyleContext) }
+                                LaunchedEffect(Unit) { com.nuvio.tv.ui.components.NuvioCSidebarStyle.reload(nuvioCStyleContext); com.nuvio.tv.ui.components.NuvioCSidebarOrder122.reload(nuvioCStyleContext); com.nuvio.tv.ui.components.NuvioCInsightsMenu124.reload(nuvioCStyleContext); com.nuvio.tv.ui.components.NuvioCFocusMove106.reload(nuvioCStyleContext) }
                                 val nuvioCPrism by com.nuvio.tv.ui.components.NuvioCSidebarStyle.prism.collectAsState() // [fork] round 101
                                 if (modernSidebarEnabled && com.nuvio.tv.NuvioCFeatures.SIDEBAR_PRISM && nuvioCPrism) {
                                     NuvioCPrismScaffold( // [fork] round 101 SIDEBAR_PRISM

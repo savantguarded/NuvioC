@@ -195,6 +195,20 @@ object NuvioCConciergeEngine {
         }.sortedByDescending { it.score }
     }
 
+    /** Round 124: how much you liked the ten titles closest to each of [facts] (key -> -2.5..2.5); under 0 = it leans to what you didn't like. */
+    fun leaning(facts: List<Fact>, signals: List<Signal>): Map<String, Double> {
+        if (facts.isEmpty() || signals.isEmpty()) return emptyMap()
+        val sig = if (signals.size <= SIGNALS_MAX) signals else signals.sortedByDescending { kotlin.math.abs(it.z) }.take(SIGNALS_MAX)
+        val people = Overlap(sig.map { s -> s.makers.map { it.id } + s.crew }, facts.map { f -> f.makers.map { it.id } + f.crew })
+        val words = Overlap(sig.map { it.keywords }, facts.map { it.keywords })
+        val genres = Overlap(sig.map { s -> s.genres.map { it.hashCode() } }, facts.map { f -> f.genres.map { it.hashCode() } })
+        val z = DoubleArray(sig.size) { sig[it].z }
+        return facts.indices.associate { i ->
+            val p = people.sims(i); val w = words.sims(i); val g = genres.sims(i)
+            facts[i].key to nearest(DoubleArray(sig.size) { j -> 0.45 * w[j] + 0.30 * g[j] + 0.25 * p[j] }, z, 10)
+        }
+    }
+
     private fun standard(v: DoubleArray): DoubleArray {
         val mean = v.average()
         val sd = sqrt(v.sumOf { (it - mean) * (it - mean) } / v.size)

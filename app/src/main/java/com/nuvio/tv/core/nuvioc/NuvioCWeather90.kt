@@ -115,6 +115,18 @@ object NuvioCWeather90 {
     }
     private const val RAIN_MM = 10.0
 
+    /** [fork] round 124: the same for tomorrow, for a Concierge page made a day ahead. Asked when that page is made, not kept. */
+    suspend fun rainTomorrow(context: Context): Boolean = withContext(Dispatchers.IO) {
+        if (!enabled(context)) return@withContext false
+        val city = cityOverride(context).ifBlank { prefs(context).getString("r_city", null).orEmpty() }.ifBlank { return@withContext false }
+        runCatching {
+            val (lat, lon) = place(context, city) ?: return@runCatching false
+            val mm = get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&daily=precipitation_sum&forecast_days=2&timezone=auto")
+                .optJSONObject("daily")?.optJSONArray("precipitation_sum")?.optDouble(1, 0.0) ?: 0.0
+            mm >= RAIN_MM
+        }.getOrDefault(false)
+    }
+
     private fun fetch(context: Context, city: String): Reading? {
         val (lat, lon) = place(context, city) ?: return null
         val cur = get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,is_day&timezone=auto")
