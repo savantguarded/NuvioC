@@ -71,7 +71,7 @@ Base: official `1.2.0-beta.10` (merged 2026-12-24). Ours kept: episode row, Cale
 - Continue Watching / Upcoming cards scroll cut text, a "+3" top left for unwatched episodes of the last 60 days, saved per profile (`NEW_COUNT_124`, `home/NuvioCNewCount113.kt`, `ui/components/NuvioCCorner124.kt`), premieres only for followed shows; Extra large cards, clock, offline card (`CW_*`, `CARD_SIZE_XL`, `NO_GRID_LAYOUT`, `ui/components/NuvioCCardSize.kt`).
 
 ## Search
-- Modern and Default layouts, Modern rows use Home's card rules and peek, focused row names the query, top results and focus don't wait for every add-on (`SEARCH_*`, `ui/screens/search/SearchScreen.kt`, `SearchModernSupport.kt`). Official Discover is off (Explore replaces it).
+- Modern and Default layouts, Modern rows use Home's card rules and peek, focused row names the query, top results and focus don't wait for every add-on (`SEARCH_*`, `ui/screens/search/SearchScreen.kt`, `SearchModernSupport.kt`). Official Discover is off (Explore instead).
 
 ## Explore (replaces Roulette)
 - Sidebar page: shuffle card left (Movies / Shows, fanned real matches, live count, Shuffle / See all), filter rows right; full-screen All filters; Genres panel, range popups; See all grid with pills and Sort (`EXPLORE_*`, `ui/screens/explore/`, `data/nuvioc/NuvioCExplore*.kt`).
