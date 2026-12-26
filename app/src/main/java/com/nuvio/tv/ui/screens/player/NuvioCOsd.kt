@@ -888,9 +888,9 @@ internal fun Modifier.nuvioCFocusLabel(
     // buttons of the row add nothing (the label already vanished at once on focus loss).
     if (!focused && NuvioCFeatures.OSD_FOCUS_LABEL_SHARED) return this
     val measurer = rememberTextMeasurer()
-    val low120 = !above && NuvioCFeatures.CONTROLS_LOWER_120 && NuvioCOsdStyle.style.value == NuvioCOsdStyle.CLEAN // [fork] round 120: smaller and closer, so it stays whole with the controls lower
+    val low120 = !above && osdDim && NuvioCFeatures.CONTROLS_LOWER_120 && NuvioCOsdStyle.style.value == NuvioCOsdStyle.CLEAN // [fork] round 120: smaller and closer, so it stays whole with the controls lower
     val style = MaterialTheme.typography.labelSmall.copy(
-        fontSize = if (low120) NUVIO_C_LABEL_SP_120.sp else 10.sp,
+        fontSize = if (low120) NUVIO_C_LABEL_SP_120.sp else if (!above && !osdDim) 10.5.sp else 10.sp, // [fork] round 123: details, below the button
         lineHeight = if (low120) NUVIO_C_LABEL_LINE_120.sp else MaterialTheme.typography.labelSmall.lineHeight,
         fontWeight = FontWeight.Medium,
         color = if (osdDim) nuvioCOsd(Color.White.copy(alpha = 0.85f)) else Color.White.copy(alpha = 0.85f) // HDR dim (player only)

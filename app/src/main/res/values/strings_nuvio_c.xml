@@ -602,4 +602,10 @@
     <string name="nuvio_c_page_order_note">Home always comes first and Settings last. The same in every sidebar style.</string>
     <string name="nuvio_c_page_order_hidden">Hidden</string>
     <string name="nuvio_c_page_order_reset">Reset order</string>
+    <!-- [fork] round 123: the details buttons say how things stand -->
+    <string name="nuvio_c_hero_library_off">Add to Library</string>
+    <string name="nuvio_c_hero_library_on">In Library</string>
+    <string name="nuvio_c_hero_watched_off">Not watched</string>
+    <string name="nuvio_c_hero_watched_on">Watched</string>
+    <string name="nuvio_c_hero_shuffle_on">Shuffle on</string>
 </resources>

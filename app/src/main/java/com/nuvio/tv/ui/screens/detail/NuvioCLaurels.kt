@@ -140,9 +140,9 @@ private fun LaurelItem(laurel: NuvioCLaurelRules.Laurel) {
     val branch = Color.White.copy(alpha = 0.82f)
     Row(verticalAlignment = Alignment.CenterVertically) {
         LaurelBranch(branch, mirrored = false)
-        Spacer(Modifier.size(BRANCH_TEXT_GAP))
+        Spacer(Modifier.size(if (com.nuvio.tv.NuvioCFeatures.LAURELS_CLOSE_123) BRANCH_TEXT_GAP + 1.dp else BRANCH_TEXT_GAP))
         Column(
-            modifier = Modifier.widthIn(min = TEXT_MIN_W),
+            modifier = if (com.nuvio.tv.NuvioCFeatures.LAURELS_CLOSE_123) Modifier else Modifier.widthIn(min = TEXT_MIN_W), // [fork] round 123: as wide as its text
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -165,7 +165,7 @@ private fun LaurelItem(laurel: NuvioCLaurelRules.Laurel) {
                 textAlign = TextAlign.Center
             )
         }
-        Spacer(Modifier.size(BRANCH_TEXT_GAP))
+        Spacer(Modifier.size(if (com.nuvio.tv.NuvioCFeatures.LAURELS_CLOSE_123) BRANCH_TEXT_GAP + 1.dp else BRANCH_TEXT_GAP))
         LaurelBranch(branch, mirrored = true)
     }
 }

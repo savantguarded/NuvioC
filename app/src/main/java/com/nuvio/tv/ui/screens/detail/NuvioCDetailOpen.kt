@@ -72,9 +72,10 @@ internal fun NuvioCDetailSkeleton(backdropAware: Boolean) {
         Column(Modifier.fillMaxSize()) {
             Column(
                 Modifier.fillMaxWidth().height(540.dp)
-                    .padding(start = nuvioCDetailMargin, end = nuvioCDetailMargin, bottom = NuvioTheme.spacing.lg),
+                    .padding(start = nuvioCDetailMargin, end = nuvioCDetailMargin, bottom = if (NuvioCFeatures.DETAILS_HERO_123) NuvioCHero123.FOOT else NuvioTheme.spacing.lg),
                 verticalArrangement = Arrangement.Bottom
             ) {
+                if (NuvioCFeatures.DETAILS_HERO_123) HeroBars123(brush) else {
                 Bar(200.dp, 64.dp, brush, 10.dp) // logo box
                 Spacer(Modifier.height(NuvioTheme.spacing.lg + 7.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md), verticalAlignment = Alignment.CenterVertically) {
@@ -95,6 +96,7 @@ internal fun NuvioCDetailSkeleton(backdropAware: Boolean) {
                     Bar(84.dp, 10.dp, brush, 5.dp); Bar(26.dp, 17.dp, brush, 3.dp); Bar(45.dp, 17.dp, brush, 3.dp); Bar(45.dp, 17.dp, brush, 3.dp) // year • duration • badges
                 }
                 Spacer(Modifier.height(NuvioTheme.spacing.md))
+                }
             }
             Row(
                 Modifier.padding(start = nuvioCDetailMargin, top = NuvioTheme.spacing.xl),
@@ -103,6 +105,25 @@ internal fun NuvioCDetailSkeleton(backdropAware: Boolean) {
                 repeat(5) { Bar(260.dp, 146.dp, brush, 12.dp) } // episode / cast cards
             }
         }
+    }
+}
+
+/** [fork] round 123: the new hero's order: logo, tagline, facts, genres, synopsis, buttons. */
+@Composable
+private fun HeroBars123(brush: Brush) {
+    Bar(220.dp, 50.dp, brush, 10.dp)
+    Spacer(Modifier.height(NuvioCHero123.LOGO_GAP + 4.dp))
+    Bar(190.dp, 10.dp, brush, 5.dp)
+    Spacer(Modifier.height(16.dp))
+    Bar(300.dp, 12.dp, brush, 6.dp)
+    Spacer(Modifier.height(13.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Bar(62.dp, 20.dp, brush, 10.dp); Bar(74.dp, 20.dp, brush, 10.dp); Bar(58.dp, 20.dp, brush, 10.dp) }
+    Spacer(Modifier.height(15.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Bar(530.dp, 10.dp, brush, 5.dp); Bar(530.dp, 10.dp, brush, 5.dp); Bar(340.dp, 10.dp, brush, 5.dp) }
+    Spacer(Modifier.height(NuvioCHero123.SYNOPSIS_GAP + 4.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(NuvioCHero123.BUTTON_GAP)) {
+        Bar(120.dp, NuvioCHero123.BUTTON, brush, 18.dp)
+        repeat(4) { Bar(NuvioCHero123.BUTTON, NuvioCHero123.BUTTON, brush, 18.dp) }
     }
 }
 

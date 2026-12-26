@@ -169,9 +169,9 @@ fun CompanyLogosSection(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = nuvioCRowTitle123(),
             color = NuvioTheme.colors.TextPrimary,
-            modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin) // [fork] page margin
+            modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin).nuvioCSameHeight123() // [fork] page margin; round 123
         )
 
         com.nuvio.tv.ui.components.NuvioCGlideRow108(com.nuvio.tv.ui.components.nuvioCDetailMargin) { // [fork] round 108 GLIDE_REST_108

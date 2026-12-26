@@ -473,9 +473,9 @@ internal fun NuvioCDetailInfoBlock(metaId: String) {
     ) {
         Text(
             text = stringResource(R.string.nuvio_c_info_title),
-            style = MaterialTheme.typography.titleLarge,
+            style = nuvioCRowTitle123(),
             color = NuvioTheme.colors.TextPrimary,
-            modifier = Modifier.padding(horizontal = margin)
+            modifier = Modifier.padding(horizontal = margin).nuvioCSameHeight123()
         )
         Spacer(Modifier.height(14.dp))
         if (NuvioCFeatures.DETAIL_INFO_POLISH) {

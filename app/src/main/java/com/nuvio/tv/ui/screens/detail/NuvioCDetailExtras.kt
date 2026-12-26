@@ -369,7 +369,7 @@ internal fun WatchLogo107(name: String, logoPath: String?, px: Int, size: androi
 
 @Composable
 private fun Heading(text: String) {
-    Text(text, style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 1, modifier = Modifier.padding(bottom = HEADING_GAP))
+    Text(text, style = nuvioCRowTitle123(), color = NuvioTheme.colors.TextPrimary, maxLines = 1, modifier = Modifier.padding(bottom = HEADING_GAP).nuvioCSameHeight123())
 }
 
 @Composable

@@ -54,6 +54,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -86,7 +87,8 @@ fun SynopsisDescription(
     downFocusRequester: FocusRequester? = null,
     onFocused: () -> Unit = {},
     onTruncationChanged: (Boolean) -> Unit = {},
-    nuvioCTextStyle: androidx.compose.ui.text.TextStyle? = null // [fork] hero spec: details hero passes its own size
+    nuvioCTextStyle: androidx.compose.ui.text.TextStyle? = null, // [fork] hero spec: details hero passes its own size
+    nuvioCHang: Boolean = false // [fork] round 123: the focus highlight reaches past the text without taking room
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -124,6 +126,7 @@ fun SynopsisDescription(
             modifier = Modifier.fillMaxWidth().then(
                 if (isTruncated) {
                     Modifier
+                        .then(if (nuvioCHang) Modifier.nuvioCHang123(8.dp) else Modifier) // [fork] round 123
                         .offset(x = -highlightInset)
                         .then(
                             if (focusRequester != null) {
@@ -188,6 +191,13 @@ fun SynopsisDescription(
         }
     }
 }
+
+/** [fork] round 123: laid out [by] shorter above and below than it is drawn. */
+private fun Modifier.nuvioCHang123(by: androidx.compose.ui.unit.Dp): Modifier = this.then(Modifier.layout { measurable, constraints ->
+    val v = by.roundToPx()
+    val p = measurable.measure(constraints.copy(maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + 2 * v else constraints.maxHeight))
+    layout(p.width, (p.height - 2 * v).coerceAtLeast(0)) { p.place(0, -v) }
+})
 
 @Composable
 fun SynopsisOverlay(

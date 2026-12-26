@@ -60,6 +60,8 @@ object NuvioCLogoSize {
     /** [fork] round 32 ambient_logo_size: the screensaver's logo, sized by area like Home (max 460 x 150). */
     val AMBIENT = NuvioCLogoBox(area = 24_000f, maxWidth = 460.dp, maxHeight = 150.dp, tallMaxHeight = 170.dp)
     val DETAIL = NuvioCLogoBox(area = 9_000f, maxWidth = 220.dp, maxHeight = 64.dp, tallMaxHeight = 92.dp)
+    /** [fork] round 123: the new details hero, a fifth wider than before. */
+    val DETAIL_123 = NuvioCLogoBox(area = 11_000f, maxWidth = 280.dp, maxHeight = 84.dp, tallMaxHeight = 100.dp)
     val OSD = NuvioCLogoBox(area = 7_000f, maxWidth = 200.dp, maxHeight = 52.dp, tallMaxHeight = 68.dp)
 
     /** Width / height of a loaded logo, from Coil's success state (also remembered for [known]). */

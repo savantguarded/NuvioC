@@ -234,8 +234,8 @@ internal fun NuvioCReviews70Row(
         Modifier.fillMaxWidth().padding(top = 20.dp, bottom = NuvioTheme.spacing.sm)
             .onFocusChanged { rowHasFocus = it.hasFocus; if (it.hasFocus) picked = true } // [fork] round 121: nothing changes under you
     ) {
-        Text("Reviews", style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary,
-            modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin))
+        Text("Reviews", style = nuvioCRowTitle123(), color = NuvioTheme.colors.TextPrimary,
+            modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin).nuvioCSameHeight123())
         Spacer(Modifier.height(12.dp))
         if (v71 && rowEntryFocusRequester != null) {
             // round 71: Down from above lands on the control that's open (the selected tab, else the selected Show /

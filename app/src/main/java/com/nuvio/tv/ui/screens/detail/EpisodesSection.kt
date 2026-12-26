@@ -312,6 +312,7 @@ private fun SeasonTab(
     onLongPress: (Int) -> Unit,
     onFocused: (Int, Boolean) -> Unit
 ) {
+    val nuvioCSmallTab = com.nuvio.tv.NuvioCFeatures.DETAILS_ROWS_TEXT_123 && !isPosterMode // [fork] round 123
     val tabShape = remember(isPosterMode) {
         RoundedCornerShape(if (isPosterMode) SEASON_TAB_POSTER_CORNER_RADIUS else 20.dp)
     }
@@ -363,6 +364,7 @@ private fun SeasonTab(
                 }
             },
             modifier = Modifier
+                .then(if (nuvioCSmallTab) Modifier.padding(vertical = 4.dp) else Modifier) // [fork] round 123: a smaller pill in the same place
                 .focusRequester(focusRequester)
                 .focusProperties {
                     canFocus = isFocusEnabled
@@ -428,9 +430,10 @@ private fun SeasonTab(
             } else {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = if (nuvioCSmallTab) MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp) else MaterialTheme.typography.titleMedium,
                     color = textColor,
-                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 20.dp)
+                    modifier = if (nuvioCSmallTab) Modifier.padding(vertical = 6.dp, horizontal = 17.dp).nuvioCSameHeight123(MaterialTheme.typography.titleMedium)
+                        else Modifier.padding(vertical = 10.dp, horizontal = 20.dp)
                 )
             }
         }
@@ -1023,6 +1026,7 @@ private fun EpisodeCard(
     }
     val titleStyle = remember(typography, cardMetrics) {
         typography.titleMedium.copy(
+            fontSize = if (com.nuvio.tv.NuvioCFeatures.DETAILS_ROWS_TEXT_123) 15.sp else typography.titleMedium.fontSize, // [fork] round 123
             fontWeight = FontWeight.ExtraBold,
             lineHeight = cardMetrics.titleLineHeight,
             shadow = Shadow(

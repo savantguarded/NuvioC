@@ -111,8 +111,8 @@ private fun PlainCards(key: String, title: String, corner: Dp, focused: Boolean)
         Modifier.fillMaxWidth().height(known ?: 278.dp).clipToBounds().padding(top = 20.dp, bottom = NuvioTheme.spacing.sm)
     ) {
         Text(
-            text = title.ifBlank { " " }, style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = nuvioCDetailMargin, end = nuvioCDetailMargin, bottom = NuvioTheme.spacing.sm)
+            text = title.ifBlank { " " }, style = nuvioCRowTitle123(), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = nuvioCDetailMargin, end = nuvioCDetailMargin, bottom = NuvioTheme.spacing.sm).nuvioCSameHeight123()
         )
         com.nuvio.tv.ui.components.NuvioCWaitGroup119 { LazyRow( // [fork] round 119 LATE_ROWS_119
             userScrollEnabled = false,

@@ -76,7 +76,7 @@ internal fun NuvioCInfoTiles110(info: NuvioCDetailInfo, margin: Dp) {
     val awards = NuvioCFeatures.DETAIL_AWARDS_WINS && (wins.isNotEmpty() || !info.awardsChecked)
     val watch = NuvioCFeatures.WHERE_TO_WATCH
     Column(Modifier.fillMaxWidth().padding(horizontal = margin)) {
-        Text(stringResource(R.string.nuvio_c_info_title), style = MaterialTheme.typography.titleLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 1, modifier = Modifier.padding(bottom = 12.dp))
+        Text(stringResource(R.string.nuvio_c_info_title), style = nuvioCRowTitle123(), color = NuvioTheme.colors.TextPrimary, maxLines = 1, modifier = Modifier.padding(bottom = 12.dp).nuvioCSameHeight123())
         if (NuvioCFeatures.INFO_STEADY_114) SideBySide( // [fork] round 114: three tiles on every page, each thing in its own place
             facts = { Inside(R.string.nuvio_c_info_facts) { Facts114(info) } },
             watch = if (watch) ({ Inside(R.string.nuvio_c_info_where_to_watch) { Services114(info) } }) else null,

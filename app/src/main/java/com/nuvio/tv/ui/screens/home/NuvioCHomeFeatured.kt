@@ -2106,8 +2106,11 @@ private fun NuvioCFeaturedSlideV66(
             onDrawBehind { drawRect(left); drawRect(bottom) }
         })
 
+        val new123 = com.nuvio.tv.NuvioCFeatures.FEATURED_LOOK_123 // [fork] round 123: the details page's order and buttons
+        com.nuvio.tv.ui.screens.detail.NuvioCHeroScope123(new123) {
         Column(
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = margin, bottom = 18.dp).fillMaxWidth(0.46f)
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = margin, bottom = 18.dp)
+                .then(if (new123) Modifier.fillMaxWidth().padding(end = margin) else Modifier.fillMaxWidth(0.46f))
                 .graphicsLayer { alpha = textAlpha() },
             verticalArrangement = Arrangement.Bottom
         ) {
@@ -2117,7 +2120,7 @@ private fun NuvioCFeaturedSlideV66(
                 else if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B) NuvioCFeaturedTextV66b(slide, infos[slide.id], quality[slide.id].orEmpty())
                 else NuvioCFeaturedTextV66(slide, infos[slide.id], null)
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(if (new123) 10.dp else 12.dp))
             val label = NuvioCFeaturedRules.labelFor(cw)
             val isShow = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
             val playText = when {
@@ -2140,8 +2143,13 @@ private fun NuvioCFeaturedSlideV66(
             fun focused(i: Int) { focusedButton = i; onButtonFocused(i) }
             // [fork] round 67: one line, never two; the part after " · " drops first when the pill doesn't fit
             val nuvioCPlayShown = if (com.nuvio.tv.NuvioCFeatures.FEATURED_PLAY_TEXT_V67) nuvioCFitPlayText67(playText, stringResource(R.string.nuvio_c_featured_details)) else playText
+            NuvioCFeaturedFoot123(new123, ratings = { // [fork] round 123: the ratings on the right of the buttons' line
+                NuvioCFadeThrough(target = item, key = { it.id }, contentAlignment = Alignment.CenterEnd) { slide ->
+                    com.nuvio.tv.ui.screens.detail.NuvioCRatings123(ratings[slide.id], ratingOrder)
+                }
+            }) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B) 14.dp else com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.gap),
+                horizontalArrangement = Arrangement.spacedBy(if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B && !new123) 14.dp else com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.gap),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .padding(vertical = 6.dp)
@@ -2178,10 +2186,12 @@ private fun NuvioCFeaturedSlideV66(
                     modifier = Modifier.focusRequester(detailsRequester).onFocusChanged { if (it.isFocused) focused(1) else if (focusedButton == 1) focusedButton = -1 }
                 )
             }
+            }
             if (items.size > 1) {
                 Spacer(Modifier.height(10.dp))
                 NuvioCFeaturedDots(count = items.size, active = index, timer = timer)
             }
+        }
         }
     }
 }
@@ -2464,6 +2474,7 @@ private fun NuvioCFeaturedTextC2(
     val context = LocalContext.current
     val isSeries = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
     val lineColor = NuvioTheme.colors.TextPrimary.copy(alpha = 0.64f)
+    val new123 = com.nuvio.tv.NuvioCFeatures.FEATURED_LOOK_123 // [fork] round 123
     Column(verticalArrangement = Arrangement.Bottom) {
         // context line
         val first = info?.contextTag?.takeIf { it.isNotBlank() && com.nuvio.tv.NuvioCFeatures.FEATURED_CONTEXT_TAGS }
@@ -2485,7 +2496,7 @@ private fun NuvioCFeaturedTextC2(
                 if (live != null) withStyle(SpanStyle(color = accent)) { append(live) }
                 if (rest != null) {
                     if (live != null) withStyle(SpanStyle(color = if (split) restColor.copy(alpha = 0.45f) else accent)) {
-                        append(com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.SEPARATOR)
+                        append(if (new123) "  \u2022  " else com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.SEPARATOR) // [fork] round 123: the thicker dot
                     }
                     withStyle(SpanStyle(color = restColor)) { append(rest) }
                 }
@@ -2528,9 +2539,10 @@ private fun NuvioCFeaturedTextC2(
         } else NuvioCLateLine108(item.id, tagline != null, slideIn108) {
             Spacer(Modifier.height(8.dp))
             CompositionLocalProvider(com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineSize provides (13f to 18f)) {
-                com.nuvio.tv.ui.screens.detail.NuvioCTagline(tagline = tagline.orEmpty(), widthFraction = 0.95f)
+                com.nuvio.tv.ui.screens.detail.NuvioCTagline(tagline = tagline.orEmpty(), widthFraction = if (new123) com.nuvio.tv.ui.screens.detail.NuvioCHero123.TEXT_WIDTH else 0.95f)
             }
         }
+        if (new123) { NuvioCFeaturedLines123(item, info, isSeries, slideIn108); return@Column } // [fork] round 123: facts, genres, two lines of synopsis
         // ratings | quality badges (ratings space held while MDBList answers, so nothing jumps)
         val holdRatings = !ready105 && ratings == null && com.nuvio.tv.ui.screens.detail.rememberNuvioCRatingsHold(ratingsPending, item.id)
         val showRatings = ratings != null || holdRatings
@@ -2619,7 +2631,7 @@ private fun NuvioCFeaturedTextC2(
 
 /** [fork] round 108 FEATURED_FIRST_108: a line of the block. There from the slide's first frame = drawn at once; later = it opens its space and fades in. */
 @Composable
-private fun NuvioCLateLine108(key: Any?, visible: Boolean, slideIn: Boolean, content: @Composable () -> Unit) {
+internal fun NuvioCLateLine108(key: Any?, visible: Boolean, slideIn: Boolean, content: @Composable () -> Unit) {
     if (!slideIn) { if (visible) content(); return }
     val state = remember(key) { androidx.compose.animation.core.MutableTransitionState(visible) }
     state.targetState = visible

@@ -152,6 +152,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Home rows, hero | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`), `ui/components/HeroCarousel.kt` |
 | Featured carousel | `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`, rules `core/nuvioc/NuvioCRound88Rules.kt`, `NuvioCRound90Rules.kt`, `NuvioCRound91Rules.kt` |
 | Card sizes, posters | `ui/components/NuvioCCardSize.kt`, `ContentCard.kt`, `PosterCardDefaults.kt` |
+| Details hero look, shared with the carousel | `ui/screens/detail/NuvioCHero123.kt`, `HeroSection.kt`, `NuvioCQualityLine.kt`, `ui/screens/home/NuvioCFeatured123.kt`, rules `core/nuvioc/NuvioCRound123Rules.kt` |
 | Details page, opening speed | `ui/screens/detail/MetaDetailsScreen.kt`, `HeroSection.kt`, `NuvioCDetail*.kt`, `NuvioCDetailOpen.kt`, `MetaDetailsViewModel.kt` |
 | Details episodes row | `MetaDetailsScreen.kt` (`EPISODE_ROW_V74`), `EpisodesSection.kt` |
 | Quality badges, editions | `data/quality/`, `ui/screens/detail/NuvioCQualityLine.kt`, logos `res/drawable/nuvio_c_logo_*.xml` |

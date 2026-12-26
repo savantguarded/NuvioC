@@ -130,10 +130,10 @@ fun CollectionSection(
         if (!title.isNullOrBlank()) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                style = nuvioCRowTitle123(),
                 color = NuvioTheme.colors.TextPrimary,
                 modifier = Modifier
-                    .padding(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, end = com.nuvio.tv.ui.components.nuvioCDetailMargin, bottom = NuvioTheme.spacing.sm) // [fork] page margin
+                    .padding(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, end = com.nuvio.tv.ui.components.nuvioCDetailMargin, bottom = NuvioTheme.spacing.sm).nuvioCSameHeight123() // [fork] page margin; round 123
             )
         }
         com.nuvio.tv.ui.components.NuvioCGlideRow107(com.nuvio.tv.ui.components.nuvioCDetailMargin) { // [fork] round 107 FOCUS_GLIDE_MORE_107

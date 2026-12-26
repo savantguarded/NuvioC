@@ -20,6 +20,7 @@ import com.nuvio.tv.domain.model.RottenTomatoesStatus
 import com.nuvio.tv.ui.theme.NuvioTheme
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun MDBListRatingsRow(
@@ -29,7 +30,8 @@ fun MDBListRatingsRow(
     order: List<String> = MDBListSettings.DEFAULT_RATING_ORDER,
     iconSize: Dp = NuvioTheme.spacing.xl,
     fitOneLine: Boolean = false, // [fork] round 38 roulette_ratings_all: one line, as many whole badges as fit
-    nuvioCV62: Boolean = false // [fork] round 62 ratings_row_v62 (details hero): even icons, tabular digits, TMDB whole, 16 dp gaps
+    nuvioCV62: Boolean = false, // [fork] round 62 ratings_row_v62 (details hero): even icons, tabular digits, TMDB whole, 16 dp gaps
+    nuvioCSmall: Boolean = false // [fork] round 123: beside the buttons: 14 dp marks, 11 sp, 12 dp gaps
 ) {
     // [fork] round 65 ratings_line_everywhere: every ratings line (Home hero, Featured, Roulette, OSD About, loading,
     // post-play) uses the details hero's round 62 look
@@ -51,12 +53,12 @@ fun MDBListRatingsRow(
 
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(if (nuvioCV62) 16.dp else 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (nuvioCSmall) 12.dp else if (nuvioCV62) 16.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         orderedProviders.forEach { provider ->
             val rating = getRatingValue(ratings, provider) ?: return@forEach
-            RatingBadge(provider = provider, rating = rating, ratings = ratings, iconSize = iconSize, nuvioCV62 = nuvioCV62)
+            RatingBadge(provider = provider, rating = rating, ratings = ratings, iconSize = iconSize, nuvioCV62 = nuvioCV62, nuvioCSmall = nuvioCSmall)
         }
     }
 }
@@ -97,14 +99,15 @@ private fun RatingBadge(
     rating: Double,
     ratings: MDBListRatings,
     iconSize: Dp = NuvioTheme.spacing.xl,
-    nuvioCV62: Boolean = false
+    nuvioCV62: Boolean = false,
+    nuvioCSmall: Boolean = false // [fork] round 123
 ) {
     // [fork] round 62: square marks 16 dp, the wide IMDb mark 13 dp tall (26 dp box), so all read the same size
-    val squareIconSize = if (nuvioCV62) 16.dp else iconSize * 0.75f
+    val squareIconSize = if (nuvioCSmall) 14.dp else if (nuvioCV62) 16.dp else iconSize * 0.75f
 
     val context = LocalContext.current
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (nuvioCSmall) 4.5.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val iconRes = when (provider) {
@@ -135,13 +138,13 @@ private fun RatingBadge(
         AsyncImage(
             model = model,
             contentDescription = null,
-            modifier = if (nuvioCV62 && provider == "imdb") Modifier.size(width = 26.dp, height = 13.dp) else Modifier.size(if (provider == "imdb") iconSize else squareIconSize), // [fork] round 62
+            modifier = if (nuvioCSmall && provider == "imdb") Modifier.size(width = 23.dp, height = 11.5.dp) else if (nuvioCV62 && provider == "imdb") Modifier.size(width = 26.dp, height = 13.dp) else Modifier.size(if (provider == "imdb") iconSize else squareIconSize), // [fork] round 62
             contentScale = ContentScale.Fit
         )
         Text(
             text = if (nuvioCV62 && provider == "tmdb") kotlin.math.round(rating).toInt().toString() else formatMDBListRating(provider, rating),
-            style = if (nuvioCV62) MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum") else MaterialTheme.typography.labelMedium,
-            color = NuvioTheme.extendedColors.textSecondary
+            style = if (nuvioCSmall) MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum", fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp) else if (nuvioCV62) MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum") else MaterialTheme.typography.labelMedium,
+            color = if (nuvioCSmall) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.82f) else NuvioTheme.extendedColors.textSecondary
         )
     }
 }

@@ -278,7 +278,12 @@ internal fun nuvioCLabels64(labels: List<String>): List<String> {
  * already drawn moves.
  */
 @Composable
-internal fun NuvioCQualityLine(meta: Meta, modifier: Modifier = Modifier, lead: String? = null) {
+internal fun NuvioCQualityLine(
+    meta: Meta,
+    modifier: Modifier = Modifier,
+    lead: String? = null,
+    nuvioCFacts: List<com.nuvio.tv.core.nuvioc.NuvioCRound123Rules.Fact>? = null // [fork] round 123: the whole facts line, with dots
+) {
     if (!NuvioCFeatures.DETAIL_QUALITY_LINE) return
     val vm: NuvioCQualityViewModel = hiltViewModel()
     val title = remember(meta.id, meta.imdbId, meta.released, meta.videos.size) { meta.nuvioCQualityTitle() }
@@ -287,7 +292,7 @@ internal fun NuvioCQualityLine(meta: Meta, modifier: Modifier = Modifier, lead: 
     val rating = if (NuvioCFeatures.QUALITY_LINE_RATING && !v61) meta.ageRating?.trim()?.takeIf { it.isNotBlank() } else null
     val leadText = if (v61) lead?.takeIf { it.isNotBlank() } else null
     val first = remember(meta.id) { vm.initial(title) }
-    if (first == QualityLineState.Absent && rating == null && leadText == null) return
+    if (first == QualityLineState.Absent && rating == null && leadText == null && nuvioCFacts.isNullOrEmpty()) return
     LaunchedEffect(title) { if (first != QualityLineState.Absent) vm.bind(title) }
     val held by vm.state.collectAsState()
     val state = held?.takeIf { it.first == meta.id }?.second ?: first
@@ -320,6 +325,10 @@ internal fun NuvioCQualityLine(meta: Meta, modifier: Modifier = Modifier, lead: 
     val fade = remember(meta.id, quality) { Animatable(if (quality == null || state == first) 1f else 0f) }
     LaunchedEffect(fade) { if (fade.value < 1f) fade.animateTo(1f, tween(220)) }
 
+    if (nuvioCFacts != null) { // [fork] round 123 DETAILS_HERO_123
+        NuvioCFactsRow123(nuvioCFacts, modifier, quality.orEmpty(), dim, editions, { fade.value * if (dim) QL_DIM_ALPHA else 1f }, { edFade.value })
+        return
+    }
     Row(modifier.height(lineHeight), verticalAlignment = Alignment.CenterVertically) {
         if (leadText != null) {
             if (NuvioCFeatures.QUALITY_LINE_V63) { // round 63: more room around the dot between year and runtime
@@ -422,7 +431,7 @@ internal fun nuvioCDtsSuffix(label: String): String? = when (label) {
  * first, 0 never. Children that stay keep their order.
  */
 @Composable
-private fun DropRow(ranks: List<Int>, content: @Composable () -> Unit) {
+internal fun DropRow(ranks: List<Int>, content: @Composable () -> Unit) {
     Layout(content = content) { measurables, constraints ->
         val gap = QL_GAP_63.roundToPx()
         val placeables = measurables.map { it.measure(Constraints()) }

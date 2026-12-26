@@ -2054,4 +2054,18 @@ object NuvioCFeatures {
     const val CONTROLS_LIGHT_122 = true
     /** Settings, Diagnostics: "Last player opening", the slowest frame as the controls and each panel opened. */
     const val OSD_TRACE_122 = true
+
+    // ---- Round 123 (2026-12-26) ----
+    /** Details: logo, tagline, facts and badges on one line, genre pills, a wider synopsis, then smaller buttons with the ratings on their right. */
+    const val DETAILS_HERO_123 = true
+    /** Details: while Play is focused, a small arrow says there is more below. */
+    const val DETAILS_ARROW_123 = true
+    /** Details: a soft fade along the bottom of the picture, light over a background trailer. */
+    const val DETAILS_FOOT_FADE_123 = true
+    /** Details, awards: the laurels stand close to their text. */
+    const val LAURELS_CLOSE_123 = true
+    /** Details, rows: smaller row titles, season tabs and episode titles; every height stays. */
+    const val DETAILS_ROWS_TEXT_123 = true
+    /** Home, Featured carousel: the details page's new order and buttons. */
+    const val FEATURED_LOOK_123 = true
 }

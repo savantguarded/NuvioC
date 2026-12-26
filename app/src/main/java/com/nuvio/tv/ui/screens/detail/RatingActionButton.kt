@@ -70,6 +70,8 @@ internal fun RatingActionButton(
     var shown by remember { mutableStateOf(rating) }
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(percent = 50)
+    val nuvioCLook = nuvioCButtonLook123(rated) // [fork] round 123
+    val nuvioCUp = LocalNuvioCHeroUp123.current ?: FocusRequester.Cancel // [fork] round 123: up to the cut synopsis
     val label = rating?.let { stringResource(R.string.rating_value, formatRating(it)) }
         ?: stringResource(R.string.rating_rate)
     val description = "${stringResource(R.string.rating_your_rating)}, $label"
@@ -90,19 +92,19 @@ internal fun RatingActionButton(
                 focused = state.isFocused
                 if (state.isFocused) onFocused()
             }
-            .focusProperties { up = FocusRequester.Cancel }
+            .focusProperties { up = nuvioCUp }
             // [fork] detail_focus_label: the same small name over the button as the other detail buttons
-            .nuvioCFocusLabel(focused, stringResource(R.string.rating_your_rating), enabled = com.nuvio.tv.NuvioCFeatures.DETAIL_FOCUS_LABEL, above = true, osdDim = false)
+            .nuvioCFocusLabel(focused, stringResource(if (nuvioCLook != null && !rated) R.string.rating_rate else R.string.rating_your_rating), enabled = com.nuvio.tv.NuvioCFeatures.DETAIL_FOCUS_LABEL, above = nuvioCLook == null, osdDim = false)
             .semantics {
                 role = Role.Button
                 contentDescription = description
             },
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = NuvioTheme.colors.Secondary,
-            contentColor = NuvioTheme.colors.TextPrimary,
-            focusedContentColor = NuvioTheme.colors.OnSecondary
+            containerColor = nuvioCLook?.container ?: NuvioTheme.colors.BackgroundCard,
+            focusedContainerColor = nuvioCLook?.focused ?: NuvioTheme.colors.Secondary,
+            contentColor = if (nuvioCLook != null) androidx.compose.ui.graphics.Color.White else NuvioTheme.colors.TextPrimary,
+            focusedContentColor = if (nuvioCLook != null) androidx.compose.ui.graphics.Color.White else NuvioTheme.colors.OnSecondary
         ),
         border = ClickableSurfaceDefaults.border(
             focusedBorder = Border(
@@ -122,14 +124,14 @@ internal fun RatingActionButton(
                         easing = NuvioMotion.tokens.easings.standard
                     )
                 )
-                .padding(horizontal = if (rated) 16.dp else 0.dp),
+                .padding(horizontal = if (rated) (if (nuvioCLook != null) 12.dp else 16.dp) else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = if (rated) Icons.Rounded.Star else Icons.Rounded.StarOutline,
                 contentDescription = null,
-                tint = if (rated && !focused) NuvioTheme.colors.Secondary else LocalContentColor.current,
+                tint = if (nuvioCLook != null) (if (focused) nuvioCLook.focusedContent else nuvioCLook.content) else if (rated && !focused) NuvioTheme.colors.Secondary else LocalContentColor.current,
                 modifier = Modifier
                     .size(NuvioCHeroRow65.vectorGlyph) // [fork] round 65
                     .graphicsLayer {

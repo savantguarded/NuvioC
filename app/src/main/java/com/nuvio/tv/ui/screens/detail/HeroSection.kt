@@ -65,6 +65,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.tv.material3.Border
@@ -108,6 +109,8 @@ import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.painter.Painter
@@ -173,11 +176,18 @@ fun HeroContentSection(
     onNuvioCBell: () -> Unit = {}, // [fork]
     nuvioCGraphAvailable: Boolean = false, // [fork] round 65 series_graph
     onNuvioCGraph: () -> Unit = {}, // [fork]
-    nuvioCGraphFocusRequester: FocusRequester? = null // [fork]
+    nuvioCGraphFocusRequester: FocusRequester? = null, // [fork]
+    nuvioCMoreBelow: () -> Boolean = { false } // [fork] round 123: something stands below (the small arrow)
 ) {
     val context = LocalContext.current
     // [fork] Nuvio C dimming over a background trailer (Apple TV look), full brightness when the synopsis is focused
     var nuvioCSynopsisFocused by remember(meta.id) { mutableStateOf(false) }
+    // [fork] round 123 DETAILS_HERO_123
+    val nuvioCFocus123 = remember { NuvioCHeroFocus123() }
+    val nuvioCArrow = rememberNuvioCArrow123(nuvioCFocus123, isTrailerPlaying, nuvioCMoreBelow)
+    val nuvioCSynopsisRequester = remember { FocusRequester() }
+    var nuvioCSynopsisCut by remember { mutableStateOf(false) }
+    val nuvioCLogoGap = if (com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) NuvioCHero123.LOGO_GAP else NuvioTheme.spacing.lg
     val nuvioCTextAlpha = animateFloatAsState( // [fork] State, read at draw time
         targetValue = if (nuvioCBackgroundTrailer && !nuvioCSynopsisFocused) (if (com.nuvio.tv.NuvioCFeatures.TRAILER_BLOCK_DIM) NUVIO_C_BLOCK_ALPHA_61 else NUVIO_C_DETAIL_TEXT_ALPHA) else 1f, // [fork] round 61 trailer_block_dim: one level for the whole block
         animationSpec = tween(300),
@@ -271,7 +281,7 @@ fun HeroContentSection(
         label = "logoHeight"
     )
     val logoBottomPadding by animateDpAsState(
-        targetValue = if (isTrailerPlaying && !hideLogoDuringTrailer) NuvioTheme.spacing.xl else NuvioTheme.spacing.lg,
+        targetValue = if (isTrailerPlaying && !hideLogoDuringTrailer) NuvioTheme.spacing.xl else nuvioCLogoGap,
         animationSpec = tween(600),
         label = "logoPadding"
     )
@@ -291,10 +301,10 @@ fun HeroContentSection(
     // [fork] logo weight: same visual weight for every logo (Apple TV style), official sizes over a trailer.
     // Box size snaps when the logo loads (aspect known) and animates only when the trailer starts / stops.
     var nuvioCLogoAspect by remember(meta.logo) { mutableStateOf(com.nuvio.tv.ui.components.NuvioCLogoSize.known(meta.logo)) }
-    val nuvioCLogoNormal = com.nuvio.tv.ui.components.NuvioCLogoSize.DETAIL.sizeFor(nuvioCLogoAspect)
+    val nuvioCLogoNormal = (if (com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) com.nuvio.tv.ui.components.NuvioCLogoSize.DETAIL_123 else com.nuvio.tv.ui.components.NuvioCLogoSize.DETAIL).sizeFor(nuvioCLogoAspect)
     val nuvioCTrailerLogoWidth = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - com.nuvio.tv.ui.components.nuvioCDetailMargin * 2) * 0.25f
     val nuvioCLogoTargetW = if (isTrailerPlaying) nuvioCTrailerLogoWidth else nuvioCLogoNormal.width
-    val nuvioCLogoTargetH = if (isTrailerPlaying) 60.dp else nuvioCLogoNormal.height + NuvioTheme.spacing.lg
+    val nuvioCLogoTargetH = if (isTrailerPlaying) 60.dp else nuvioCLogoNormal.height + nuvioCLogoGap
     val nuvioCLogoW = remember { androidx.compose.animation.core.Animatable(nuvioCLogoTargetW, androidx.compose.ui.unit.Dp.VectorConverter) }
     val nuvioCLogoH = remember { androidx.compose.animation.core.Animatable(nuvioCLogoTargetH, androidx.compose.ui.unit.Dp.VectorConverter) }
     val nuvioCLastTrailer = remember { mutableStateOf(isTrailerPlaying) }
@@ -313,7 +323,8 @@ fun HeroContentSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(heroHeight),
+            .height(heroHeight)
+            .then(if (com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) Modifier.nuvioCArrow123 { nuvioCArrow.value } else Modifier), // [fork] round 123
         verticalArrangement = Arrangement.Bottom
     ) {
         Column(
@@ -398,9 +409,21 @@ fun HeroContentSection(
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                     }
                 ) {
+                    if (com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) NuvioCHeroText123( // [fork] round 123
+                        meta = meta,
+                        tagline = nuvioCTagline,
+                        alpha = { nuvioCTextAlpha.value },
+                        synopsisAlpha = nuvioCSynAlpha,
+                        synopsisRequester = nuvioCSynopsisRequester,
+                        playRequester = playButtonFocusRequester.takeIf { isPlayEnabled },
+                        onSynopsisFocus = { nuvioCSynopsisFocused = it },
+                        onFocused = onHeroActionFocused,
+                        onShowFullDescription = onShowFullDescription,
+                        onTruncationChanged = { nuvioCSynopsisCut = it; onTruncationChanged(it) }
+                    )
                     // [fork] tagline: between the logo and Play, details text style, one line (two if long),
                     // hidden with the buttons while a trailer plays; absent = no gap at all.
-                    if (com.nuvio.tv.NuvioCFeatures.DETAIL_TAGLINE && !nuvioCTagline.isNullOrBlank()) {
+                    if (!com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123 && com.nuvio.tv.NuvioCFeatures.DETAIL_TAGLINE && !nuvioCTagline.isNullOrBlank()) {
                         NuvioCTagline( // [fork] style A: italic, hanging quotes, synopsis width
                             tagline = nuvioCTagline,
                             widthFraction = if (com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled) com.nuvio.tv.ui.components.NuvioCHeroSpec.DETAIL_TEXT_FRACTION else 0.6f,
@@ -409,9 +432,13 @@ fun HeroContentSection(
                     }
                     // [fork] detail_focus_label: room for the focused button's name above the row; the hero is
                     // bottom-aligned, so this lifts the logo / tagline and leaves everything below where it was.
-                    if (com.nuvio.tv.NuvioCFeatures.DETAIL_FOCUS_LABEL) {
+                    if (com.nuvio.tv.NuvioCFeatures.DETAIL_FOCUS_LABEL && !com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) {
                         Spacer(modifier = Modifier.height(if (shouldShowLogo || (com.nuvio.tv.NuvioCFeatures.DETAIL_TAGLINE && !nuvioCTagline.isNullOrBlank())) 7.dp else 12.dp))
                     }
+                    NuvioCHeroButtons123( // [fork] round 123: the ratings on the right of the same line
+                        up = nuvioCSynopsisRequester.takeIf { nuvioCSynopsisCut && !meta.description?.nuvioCCleanSynopsis().isNullOrBlank() },
+                        ratings = { NuvioCHeroRatings123(meta, mdbListRatings, mdbListRatingOrder, nuvioCRatingsPending, hideMetaInfoImdb, tmdbRating) { nuvioCTextAlpha.value } }
+                    ) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(NuvioCHeroRow65.gap), // [fork] round 65 hero_row_v65
                         verticalAlignment = Alignment.CenterVertically
@@ -419,7 +446,7 @@ fun HeroContentSection(
                         NuvioCLift(nuvioCBlockLift) { // [fork] round 61 trailer_block_dim: focused button back to full
                             val nuvioCIdle = LocalNuvioCTrailerIdle.current // [fork] round 105 TRAILER_IDLE_FULL_105
                             PlayButton(
-                                modifier = Modifier.onFocusChanged { nuvioCIdle?.playFocused = it.hasFocus },
+                                modifier = Modifier.onFocusChanged { nuvioCIdle?.playFocused = it.hasFocus; nuvioCFocus123.play = it.hasFocus },
                                 text = if (isPlayEnabled) nextToWatch?.displayText else stringResource(R.string.playback_unavailable),
                                 enabled = isPlayEnabled,
                                 onClick = onPlayClick,
@@ -439,9 +466,10 @@ fun HeroContentSection(
                                 ActionIconButton(
                                     // [fork] round 87 SHUFFLE_KEEP_PICK: on = shuffle glyph (white, selected) that opens the selector
                                     icon = if (episodeShuffle.enabled && !com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK) Icons.Default.Stop else null,
-                                    painter = if (episodeShuffle.enabled && !com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK) null else androidx.compose.ui.res.painterResource(R.drawable.nuvio_c_ic_shuffle),
+                                    painter = if (episodeShuffle.enabled && !com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK) null else androidx.compose.ui.res.painterResource(if (com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123 && episodeShuffle.enabled) R.drawable.nuvio_c_ic_shuffle_on else R.drawable.nuvio_c_ic_shuffle),
                                     contentDescription = stringResource(when {
                                         !episodeShuffle.enabled -> R.string.random_episode_title
+                                        com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123 -> R.string.nuvio_c_hero_shuffle_on // [fork] round 123: the names say how things stand
                                         com.nuvio.tv.NuvioCFeatures.SHUFFLE_KEEP_PICK -> R.string.nuvio_c_shuffle_change_episode
                                         else -> R.string.shuffle_stop
                                     }),
@@ -473,13 +501,13 @@ fun HeroContentSection(
 
                         NuvioCLift(nuvioCBlockLift) { // [fork] round 61 trailer_block_dim: focused button back to full
                             ActionIconButton(
-                                icon = if (isInLibrary) Icons.Default.Bookmark else null, // official beta.6: bookmark
-                                painter = if (!isInLibrary) {
+                                icon = if (isInLibrary) Icons.Default.Bookmark else if (com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) Icons.Outlined.BookmarkBorder else null, // official beta.6: bookmark; [fork] round 123: outlined when not in it
+                                painter = if (!isInLibrary && !com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) {
                                     libraryAddPainter
                                 } else {
                                     null
                                 },
-                                contentDescription = if (isInLibrary) stringResource(R.string.hero_remove_from_library) else stringResource(R.string.hero_add_to_library),
+                                contentDescription = if (com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) stringResource(if (isInLibrary) R.string.nuvio_c_hero_library_on else R.string.nuvio_c_hero_library_off) else if (isInLibrary) stringResource(R.string.hero_remove_from_library) else stringResource(R.string.hero_add_to_library),
                                 // [fork] detail_plus_picker: click opens the library list, hold does the one-step add/remove
                                 onClick = if (com.nuvio.tv.NuvioCFeatures.DETAIL_PLUS_PICKER) onLibraryLongPress else onToggleLibrary,
                                 onLongPress = if (com.nuvio.tv.NuvioCFeatures.DETAIL_PLUS_PICKER) onToggleLibrary else onLibraryLongPress,
@@ -495,10 +523,14 @@ fun HeroContentSection(
                                 ActionIconButton(
                                     icon = if (isMovieWatched) {
                                         Icons.Default.Visibility
+                                    } else if (com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) {
+                                        Icons.Outlined.Visibility // [fork] round 123: outlined, no struck-out eye
                                     } else {
                                         Icons.Default.VisibilityOff
                                     },
-                                    contentDescription = if (isMovieWatched) {
+                                    contentDescription = if (com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) {
+                                        stringResource(if (isMovieWatched) R.string.nuvio_c_hero_watched_on else R.string.nuvio_c_hero_watched_off)
+                                    } else if (isMovieWatched) {
                                         stringResource(R.string.hero_mark_unwatched)
                                     } else {
                                         stringResource(R.string.hero_mark_watched)
@@ -563,7 +595,9 @@ fun HeroContentSection(
                             }
                         }
                     }
+                    } // [fork] round 123: end of NuvioCHeroButtons123
 
+                    if (!com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) { // [fork] round 123: the older lines under the buttons
                     if (com.nuvio.tv.NuvioCFeatures.HERO_FACTS_ABOVE && !(com.nuvio.tv.NuvioCFeatures.DETAIL_EMPTY_FACTS && nuvioCHeroFactsEmpty(meta))) { // [fork] round 43 hero_facts_above; round 69: no line (or gap) with nothing to show
                         Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
                         Box(modifier = Modifier.nuvioCFade { nuvioCTextAlpha.value }) {
@@ -640,6 +674,7 @@ fun HeroContentSection(
                         showFullReleaseDate = showFullReleaseDate,
                         tmdbRating = tmdbRating
                     ) }
+                    } else Spacer(Modifier.height(NuvioCHero123.FOOT - NuvioTheme.spacing.lg)) // [fork] round 123
                 }
             }
         }
@@ -681,6 +716,9 @@ internal fun PlayButton(
     }
     val playPainter = rememberRawSvgPainter(rawIconRes = com.nuvio.tv.R.raw.ic_player_play)
     val nuvioCPill = com.nuvio.tv.ui.components.rememberNuvioCPillScale() // [fork] pill_focus_growth
+    val nuvioCNew = LocalNuvioCHero123.current // [fork] round 123: 36 dp pill
+    val nuvioCUp = LocalNuvioCHeroUp123.current ?: FocusRequester.Cancel // [fork] round 123
+    val nuvioCLook = nuvioCButtonLook123(on = false) // [fork] round 123
 
     Button(
         enabled = enabled,
@@ -692,6 +730,7 @@ internal fun PlayButton(
             }
         },
         modifier = modifier
+            .then(if (nuvioCNew) Modifier.height(NuvioCHero123.BUTTON) else Modifier) // [fork] round 123
             .then(nuvioCPill?.modifier ?: Modifier) // [fork] pill_focus_growth
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged {
@@ -731,7 +770,7 @@ internal fun PlayButton(
                 }
                 false
             }
-            .focusProperties { up = FocusRequester.Cancel }
+            .focusProperties { up = nuvioCUp }
             .then(
                 if (text == null) {
                     Modifier.semantics { this.contentDescription = playFallbackLabel }
@@ -740,10 +779,10 @@ internal fun PlayButton(
                 }
             ),
         colors = if (nuvioCSecondary) ButtonDefaults.colors(
-            containerColor = NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = NuvioTheme.colors.Secondary,
-            contentColor = NuvioTheme.colors.TextPrimary,
-            focusedContentColor = NuvioTheme.colors.OnSecondary
+            containerColor = nuvioCLook?.container ?: NuvioTheme.colors.BackgroundCard,
+            focusedContainerColor = nuvioCLook?.focused ?: NuvioTheme.colors.Secondary,
+            contentColor = nuvioCLook?.content ?: NuvioTheme.colors.TextPrimary,
+            focusedContentColor = nuvioCLook?.focusedContent ?: NuvioTheme.colors.OnSecondary
         ) else ButtonDefaults.colors(
             containerColor = androidx.compose.ui.graphics.Color.White,
             focusedContainerColor = androidx.compose.ui.graphics.Color.White,
@@ -775,7 +814,7 @@ internal fun PlayButton(
             Icon(
                 painter = nuvioCIcon ?: playPainter,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(if (nuvioCNew) (if (nuvioCIcon == null) NuvioCHero123.PLAY_ICON else 17.dp) else 18.dp) // [fork] round 123
             )
             AnimatedVisibility(
                 visible = text != null,
@@ -784,7 +823,8 @@ internal fun PlayButton(
             ) {
                 Text(
                     text = text ?: "",
-                    style = MaterialTheme.typography.labelLarge
+                    style = if (nuvioCNew) MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp, lineHeight = 18.sp, letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium) else MaterialTheme.typography.labelLarge, // [fork] round 123
+                    maxLines = if (nuvioCNew) 1 else Int.MAX_VALUE
                 )
             }
         }
@@ -801,6 +841,8 @@ private fun ActionIconButtonPainter(
     enabled: Boolean = true
 ) {
     var nuvioCFocused by remember { mutableStateOf(false) } // [fork] detail_focus_label
+    val nuvioCUp = LocalNuvioCHeroUp123.current ?: FocusRequester.Cancel // [fork] round 123
+    val nuvioCLook = nuvioCButtonLook123(on = false) // [fork] round 123
     IconButton(
         onClick = onClick,
         enabled = enabled,
@@ -811,12 +853,12 @@ private fun ActionIconButtonPainter(
                 if (state.isFocused) onFocused()
             }
             .nuvioCDetailFocusLabel(nuvioCFocused, contentDescription) // [fork] detail_focus_label
-            .focusProperties { up = FocusRequester.Cancel },
+            .focusProperties { up = nuvioCUp },
         colors = IconButtonDefaults.colors(
-            containerColor = NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = NuvioTheme.colors.Secondary,
-            contentColor = NuvioTheme.colors.TextPrimary,
-            focusedContentColor = NuvioTheme.colors.OnSecondary
+            containerColor = nuvioCLook?.container ?: NuvioTheme.colors.BackgroundCard,
+            focusedContainerColor = nuvioCLook?.focused ?: NuvioTheme.colors.Secondary,
+            contentColor = nuvioCLook?.content ?: NuvioTheme.colors.TextPrimary,
+            focusedContentColor = nuvioCLook?.focusedContent ?: NuvioTheme.colors.OnSecondary
         ),
         border = IconButtonDefaults.border(
             focusedBorder = Border(
@@ -857,6 +899,8 @@ private fun ActionIconButton(
     var longPressTriggered by remember { mutableStateOf(false) }
     val longPressKeyTracker = rememberLongPressKeyTracker()
     var nuvioCFocused by remember { mutableStateOf(false) } // [fork] detail_focus_label
+    val nuvioCUp = LocalNuvioCHeroUp123.current ?: FocusRequester.Cancel // [fork] round 123
+    val nuvioCLook = nuvioCButtonLook123(on = selected) // [fork] round 123
 
     IconButton(
         onClick = {
@@ -907,14 +951,21 @@ private fun ActionIconButton(
                 }
                 false
             }
-            .focusProperties { up = FocusRequester.Cancel }
+            .focusProperties { up = nuvioCUp }
             .semantics {
                 if (toggleable) {
                     role = Role.Checkbox
                     toggleableState = if (selected) ToggleableState.On else ToggleableState.Off
                 }
             },
-        colors = IconButtonDefaults.colors(
+        colors = if (nuvioCLook != null) IconButtonDefaults.colors( // [fork] round 123: the state stays readable under the focus and while a change is being saved
+            containerColor = nuvioCLook.container,
+            focusedContainerColor = nuvioCLook.focused,
+            contentColor = nuvioCLook.content,
+            focusedContentColor = nuvioCLook.focusedContent,
+            disabledContainerColor = nuvioCLook.container,
+            disabledContentColor = nuvioCLook.content
+        ) else IconButtonDefaults.colors(
             containerColor = if (selected) selectedContainerColor else NuvioTheme.colors.BackgroundCard,
             focusedContainerColor = NuvioTheme.colors.Secondary,
             contentColor = if (selected) selectedContentColor else NuvioTheme.colors.TextPrimary,
@@ -1268,7 +1319,7 @@ private fun MetaInfoDivider() {
 /** [fork] round 27 `detail_focus_label`: the focused round button's name, drawn just above it (same text and timing as the player's). */
 @Composable
 private fun Modifier.nuvioCDetailFocusLabel(focused: Boolean, label: String): Modifier =
-    nuvioCFocusLabel(focused, label, enabled = com.nuvio.tv.NuvioCFeatures.DETAIL_FOCUS_LABEL, above = true, osdDim = false)
+    nuvioCFocusLabel(focused, label, enabled = com.nuvio.tv.NuvioCFeatures.DETAIL_FOCUS_LABEL, above = !LocalNuvioCHero123.current, osdDim = false) // [fork] round 123: below the button
 
 /**
  * [fork] round 43 hero_facts_above: one line under the buttons in place of the two lines under the synopsis.

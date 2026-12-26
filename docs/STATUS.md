@@ -2,12 +2,12 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-25. Published: round 122 (run 51702112059), after round 121 (run 51686403287). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-26. Published: round 122 (run 51702112059). **Round 123 is pushed but NOT built or compiled yet** (owner asked to wait): its first build is the first compile check. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Round 122 (canvas "Nuvio C: Round 122", plan in project doc `round122-plan`): 10 switches ending in `_122`. Tests: `NuvioCRound122Test.kt`. Without a switch: Chapters redraws only the playing row. Certain from code: the Skip button's gaps (ring and card had different corners), Queue rows against the tabs, tabs drawing nothing while loading. Strong, not proven: Concierge to Home on Fade (on the way IN both pages stood for 300 ms and shared one focus requester).
+- Round 123 (canvas "Nuvio C: Details redesign"): 6 switches ending in `_123`, tests `NuvioCRound123Test.kt`. Details hero and Featured carousel in one look. Chosen without asking: the next-episode countdown sits with the genre pills; the shade keeps the theme's colour (the mock tinted it per title); real font weights only in the hero, carousel and row titles.
+- Round 122 (canvas "Nuvio C: Round 122", plan in project doc `round122-plan`): 10 switches ending in `_122`, tests `NuvioCRound122Test.kt`. Strong, not proven: Concierge to Home on Fade (both pages stood for 300 ms and shared one focus requester).
 - More, Info and Queue are windows of their own (Dialog). Whether to move them into the player: decide on Diagnostics, "Last player opening", from the TCL.
-- Round 121: 8 switches ending in `_121`, tests `NuvioCRound121Test.kt`, `NuvioCStreamInfo121Test.kt`. Next's page holds the film (paused) while it looks. A source that still has to be resolved shows the film for a moment.
 - Queue: a film's card waits for the credits or the last 15 s; a show uses the Next episode card's own moment. A queue made in another title goes after a minute of play.
 - Merge of `1.2.0-beta.10` (2026-12-24): nothing dropped; details at commit `7ad0cbb`.
 - Round 119 (canvas "Nuvio C: Round 119", plan in project doc `round119-plan`): 19 switches ending in `_119`. Tests: `NuvioCRound119Test.kt`. `MetaDetailsContent` lost 14 parameters without a switch; `DETAILS_PARTS_119` off reads them at the top again.
@@ -16,7 +16,7 @@ Updated: 2026-12-25. Published: round 122 (run 51702112059), after round 121 (ru
 - Proven for 118: the details page, the player and its event handler are all under Android's 10,000 limit in the released APK (largest screen function 9,493 since round 119, in the details package: little room left, so new code there goes in its own part). Not proven: smoothness on a TV, and why Upcoming was skipped (two causes reasoned, both fixed).
 - Rounds 114 to 117: switches ending in the round's number. Sports asks ESPN one New York day at a time (ranges answer 400).
 - Round 116, causes NOT PROVEN: the skipped first source, the pause after a few seconds. Ask for Diagnostics first (Last skipped source, Last rebuffer).
-- Branch `nuvio-c` = official `1.2.0-beta.10` (merged 2026-12-24) + every fork round through 122.
+- Branch `nuvio-c` = official `1.2.0-beta.10` (merged 2026-12-24) + every fork round through 123.
 - Round 112 (canvas "Nuvio C: Round 112"): switches ending in `_112`. Live TV changes, corners (6 / 10 / 16 dp in fork files) and " · " in place of the round dot have no switch. Tests: `NuvioCRound112Test.kt`, `NuvioCLiveTvTest.kt`.
 - Round 113 (canvas "Nuvio C: Round 113"): five switches ending in `_113`. Tests: `NuvioCRound113Test.kt`.
 - Round 111 (canvas and walkthrough "Nuvio C: Live TV", plan in project doc `live-tv-plan`): Live TV, one switch `LIVE_TV_111`. Tests: `NuvioCLiveTvTest.kt`. Written without a provider to try it on: nothing in it has played a real stream yet.
@@ -35,12 +35,14 @@ Updated: 2026-12-25. Published: round 122 (run 51702112059), after round 121 (ru
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
-## Still to check on the TV (round 122), riskiest first
-- Tabs in Queue, Info, Episodes, Sources: moving across, Left / Right from a list, Down back in, OK, Back. A person opened from Cast and back.
-- Queue: opens on its first row; OK, Right, OK takes out; holding OK; a show picked in Library; the count on the button.
-- Concierge from Home and back on Fade. Page order: all three styles, a hidden page, another TV, another profile.
-- Details: reviews with and without Trakt, Show / Episode, Information, late rows with the highlight on them.
-- Loading page: file name, a skipped source, Next. Skip button with and without the controls, in HDR.
+## Still to check on the TV (round 123), riskiest first
+- Focus: Up from Play and from the last button to a cut synopsis and back down; Up from season tabs, episodes and Cast (film) lands on Play; Down from any button; Back from the player.
+- All buttons on a show with every rating: do the ratings still fit on the line? A profile without MDBList.
+- Background and full-screen trailer: the logo's move, the foot fade, the arrow gone. Season tabs, episode row and scrolling exactly where they were.
+- Carousel: late ratings, tagline and certificate; Continue Watching unmoved.
+
+## Still to check on the TV (round 122)
+- See this file at commit `65cd0e0`.
 
 ## Still to check on the TV (round 121)
 - See this file at commit `34fde22`.

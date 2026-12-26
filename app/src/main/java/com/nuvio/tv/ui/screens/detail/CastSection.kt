@@ -279,9 +279,9 @@ fun CastSection(
         if (hasTitle) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                style = nuvioCRowTitle123(),
                 color = NuvioTheme.colors.TextPrimary,
-                modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin) // [fork] page margin
+                modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin).nuvioCSameHeight123() // [fork] page margin; round 123
             )
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
         }

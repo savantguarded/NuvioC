@@ -1597,7 +1597,7 @@ private fun MetaDetailsContent(
     val selectedSeasonFocusRequester = remember { FocusRequester() }
     val heroPlayButtonFocusRequester = remember { FocusRequester() }
     var synopsisTruncated by remember(meta.id, meta.description) { mutableStateOf(false) }
-    val heroPlayFocusRequester = if (synopsisTruncated || !(shufflePoolEmpty || isPlayEnabled)) null else heroPlayButtonFocusRequester
+    val heroPlayFocusRequester = if ((synopsisTruncated && !com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) /* [fork] round 123: the synopsis stands above the buttons */ || !(shufflePoolEmpty || isPlayEnabled)) null else heroPlayButtonFocusRequester
     val randomEpisodeFocusRequester = remember { FocusRequester() }
     val castTabFocusRequester = remember { FocusRequester() }
     val moreLikeTabFocusRequester = remember { FocusRequester() }
@@ -3036,7 +3036,9 @@ private fun MetaDetailsContent(
             item(key = "hero", contentType = "hero") {
                 Box(modifier = Modifier.bringIntoViewResponder(heroNoScrollResponder)
                     .then(if (NuvioCDetailSmooth.enabled) Modifier.onSizeChanged { nuvioCHeroSize.px = it.height } else Modifier)) { // [fork]
+                    NuvioCHeroScope123(com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) { // [fork] round 123
                     HeroContentSection(
+                        nuvioCMoreBelow = { listState.canScrollForward }, // [fork] round 123
                         meta = meta,
                         nextEpisode = nextEpisode,
                         nextToWatch = nextToWatch,
@@ -3130,6 +3132,7 @@ private fun MetaDetailsContent(
                         onNuvioCGraph = { nuvioCLoadGraph(); nuvioCShowGraph = true }, // [fork]
                         nuvioCGraphFocusRequester = nuvioCGraphFocus // [fork]
                     )
+                    }
                 }
             }
 
@@ -4351,6 +4354,7 @@ private fun BackdropLayer(
             modifier = Modifier
                 .fillMaxSize()
                 .drawLeftGradient(leftGradient) { gradientAlphaState.value }
+                .nuvioCFootFade123(NuvioTheme.colors.Background) { gradientAlphaState.value } // [fork] round 123
         )
     }
 }

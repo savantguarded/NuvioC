@@ -129,9 +129,9 @@ fun EpisodeRatingsSection(
         if (hasTitle) {
             Text(
                 text = title,
-                style = if (com.nuvio.tv.NuvioCFeatures.DETAIL_ROWS_V64) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, // [fork] round 64: one header style
+                style = if (com.nuvio.tv.NuvioCFeatures.DETAIL_ROWS_V64) nuvioCRowTitle123() else MaterialTheme.typography.titleMedium, // [fork] round 64: one header style
                 color = NuvioTheme.colors.TextPrimary,
-                modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin) // [fork] page margin
+                modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin).nuvioCSameHeight123() // [fork] page margin; round 123
             )
         }
 
