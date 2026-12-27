@@ -162,6 +162,7 @@ internal fun LayoutConciergeSection(viewModel: NuvioCConciergeSettingsViewModel 
             selectedValues = config.leaveOut.toList(),
             onValuesSelected = { picked ->
                 if (picked.toSet() != config.leaveOut) { NuvioCConciergePrefs.setLeaveOut(context, picked.toSet()); viewModel.chooseAgain() }
+                dialog = null // round 127: Save closes the window
             },
             onDismiss = { dialog = null },
             subtitle = stringResource(R.string.nuvio_c_concierge_set_out_sub)

@@ -36,6 +36,16 @@ class NuvioCRound126Test {
     }
 
     @Test
+    fun `a queued job may ask for a turn inside its own and the next one still gets its turn`() = kotlinx.coroutines.runBlocking {
+        NuvioCStartupQueue.release()
+        val done = kotlinx.coroutines.withTimeoutOrNull(5_000) {
+            val inner = NuvioCStartupQueue.inTurn { kotlinx.coroutines.coroutineScope { NuvioCStartupQueue.inTurn { 1 } } }
+            inner + NuvioCStartupQueue.inTurn { 2 }
+        }
+        assertEquals(3, done)
+    }
+
+    @Test
     fun `sports is the first tab and the rest follow`() {
         assertEquals(listOf("Sports", "Channels", "Guide"), NuvioCLiveNav.TABS)
         val page = Page(5, 30, 0, 6, 0, 1L) { emptyList() }

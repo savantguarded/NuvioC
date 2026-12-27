@@ -2,11 +2,15 @@ package com.nuvio.tv.core.nuvioc
 
 import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.NuvioCPlayback
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -29,9 +33,13 @@ object NuvioCStartupQueue {
      */
     suspend fun <T> inTurn(afterMs: Long = 0L, maxWaitMs: Long = 45_000L, block: suspend () -> T): T {
         if (!NuvioCFeatures.STARTUP_JOB_QUEUE) return block()
+        if (currentCoroutineContext()[Turn] != null) return block() // round 127: a job that already has its turn; asking again would wait for itself forever and hold up everyone behind it
         withTimeoutOrNull(maxWaitMs) { released.await() }
         if (afterMs > 0L) delay(afterMs)
         NuvioCPlayback.state.first { !it }
-        return turn.withLock { block() }
+        return turn.withLock { withContext(Turn()) { block() } }
     }
+
+    /** Marks a coroutine whose job has its turn. */
+    private class Turn : AbstractCoroutineContextElement(Turn) { companion object Key : CoroutineContext.Key<Turn> }
 }

@@ -125,6 +125,8 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
     }
 
     val close = { open = "" }
+    // round 127: Save closes the window and says so
+    fun saved(text: String) { close(); com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show() }
     when (open) {
         "providers" -> SettingsSingleChoiceDialog(
             "Providers", providers.map { SettingsPickerOption(it.id, it.name, about(it)) } + SettingsPickerOption("add", "Add a provider"), "", { id -> if (id == "add") open = "add" else { chosen = id; open = "provider" } }, close
@@ -135,7 +137,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
         "hidden" -> {
             var names by remember { mutableStateOf<List<SettingsPickerOption<String>>?>(null) }
             LaunchedEffect(Unit) { names = repo.byKeys(config.hidden.toList()).map { SettingsPickerOption(it.key, it.name, it.group) } }
-            names?.let { list -> SettingsMultiChoiceDialog("Hidden channels", list, list.map { it.value }, { NuvioCLivePrefs.list(context, "hidden", it) }, close, "Untick a channel to bring it back.") }
+            names?.let { list -> SettingsMultiChoiceDialog("Hidden channels", list, list.map { it.value }, { NuvioCLivePrefs.list(context, "hidden", it); saved("Hidden channels saved") }, close, "Untick a channel to bring it back.") }
         }
         "copy" -> NuvioDialog(onDismiss = close, title = "Copy setup to another TV", subtitle = "Keep this open until your phone says it is done.", width = 420.dp) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LivePhoneCode(providers, "Scan this with your phone", "Then type in the address shown on the other TV when you add a provider there.") {} }
@@ -143,7 +145,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
         }
         "quality" -> SettingsSingleChoiceDialog("Preferred quality", Prefer.entries.map { SettingsPickerOption(it, quality(it)) }, config.prefer, { NuvioCLivePrefs.prefer(context, it); close() }, close)
         "dns" -> SettingsSingleChoiceDialog("DNS", listOf("system", "cloudflare", "google").map { SettingsPickerOption(it, dns(it)) }, NuvioCLivePrefs.dns(context), { NuvioCLivePrefs.setDns(context, it); small++; close() }, close)
-        "leagues" -> SettingsMultiChoiceDialog("Leagues", NuvioCLiveSports.LEAGUES.map { SettingsPickerOption(it.id, it.name, it.sport) }, config.leagues.toList(), { NuvioCLivePrefs.list(context, "leagues", it) }, close)
+        "leagues" -> SettingsMultiChoiceDialog("Leagues", NuvioCLiveSports.LEAGUES.map { SettingsPickerOption(it.id, it.name, it.sport) }, config.leagues.toList(), { NuvioCLivePrefs.list(context, "leagues", it); saved("Leagues saved") }, close)
         "teams" -> SettingsSingleChoiceDialog(
             "Teams", config.teams.sorted().map { SettingsPickerOption("-$it", it, "OK to stop following") } + NuvioCLiveSports.LEAGUES.filter { it.sport !in setOf("Racing", "Fighting") }.map { SettingsPickerOption(it.id, "Add from ${it.name}", it.sport) }, "",
             { id -> if (id.startsWith("-")) NuvioCLivePrefs.toggleTeam(context, id.drop(1)) else { league = id; open = "league" } }, close
@@ -153,7 +155,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             LaunchedEffect(league) { names = repo.teams(league.orEmpty()) }
             names?.let { list ->
                 if (list.isEmpty()) NuvioDialog(onDismiss = { open = "teams" }, title = "Teams", subtitle = "That list did not load. Try again in a moment.") { Done({ open = "teams" }) }
-                else SettingsMultiChoiceDialog("Teams", list.map { SettingsPickerOption(it, it) }, list.filter { it in config.teams }, { now -> NuvioCLivePrefs.list(context, "teams", (config.teams - list.toSet()) + now) }, { open = "teams" })
+                else SettingsMultiChoiceDialog("Teams", list.map { SettingsPickerOption(it, it) }, list.filter { it in config.teams }, { now -> NuvioCLivePrefs.list(context, "teams", (config.teams - list.toSet()) + now); saved("Teams saved") }, { open = "teams" })
             }
         }
         // round 112: a choice of two opens the same list every other setting does

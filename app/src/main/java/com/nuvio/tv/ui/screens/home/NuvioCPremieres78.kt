@@ -127,7 +127,7 @@ internal fun HomeViewModel.nuvioCPremiereCardsFlow(): Flow<List<ContinueWatching
             val missing = cards.filter { it.info.contentId !in filled }
             if (missing.isEmpty()) return@transformLatest
             missing.forEach { card ->
-                val found = runCatching { com.nuvio.tv.core.nuvioc.NuvioCStartupQueue.inTurn { nuvioCPremiereInfo126(card) } }
+                val found = runCatching { nuvioCPremiereInfo126(card) } // round 127: not in the start-up queue, its rating lookup takes a turn there itself
                     .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
                 if (found?.episodeDescription != null) filled[card.info.contentId] = found // nothing found: asked again at the next change
             }
