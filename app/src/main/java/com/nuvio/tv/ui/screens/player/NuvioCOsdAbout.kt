@@ -272,7 +272,14 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        val line = if (fill89) remember(about.line, about.genres) { nuvioCAboutLine89(about.line, about.genres) } else about.line
+        if (com.nuvio.tv.NuvioCFeatures.ABOUT_LINES_127 && fill89) {
+            val (facts, genres) = remember(about.line, about.genres) { com.nuvio.tv.core.nuvioc.NuvioCRound126Rules.aboutLines(about.line, about.genres) }
+            if (facts != null || genres != null) Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                facts?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 2) }
+                genres?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 2) }
+            }
+        }
+        val line = if (com.nuvio.tv.NuvioCFeatures.ABOUT_LINES_127 && fill89) null else if (fill89) remember(about.line, about.genres) { nuvioCAboutLine89(about.line, about.genres) } else about.line
         line?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

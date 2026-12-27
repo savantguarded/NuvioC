@@ -2138,4 +2138,10 @@ object NuvioCFeatures {
     const val LIVE_SPORTS_FIRST_126 = true
     /** Player, Episodes panel: date, length and rating in one size with dots and even room between them. */
     const val EPISODE_LINE_126 = true
+
+    // ---- Round 127 (2026-12-27) ----
+    /** Player, Info: date and length on one line, genres on their own below, with more room between the parts; a long line wraps instead of being cut. */
+    const val ABOUT_LINES_127 = true
+    /** Continue Watching: its rating lookups have a line of their own, so a long background job (Concierge, Insights) never holds back a card's synopsis. */
+    const val CW_OWN_LANE_127 = true
 }

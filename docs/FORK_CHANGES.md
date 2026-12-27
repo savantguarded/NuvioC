@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail lives in the one-line comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History: git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.10` (merged 2026-12-24). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 934 switches, 0 off. Check: `git diff --stat 1.2.0-beta.10 HEAD`.
+Base: official `1.2.0-beta.10` (merged 2026-12-24). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 936 switches, 0 off. Check: `git diff --stat 1.2.0-beta.10 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, beside official. Branding: CI (`.github/workflows/nuvio-c.yml`).
@@ -18,7 +18,7 @@ Base: official `1.2.0-beta.10` (merged 2026-12-24). Ours kept: episode row, Cale
 - Queue (`QUEUE_120`): made in the player, kept with that title per profile, synced; plays at its end, before recommendations or the next episode. Rows: Up next, Episodes or Collection, Like this, Library, Search; episodes too, also a held one (`QUEUE_EPISODE_121`, `player/NuvioCQueue*120.kt`); waiting rows, a count on its button (`QUEUE_WAIT_122`, `QUEUE_COUNT_125`).
 - Panel tabs: open as the highlight reaches them, Left / Right in a list go to the next one, Back closes; lists fade out below them (`PANEL_TABS_122`).
 - Modern controls 16 dp from the screen's foot, names 9 sp (`CONTROLS_LOWER_120`).
-- Info panel: About / Cast / Crew (`OSD_ABOUT*`, `KNOWN_FIVE_116`, `NuvioCOsdCast.kt`, `NuvioCOsdAbout.kt`). Skip button with its own ring (`SKIP_BUTTON_122`).
+- Info panel: About / Cast / Crew (`OSD_ABOUT*`, `NuvioCOsdCast.kt`, `NuvioCOsdAbout.kt`). Skip button with its own ring (`SKIP_BUTTON_122`).
 - Start: a failing first source is opened twice, a skip is one line on the loading page (`SOURCE_RETRY_116`, `SOURCE_SKIPPED_120`); subtitle matching waits for 15 s loaded (`START_CALM_116`, `player/NuvioCStart116.kt`).
 - Holding Left / Right shows pictures: OK plays, Back returns (`SEEK_THUMBS_115`, `SEEK_OK_117`, `SEEK_FAST_118`, `player/NuvioCSeekThumbs115.kt`, `native/seekthumbs/`).
 - Up and Down change chapter meanwhile (`SEEK_CHAPTERS_119`); three pictures ahead (`SEEK_STOCK_119`).

@@ -6,6 +6,7 @@ import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Pos
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Zone
 import com.nuvio.tv.ui.screens.home.NextUpInfo
 import com.nuvio.tv.ui.screens.home.nuvioCPremiereFilled126
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -43,6 +44,25 @@ class NuvioCRound126Test {
             inner + NuvioCStartupQueue.inTurn { 2 }
         }
         assertEquals(3, done)
+    }
+
+    @Test
+    fun `a card's rating does not wait for a long background job`() = kotlinx.coroutines.runBlocking {
+        NuvioCStartupQueue.release()
+        val busy = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val job = launch { NuvioCStartupQueue.inTurn { busy.complete(Unit); kotlinx.coroutines.awaitCancellation() } }
+        busy.await()
+        assertEquals(7, kotlinx.coroutines.withTimeoutOrNull(5_000) { NuvioCStartupQueue.inTurn(forCards = true) { 7 } })
+        job.cancel()
+    }
+
+    @Test
+    fun `the player's info shows facts and genres on lines of their own`() {
+        fun plain(t: String?) = t?.replace('\u00A0', ' ')?.replace(Regex(" +"), " ")
+        val (facts, genres) = r.aboutLines("S5 \u00B7 E4 \u00B7 June 12, 2026 \u00B7 1h 2m", listOf("Drama", " Drama ", "Sci-Fi & Fantasy", "Crime", "War"))
+        assertEquals("S5 E4 \u00B7 June 12, 2026 \u00B7 1h 2m", plain(facts)); assertEquals("Drama \u00B7 Sci-Fi & Fantasy \u00B7 Crime", plain(genres))
+        assertEquals(2, facts!!.count { it == ' ' }) // it can only wrap after a dot
+        assertEquals(null to null, r.aboutLines(" ", emptyList()))
     }
 
     @Test

@@ -23,6 +23,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 object NuvioCStartupQueue {
     private val released = CompletableDeferred<Unit>()
     private val turn = Mutex()
+    private val cards = Mutex()
 
     /** Home has settled: queued jobs may start. Called once by MainActivity; later calls do nothing. */
     fun release() { released.complete(Unit) }
@@ -30,14 +31,16 @@ object NuvioCStartupQueue {
     /**
      * Runs [block] in its turn. [afterMs] is the wait after the release. If the release never comes (an unusual
      * start path) the job runs after [maxWaitMs] anyway, so nothing is lost, only delayed.
+     * [forCards]: Continue Watching's lookups, one at a time among themselves only.
      */
-    suspend fun <T> inTurn(afterMs: Long = 0L, maxWaitMs: Long = 45_000L, block: suspend () -> T): T {
+    suspend fun <T> inTurn(afterMs: Long = 0L, maxWaitMs: Long = 45_000L, forCards: Boolean = false, block: suspend () -> T): T {
         if (!NuvioCFeatures.STARTUP_JOB_QUEUE) return block()
         if (currentCoroutineContext()[Turn] != null) return block() // round 127: a job that already has its turn; asking again would wait for itself forever and hold up everyone behind it
         withTimeoutOrNull(maxWaitMs) { released.await() }
         if (afterMs > 0L) delay(afterMs)
         NuvioCPlayback.state.first { !it }
-        return turn.withLock { withContext(Turn()) { block() } }
+        // round 127 CW_OWN_LANE_127: a card waits for its rating before it shows its synopsis, so it must not stand behind Concierge
+        return (if (forCards && NuvioCFeatures.CW_OWN_LANE_127) cards else turn).withLock { withContext(Turn()) { block() } }
     }
 
     /** Marks a coroutine whose job has its turn. */
