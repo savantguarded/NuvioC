@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.asStateFlow
 data class NuvioCLiveConfig(
     val menu: Boolean = true,
     val openGuide: Boolean = false,
+    /** Round 126: opens on Sports ([openGuide] goes first). */
+    val openSports: Boolean = false,
     val startLast: Boolean = false,
     val prefer: Prefer = Prefer.BEST,
     val bigBuffer: Boolean = false,
@@ -57,7 +59,7 @@ object NuvioCLivePrefs {
         val p = p(c)
         fun set(key: String) = p.getString(k(key), "").orEmpty().split('\n').filter { it.isNotEmpty() }
         _config.value = NuvioCLiveConfig(
-            menu = p.getBoolean(k("menu"), true), openGuide = p.getBoolean(k("guide"), false), startLast = p.getBoolean(k("last"), false),
+            menu = p.getBoolean(k("menu"), true), openGuide = p.getBoolean(k("guide"), false), openSports = com.nuvio.tv.NuvioCFeatures.LIVE_SPORTS_FIRST_126 && p.getBoolean(k("opensports"), false), startLast = p.getBoolean(k("last"), false),
             prefer = Prefer.entries.firstOrNull { it.name == p.getString(k("prefer"), null) } ?: Prefer.BEST,
             bigBuffer = p.getBoolean(k("buffer"), false), reverse = p.getBoolean(k("reverse"), false), matchRate = p.getBoolean(k("rate"), false),
             hideScores = p.getBoolean(k("scores"), false), remindEarly = p.getBoolean(k("early"), false), teamBells = p.getBoolean(k("teambells"), true),

@@ -51,11 +51,15 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
@@ -91,7 +95,7 @@ internal object NuvioCHero123 {
     val SYNOPSIS_GAP = 18.dp
     /** Tagline and synopsis: 57% of the screen, as a share of the page between its margins. */
     const val TEXT_WIDTH = 0.62f
-    const val SYNOPSIS_LINES = 4
+    val SYNOPSIS_LINES = if (NuvioCFeatures.SYNOPSIS_LINES_126) 7 else 4
     val RATINGS_GAP = 24.dp
     val DOT = 3.5.dp
     val DOT_SPACE = 7.5.dp
@@ -107,8 +111,16 @@ internal val LocalNuvioCHeroUp123 = compositionLocalOf<FocusRequester?> { null }
 @Composable
 internal fun NuvioCHeroScope123(on: Boolean, content: @Composable () -> Unit) {
     if (!on) { content(); return }
+    // round 126 HERO_LIGHT_126: no theme of its own any more. It drew everything a step bolder than the rest of the app, and
+    // the first page opened had to load a copy of the font for each thickness.
+    if (NuvioCFeatures.HERO_LIGHT_126) { CompositionLocalProvider(LocalNuvioCHero123 provides true, content = content); return }
     CompositionLocalProvider(LocalNuvioCHero123 provides true) { NuvioCWeightedFont { content() } }
 }
+
+/** Round 126: the few words that stay a touch stronger than the text around them. One thickness, so one extra font to load. */
+@Composable
+internal fun TextStyle.nuvioCStrong126(): TextStyle =
+    if (!NuvioCFeatures.HERO_LIGHT_126) this else copy(fontFamily = nuvioCWeighted(fontFamily) ?: fontFamily, fontWeight = FontWeight.Medium)
 
 // ---- buttons ----
 
@@ -214,7 +226,8 @@ internal fun NuvioCHeroText123(
             year = nuvioCYearText(meta.releaseInfo),
             ageRating = meta.ageRating,
             seasons = if (seasons > 0) context.resources.getQuantityString(R.plurals.nuvio_c_hero_seasons, seasons, seasons) else null,
-            length = nuvioCRuntimeHrMin(meta.runtime)
+            length = nuvioCRuntimeHrMin(meta.runtime),
+            both = NuvioCFeatures.SHOW_LENGTH_126
         )
     }
     NuvioCQualityLine(meta = meta, nuvioCFacts = facts, modifier = Modifier.nuvioCFade(alpha).fillMaxWidth().padding(bottom = 10.dp))
@@ -306,7 +319,7 @@ internal fun NuvioCFactsRow123(
                 Modifier.height(15.dp).border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(4.dp)).padding(horizontal = 4.5.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(fact.text, style = style.copy(fontSize = 9.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                Text(fact.text, style = style.copy(fontSize = 9.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold).nuvioCStrong126(), maxLines = 1, softWrap = false)
             } else Text(fact.text, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (quality.isNotEmpty()) Row(Modifier.graphicsLayer { alpha = qualityAlpha() }, verticalAlignment = Alignment.CenterVertically) {
@@ -330,7 +343,7 @@ internal fun NuvioCFactsRow123(
 
 // ---- the arrow and the fade ----
 
-/** Whether Play has the focus; only the arrow listens to it. */
+/** Whether Play (round 126 ARROW_ALWAYS_126: anything in the page's top) has the focus; only the arrow listens to it. */
 internal class NuvioCHeroFocus123 { var play by mutableStateOf(false) }
 
 /** How strongly the arrow shows: Play focused, something below, no full-screen trailer. */
@@ -380,15 +393,21 @@ internal fun Modifier.nuvioCFootFade123(page: Color, shade: () -> Float): Modifi
 internal fun nuvioCRowTitle123(): TextStyle {
     val today = MaterialTheme.typography.titleLarge
     if (!NuvioCFeatures.DETAILS_ROWS_TEXT_123) return today
+    if (NuvioCFeatures.HERO_LIGHT_126) return today.copy(fontSize = 17.sp).nuvioCStrong126()
     return remember(today) { today.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = nuvioCWeighted(today.fontFamily) ?: today.fontFamily) }
 }
+
+private val heights = HashMap<Pair<TextStyle, Density>, Dp>()
 
 /** Keeps the height a text had in [before], so smaller letters move nothing on the page. */
 @Composable
 internal fun Modifier.nuvioCSameHeight123(before: TextStyle = MaterialTheme.typography.titleLarge): Modifier {
     if (!NuvioCFeatures.DETAILS_ROWS_TEXT_123) return this
-    val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val height = remember(before, density) { with(density) { measurer.measure("Ag", before, maxLines = 1).size.height.toDp() } }
+    val resolver = LocalFontFamilyResolver.current
+    // round 126: measured once per text style, not again for every row title and season tab
+    val height = remember(before, density, resolver) {
+        heights.getOrPut(before to density) { with(density) { TextMeasurer(resolver, density, LayoutDirection.Ltr, 0).measure("Ag", before, maxLines = 1).size.height.toDp() } }
+    }
     return heightIn(min = height).wrapContentHeight(Alignment.CenterVertically)
 }

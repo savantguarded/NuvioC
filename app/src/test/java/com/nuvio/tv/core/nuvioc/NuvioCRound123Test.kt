@@ -15,6 +15,8 @@ class NuvioCRound123Test {
         assertEquals(listOf(false, true, false), r.facts("2019", "R", null, "2 hr 13 min").map { it.chip })
         assertEquals(listOf("2023", "2 seasons"), r.facts("2023", " ", "2 seasons", "50 min").map { it.text })
         assertEquals(listOf("50 min"), r.facts(null, null, "", "50 min").map { it.text })
+        assertEquals(listOf("2023", "2 seasons", "50 min"), r.facts("2023", null, "2 seasons", "50 min", both = true).map { it.text }) // round 126
+        assertEquals(listOf("2019", "2 hr 13 min"), r.facts("2019", null, null, "2 hr 13 min", both = true).map { it.text })
         assertTrue(r.facts(null, "", null, " ").isEmpty())
     }
 

@@ -2116,4 +2116,26 @@ object NuvioCFeatures {
     const val LIVE_TEAM_BELLS_125 = true
     /** Live TV: hold OK on a favourite to move it. */
     const val LIVE_FAV_ORDER_125 = true
+
+    // ---- Round 126 (2026-12-27) ----
+    /** Details and Featured carousel: text in your font's normal thickness again; Play / Details, row titles and the line above the logo a touch stronger. Off = round 123's thickness. */
+    const val HERO_LIGHT_126 = true
+    /** Details: seven lines of synopsis before Read more, its highlight in line with the page's left edge; the carousel shows three lines. */
+    const val SYNOPSIS_LINES_126 = true
+    /** Details: moving down from the top always takes the whole top off the screen, buttons included; less room under the season tabs. */
+    const val HERO_CLEAR_126 = true
+    /** Details: the small arrow shows with any button or the synopsis focused, not only Play. */
+    const val ARROW_ALWAYS_126 = true
+    /** Details, opening: the placeholder is only under the page's fade when it was on screen before, not flashed for a page that was ready. */
+    const val OPEN_NO_FLASH_126 = true
+    /** Details: after a cast page (or another page over it) Play cannot take the focus and scroll the page up while the row takes it back. */
+    const val ROW_RETURN_126 = true
+    /** Details: a show's episode length is back, after its seasons. */
+    const val SHOW_LENGTH_126 = true
+    /** Continue Watching: a premiere card gets its episode's synopsis (else the show's), rating and genres. */
+    const val PREMIERE_SYNOPSIS_126 = true
+    /** Live TV: Sports is the first tab, and can be what Live TV opens on. */
+    const val LIVE_SPORTS_FIRST_126 = true
+    /** Player, Episodes panel: date, length and rating in one size with dots and even room between them. */
+    const val EPISODE_LINE_126 = true
 }

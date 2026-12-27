@@ -549,6 +549,7 @@ fun MetaDetailsScreen(
     LaunchedEffect(Unit) { withFrameNanos { }; com.nuvio.tv.core.NuvioCPerf.detailStage("first frame") }
     val nuvioCMetaReady = uiState.meta != null
     // [fork] round 61 detail_open_smooth: a fresh open fades the page in over the placeholder (NuvioCDetailOpen.kt)
+    val nuvioCSkeletonSeen = remember { floatArrayOf(0f) } // [fork] round 126 OPEN_NO_FLASH_126: how far the placeholder had faded in when the page came
     val nuvioCReveal = rememberNuvioCOpenReveal(loading = uiState.isLoading, enabled = !playOnLoad)
     LaunchedEffect(nuvioCMetaReady) { if (nuvioCMetaReady) com.nuvio.tv.core.NuvioCPerf.detailStage("meta shown", last = true) }
     val posterCardCornerRadiusDp by viewModel.posterCardCornerRadiusDp.collectAsStateWithLifecycle()
@@ -864,7 +865,7 @@ fun MetaDetailsScreen(
                     if (showLoadingSkeleton && !(uiState.isTrailerPlaying && loadingTrailerRendering)) {
                         val skeletonAlpha = remember { Animatable(0f) }
                         LaunchedEffect(Unit) {
-                            skeletonAlpha.animateTo(1f, tween(durationMillis = NuvioMotion.tokens.durations.overlay))
+                            skeletonAlpha.animateTo(1f, tween(durationMillis = NuvioMotion.tokens.durations.overlay)) { nuvioCSkeletonSeen[0] = value } // [fork] round 126
                         }
                         Box(
                             modifier = Modifier.graphicsLayer {
@@ -1042,7 +1043,7 @@ fun MetaDetailsScreen(
                     PlaybackHandoffBackdrop(backdropUrl = heroBackdropUrl ?: meta.backdropUrl)
                 }
                 val nuvioCStageRows = remember(meta.id) { nuvioCReveal.value < 1f } // [fork] round 61: fresh open only
-                if (nuvioCReveal.value < 1f) { if (com.nuvio.tv.NuvioCFeatures.DETAIL_OPEN_FAST) NuvioCOpenUnderlay(heroBackdropUrl) { NuvioCLoadingShade { 1f } } else NuvioCDetailSkeleton(backdropAware = !heroBackdropUrl.isNullOrBlank()) } // [fork] under the fade; round 62: with the picture, never black
+                if (nuvioCReveal.value < 1f) { if (com.nuvio.tv.NuvioCFeatures.DETAIL_OPEN_FAST) NuvioCOpenUnderlay(heroBackdropUrl, skeleton = if (com.nuvio.tv.NuvioCFeatures.OPEN_NO_FLASH_126) nuvioCSkeletonSeen[0] else 1f) { NuvioCLoadingShade { 1f } } else NuvioCDetailSkeleton(backdropAware = !heroBackdropUrl.isNullOrBlank()) } // [fork] under the fade; round 62: with the picture, never black
                 MetaDetailsContent(
                     modifier = Modifier.graphicsLayer {
                         alpha = playOnLoadReturnContentAlpha * nuvioCReveal.value // [fork] round 61
@@ -1598,7 +1599,7 @@ private fun MetaDetailsContent(
     val selectedSeasonFocusRequester = remember { FocusRequester() }
     val heroPlayButtonFocusRequester = remember { FocusRequester() }
     var synopsisTruncated by remember(meta.id, meta.description) { mutableStateOf(false) }
-    val heroPlayFocusRequester = if ((synopsisTruncated && !com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) /* [fork] round 123: the synopsis stands above the buttons */ || !(shufflePoolEmpty || isPlayEnabled)) null else heroPlayButtonFocusRequester
+    val heroPlayFocusRequester = if ((!com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123 && synopsisTruncated) /* [fork] round 126: not even read, the whole page was drawn again when the synopsis turned out long */ /* [fork] round 123: the synopsis stands above the buttons */ || !(shufflePoolEmpty || isPlayEnabled)) null else heroPlayButtonFocusRequester
     val randomEpisodeFocusRequester = remember { FocusRequester() }
     val castTabFocusRequester = remember { FocusRequester() }
     val moreLikeTabFocusRequester = remember { FocusRequester() }
@@ -1737,7 +1738,8 @@ private fun MetaDetailsContent(
             ): Float = 0f
         }
     }
-    val detailPageBringIntoViewSpec = remember(defaultBringIntoViewSpec) {
+    val nuvioCHeroRoomPx = with(LocalDensity.current) { 20.dp.toPx() } // [fork] round 126: the empty foot of the top
+    val detailPageBringIntoViewSpec = remember(defaultBringIntoViewSpec, listState, nuvioCHeroRoomPx) {
         @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
         object : BringIntoViewSpec {
             override val scrollAnimationSpec = defaultBringIntoViewSpec.scrollAnimationSpec
@@ -1748,7 +1750,15 @@ private fun MetaDetailsContent(
                 containerSize: Float
             ): Float {
                 if (detailFastScrolling) return 0f
-                return defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
+                val distance = defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
+                // [fork] round 126 HERO_CLEAR_126: a row under the top takes the whole top off the screen, so no buttons peek. Only
+                // for the page itself: the rows' own sideways scrolling asks here too.
+                if (!com.nuvio.tv.NuvioCFeatures.HERO_CLEAR_126 || size <= 0f || containerSize != listState.layoutInfo.viewportSize.height.toFloat()) return distance
+                val info = listState.layoutInfo
+                val hero = info.visibleItemsInfo.firstOrNull { it.key == "hero" }
+                val heroEnd = if (hero != null) hero.offset + hero.size
+                    else info.visibleItemsInfo.firstOrNull { it.index == 1 }?.let { it.offset - info.mainAxisItemSpacing } ?: return distance
+                return com.nuvio.tv.core.nuvioc.NuvioCRound126Rules.clear(distance, heroEnd.toFloat(), nuvioCHeroRoomPx)
             }
         }
     }
@@ -1837,6 +1847,7 @@ private fun MetaDetailsContent(
     fun capturePageScroll() {
         savedRestoreScrollIndex = listState.firstVisibleItemIndex
         savedRestoreScrollOffset = listState.firstVisibleItemScrollOffset
+        if (com.nuvio.tv.NuvioCFeatures.ROW_RETURN_126) tapScroll.lastKey = 0 // [fork] round 126: only a new Up counts as leaving the row
     }
 
     fun pinDetailPageScroll() {
@@ -3098,7 +3109,12 @@ private fun MetaDetailsContent(
                         nuvioCBackgroundTrailer = nuvioCTrailer.featureOn && isBackgroundTrailerPlaying, // [fork] dim text
                         nuvioCFadeLogo = nuvioCTrailer.featureOn, // [fork]
                         playButtonFocusRequester = heroPlayButtonFocusRequester,
-                        onHeroActionFocused = {
+                        onHeroActionFocused = onHeroActionFocused@{
+                            // [fork] round 126 ROW_RETURN_126: a page over this one just closed and its row is taking the focus back. The
+                            // system may give it to Play first; that used to scroll the page up and call the return off.
+                            if (com.nuvio.tv.NuvioCFeatures.ROW_RETURN_126 && tapScroll.lastKey != KeyEvent.KEYCODE_DPAD_UP &&
+                                (pendingRestoreType == RestoreTarget.CAST_MEMBER || pendingRestoreType == RestoreTarget.MORE_LIKE_THIS ||
+                                    pendingRestoreType == RestoreTarget.COLLECTION || pendingRestoreType == RestoreTarget.COMPANY_OR_NETWORK)) return@onHeroActionFocused
                             if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
                                 coroutineScope.launch {
                                     // [fork] detail_section_smooth: exact distance, page scroll motion

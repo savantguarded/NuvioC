@@ -54,8 +54,8 @@ class NuvioCRound125Test {
         val page = Page(5, 30, 0, 6, 0, 1L, { emptyList() })
         val ch = NuvioCLiveNav.move(Pos(zone = Zone.HEAD, group = 3, row = 7), page, 0, 1, false)!!
         assertEquals(Zone.GROUPS, ch.zone); assertEquals(3, ch.group); assertEquals(7, ch.row)
-        assertEquals(Zone.LIST, NuvioCLiveNav.move(Pos(tab = NuvioCLiveNav.GUIDE, zone = Zone.HEAD, head = 1), page, 0, 1, false)!!.zone)
-        val s = NuvioCLiveNav.move(Pos(tab = NuvioCLiveNav.SPORTS, zone = Zone.HEAD, head = 2, later = 4), page, 0, 1, false)!!
+        assertEquals(Zone.LIST, NuvioCLiveNav.move(Pos(tab = NuvioCLiveNav.GUIDE, zone = Zone.HEAD), page, 0, 1, false)!!.zone)
+        val s = NuvioCLiveNav.move(Pos(tab = NuvioCLiveNav.SPORTS, zone = Zone.HEAD, later = 4), page, 0, 1, false)!!
         assertEquals(Zone.LATER, s.zone); assertEquals(0, s.later)
     }
 

@@ -324,6 +324,7 @@ fun HeroContentSection(
         modifier = Modifier
             .fillMaxWidth()
             .height(heroHeight)
+            .then(if (com.nuvio.tv.NuvioCFeatures.ARROW_ALWAYS_126) Modifier.onFocusChanged { nuvioCFocus123.play = it.hasFocus } else Modifier) // [fork] round 126
             .then(if (com.nuvio.tv.NuvioCFeatures.DETAILS_HERO_123) Modifier.nuvioCArrow123 { nuvioCArrow.value } else Modifier), // [fork] round 123
         verticalArrangement = Arrangement.Bottom
     ) {
@@ -446,7 +447,7 @@ fun HeroContentSection(
                         NuvioCLift(nuvioCBlockLift) { // [fork] round 61 trailer_block_dim: focused button back to full
                             val nuvioCIdle = LocalNuvioCTrailerIdle.current // [fork] round 105 TRAILER_IDLE_FULL_105
                             PlayButton(
-                                modifier = Modifier.onFocusChanged { nuvioCIdle?.playFocused = it.hasFocus; nuvioCFocus123.play = it.hasFocus },
+                                modifier = Modifier.onFocusChanged { nuvioCIdle?.playFocused = it.hasFocus; if (!com.nuvio.tv.NuvioCFeatures.ARROW_ALWAYS_126) nuvioCFocus123.play = it.hasFocus },
                                 text = if (isPlayEnabled) nextToWatch?.displayText else stringResource(R.string.playback_unavailable),
                                 enabled = isPlayEnabled,
                                 onClick = onPlayClick,
@@ -823,7 +824,7 @@ internal fun PlayButton(
             ) {
                 Text(
                     text = text ?: "",
-                    style = if (nuvioCNew) MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp, lineHeight = 18.sp, letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium) else MaterialTheme.typography.labelLarge, // [fork] round 123
+                    style = if (nuvioCNew) MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp, lineHeight = 18.sp, letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium).nuvioCStrong126() else MaterialTheme.typography.labelLarge, // [fork] round 123
                     maxLines = if (nuvioCNew) 1 else Int.MAX_VALUE
                 )
             }

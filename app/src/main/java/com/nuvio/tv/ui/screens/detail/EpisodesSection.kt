@@ -263,7 +263,7 @@ fun SeasonTabs(
                 }
                 .focusGroup(),
             state = lazyListState,
-            contentPadding = PaddingValues(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin, vertical = NuvioTheme.spacing.xl), // [fork] page margin
+            contentPadding = PaddingValues(start = com.nuvio.tv.ui.components.nuvioCDetailMargin, end = com.nuvio.tv.ui.components.nuvioCDetailMargin, top = NuvioTheme.spacing.xl, bottom = if (com.nuvio.tv.NuvioCFeatures.HERO_CLEAR_126) 6.dp else NuvioTheme.spacing.xl), // [fork] page margin; round 126: closer to the episodes
             horizontalArrangement = Arrangement.spacedBy(if (posterStyle != null) NuvioTheme.spacing.lg else NuvioTheme.spacing.md)
         ) {
             items(sortedSeasons, key = { it }) { season ->

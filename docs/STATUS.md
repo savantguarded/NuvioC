@@ -2,9 +2,10 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-27. Published: rounds 123, 124 and 125 in one release (run 52023995556). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-27. Round 126 is the build after rounds 123 to 125 (run 52023995556). The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- Round 126 (feedback on 123 and 125, no canvas): 10 switches ending in `_126`, tests `NuvioCRound126Test.kt`. Details opening: `HERO_LIGHT_126` drops the theme and fonts round 123 loaded in the first frame, one whole-page redraw less, no placeholder flash. Found by reading, not measured. Also `ROW_RETURN_126`: reasoned, not reproduced.
 - Round 125 (canvas "Nuvio C: Round 125"): 15 switches ending in `_125`, tests `NuvioCRound125Test.kt`. The thicker " · " has no switch: it is drawn in the font files (`res/font`), so a font added or updated later needs it again. IntroHater passes on other sources' times too: only `community` rows count, or a source would agree with itself. Finding channels for games: faster by reasoning, not measured on a TV.
 - Round 124 (canvas "Nuvio C: Round 124", project doc `round124-plan`): 7 switches ending in `_124`, tests `NuvioCRound124Test.kt`. "+3" top left on Continue Watching, official's own tags untouched; with shuffle it stands by the shuffle icon. Concierge chooses again once after the update. Causes read from the code, not measured on a TV.
 - Round 123 (canvas "Nuvio C: Details redesign"): 6 switches ending in `_123`, tests `NuvioCRound123Test.kt`. Details hero and Featured carousel in one look. Chosen without asking: the next-episode countdown sits with the genre pills; the shade keeps the theme's colour (the mock tinted it per title); real font weights only in the hero, carousel and row titles.
@@ -15,13 +16,9 @@ Updated: 2026-12-27. Published: rounds 123, 124 and 125 in one release (run 5202
 - Concierge's `rows()` was cut up in round 124 (`Shelf`, `moods`, `because`): check it is under 10,000 in the next APK.
 - Round 118 (canvas "Nuvio C: Round 118"): ten switches ending in `_118`. Without a switch: the details page, player and player events cut into parts (see Performance in FORK_CHANGES), On top gone from Multiview, credits moved from README and comments to `NOTICE.md` (the licences need them: keep that file).
 - Proven for 118: the details page, the player and its event handler are all under Android's 10,000 limit in the released APK (largest screen function 9,493 since round 119, in the details package: little room left, so new code there goes in its own part). Not proven: smoothness on a TV, and why Upcoming was skipped (two causes reasoned, both fixed).
-- Rounds 114 to 117: switches ending in the round's number. Sports asks ESPN one New York day at a time (ranges answer 400).
 - Round 116, causes NOT PROVEN: the skipped first source, the pause after a few seconds. Ask for Diagnostics first (Last skipped source, Last rebuffer).
 - Branch `nuvio-c` = official `1.2.0-beta.10` (merged 2026-12-24) + every fork round through 125.
-- Round 112 (canvas "Nuvio C: Round 112"): switches ending in `_112`. Live TV changes, corners (6 / 10 / 16 dp in fork files) and " · " in place of the round dot have no switch. Tests: `NuvioCRound112Test.kt`, `NuvioCLiveTvTest.kt`.
-- Round 111 (canvas and walkthrough "Nuvio C: Live TV", plan in project doc `live-tv-plan`): Live TV, one switch `LIVE_TV_111`. Tests: `NuvioCLiveTvTest.kt`. Written without a provider to try it on: nothing in it has played a real stream yet.
 - Older rounds: switches end in the round's number, each with what it does in `NuvioCFeatures.kt`; rules and tests `NuvioCRound<number>*`.
-- Taste is called Insights on screen; the code keeps the name Taste.
 - Prism is called Modern on screen; the code keeps the name Prism. Official's Modern sidebar code stays, unreachable.
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Rerun.
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
@@ -38,6 +35,10 @@ Updated: 2026-12-27. Published: rounds 123, 124 and 125 in one release (run 5202
 - On this day (films only), Watch it again, From the people behind. No short films.
 - Sidebar settings: move a page (OK, Up / Down, OK), Back cancels, the menu follows at once; Insights off and on; the three style cards on pure black.
 - The fade under headers: Library, Explore, See all, a folder, Activity, Calendar list. No focused poster under it.
+
+## Still to check on the TV (round 126)
+- Details: opening a few films and shows, first one after a start too; Down from the top on a film and a show; cast page and Back, several times.
+- Seven-line synopsis with a tall logo and a two-line tagline; its highlight. A belled premiere on Home.
 
 ## Still to check on the TV (round 125)
 - Sidebar opened and closed on every page, all three styles: back on the same item.

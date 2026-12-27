@@ -8,9 +8,13 @@ import com.nuvio.tv.core.nuvioc.NuvioCRound125Rules
 object NuvioCLiveNav {
     enum class Zone { HEAD, PICK, GROUPS, LIST, PANEL, DAYS, LIVE, LATER }
 
-    const val CHANNELS = 0
-    const val GUIDE = 1
-    const val SPORTS = 2
+    /** The tabs, by their place from the left (round 126 LIVE_SPORTS_FIRST_126: Sports first). */
+    private val FIRST = if (com.nuvio.tv.NuvioCFeatures.LIVE_SPORTS_FIRST_126) 1 else 0
+    val CHANNELS = FIRST
+    val GUIDE = FIRST + 1
+    val SPORTS = if (FIRST == 1) 0 else 2
+    /** Their names, in that order. */
+    val TABS = listOf(CHANNELS to "Channels", GUIDE to "Guide", SPORTS to "Sports").sortedBy { it.first }.map { it.second }
     const val MULTI = 3 // round 116: a button beside Search, no longer a tab; opens on OK only
     const val SEARCH = 4
     const val HEADS = 5 // three tabs, Multiview, Search
@@ -29,7 +33,7 @@ object NuvioCLiveNav {
     val ACROSS = if (!GRID) 2 else if (com.nuvio.tv.NuvioCFeatures.SPORTS_CARDS_119) 3 else 4
 
     data class Pos(
-        val tab: Int = CHANNELS, val zone: Zone = Zone.LIST, val head: Int = 0, val group: Int = 0, val row: Int = 0,
+        val tab: Int = CHANNELS, val zone: Zone = Zone.LIST, val head: Int = tab, val group: Int = 0, val row: Int = 0,
         /** The Guide's time under the highlight, and the first time shown. */
         val time: Long = 0, val from: Long = 0,
         val pill: Int = 0, val live: Int = 0, val later: Int = 0,
@@ -56,7 +60,7 @@ object NuvioCLiveNav {
     private fun step(p: Pos, page: Page, dx: Int, dy: Int, held: Boolean): Pos? = when (p.zone) {
         Zone.HEAD -> when {
             dx < 0 && p.head == 0 -> if (held) p else null
-            dx != 0 -> (p.head + dx).coerceIn(0, HEADS - 1).let { h -> if (h <= SPORTS && h != p.tab) open(p.copy(head = h), h, page).copy(zone = Zone.HEAD, head = h) else p.copy(head = h) }
+            dx != 0 -> (p.head + dx).coerceIn(0, HEADS - 1).let { h -> if (h < MULTI && h != p.tab) open(p.copy(head = h), h, page).copy(zone = Zone.HEAD, head = h) else p.copy(head = h) }
             dy > 0 -> enter(p, page)
             else -> p
         }

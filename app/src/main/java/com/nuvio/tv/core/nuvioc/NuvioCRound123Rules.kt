@@ -5,11 +5,12 @@ object NuvioCRound123Rules {
     /** One part of the facts line; [chip] = drawn in a small box (the age rating). */
     data class Fact(val text: String, val chip: Boolean = false)
 
-    /** Year, age rating, then seasons for a show or the length; what isn't known goes, together with its dot. */
-    fun facts(year: String?, ageRating: String?, seasons: String?, length: String?): List<Fact> = listOfNotNull(
+    /** Year, age rating, then seasons for a show or the length ([both]: seasons and length); what isn't known goes, together with its dot. */
+    fun facts(year: String?, ageRating: String?, seasons: String?, length: String?, both: Boolean = false): List<Fact> = listOfNotNull(
         year.known()?.let { Fact(it) },
         ageRating.known()?.let { Fact(it, chip = true) },
-        (seasons.known() ?: length.known())?.let { Fact(it) }
+        (seasons.known() ?: length.known())?.let { Fact(it) },
+        length.known()?.takeIf { both && seasons.known() != null }?.let { Fact(it) }
     )
 
     /** Whether the ratings stand on the buttons' line: both fit with [gap] between them. */

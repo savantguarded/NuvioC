@@ -54,6 +54,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -100,6 +101,10 @@ fun SynopsisDescription(
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
 
+    // [fork] round 126 SYNOPSIS_LINES_126: the highlight starts at the page's left edge like the pills and buttons, and the words step in while it shows
+    val nuvioCEdge = nuvioCHang && com.nuvio.tv.NuvioCFeatures.SYNOPSIS_LINES_126
+    val nuvioCStep = androidx.compose.animation.core.animateFloatAsState(if (isFocused) 1f else 0f, androidx.compose.animation.core.tween(180), label = "nuvioCStep126")
+
     BoxWithConstraints(modifier = modifier) {
         val maxTextWidth = constraints.maxWidth
         val isTruncated = remember(description, maxLines, textStyle, maxTextWidth, density) {
@@ -127,7 +132,7 @@ fun SynopsisDescription(
                 if (isTruncated) {
                     Modifier
                         .then(if (nuvioCHang) Modifier.nuvioCHang123(8.dp) else Modifier) // [fork] round 123
-                        .offset(x = -highlightInset)
+                        .then(if (nuvioCEdge) Modifier else Modifier.offset(x = -highlightInset)) // [fork] round 126
                         .then(
                             if (focusRequester != null) {
                                 Modifier.focusRequester(focusRequester)
@@ -164,6 +169,7 @@ fun SynopsisDescription(
                         )
                         .semantics { role = Role.Button; contentDescription = readMoreLabel }
                         .padding(horizontal = highlightInset, vertical = 8.dp)
+                        .then(if (nuvioCEdge) Modifier.graphicsLayer { translationX = -highlightInset.toPx() * (1f - nuvioCStep.value) } else Modifier) // [fork] round 126
                 } else {
                     Modifier
                 }

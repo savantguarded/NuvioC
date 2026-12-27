@@ -161,9 +161,9 @@ http://s/stray""".reader().buffered()) { got += it }
 
     @Test
     fun `up from the top row lands on the open tab and down returns to the same row`() {
-        val top = Pos(tab = 1, zone = Zone.LIST, row = 0, time = NOW, from = NuvioCLiveRules.floor(NOW))
+        val top = Pos(tab = NuvioCLiveNav.GUIDE, zone = Zone.LIST, row = 0, time = NOW, from = NuvioCLiveRules.floor(NOW))
         val up = NuvioCLiveNav.move(top, page(), 0, -1, held = false)!!
-        assertEquals(Zone.HEAD, up.zone); assertEquals(1, up.head)
+        assertEquals(Zone.HEAD, up.zone); assertEquals(NuvioCLiveNav.GUIDE, up.head)
         assertEquals(top, NuvioCLiveNav.move(top, page(), 0, -1, held = true)) // a held key stops
         assertEquals(Zone.LIST, NuvioCLiveNav.move(up, page(), 0, 1, false)!!.zone)
         val seven = Pos(row = 7)
@@ -182,7 +182,7 @@ http://s/stray""".reader().buffered()) { got += it }
 
     @Test
     fun `guide steps over programmes, back to now, and opens groups at the left edge`() {
-        val p = Pos(tab = 1, time = NOW, from = NuvioCLiveRules.floor(NOW))
+        val p = Pos(tab = NuvioCLiveNav.GUIDE, time = NOW, from = NuvioCLiveRules.floor(NOW))
         var q = p
         repeat(3) { q = NuvioCLiveNav.move(q, page(), 1, 0, false)!! }
         assertEquals(1_003 * H, q.time); assertTrue(q.from > p.from)
@@ -198,13 +198,13 @@ http://s/stray""".reader().buffered()) { got += it }
         val rnd = java.util.Random(7)
         val sizes = listOf(page(), page(rows = 0), page(live = 0), page(later = 0), page(live = 0, later = 0), page(groups = 1, rows = 1, live = 1, later = 1))
         for (pg in sizes) {
-            var p = NuvioCLiveNav.open(Pos(), 0, pg)
+            var p = NuvioCLiveNav.open(Pos(), NuvioCLiveNav.CHANNELS, pg)
             repeat(20_000) {
                 val k = rnd.nextInt(4); val held = rnd.nextInt(5) == 0
                 NuvioCLiveNav.move(p, pg, if (k == 0) -1 else if (k == 1) 1 else 0, if (k == 2) -1 else if (k == 3) 1 else 0, held)?.let { p = it }
                 assertEquals(p, NuvioCLiveNav.fit(p, pg))
                 if (p.zone == Zone.LIST) assertTrue(p.row in 0 until pg.rows)
-                assertTrue(p.from >= NuvioCLiveRules.floor(NOW) || p.tab != 1)
+                assertTrue(p.from >= NuvioCLiveRules.floor(NOW) || p.tab != NuvioCLiveNav.GUIDE)
             }
         }
     }
@@ -236,9 +236,9 @@ http://s/stray""".reader().buffered()) { got += it }
 
     @Test
     fun `passing over multiview does not leave the open tab`() {
-        var p = Pos(tab = NuvioCLiveNav.SPORTS, zone = Zone.HEAD, head = NuvioCLiveNav.SPORTS)
+        var p = Pos(tab = NuvioCLiveNav.GUIDE, zone = Zone.HEAD)
         p = NuvioCLiveNav.move(p, page(), 1, 0, false)!!
-        assertEquals(NuvioCLiveNav.MULTI, p.head); assertEquals(NuvioCLiveNav.SPORTS, p.tab)
+        assertEquals(NuvioCLiveNav.MULTI, p.head); assertEquals(NuvioCLiveNav.GUIDE, p.tab)
     }
 
     // ---- sports ----

@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.request.crossfade
@@ -138,7 +140,7 @@ private fun Bar(width: Dp, height: Dp, brush: Brush, radius: Dp) {
  * placeholder to the page and never through black.
  */
 @Composable
-internal fun NuvioCOpenUnderlay(backdropUrl: String?, shade: @Composable () -> Unit = {}) {
+internal fun NuvioCOpenUnderlay(backdropUrl: String?, skeleton: Float = 1f, shade: @Composable () -> Unit = {}) {
     if (!backdropUrl.isNullOrBlank()) {
         val context = androidx.compose.ui.platform.LocalContext.current
         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -157,5 +159,6 @@ internal fun NuvioCOpenUnderlay(backdropUrl: String?, shade: @Composable () -> U
         )
         shade()
     }
-    NuvioCDetailSkeleton(backdropAware = !backdropUrl.isNullOrBlank())
+    // round 126: as strong as it was on the loading screen; a page ready before it showed fades in over the picture alone
+    if (skeleton > 0f) Box(Modifier.graphicsLayer { alpha = skeleton; compositingStrategy = CompositingStrategy.ModulateAlpha }) { NuvioCDetailSkeleton(backdropAware = !backdropUrl.isNullOrBlank()) }
 }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 
 // [fork] round 78 PREMIERES_CW_78: official beta.6's "Show Premieres in Continue Watching", fed from our Calendar
 // (official's own Calendar is not in Nuvio C). Episode 1 of season 1 of a show the Calendar follows, out in the last
@@ -109,6 +110,7 @@ internal fun HomeViewModel.nuvioCPremiereCardsFlow(): Flow<List<ContinueWatching
         return flowOf(emptyList())
     }
     val ticks = flow { while (true) { emit(System.currentTimeMillis()); delay(NUVIO_C_PREMIERE_TICK_MS) } }
+    val filled = HashMap<String, NextUpInfo>() // round 126: looked up once per title
     return layoutPreferenceDataStore.showPremieresInCw
         .distinctUntilChanged()
         .flatMapLatest { enabled ->
@@ -117,9 +119,39 @@ internal fun HomeViewModel.nuvioCPremiereCardsFlow(): Flow<List<ContinueWatching
                 nuvioCPremieresFrom(state, now, zone, dismissed)
             }
         }
+        .distinctUntilChanged()
+        .transformLatest { cards ->
+            if (!com.nuvio.tv.NuvioCFeatures.PREMIERE_SYNOPSIS_126) { emit(cards); return@transformLatest }
+            fun known() = cards.map { card -> filled[card.info.contentId]?.let { card.copy(info = nuvioCPremiereFilled126(card.info, it)) } ?: card }
+            emit(known())
+            val missing = cards.filter { it.info.contentId !in filled }
+            if (missing.isEmpty()) return@transformLatest
+            missing.forEach { card ->
+                val found = runCatching { com.nuvio.tv.core.nuvioc.NuvioCStartupQueue.inTurn { nuvioCPremiereInfo126(card) } }
+                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+                if (found?.episodeDescription != null) filled[card.info.contentId] = found // nothing found: asked again at the next change
+            }
+            emit(known())
+        }
         .onStart { emit(emptyList()) }
         .distinctUntilChanged()
 }
+
+/** The episode's own details from your metadata add-on or TMDB; no synopsis for the episode yet = the show's. */
+private suspend fun HomeViewModel.nuvioCPremiereInfo126(card: ContinueWatchingItem.NextUp): NextUpInfo {
+    val info = enrichPremiereNextUpItem(card) { meta -> meta.videos.firstOrNull { it.season == card.info.season && it.episode == card.info.episode } }.info
+    val show = synchronized(cwMetaCache) { cwMetaCache["series:${card.info.contentId}"] }
+    return info.copy(episodeDescription = info.episodeDescription?.takeIf { it.isNotBlank() } ?: show?.description?.takeIf { it.isNotBlank() })
+}
+
+/** Pure, unit tested: only words and marks are taken over; date, order and the premiere tag stay the Calendar's. */
+internal fun nuvioCPremiereFilled126(card: NextUpInfo, found: NextUpInfo): NextUpInfo = card.copy(
+    episodeDescription = found.episodeDescription,
+    episodeTitle = card.episodeTitle?.takeIf { it.isNotBlank() } ?: found.episodeTitle,
+    poster = card.poster ?: found.poster, backdrop = card.backdrop ?: found.backdrop, logo = card.logo ?: found.logo,
+    thumbnail = card.thumbnail ?: found.thumbnail, genres = card.genres.ifEmpty { found.genres },
+    releaseInfo = card.releaseInfo ?: found.releaseInfo, imdbRating = card.imdbRating ?: found.imdbRating
+)
 
 private fun nuvioCPremieresFrom(state: CalendarState, now: Long, zone: ZoneId, dismissed: Set<String>): List<ContinueWatchingItem.NextUp> {
     val watched = state.watched

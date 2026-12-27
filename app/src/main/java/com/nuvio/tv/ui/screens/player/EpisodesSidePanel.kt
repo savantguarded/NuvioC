@@ -853,7 +853,7 @@ private fun EpisodeItem(
     val context = LocalContext.current
     val episodeTitle = episode.title.localizeEpisodeTitle(context).ifBlank { context.getString(R.string.episodes_episode) }
     val formattedDate = remember(episode.released) {
-        episode.released?.let { formatReleaseDate(it) }?.takeIf { it.isNotBlank() }
+        episode.released?.let { formatReleaseDate(it, short = com.nuvio.tv.NuvioCFeatures.EPISODE_LINE_126) }?.takeIf { it.isNotBlank() }
     }
     val episodeCode = remember(episode.season, episode.episode) {
         val s = episode.season
@@ -1045,7 +1045,8 @@ private fun EpisodeItem(
                 }
                 // [fork] round 125 EPISODE_LENGTH_125: how long it is, after the date
                 val nuvioCDateLine = if (com.nuvio.tv.NuvioCFeatures.EPISODE_LENGTH_125) com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.dateLine(formattedDate, episode.runtime) else formattedDate
-                if (nuvioCDateLine != null || nuvioCRating != null) {
+                if (com.nuvio.tv.NuvioCFeatures.EPISODE_LINE_126) NuvioCEpisodeLine126(formattedDate, com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.length(episode.runtime), nuvioCRating, fg70, p70) // [fork] round 126
+                else if (nuvioCDateLine != null || nuvioCRating != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (nuvioCDateLine != null) {
                             Text(

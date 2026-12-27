@@ -111,6 +111,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
         val first = !greeted
         greeted = true
         if (first && cfg.openGuide) pos = pos.copy(tab = NuvioCLiveNav.GUIDE, head = NuvioCLiveNav.GUIDE)
+        else if (first && cfg.openSports) pos = NuvioCLiveNav.settle(pos.copy(tab = NuvioCLiveNav.SPORTS, head = NuvioCLiveNav.SPORTS, zone = Zone.DAYS)) // round 126
         if (NuvioCLiveSession.openGuide) pos = pos.copy(tab = NuvioCLiveNav.GUIDE, head = NuvioCLiveNav.GUIDE, zone = Zone.LIST)
         if (pos.tab == NuvioCLiveNav.GUIDE) pos = pos.copy(time = now, from = NuvioCLiveRules.floor(now))
         reload(keep = !first)

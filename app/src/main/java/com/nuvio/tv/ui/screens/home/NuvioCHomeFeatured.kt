@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.home
 
+import com.nuvio.tv.ui.screens.detail.nuvioCStrong126
 import android.content.Context
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -2501,9 +2502,10 @@ private fun NuvioCFeaturedTextC2(
                     withStyle(SpanStyle(color = restColor)) { append(rest) }
                 }
             }
+            val tagStyle = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                style = if (new123) tagStyle.nuvioCStrong126() else tagStyle, // [fork] round 126
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { r -> if (!tooLong && r.hasVisualOverflow && rest != null && live != null) tooLong = true }

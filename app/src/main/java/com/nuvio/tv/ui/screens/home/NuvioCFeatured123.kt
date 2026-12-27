@@ -1,7 +1,7 @@
 package com.nuvio.tv.ui.screens.home
 
 // [fork] Nuvio C round 123 FEATURED_LOOK_123: the Featured carousel in the details page's order: context line, logo, tagline
-// (NuvioCHomeFeatured.kt), then year • age rating • seasons or length, genre pills, two lines of synopsis, and the buttons with
+// (NuvioCHomeFeatured.kt), then year • age rating • seasons or length, genre pills, three lines of synopsis, and the buttons with
 // the ratings on the right. No quality badges here.
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +28,7 @@ import com.nuvio.tv.ui.screens.detail.nuvioCYearText
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.localizedGenreLabel
 
-private const val SYNOPSIS_LINES = 2
+private val SYNOPSIS_LINES = if (com.nuvio.tv.NuvioCFeatures.SYNOPSIS_LINES_126) 3 else 2
 
 /** The lines between the tagline and the buttons. */
 @Composable

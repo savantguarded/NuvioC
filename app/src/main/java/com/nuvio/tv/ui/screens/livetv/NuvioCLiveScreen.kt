@@ -274,7 +274,7 @@ private fun BoxScope.Head(vm: NuvioCLiveViewModel, focused: Boolean) {
     Row(Modifier.offset(y = 21.dp).padding(horizontal = SIDE).fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Live TV", style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary, fontWeight = FontWeight.SemiBold, letterSpacing = nuvioCPageTitleSpacing107, maxLines = 1)
         Spacer(Modifier.width(17.dp))
-        listOf("Channels", "Guide", "Sports").forEachIndexed { i, t ->
+        NuvioCLiveNav.TABS.forEachIndexed { i, t ->
             LivePill(t, on = tab == i, focused = focused && at == i, plain = true)
             Spacer(Modifier.width(3.dp))
         }

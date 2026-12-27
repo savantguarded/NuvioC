@@ -35,14 +35,15 @@ fun NuvioCImdbRating(
     modifier: Modifier = Modifier,
     iconSize: Dp = NuvioTheme.spacing.xl,
     textStyle: TextStyle = MaterialTheme.typography.labelMedium,
-    textColor: Color = NuvioTheme.extendedColors.textSecondary
+    textColor: Color = NuvioTheme.extendedColors.textSecondary,
+    markHeight: Dp? = null // [fork] round 126: a smaller mark beside small text
 ) {
     val context = LocalContext.current
     val model = remember(context) { ImageRequest.Builder(context).data(R.raw.imdb_logo_2016).build() }
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(if (markHeight != null) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
         // [fork] round 65 ratings_line_everywhere: same IMDb mark box (26 x 13 dp) and even-width digits as the ratings line
         val nuvioCV62 = com.nuvio.tv.NuvioCFeatures.RATINGS_LINE_EVERYWHERE
-        AsyncImage(model = model, contentDescription = null, modifier = if (nuvioCV62) Modifier.size(width = 26.dp, height = 13.dp) else Modifier.size(iconSize), contentScale = ContentScale.Fit)
+        AsyncImage(model = model, contentDescription = null, modifier = if (markHeight != null) Modifier.size(width = markHeight * 2, height = markHeight) else if (nuvioCV62) Modifier.size(width = 26.dp, height = 13.dp) else Modifier.size(iconSize), contentScale = ContentScale.Fit)
         Text(text = nuvioCImdbValue(rating), style = if (nuvioCV62) textStyle.copy(fontFeatureSettings = "tnum") else textStyle, color = textColor, maxLines = 1)
     }
 }
