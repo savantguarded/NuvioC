@@ -93,18 +93,19 @@ internal data class ExploreOpt(
 /** A chip on or off: on = tick + accent; off = plain. Focus is white either way. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-internal fun ExploreToggleChip(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, plain: Boolean = false) {
+internal fun ExploreToggleChip(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, plain: Boolean = false, solid: Boolean = false) {
     Surface(
         onClick = onClick,
         modifier = modifier.height(EXPLORE_CHIP_H),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (on) NuvioTheme.colors.Secondary else Color.White.copy(alpha = if (plain) 0.16f else 0.07f),
+            containerColor = if (on) NuvioTheme.colors.Secondary else if (solid) SOLID_128 else Color.White.copy(alpha = if (plain) 0.16f else 0.07f),
             contentColor = if (on) NuvioTheme.colors.OnSecondary else if (plain) Color.White else NuvioTheme.colors.TextSecondary,
             focusedContainerColor = Color.White,
             focusedContentColor = Color.Black
-        )
+        ),
+        border = solidEdge128(solid && !on)
     ) {
         Row(Modifier.fillMaxHeight().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             when {
@@ -116,10 +117,21 @@ internal fun ExploreToggleChip(label: String, on: Boolean, onClick: () -> Unit, 
     }
 }
 
+/** [fork] round 128 EXPLORE_SOLID_PILLS_128: a pill over a picture of any brightness: dark, with a thin light edge. */
+private val SOLID_128 = Color(0xFF101216).copy(alpha = 0.78f)
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun solidEdge128(solid: Boolean) = ClickableSurfaceDefaults.border(
+    border = if (solid) androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)), shape = RoundedCornerShape(50)) else androidx.tv.material3.Border.None,
+    focusedBorder = androidx.tv.material3.Border.None,
+    pressedBorder = androidx.tv.material3.Border.None
+)
+
 /** A chip showing a value with a chevron; OK opens its list. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-internal fun ExploreDropdownChip(value: String, options: List<ExploreOpt>, modifier: Modifier = Modifier) {
+internal fun ExploreDropdownChip(value: String, options: List<ExploreOpt>, modifier: Modifier = Modifier, solid: Boolean = false) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         Surface(
@@ -128,11 +140,12 @@ internal fun ExploreDropdownChip(value: String, options: List<ExploreOpt>, modif
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
             colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color.White.copy(alpha = 0.16f),
+                containerColor = if (solid) SOLID_128 else Color.White.copy(alpha = 0.16f),
                 contentColor = Color.White,
                 focusedContainerColor = Color.White,
                 focusedContentColor = Color.Black
-            )
+            ),
+            border = solidEdge128(solid)
         ) {
             Row(Modifier.fillMaxHeight().padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(text = value, style = MaterialTheme.typography.labelLarge, maxLines = 1)

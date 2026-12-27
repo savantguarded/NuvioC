@@ -14,21 +14,71 @@ data class NuvioCQueueItem(
     val title: String get() = NuvioCRound120Rules.titled(name, year)
 }
 
+/** [fork] round 128: something kept with a title, which may go by several ids ([names], besides [owner]). */
+interface NuvioCKept {
+    val owner: String
+    val at: Long
+    val names: Set<String>
+    val ids: Set<String> get() = names + owner
+    /** False = cleared; kept so that the clearing reaches the other TVs too. */
+    val live: Boolean
+}
+
 /** A line and the title it belongs to; [at] = when it last changed. An empty one with an owner means "cleared", so that travels too. */
-data class NuvioCQueueSaved(val owner: String, val at: Long, val items: List<NuvioCQueueItem>)
+data class NuvioCQueueSaved(override val owner: String, override val at: Long, val items: List<NuvioCQueueItem>, override val names: Set<String> = emptySet()) : NuvioCKept {
+    override val live: Boolean get() = items.isNotEmpty()
+}
 
 /** Auto skip intro as chosen in the player, and the title it belongs to; [on] null = cleared. */
-data class NuvioCIntroSaved(val owner: String, val at: Long, val on: Boolean?)
+data class NuvioCIntroSaved(override val owner: String, override val at: Long, val on: Boolean?, override val names: Set<String> = emptySet()) : NuvioCKept {
+    override val live: Boolean get() = on != null
+}
+
+/** [fork] round 128 QUEUE_KEPT_128: one of these for every title, side by side. Pure, tests in NuvioCRound128Test. */
+class NuvioCShelf<T : NuvioCKept>(private val named: (T, Set<String>) -> T, private val write: (T) -> String, private val read: (String) -> T?) {
+    fun find(all: List<T>, ids: Set<String>): T? = all.filter { k -> k.ids.any { it in ids } }.maxByOrNull { it.at }
+
+    /** [one] in place of what the same title had; every id either of them knew stays known. */
+    fun put(all: List<T>, one: T): List<T> {
+        val (same, rest) = all.partition { k -> k.ids.any { it in one.ids } }
+        val ids = (same.flatMap { it.ids } + one.ids).toSortedSet()
+        return trim(rest + named(one, ids - one.owner))
+    }
+
+    /** Two TVs' shelves: every title once, as it was changed last. The same on both, whichever asks. */
+    fun merge(here: List<T>, there: List<T>): List<T> =
+        (here + there).sortedWith(compareBy({ it.at }, { write(it) })).fold(emptyList()) { all, one -> put(all, one) }
+
+    private fun trim(all: List<T>): List<T> {
+        val (live, gone) = all.sortedWith(compareByDescending<T> { it.at }.thenBy { it.owner }).partition { it.live }
+        return live.take(TITLES) + gone.take(CLEARED)
+    }
+
+    fun encode(all: List<T>): String = all.joinToString(BLOCK) { write(it) }
+    fun decode(raw: String?): List<T> = raw?.takeIf { it.isNotEmpty() }?.split(BLOCK)?.mapNotNull(read).orEmpty()
+
+    companion object {
+        /** Titles that can have one at a time; the one changed longest ago gives way. */
+        const val TITLES = 10
+        private const val CLEARED = 20
+        internal const val BLOCK = "\u001E"
+    }
+}
 
 /** Pure, tests in NuvioCRound120Test. */
 object NuvioCQueueRules {
     const val MAX = 20
     private const val F = "\u001F"
     private const val L = "\n"
-    private fun clean(s: String?) = s.orEmpty().replace(F, " ").replace(L, " ").trim()
+    private fun clean(s: String?) = s.orEmpty().replace(F, " ").replace(L, " ").replace(NuvioCShelf.BLOCK, " ").trim()
+    private fun names(set: Set<String>) = if (set.isEmpty()) emptyList() else listOf(set.map { clean(it) }.filter { it.isNotEmpty() && ' ' !in it }.sorted().joinToString(" "))
+    private fun names(part: String?) = part?.split(' ')?.filter { it.isNotEmpty() }?.toSet().orEmpty()
+
+    val queues = NuvioCShelf<NuvioCQueueSaved>({ q, n -> q.copy(names = n) }, { encode(it) }, { decode(it) })
+    val intros = NuvioCShelf<NuvioCIntroSaved>({ i, n -> i.copy(names = n) }, { encodeIntro(it) }, { decodeIntro(it) })
 
     fun encode(q: NuvioCQueueSaved?): String = if (q == null) "" else
-        (listOf(listOf("1", q.at.toString(), clean(q.owner)).joinToString(F)) +
+        (listOf((listOf("1", q.at.toString(), clean(q.owner)) + names(q.names)).joinToString(F)) +
             q.items.map { // an episode has four parts more; a TV on an older version leaves those lines out
                 (listOf(clean(it.id), clean(it.type), clean(it.name), it.year?.toString().orEmpty(), clean(it.poster)) +
                     if (it.single) listOf(it.season.toString(), it.episode.toString(), clean(it.episodeName), clean(it.video)) else emptyList()).joinToString(F)
@@ -37,7 +87,7 @@ object NuvioCQueueRules {
     fun decode(raw: String?): NuvioCQueueSaved? {
         val lines = raw?.split(L)?.takeIf { it.isNotEmpty() } ?: return null
         val head = lines.first().split(F)
-        if (head.size != 3 || head[0] != "1") return null
+        if (head.size !in 3..4 || head[0] != "1") return null
         val items = lines.drop(1).mapNotNull { l ->
             val p = l.split(F)
             if ((p.size != 5 && p.size != 9) || p[0].isEmpty() || p[1].isEmpty()) return@mapNotNull null
@@ -45,15 +95,15 @@ object NuvioCQueueRules {
             if (p.size == 5) whole
             else whole.copy(season = p[5].toIntOrNull() ?: return@mapNotNull null, episode = p[6].toIntOrNull() ?: return@mapNotNull null, episodeName = p[7].ifEmpty { null }, video = p[8].ifEmpty { null })
         }
-        return NuvioCQueueSaved(head[2], head[1].toLongOrNull() ?: return null, items.distinctBy { it.key }.take(MAX))
+        return NuvioCQueueSaved(head[2], head[1].toLongOrNull() ?: return null, items.distinctBy { it.key }.take(MAX), names(head.getOrNull(3)))
     }
 
-    fun encodeIntro(i: NuvioCIntroSaved?): String = if (i == null) "" else listOf("1", i.at.toString(), clean(i.owner), when (i.on) { true -> "on"; false -> "off"; null -> "" }).joinToString(F)
+    fun encodeIntro(i: NuvioCIntroSaved?): String = if (i == null) "" else (listOf("1", i.at.toString(), clean(i.owner), when (i.on) { true -> "on"; false -> "off"; null -> "" }) + names(i.names)).joinToString(F)
 
     fun decodeIntro(raw: String?): NuvioCIntroSaved? {
         val p = raw?.split(F) ?: return null
-        if (p.size != 4 || p[0] != "1") return null
-        return NuvioCIntroSaved(p[2], p[1].toLongOrNull() ?: return null, when (p[3]) { "on" -> true; "off" -> false; else -> null })
+        if (p.size !in 4..5 || p[0] != "1") return null
+        return NuvioCIntroSaved(p[2], p[1].toLongOrNull() ?: return null, when (p[3]) { "on" -> true; "off" -> false; else -> null }, names(p.getOrNull(4)))
     }
 
     /** What stays when another TV's copy arrives: the one changed last. */

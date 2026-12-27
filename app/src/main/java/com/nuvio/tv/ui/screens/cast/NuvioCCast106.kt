@@ -121,8 +121,11 @@ private val PHOTO_H get() = if (V108) 190.dp else 150.dp
 /** Round 108: how much the photo grows while the biography is open. */
 private const val PHOTO_GROW_108 = 0.18f
 private val V107 get() = com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_107 // [fork] round 107
-private val POSTER_W get() = if (V107) 136.dp else 150.dp
-private val POSTER_H get() = if (V107) 204.dp else 225.dp
+/** Round 128 FILMOGRAPHY_SLIM_128: lower tabs, tighter lines, and the room they leave goes to the posters. */
+private val SLIM get() = com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_SLIM_128 && V108
+private val SLIM_TAB = 28.dp
+private val POSTER_W get() = if (SLIM) 149.dp else if (V107) 136.dp else 150.dp
+private val POSTER_H get() = if (SLIM) 224.dp else if (V107) 204.dp else 225.dp
 private val PAGE_TOP = 22.dp
 private const val OPEN_MS_108 = 360
 
@@ -200,9 +203,9 @@ internal fun NuvioCCastContent106(
             // [fork] round 107 FILMOGRAPHY_107: opening the biography slides the filmography away as the text grows into its
             // place, and closing it brings it back the same way (round 106 switched between the two at once).
             Row(
-                Modifier.fillMaxWidth().padding(start = nuvioCPageSide105, end = nuvioCPageSide105, top = 14.dp),
+                Modifier.fillMaxWidth().padding(start = nuvioCPageSide105, end = nuvioCPageSide105, top = if (SLIM) 10.dp else 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (SLIM) 3.dp else 6.dp)
             ) {
                 Text(
                     stringResource(R.string.cast_detail_filmography), style = MaterialTheme.typography.titleMedium,
@@ -225,8 +228,8 @@ internal fun NuvioCCastContent106(
                     var rolesOpen by remember { mutableStateOf(false) }
                     val names = whole.nuvioCRoles.associate { it.role to castRoleLabel107(it.role) }
                     LibraryDropdownPicker(
-                        modifier = Modifier.width(IntrinsicSize.Max),
-                        compact = true,
+                        modifier = Modifier.padding(end = if (SLIM) 3.dp else 0.dp).width(IntrinsicSize.Max),
+                        compact = true, slim = SLIM,
                         title = stringResource(R.string.nuvio_c_filmo_role),
                         value = names[roleName].orEmpty(),
                         selectedValue = roleName.orEmpty(),
@@ -241,7 +244,7 @@ internal fun NuvioCCastContent106(
                     val labels = FilmSort.entries.associateWith { filmSortLabel106(it) }
                     LibraryDropdownPicker(
                         modifier = Modifier.width(IntrinsicSize.Max).focusRequester(sortFocus), // its card fills its box
-                        compact = true,
+                        compact = true, slim = SLIM,
                         title = stringResource(R.string.library_filter_sort),
                         value = labels.getValue(sort),
                         selectedValue = sort.name,
@@ -255,7 +258,7 @@ internal fun NuvioCCastContent106(
 
             val episodes by viewModel.nuvioCEpisodes.collectAsState()
             val info: @Composable (MetaPreview) -> String? = { item -> filmInfo106(person, item, episodes) }
-            Box(Modifier.fillMaxWidth().padding(start = nuvioCPageSide105, end = nuvioCPageSide105, top = 8.dp)) {
+            Box(Modifier.fillMaxWidth().padding(start = nuvioCPageSide105, end = nuvioCPageSide105, top = if (SLIM) 4.dp else 8.dp)) {
                 FocusedFilm106(focusedItem.value, info)
             }
 
@@ -284,7 +287,7 @@ internal fun NuvioCCastContent106(
                 LazyRow(
                     state = listState,
                     modifier = Modifier.nuvioCRowThrottle().nuvioCGlideExit107().fillMaxWidth().then(back.rowModifier()).focusRestorer { firstPoster },
-                    contentPadding = PaddingValues(horizontal = nuvioCPageSide105, vertical = 10.dp),
+                    contentPadding = PaddingValues(start = nuvioCPageSide105, end = nuvioCPageSide105, top = if (SLIM) 8.dp else 10.dp, bottom = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     itemsIndexed(shown, key = { _, item -> film106Key(item) }) { index, item ->
@@ -518,7 +521,7 @@ private fun filmSortLabel106(sort: FilmSort): String = stringResource(
 private fun CastPill106(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(NUVIO_C_BAR_PILL_95 - 4.dp),
+        modifier = modifier.height(if (SLIM) SLIM_TAB else NUVIO_C_BAR_PILL_95 - 4.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(
@@ -531,8 +534,8 @@ private fun CastPill106(label: String, selected: Boolean, onClick: () -> Unit, m
             focusedBorder = Border(border = NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(50))
         )
     ) {
-        Box(Modifier.height(NUVIO_C_BAR_PILL_95 - 4.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        Box(Modifier.height(if (SLIM) SLIM_TAB else NUVIO_C_BAR_PILL_95 - 4.dp).padding(horizontal = if (SLIM) 11.dp else 16.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelLarge.let { if (SLIM) it.copy(fontSize = 12.sp) else it }, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
         }
     }
 }

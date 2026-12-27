@@ -76,6 +76,7 @@ private class Watch(val videoId: String?) {
     var settled = false
     var lookedUp: String? = null
     var notNow = false
+    var named = false
     private var ids: Set<String> = emptySet()
     private var idsAt = 0L
     /** The title's names, worked out again every ten seconds at most (its details may still arrive). */
@@ -93,7 +94,44 @@ internal fun PlayerRuntimeController.nuvioCTitleIds120(): Set<String> {
     if (contentType.equals("cloud", true)) return emptySet()
     val meta = contentType?.let { metaRepository.getCachedMeta(it, id) }
     val fromVideo = currentVideoId?.substringBefore(':')?.takeIf { it.startsWith("tt") }
-    return linkedSetOf(id).apply { listOfNotNull(meta?.id, meta?.imdbId, fromVideo).forEach { if (it.isNotBlank()) add(it) } }
+    return linkedSetOf(id).apply {
+        listOfNotNull(meta?.id, meta?.imdbId, fromVideo).forEach { if (it.isNotBlank()) add(it) }
+        synchronized(otherNames) { otherNames[this@nuvioCTitleIds120] }?.takeIf { it.first == id }?.let { addAll(it.second) }
+    }
+}
+
+/** Round 128: the title's IMDb and TMDB ids, looked up once, with the title they are for. */
+private val otherNames = WeakHashMap<PlayerRuntimeController, Pair<String, Set<String>>>()
+
+/**
+ * Round 128 QUEUE_KEPT_128: a title resumed from Continue Watching can come under another id than the one its queue was made
+ * under, and its details are only in memory, so after a restart nothing joined the two. Both ids are looked up instead.
+ */
+private fun PlayerRuntimeController.lookUpNames128(w: Watch) {
+    if (w.named || !NuvioCFeatures.QUEUE_KEPT_128) return
+    w.named = true
+    val id = contentId?.trim()?.takeIf { it.isNotEmpty() } ?: return
+    val ids = nuvioCTitleIds120().ifEmpty { return }
+    val kind = if (resolvePostPlayContentType(contentType) == com.nuvio.tv.domain.model.ContentType.SERIES) "series" else "movie"
+    scope.launch {
+        val found = try {
+            val tt = ids.firstOrNull { it.startsWith("tt") }
+            val tmdb = ids.firstOrNull { it.startsWith("tmdb:") }?.removePrefix("tmdb:")?.toIntOrNull()
+            listOfNotNull(
+                if (tmdb == null && tt != null) tmdbService.imdbToTmdb(tt, kind)?.let { "tmdb:$it" } else null,
+                if (tt == null && tmdb != null) tmdbService.tmdbToImdb(tmdb, kind)?.takeIf { it.startsWith("tt") } else null
+            ).toSet()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("NuvioCQueue", "names: ${e.message}")
+            emptySet()
+        }
+        if (contentId?.trim() != id) return@launch
+        synchronized(otherNames) { otherNames[this@lookUpNames128] = id to found }
+        NuvioCQueue.learn(context, nuvioCTitleIds120())
+        nuvioCLoadIntro120()
+    }
 }
 
 /** AUTO_SKIP_KEPT_120: the choice made in an earlier sitting of this title. */
@@ -108,6 +146,7 @@ internal fun PlayerRuntimeController.nuvioCQueueFirst120(): NuvioCQueueItem? = N
 internal fun PlayerRuntimeController.nuvioCQueueTick120(positionMs: Long, durationMs: Long): Boolean {
     if (!NuvioCFeatures.QUEUE_120 && !NuvioCFeatures.AUTO_SKIP_KEPT_120) return false
     val w = synchronized(watches) { watches[this]?.takeIf { it.videoId == currentVideoId } ?: Watch(currentVideoId).also { watches[this] = it } }
+    lookUpNames128(w)
     val ui = _uiState.value
     val now = SystemClock.elapsedRealtime()
     if (!w.settled) {

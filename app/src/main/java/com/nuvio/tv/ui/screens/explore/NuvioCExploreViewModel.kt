@@ -201,6 +201,7 @@ class NuvioCExploreViewModel @Inject constructor(
             profiles.activeProfileId.drop(1).collect {
                 personalJob?.cancel(); personalJob = null
                 countCache.clear(); rejected.clear()
+                fanJob?.cancel(); aheadJob?.cancel(); nextFan = null
                 rollJob?.cancel(); gridJob?.cancel()
                 _ui.value = fromPrefs(NuvioCExploreUi())
                 startPersonal()
@@ -237,7 +238,7 @@ class NuvioCExploreViewModel @Inject constructor(
         rollJob?.cancel()
         token++
         rejected.clear()
-        fanSeed = System.nanoTime()
+        if (!NuvioCFeatures.EXPLORE_FAN_STEADY_128) fanSeed = System.nanoTime() // round 128: onScreenHidden has set it with the posters
         fromGrid = false
         personalJob?.cancel(); personalJob = null
         _ui.update { fromPrefs(it).copy(phase = NuvioCExplorePhase.START, pick = null, spin = null, landed = false, allSeen = false, changed = false, focusTo = 1, focusTick = it.focusTick + 1) }
@@ -267,6 +268,77 @@ class NuvioCExploreViewModel @Inject constructor(
         val f = _ui.value.filters.cleared().let { c -> if (NuvioCFeatures.EXPLORE_KEEP_POOL_94) c.copy(pool = _ui.value.filters.pool) else c } // [fork] round 94
         if (f != _ui.value.filters) prefs.setFilters(f)
         _ui.update { it.copy(filters = f, inUse = prefs.config.value.inUse, undo = null, dropped = 0, allSeen = false, grid = emptyList(), pick = null, spin = null, landed = false, phase = NuvioCExplorePhase.START) }
+    }
+
+    // ---- [fork] round 128 EXPLORE_FAN_STEADY_128: the next visit's three posters, ready before it starts ----
+    /** The fan's size on screen, so the pictures are loaded once, at the size they are drawn. */
+    @Volatile var fanSize128: Pair<Int, Int> = 296 to 444
+    private var fanJob: Job? = null
+    private var aheadJob: Job? = null
+    private var nextFan: Pair<Long, List<NuvioCExploreTitle>>? = null
+
+    /** The page has left the screen, and not for a title: the next visit finds the start screen with its own three posters on it. */
+    fun onScreenHidden() {
+        if (titleOpened) return
+        val next = nextFan
+        nextFan = null
+        fanJob?.cancel(); rollJob?.cancel()
+        token++
+        next?.let { fanSeed = it.first }
+        _ui.update { it.copy(phase = NuvioCExplorePhase.START, pick = null, spin = null, landed = false, fan = next?.second ?: it.fan) }
+    }
+
+    private suspend fun loadPosters(titles: List<NuvioCExploreTitle>) = kotlinx.coroutines.coroutineScope {
+        val (w, h) = fanSize128
+        titles.mapNotNull { it.item.poster }.map { url ->
+            async { runCatching { context.imageLoader.execute(ImageRequest.Builder(context).data(url).size(w, h).build()) } }
+        }.forEach { it.await() }
+    }
+
+    private suspend fun fanOf(c: NuvioCExploreCount, key: String, seed: Long, p: NuvioCExplorePersonal?): List<NuvioCExploreTitle> {
+        val kept = ArrayList<NuvioCExploreTitle>()
+        val pool = if (NuvioCFeatures.EXPLORE_FAN_RANDOM) c.fan.shuffled(java.util.Random(seed xor key.hashCode().toLong())) else c.fan
+        for (t in pool) {
+            if (kept.size >= 3) break
+            if (p == null || keeps(t, p, _ui.value, spin = false)) kept += t
+        }
+        if (kept.isEmpty() && pool.isNotEmpty()) kept += pool.take(3)
+        return kept
+    }
+
+    /** One change: once your watched titles are known (4 s at most) and the pictures are loaded (3 s at most). */
+    private fun steadyFan(given: NuvioCExploreCount?) {
+        fanJob?.cancel()
+        val u = _ui.value
+        val key = cacheKey(u.filters, u.type, u.region)
+        fanJob = viewModelScope.launch {
+            val p = kotlinx.coroutines.withTimeoutOrNull(4_000L) { personal() }
+            val c = given ?: countCache[key] ?: return@launch
+            val kept = fanOf(c, key, fanSeed, p)
+            if (kept.map { it.key } != _ui.value.fan.map { it.key }) {
+                kotlinx.coroutines.withTimeoutOrNull(3_000L) { loadPosters(kept) }
+                _ui.update { if (it.filters == u.filters && it.type == u.type) it.copy(fan = kept) else it }
+            }
+            if (p != null) prepareNext(p)
+        }
+    }
+
+    /** A sidebar visit starts with every filter but Pool on Any, so its posters come from that set. */
+    private fun prepareNext(p: NuvioCExplorePersonal) {
+        val u = _ui.value
+        val f = if (!NuvioCFeatures.EXPLORE_FRESH_VISIT) u.filters
+            else u.filters.cleared().let { c -> if (NuvioCFeatures.EXPLORE_KEEP_POOL_94) c.copy(pool = u.filters.pool) else c }
+        val key = cacheKey(f, u.type, u.region)
+        aheadJob?.cancel()
+        nextFan = null
+        aheadJob = viewModelScope.launch {
+            delay(1_500L)
+            val c = countCache[key] ?: return@launch // only from what is already here, no request of its own
+            val seed = System.nanoTime()
+            val kept = fanOf(c, key, seed, p)
+            loadPosters(kept)
+            nextFan = seed to kept
+        }
     }
 
     /** Sidebar pressed again while here: back to the start screen. */
@@ -416,6 +488,7 @@ class NuvioCExploreViewModel @Inject constructor(
     /** The fan: the first 3 of page 1 that pass the personal filters (no extra request). */
     private fun refreshFan(given: NuvioCExploreCount? = null) {
         if (!NuvioCFeatures.EXPLORE_LIVE_FAN) return
+        if (NuvioCFeatures.EXPLORE_FAN_STEADY_128) { steadyFan(given); return }
         val u = _ui.value
         val c = given ?: countCache[cacheKey(u.filters, u.type, u.region)] ?: return
         viewModelScope.launch {

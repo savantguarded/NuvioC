@@ -81,7 +81,8 @@ internal fun NuvioCInfoTiles110(info: NuvioCDetailInfo, margin: Dp) {
             facts = { Inside(R.string.nuvio_c_info_facts) { Facts114(info) } },
             watch = if (watch) ({ Inside(R.string.nuvio_c_info_where_to_watch) { Services114(info) } }) else null,
             awards = if (NuvioCFeatures.DETAIL_AWARDS_WINS) ({ Inside(R.string.nuvio_c_info_awards) { Awards114(wins, info.awardsChecked) } }) else null,
-            waits = NuvioCFeatures.INFO_WAIT_119 && !info.loaded, awardsWait = NuvioCFeatures.INFO_WAIT_119 && !info.awardsChecked
+            waits = NuvioCFeatures.INFO_WAIT_119 && !info.loaded, awardsWait = NuvioCFeatures.INFO_WAIT_119 && !info.awardsChecked,
+            middle = NuvioCFeatures.INFO_EMPTY_MIDDLE_128 && wins.isEmpty() // [fork] round 128
         ) else if (NuvioCFeatures.INFO_GRID_112) { // [fork] round 112: two columns whatever is known, unknown facts left out
             if (watch || awards) SideBySide(
                 facts = { Inside(R.string.nuvio_c_info_facts) { FactGrid112(info, 2) } },
@@ -104,7 +105,7 @@ internal fun NuvioCInfoTiles110(info: NuvioCDetailInfo, margin: Dp) {
 
 /** Two equal columns. The tiles' grounds are laid out after what stands on them, so both sides end at the same height. */
 @Composable
-private fun SideBySide(facts: @Composable () -> Unit, watch: (@Composable () -> Unit)?, awards: (@Composable () -> Unit)?, waits: Boolean = false, awardsWait: Boolean = false) {
+private fun SideBySide(facts: @Composable () -> Unit, watch: (@Composable () -> Unit)?, awards: (@Composable () -> Unit)?, waits: Boolean = false, awardsWait: Boolean = false, middle: Boolean = false) {
     val none: @Composable () -> Unit = {}
     // [fork] round 119: while a tile waits its words are laid out but not drawn, so it already has its height
     @Composable fun ground(wait: Boolean) { if (wait) com.nuvio.tv.ui.components.NuvioCWaitBox119(Modifier, TILE_SHAPE, TILE) else Box(Modifier.background(TILE, TILE_SHAPE)) }
@@ -116,13 +117,13 @@ private fun SideBySide(facts: @Composable () -> Unit, watch: (@Composable () -> 
     fun hidden(wait: Boolean, up: androidx.compose.runtime.State<Float>, content: @Composable () -> Unit): @Composable () -> Unit =
         if (fade) ({ Box(Modifier.graphicsLayer { alpha = up.value; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }) { content() } })
         else if (!wait) content else ({ Box(Modifier.graphicsLayer { alpha = 0f }) { content() } })
-    if (awardsWait || waits) com.nuvio.tv.ui.components.NuvioCWaitGroup119 { Tiles119(hidden(waits, factsUp, facts), if (watch == null) none else hidden(waits, factsUp, watch), if (awards == null) none else hidden(awardsWait, awardsUp, awards), grounds) }
-    else if (fade) Tiles119(hidden(false, factsUp, facts), if (watch == null) none else hidden(false, factsUp, watch), if (awards == null) none else hidden(false, awardsUp, awards), grounds)
-    else Tiles119(facts, watch ?: none, awards ?: none, grounds)
+    if (awardsWait || waits) com.nuvio.tv.ui.components.NuvioCWaitGroup119 { Tiles119(hidden(waits, factsUp, facts), if (watch == null) none else hidden(waits, factsUp, watch), if (awards == null) none else hidden(awardsWait, awardsUp, awards), grounds, middle) }
+    else if (fade) Tiles119(hidden(false, factsUp, facts), if (watch == null) none else hidden(false, factsUp, watch), if (awards == null) none else hidden(false, awardsUp, awards), grounds, middle)
+    else Tiles119(facts, watch ?: none, awards ?: none, grounds, middle)
 }
 
 @Composable
-private fun Tiles119(facts: @Composable () -> Unit, watch: @Composable () -> Unit, awards: @Composable () -> Unit, grounds: @Composable () -> Unit) {
+private fun Tiles119(facts: @Composable () -> Unit, watch: @Composable () -> Unit, awards: @Composable () -> Unit, grounds: @Composable () -> Unit, middle: Boolean = false) {
     Layout(contents = listOf(facts, watch, awards, grounds), modifier = Modifier.fillMaxWidth()) { (f, w, a, g), constraints ->
         val gap = TILE_GAP.roundToPx()
         val side = ((constraints.maxWidth - gap) / 2).coerceAtLeast(0)
@@ -141,7 +142,7 @@ private fun Tiles119(facts: @Composable () -> Unit, watch: @Composable () -> Uni
             g0.placeRelative(0, 0)
             left.placeRelative(0, 0)
             if (top != null) { g1.placeRelative(x, 0); top.placeRelative(x, 0) }
-            if (low != null) { g2.placeRelative(x, lowAt); low.placeRelative(x, lowAt) }
+            if (low != null) { g2.placeRelative(x, lowAt); low.placeRelative(x, lowAt + if (middle) (height - lowAt - low.height) / 2 else 0) }
         }
     }
 }

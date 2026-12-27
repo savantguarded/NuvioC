@@ -102,6 +102,7 @@ fun NuvioCExploreScreen(
 ) {
     val ui by viewModel.ui.collectAsState()
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
+    if (NuvioCFeatures.EXPLORE_FAN_STEADY_128) androidx.compose.runtime.DisposableEffect(Unit) { onDispose { viewModel.onScreenHidden() } } // [fork] round 128
     BackHandler(enabled = ui.phase == NuvioCExplorePhase.SPIN || ui.phase == NuvioCExplorePhase.RESULT) { viewModel.backFromResult() }
     BackHandler(enabled = ui.phase == NuvioCExplorePhase.GRID) { viewModel.backFromGrid() }
     var allFilters by remember { mutableStateOf(false) }
@@ -310,6 +311,8 @@ private fun ExploreStart(
                     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                         val h = minOf(222.dp, maxHeight * 0.92f)
                         val spread by animateFloatAsState(if (shuffleFocused) 1f else 0f, tween(320), label = "fan")
+                        val fanPx = with(LocalDensity.current) { (h * (2f / 3f)).roundToPx() to h.roundToPx() }
+                        androidx.compose.runtime.SideEffect { vm.fanSize128 = fanPx }
                         ExploreFan(ui.fan.mapNotNull { it.item.poster }, width = h * (2f / 3f), height = h, spread = { spread }, grey = noMatch)
                     }
                     ExploreCountLines(ui, noMatch)
@@ -471,12 +474,12 @@ private fun ExploreCountLines(ui: NuvioCExploreUi, noMatch: Boolean) {
 }
 
 @Composable
-internal fun ExploreWatchChip(w: NuvioCWatchFilter, onSelect: (NuvioCWatchFilter) -> Unit, modifier: Modifier = Modifier) {
+internal fun ExploreWatchChip(w: NuvioCWatchFilter, onSelect: (NuvioCWatchFilter) -> Unit, modifier: Modifier = Modifier, solid: Boolean = false) {
     val labels = NuvioCWatchFilter.entries.associateWith { exploreWatchLabel(it) }
     ExploreDropdownChip(
         value = labels.getValue(w),
         options = NuvioCWatchFilter.entries.map { f -> ExploreOpt(labels.getValue(f), picked = f == w) { onSelect(f) } },
-        modifier = modifier
+        modifier = modifier, solid = solid
     )
 }
 
@@ -498,6 +501,8 @@ private fun ExploreFan(posters: List<String>, width: Dp, height: Dp, spread: () 
             posters.size == 1 -> listOf(0 to 0f)
             else -> listOf(0 to -1f, 2 to 1f, 1 to 0f)
         }
+        // [fork] round 128: the first three of a start fade in together; loaded pictures have no fade of their own
+        val up = animateFloatAsState(if (posters.isEmpty() && NuvioCFeatures.EXPLORE_FAN_STEADY_128) 0f else 1f, tween(240), label = "fanUp")
         slots.forEach { (index, side) ->
             val url = posters.getOrNull(index)
             val request = remember(url, wPx, hPx) { url?.let { ImageRequest.Builder(context).data(it).size(wPx, hPx).crossfade(180).build() } }
@@ -518,7 +523,7 @@ private fun ExploreFan(posters: List<String>, width: Dp, height: Dp, spread: () 
             ) {
                 if (request != null) AsyncImage(
                     model = request, contentDescription = null, contentScale = ContentScale.Crop,
-                    colorFilter = if (grey) greyFilter else null, modifier = Modifier.fillMaxSize()
+                    colorFilter = if (grey) greyFilter else null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = up.value }
                 )
             }
         }
@@ -644,15 +649,15 @@ private fun ExploreStage(
             Text(stringResource(R.string.nuvio_c_explore_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, modifier = Modifier.padding(end = 8.dp))
             ExploreDropdownChip(
                 value = exploreTypeLabel(ui.type),
-                options = NuvioCExploreType.entries.map { t -> ExploreOpt(exploreTypeLabel(t), picked = t == ui.type) { vm.setType(t) } }
+                options = NuvioCExploreType.entries.map { t -> ExploreOpt(exploreTypeLabel(t), picked = t == ui.type) { vm.setType(t) } }, solid = NuvioCFeatures.EXPLORE_SOLID_PILLS_128
             )
-            ExploreWatchChip(ui.watch, vm::setWatch)
+            ExploreWatchChip(ui.watch, vm::setWatch, solid = NuvioCFeatures.EXPLORE_SOLID_PILLS_128)
             ExploreToggleChip(
                 if (ui.setCount > 0) stringResource(R.string.nuvio_c_explore_filters_n, ui.setCount) else stringResource(R.string.nuvio_c_explore_filters),
-                on = ui.setCount > 0, onClick = onOpenFilters, icon = Icons.Default.Tune, plain = true
+                on = ui.setCount > 0, onClick = onOpenFilters, icon = Icons.Default.Tune, plain = true, solid = NuvioCFeatures.EXPLORE_SOLID_PILLS_128
             )
             Spacer(Modifier.weight(1f))
-            ExploreToggleChip(stringResource(R.string.nuvio_c_spins_button), on = false, onClick = onOpenHistory, plain = true, icon = Icons.Default.History)
+            ExploreToggleChip(stringResource(R.string.nuvio_c_spins_button), on = false, onClick = onOpenHistory, plain = true, icon = Icons.Default.History, solid = NuvioCFeatures.EXPLORE_SOLID_PILLS_128)
         }
 
         val pick = ui.pick

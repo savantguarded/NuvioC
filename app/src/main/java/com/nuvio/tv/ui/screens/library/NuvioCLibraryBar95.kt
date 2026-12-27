@@ -73,16 +73,17 @@ internal val NUVIO_C_LIBRARY_YEAR_105 = Regex("""\b(19|20)\d{2}\b""")
 
 /** Face of a compact LibraryDropdownPicker: "Type  All ⌄" on one line. */
 @Composable
-internal fun ColumnScope.NuvioCCompactPickerFace95(title: String, value: String, expanded: Boolean, focused: Boolean) {
+internal fun ColumnScope.NuvioCCompactPickerFace95(title: String, value: String, expanded: Boolean, focused: Boolean, slim: Boolean = false) {
+    val style = MaterialTheme.typography.labelLarge.let { if (slim) it.copy(fontSize = 12.sp) else it }
     Row(
-        modifier = Modifier.height(NUVIO_C_BAR_PILL_95).padding(start = 16.dp, end = 12.dp),
+        modifier = Modifier.height(if (slim) 28.dp else NUVIO_C_BAR_PILL_95).padding(start = if (slim) 11.dp else 16.dp, end = if (slim) 7.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(title, style = MaterialTheme.typography.labelLarge, color = NuvioTheme.colors.TextTertiary, maxLines = 1)
+        Text(title, style = style, color = NuvioTheme.colors.TextTertiary, maxLines = 1)
         Text(
             value,
-            style = MaterialTheme.typography.labelLarge,
+            style = style,
             fontWeight = FontWeight.SemiBold,
             color = NuvioTheme.colors.TextPrimary,
             maxLines = 1,

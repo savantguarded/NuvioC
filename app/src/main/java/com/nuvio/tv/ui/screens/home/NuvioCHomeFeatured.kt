@@ -255,8 +255,31 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
     private val qualityTmdb: com.nuvio.tv.core.tmdb.TmdbService,
     private val watchProgress: com.nuvio.tv.domain.repository.WatchProgressRepository, // [fork] round 67
     private val digitalDates: com.nuvio.tv.data.quality.NuvioCDigitalDatesSource, // [fork] round 67 quality_digital_gate
-    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context // [fork] round 91
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context, // [fork] round 91
+    private val metaRepository: com.nuvio.tv.domain.repository.MetaRepository // [fork] round 128
 ) : ViewModel() {
+
+    // ---- [fork] round 128 FEATURED_ADDON_TEXT_128: the meta add-on's synopsis, as on the details page ----
+    /** Title id -> the add-on's synopsis; "" = it answered and has none. A title not in it hasn't been answered yet. */
+    val addonTexts = androidx.compose.runtime.mutableStateMapOf<String, String>()
+    private val textAsked = HashSet<String>()
+
+    /** The slide on screen and the next two, the others when their turn comes: one answer each, kept by the app for Details too. */
+    fun wantTexts(items: List<MetaPreview>, index: Int) {
+        if (!com.nuvio.tv.NuvioCFeatures.FEATURED_ADDON_TEXT_128 || items.isEmpty()) return
+        val start = index.coerceIn(0, items.size - 1)
+        (items.drop(start) + items.take(start)).take(3).filter { textAsked.add(it.id) }.forEach { item ->
+            viewModelScope.launch {
+                val result = try {
+                    metaRepository.getMetaFromAllAddons(type = item.apiType, id = item.id).first { it !is com.nuvio.tv.core.network.NetworkResult.Loading }
+                } catch (stop: kotlinx.coroutines.CancellationException) { throw stop } catch (_: Exception) { null }
+                val text = (result as? com.nuvio.tv.core.network.NetworkResult.Success)?.data?.description?.trim()
+                val none = (result as? com.nuvio.tv.core.network.NetworkResult.Error)?.code == com.nuvio.tv.core.network.NetworkResult.META_NOT_FOUND_CODE
+                if (text != null || none || result is com.nuvio.tv.core.network.NetworkResult.Success) addonTexts[item.id] = text.orEmpty()
+                else textAsked.remove(item.id) // no network: its next turn asks again
+            }
+        }
+    }
 
     // ---- [fork] round 67 featured_play_text_v67: watched films (Nuvio or the active tracker), for "Watch again" ----
     val watchedMovieIds: StateFlow<Set<String>> =
@@ -547,7 +570,9 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
         val withTaglines = _taglines.value.filterKeys { it in ids }.entries.fold(infos) { acc, (id, t) ->
             acc + (id to (acc[id]?.copy(tagline = acc[id]?.tagline ?: t) ?: com.nuvio.tv.core.di.NuvioCFeaturedInfo(tagline = t)))
         }
-        val set = NuvioCFeaturedLastSet(items, withTaglines, _ratings.value.filterKeys { it in ids }, _ratingsDone.value.intersect(ids))
+        // round 128: saved with the add-on's words, so the next start opens on them
+        val told = items.map { i -> addonTexts[i.id]?.takeIf { it.isNotEmpty() }?.let { i.copy(description = it) } ?: i }
+        val set = NuvioCFeaturedLastSet(told, withTaglines, _ratings.value.filterKeys { it in ids }, _ratingsDone.value.intersect(ids))
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val text = NuvioCFeaturedLastSetStore.encode(set)
             if (text == lastWritten) return@launch
@@ -859,6 +884,7 @@ private fun NuvioCFeaturedHome(
         items.getOrNull(index)?.let { viewModel.prefetch(it, wantRatings) }
         if (items.size > 1) viewModel.prefetch(items[NuvioCFeaturedRules.nextIndex(index, items.size)], wantRatings)
     }
+    LaunchedEffect(index, items) { viewModel.wantTexts(items, index) } // [fork] round 128
     val ratings by viewModel.ratings.collectAsStateWithLifecycle()
     val ratingsDone by viewModel.ratingsDone.collectAsStateWithLifecycle() // [fork] featured_cold_start
     val taglines by viewModel.taglines.collectAsStateWithLifecycle()
@@ -1087,6 +1113,7 @@ private fun NuvioCFeaturedHome(
             ) {
                 // [fork] featured_rows_light: fully in the rows (carousel slid away and not coming back) =
                 // nothing built here, so Home updates while browsing don't rebuild the hidden carousel.
+                CompositionLocalProvider(LocalNuvioCAddonTexts128 provides if (nuvioCShowingLast) null else viewModel.addonTexts) { // [fork] round 128: the saved set has them already
                 if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66 && (!com.nuvio.tv.NuvioCFeatures.FEATURED_ROWS_LIGHT || shown || sliding || nuvioCKeepBuilt)) NuvioCFeaturedSlideV66(
                     items = items,
                     index = nuvioCShownIndex.coerceIn(0, items.size - 1),
@@ -1168,6 +1195,7 @@ private fun NuvioCFeaturedHome(
                     },
                     ratingsPending = { id -> coldStart && wantRatings && id !in ratingsDone }
                 )
+                } // LocalNuvioCAddonTexts128
             }
         }
     }

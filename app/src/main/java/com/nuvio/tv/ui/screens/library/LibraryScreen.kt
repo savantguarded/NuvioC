@@ -1567,6 +1567,7 @@ private fun LibrarySelectorsRow(
 internal fun LibraryDropdownPicker(
     modifier: Modifier = Modifier,
     compact: Boolean = false, // [fork] round 95 LIBRARY_SLIM_95: pill trigger for the slim bar
+    slim: Boolean = false, // [fork] round 128: compact, lower still (filmography)
     upFocusRequester: FocusRequester? = null,
     title: String,
     value: String,
@@ -1641,7 +1642,7 @@ internal fun LibraryDropdownPicker(
                 pressedScale = 1.0f
             )
         ) {
-            if (compact) NuvioCCompactPickerFace95(title, value, expanded, isFocused) else Column(
+            if (compact) NuvioCCompactPickerFace95(title, value, expanded, isFocused, slim) else Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 10.dp),

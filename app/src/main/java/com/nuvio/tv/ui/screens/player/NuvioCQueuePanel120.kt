@@ -143,7 +143,7 @@ private fun isOk(code: Int) = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || cod
 
 /** What the player's Episodes panel needs to put a held episode in line. Null where there is no queue. */
 internal class NuvioCEpisodeQueue121(private val context: android.content.Context, private val controller: PlayerRuntimeController) {
-    private val ids = controller.nuvioCTitleIds120()
+    private val ids get() = controller.nuvioCTitleIds120()
     private fun item(v: Video): NuvioCQueueItem? = controller.nuvioCOwnShow121()?.let { nuvioCEpisodeItem121(it, v) }
     fun offers(v: Video): Boolean = item(v) != null
     fun has(v: Video): Boolean = item(v)?.let { NuvioCQueueRules.place(NuvioCQueue.items(context, ids), it.key) } != null
@@ -188,8 +188,8 @@ private fun Panel(viewModel: PlayerViewModel, modifier: Modifier, onClose: () ->
     val context = LocalContext.current
     val controller = viewModel.controller
     val vm: NuvioCQueueViewModel120 = hiltViewModel()
-    val ids = remember { controller.nuvioCTitleIds120() }
     val turn by NuvioCQueue.turn.collectAsState()
+    val ids = remember(turn) { controller.nuvioCTitleIds120() } // round 128: its other ids may still arrive
     val saved = remember(turn) { NuvioCQueue.items(context, ids) }
     /** While a row is up in the air: the line as it would be. */
     var lifted by remember { mutableStateOf<String?>(null) }

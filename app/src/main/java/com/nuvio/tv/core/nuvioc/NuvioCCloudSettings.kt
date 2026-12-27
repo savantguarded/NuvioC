@@ -262,8 +262,8 @@ class NuvioCCloudSettings @Inject constructor(
             "concierge_adventure" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.adventureFor(context, p)),
             "concierge_leave_out" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.leaveOutFor(context, p))
         ) else emptyMap()) + (if (NuvioCFeatures.QUEUE_120 || NuvioCFeatures.AUTO_SKIP_KEPT_120) mapOf( // [fork] round 120: the queue and Auto skip intro as chosen in the player
-            "queue_120" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCQueue.queueEncoded(context, p)),
-            "auto_intro_120" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCQueue.introEncoded(context, p))
+            "queues_128" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCQueue.queueEncoded(context, p)),
+            "auto_intros_128" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCQueue.introEncoded(context, p))
         ).filterValues { it.content.isNotEmpty() } else emptyMap())
     }
 
@@ -304,7 +304,7 @@ class NuvioCCloudSettings @Inject constructor(
         if (NuvioCFeatures.CONCIERGE_109) com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.applySynced( // [fork] round 109
             context, p, v["concierge_home"]?.booleanOrNull, v["concierge_menu"]?.booleanOrNull, v["concierge_adventure"]?.contentOrNull, v["concierge_leave_out"]?.contentOrNull
         )
-        if (NuvioCFeatures.QUEUE_120 || NuvioCFeatures.AUTO_SKIP_KEPT_120) com.nuvio.tv.data.nuvioc.NuvioCQueue.applySynced(context, p, v["queue_120"]?.contentOrNull, v["auto_intro_120"]?.contentOrNull) // [fork] round 120: the newest change wins
+        if (NuvioCFeatures.QUEUE_120 || NuvioCFeatures.AUTO_SKIP_KEPT_120) com.nuvio.tv.data.nuvioc.NuvioCQueue.applySynced(context, p, (v["queues_128"] ?: v["queue_120"])?.contentOrNull, (v["auto_intros_128"] ?: v["auto_intro_120"])?.contentOrNull) // [fork] round 120: the newest change wins
         com.nuvio.tv.ui.components.NuvioCTrendingBg.applySynced(
             context, p,
             v["profile_bg_catalogs_on"]?.booleanOrNull,

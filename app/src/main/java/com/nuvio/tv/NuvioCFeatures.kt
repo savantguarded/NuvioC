@@ -2144,4 +2144,18 @@ object NuvioCFeatures {
     const val ABOUT_LINES_127 = true
     /** Continue Watching: its rating lookups have a line of their own, so a long background job (Concierge, Insights) never holds back a card's synopsis. */
     const val CW_OWN_LANE_127 = true
+
+    // ---- Round 128 (2026-12-27) ----
+    /** Explore, result page: the pills on top stand on a dark ground, so they can be read on a white picture. */
+    const val EXPLORE_SOLID_PILLS_128 = true
+    /** Explore, opening: the three posters are chosen and loaded before the visit and change once at most, not twice. */
+    const val EXPLORE_FAN_STEADY_128 = true
+    /** Featured carousel: the synopsis comes from the meta add-on; the catalogue's or TMDB's only when it has none. */
+    const val FEATURED_ADDON_TEXT_128 = true
+    /** Queue and Auto skip intro: every title keeps its own whatever is played in between, under all its ids, and they sync. */
+    const val QUEUE_KEPT_128 = true
+    /** Filmography: lower tabs closer together, less room above the posters, larger posters. */
+    const val FILMOGRAPHY_SLIM_128 = true
+    /** Details, Information: "No major award wins" stands in the middle of its tile, like the line above it. */
+    const val INFO_EMPTY_MIDDLE_128 = true
 }

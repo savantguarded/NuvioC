@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 126, on official `1.2.0-beta.10`), 2026-12-27.
+Last verified against: branch `nuvio-c` (rounds 114 to 128, on official `1.2.0-beta.10`), 2026-12-27.
 
 ## 1. What this is
 
@@ -144,7 +144,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | HDR / Dolby Vision dim | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
 | Next episode ready early, its loading page | `player/NuvioCNextUp76.kt`, `player/NuvioCNext121.kt`, hooks in `PlayerRuntimeControllerStreams.kt` |
 | First seconds: retry, skipped source, calm start | `ui/screens/player/NuvioCStart116.kt`, rules `core/nuvioc/NuvioCRound116Rules.kt` |
-| Queue in the player | panel `ui/screens/player/NuvioCQueuePanel120.kt`, tabs' sources `NuvioCQueueViewModel120.kt`, end of the film and the card `NuvioCQueueEnd120.kt`, kept and synced `data/nuvioc/NuvioCQueue.kt`, rules `core/nuvioc/NuvioCQueueRules.kt` |
+| Queue in the player | panel `ui/screens/player/NuvioCQueuePanel120.kt`, tabs' sources `NuvioCQueueViewModel120.kt`, end of the film and the card `NuvioCQueueEnd120.kt`, kept per title and synced `data/nuvioc/NuvioCQueue.kt`, rules `core/nuvioc/NuvioCQueueRules.kt` (`NuvioCShelf`: one per title, found under any of its ids) |
 | Skip times, auto skip | `data/repository/SkipIntroRepository.kt`, `data/nuvioc/NuvioCSkipSources113.kt`, `ui/screens/player/NuvioCSkip120.kt` |
 | Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, keys while looking `NuvioCSeekLook117.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, engine `native/seekthumbs/` |
 | Playback start, sources | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
