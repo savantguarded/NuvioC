@@ -2,22 +2,20 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-27. Round 128 is the newest build. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-27. Round 129 is the newest build. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- Round 129 (canvas "Nuvio C: Round 129"): 13 switches ending in `_129`, tests `NuvioCRound129Test.kt`. Handpicked with three titles: two faults found by reading (watched picks not replaced; facts of one profile's picks thrown out by another's build), which one hit the owner not known. Live TV's last picture: the decoder is kept over a stall (`setForegroundMode`); after an error it goes, so the TCL may still turn black. NEVER copy the video picture (PixelCopy): it froze this TV in round 82.
+- Audio dropouts in films: left out for now (owner). What is known: project doc `round129-plan`, item 8.
 - Round 128 (canvas "Nuvio C: Round 128"): 6 switches ending in `_128`, tests `NuvioCRound128Test.kt`. Owner's rule for the queue, new: playing something else never clears it; every title keeps its own (ten at most), synced under `queues_128` / `auto_intros_128` (the old single copies are still read). A title is found under any of its ids, IMDb and TMDB looked up once in the player: that a changed id lost queues after a restart is reasoned, not seen. Carousel: only the synopsis comes from the add-on; logo, pictures, facts and context line as before.
-- Round 127 (`ABOUT_LINES_127`, `CW_OWN_LANE_127`): round 126 broke every Continue Watching synopsis: the premiere lookup held the start-up queue's turn and asked for one again inside it, so everything waited forever. Fixed; tests in `NuvioCRound126Test.kt`.
 - Round 126 (feedback on 123 and 125, no canvas): 10 switches ending in `_126`, tests `NuvioCRound126Test.kt`. Details opening: `HERO_LIGHT_126` drops the theme and fonts round 123 loaded in the first frame, one whole-page redraw less, no placeholder flash. Found by reading, not measured. Also `ROW_RETURN_126`: reasoned, not reproduced.
 - Round 125 (canvas "Nuvio C: Round 125"): 15 switches ending in `_125`, tests `NuvioCRound125Test.kt`. The thicker " · " has no switch: it is drawn in the font files (`res/font`), so a font added or updated later needs it again. IntroHater passes on other sources' times too: only `community` rows count, or a source would agree with itself. Finding channels for games: faster by reasoning, not measured on a TV.
-- Round 124 (canvas "Nuvio C: Round 124", project doc `round124-plan`): 7 switches ending in `_124`, tests `NuvioCRound124Test.kt`. "+3" top left on Continue Watching, official's own tags untouched; with shuffle it stands by the shuffle icon. Concierge chooses again once after the update. Causes read from the code, not measured on a TV.
-- Round 123 (canvas "Nuvio C: Details redesign"): 6 switches ending in `_123`, tests `NuvioCRound123Test.kt`. Details hero and Featured carousel in one look.
-- Round 122 (canvas "Nuvio C: Round 122", plan in project doc `round122-plan`): 10 switches ending in `_122`, tests `NuvioCRound122Test.kt`. Strong, not proven: Concierge to Home on Fade (both pages stood for 300 ms and shared one focus requester).
 - More, Info and Queue are windows of their own (Dialog). Whether to move them into the player: decide on Diagnostics, "Last player opening", from the TCL.
 - Queue: a film's card waits for the credits or the last 15 s; a show uses the Next episode card's own moment.
 - Round 118 (canvas "Nuvio C: Round 118"): ten switches ending in `_118`. Without a switch: the details page, player and player events cut into parts (see Performance in FORK_CHANGES), On top gone from Multiview, credits moved from README and comments to `NOTICE.md` (the licences need them: keep that file).
 - Proven for 118: the details page, the player and its event handler are all under Android's 10,000 limit in the released APK (largest screen function 9,493 since round 119, in the details package: little room left, so new code there goes in its own part). Not proven: smoothness on a TV, and why Upcoming was skipped (two causes reasoned, both fixed).
 - Round 116, causes NOT PROVEN: the skipped first source, the pause after a few seconds. Ask for Diagnostics first (Last skipped source, Last rebuffer).
-- Branch `nuvio-c` = official `1.2.0-beta.10` (merged 2026-12-24) + every fork round through 128.
+- Branch `nuvio-c` = official `1.2.0-beta.10` (merged 2026-12-24) + every fork round through 129.
 - Older rounds: switches end in the round's number, each with what it does in `NuvioCFeatures.kt`; rules and tests `NuvioCRound<number>*`.
 - Prism is called Modern on screen; the code keeps the name Prism. Official's Modern sidebar code stays, unreachable.
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Rerun.
@@ -29,6 +27,11 @@ Updated: 2026-12-27. Round 128 is the newest build. The full test suite has 12 f
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut; Discover / Classic-gradient prefs unused in `LayoutPreferenceDataStore.kt`.
 
+## Still to check on the TV (round 129)
+- Skip Intro: smooth fill, focused and not. Stream info: Back with its button on the side and in More.
+- Handpicked shows five on every profile. Concierge on a profile whose page is not made yet.
+- Live TV: Sports as the opening page; cable out for 20 s; Guide's day button; a reminder's OK on Home, in Live TV and over a film.
+
 ## Still to check on the TV (round 128)
 - Queue: made on one title, another played for a while, the TV app closed or updated, then the first one resumed; the same on the second TV; two titles with a queue each. Diagnostics, "Queues".
 - Explore from the sidebar: first visit after a start (blank cards, one fade), then again (posters there at once). The result's pills on a bright picture.
@@ -36,7 +39,6 @@ Updated: 2026-12-27. Round 128 is the newest build. The full test suite has 12 f
 
 ## Still to check on the TV (round 126)
 - Details: opening a few films and shows, first one after a start too; Down from the top on a film and a show; cast page and Back, several times.
-- Seven-line synopsis with a tall logo and a two-line tagline; its highlight. A belled premiere on Home.
 
 ## Still to check on the TV (round 125)
 - Sidebar opened and closed on every page, all three styles: back on the same item.

@@ -240,6 +240,10 @@ internal fun BoxScope.Guide114(vm: NuvioCLiveViewModel, focused: Boolean) {
         LiveGroups(vm, focused && inPanel && !onPick, Modifier.offset { IntOffset((SIDE - 4.dp - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), (UNDER - 4.dp + drop).roundToPx()) }.width(GROUPS_W).height(361.dp - drop).clipToBounds(), (if (away) 8 else 7) - (if (WIDE) 0 else less))
     }
     Box(Modifier.fillMaxSize().offset { IntOffset(over.value.roundToPx(), 0) }) {
+        if (com.nuvio.tv.NuvioCFeatures.LIVE_GUIDE_DAY_129) { // round 129: the day shown; OK goes to another
+            val onDay by remember { derivedStateOf { vm.pos.zone == Zone.DAYS } }
+            Box(Modifier.offset(x = SIDE, y = UNDER - 36.dp)) { LivePill(nuvioCLiveDay(floor).trim().ifEmpty { "Today" }, on = true, focused = focused && onDay, icon = NuvioCLiveIcons.down) }
+        }
         Line(group?.name.orEmpty(), live(13, FontWeight.SemiBold, 17), NuvioTheme.colors.TextPrimary, Modifier.offset(x = SIDE, y = UNDER).width(NAMES114))
         for (i in 0..4) Line(nuvioCLiveClock(floor + i * NuvioCLiveRules.HALF_HOUR), live(12, line = 17), Color(0xFFB4BAC3), Modifier.offset(x = TIMES114 + HALF114 * i, y = UNDER))
         if (vm.rows.isEmpty() && vm.rowsReady) Text("Nothing in this group yet. Press Left for the others.", Modifier.offset(x = SIDE, y = UNDER + 32.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)

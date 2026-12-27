@@ -4562,6 +4562,7 @@ private fun NuvioCCleanControlsV2(
     }
     // Stream info closing lands on the More icon unless Stream info is a side button (then it holds the requester).
     val infoOnSide = !inMore(NuvioCOsdButton.INFO)
+    NuvioCInfoReturn129(memory, { if (inMore(NuvioCOsdButton.INFO)) moreLabel else streamInfoLabel }, { inMore(NuvioCOsdButton.INFO) }) { sheet.lastKey = "info"; sheet.open = true } // [fork] round 129
 
     NuvioCCleanThreeZones(
         gap = 20.dp,

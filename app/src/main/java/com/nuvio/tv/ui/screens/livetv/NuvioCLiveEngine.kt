@@ -53,7 +53,9 @@ data class NuvioCLiveState(
     val channel: LiveChannel? = null, val version: Int = 0, val playing: Boolean = false, val dropped: Boolean = false, val fail: LiveFail? = null,
     val height: Int = 0, val ratio: Float = 0f, val fps: Float = 0f,
     /** Round 116: with [fail], the server's or player's code in words, and how many tries it took. */
-    val code: String = "", val tried: Int = 0
+    val code: String = "", val tried: Int = 0,
+    /** Round 129: it plays, but nothing has arrived for a moment: the picture stands still. */
+    val stalled: Boolean = false
 )
 
 data class NuvioCLiveTrack(val label: String, val detail: String, val on: Boolean, internal val group: Tracks.Group, internal val index: Int)
@@ -75,7 +77,13 @@ class NuvioCLiveEngine(private val context: Context, private val repo: NuvioCLiv
     private val frames = ArrayList<Long>(48)
     private var released = false
 
-    private val http = OkHttpDataSource.Factory(NuvioCLiveNet.client(context))
+    internal val stats = NuvioCLiveStats129()
+    /** Round 129: the kind of stream being read, for Stream info. */
+    var hls = false
+        private set
+    /** Round 129 LIVE_HOLD_129: tells the view to keep its last picture (or not) before the stream under it goes. */
+    var onHold: ((Boolean) -> Unit)? = null
+    private val http = OkHttpDataSource.Factory(NuvioCLiveNet.client(context)).setTransferListener(stats)
 
     val player: ExoPlayer = run {
         val lowRam = MemoryBudget.isLowRamTier
@@ -108,6 +116,7 @@ class NuvioCLiveEngine(private val context: Context, private val repo: NuvioCLiv
 
     init {
         player.addListener(listener)
+        player.addAnalyticsListener(stats)
         watch = scope.launch {
             var stuck = 0; var last = -1L
             while (isActive) {
@@ -116,6 +125,8 @@ class NuvioCLiveEngine(private val context: Context, private val repo: NuvioCLiv
                 val waiting = player.playWhenReady && (player.playbackState == Player.STATE_BUFFERING || (player.playbackState == Player.STATE_READY && pos == last))
                 stuck = if (waiting) stuck + 1 else 0
                 last = pos
+                val still = com.nuvio.tv.NuvioCFeatures.LIVE_HOLD_129 && stuck >= 2 && _state.value.playing
+                if (still != _state.value.stalled) _state.value = _state.value.copy(stalled = still)
                 if (stuck >= 12) { stuck = 0; next(LiveFail.SLOW) }
                 if (goodSince > 0 && System.currentTimeMillis() - goodSince > 20_000 && at > 0) replan() // steady again: a later drop starts from what works
             }
@@ -139,6 +150,7 @@ class NuvioCLiveEngine(private val context: Context, private val repo: NuvioCLiv
         soundDelayMs = NuvioCLivePrefs.note(context, "delay", channel.key).toIntOrNull() ?: 0
         goodSince = 0
         seen.clear()
+        stats.fresh()
         replan()
         open()
     }
@@ -147,17 +159,22 @@ class NuvioCLiveEngine(private val context: Context, private val repo: NuvioCLiv
 
     private fun open(wait: Long = 0) {
         job?.cancel()
+        // round 129: a stream being brought back keeps its last picture: the view holds it, and the decoder stays with its surface
+        val hold = com.nuvio.tv.NuvioCFeatures.LIVE_HOLD_129 && _state.value.dropped
+        onHold?.invoke(hold)
+        player.setForegroundMode(hold)
         player.stop(); player.clearMediaItems() // the old connection goes first: many providers allow only one
         synchronized(frames) { frames.clear() }
         val t = tries.getOrNull(at) ?: return
         val ch = _state.value.channel ?: return
-        _state.value = _state.value.copy(version = t.version, playing = false, fail = null, fps = 0f)
+        _state.value = _state.value.copy(version = t.version, playing = false, stalled = false, fail = null, fps = 0f)
         job = scope.launch {
             delay(maxOf(wait, t.waitMs))
             val link = try { repo.link(ch, ch.versions[t.version], t.backup, t.hls, flipped) } catch (e: CancellationException) { throw e
             } catch (e: LiveFailure) { return@launch next(e.why) } catch (_: Exception) { return@launch next(LiveFail.NETWORK) }
             if (link == null) return@launch next(LiveFail.NETWORK)
             val (url, headers, hls) = link
+            this@NuvioCLiveEngine.hls = hls
             http.setDefaultRequestProperties(headers.filterKeys { !it.equals("User-Agent", true) }).setUserAgent(headers["User-Agent"])
             val item = MediaItem.Builder().setUri(url).apply { if (hls) setMimeType(MimeTypes.APPLICATION_M3U8) else if (".mpd" in url.lowercase()) setMimeType(MimeTypes.APPLICATION_MPD) }.build()
             val source = try {
@@ -180,6 +197,7 @@ class NuvioCLiveEngine(private val context: Context, private val repo: NuvioCLiv
 
     private fun started() {
         if (goodSince == 0L) goodSince = System.currentTimeMillis()
+        if (stats.since == 0L) stats.since = System.currentTimeMillis()
         seen.clear()
         _state.value = _state.value.copy(playing = true, dropped = false, fail = null)
     }
@@ -206,13 +224,13 @@ class NuvioCLiveEngine(private val context: Context, private val repo: NuvioCLiv
         if (released || _state.value.channel == null || _state.value.fail != null) return
         tries.getOrNull(at).let { t -> seen += LiveTry(why, code, side = t != null && (t.backup || t.hls)) }
         val was = _state.value
-        if (was.playing) { _state.value = was.copy(playing = false, dropped = true); goodSince = 0 }
+        if (was.playing) { _state.value = was.copy(playing = false, dropped = true, stalled = false); goodSince = 0; stats.reconnects++ }
         if ((why == LiveFail.LIMIT || why == LiveFail.REFUSED) && !limitWaited) { limitWaited = true; return open(wait = 1_800) } // the channel just left may still be counted
         val end = why == LiveFail.LOGIN || why == LiveFail.EXPIRED || ((why == LiveFail.LIMIT || why == LiveFail.REFUSED) && was.channel?.versions?.size == 1) || (pane && why == LiveFail.FORMAT)
         at++
         if (why == LiveFail.FORMAT || why == LiveFail.LIMIT || why == LiveFail.REFUSED) while (at < tries.size && tries[at].version == was.version && !tries[at].hls) at++ // asking again for the same one changes nothing
         if (end || at >= tries.size) {
-            job?.cancel(); player.stop(); player.clearMediaItems()
+            job?.cancel(); onHold?.invoke(false); player.setForegroundMode(false); player.stop(); player.clearMediaItems()
             val top = NuvioCLiveRules.telling(seen) ?: LiveTry(why, code)
             _state.value = _state.value.copy(playing = false, dropped = false, fail = if (online()) top.fail else LiveFail.OFFLINE, code = if (online()) top.code else "", tried = seen.size)
         } else open()
@@ -254,11 +272,12 @@ class NuvioCLiveEngine(private val context: Context, private val repo: NuvioCLiv
             .apply { if (t != null) setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)) }.build()
     }
 
-    fun stop() { job?.cancel(); player.stop(); player.clearMediaItems(); _state.value = NuvioCLiveState() }
+    fun stop() { job?.cancel(); onHold?.invoke(false); player.setForegroundMode(false); player.stop(); player.clearMediaItems(); _state.value = NuvioCLiveState() }
 
     fun release() {
         if (released) return
         released = true
+        onHold = null
         job?.cancel(); watch?.cancel()
         player.removeListener(listener)
         player.release()

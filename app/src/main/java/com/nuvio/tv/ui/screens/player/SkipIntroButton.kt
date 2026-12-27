@@ -96,6 +96,8 @@ fun SkipIntroButton(
     var isFocused by remember { mutableStateOf(false) }
     val progress = remember { Animatable(1f) }
     val nuvioCOwnRing = com.nuvio.tv.NuvioCFeatures.SKIP_BUTTON_122 // [fork] round 122
+    val nuvioCFills = nuvioCOwnRing && com.nuvio.tv.NuvioCFeatures.SKIP_FILL_129 // [fork] round 129
+    val nuvioCCounting = !(controlsVisible || autoHidden || dismissed)
 
     // Reset auto-hide and progress when interval category changes (opening/ending/recap),
     // but not when the same category switches provider (e.g. op[aniskip] -> intro[chapters]).
@@ -226,8 +228,9 @@ fun SkipIntroButton(
             val nuvioCCorner = NuvioTheme.radii.md
             androidx.compose.foundation.layout.Column(
                 modifier = Modifier.width(IntrinsicSize.Max)
+                    .then(if (nuvioCFills) Modifier.nuvioCSkipFill129(isFocused, nuvioCFill, nuvioCCorner) { if (nuvioCCounting) progress.value.coerceIn(0f, 1f) else null } else Modifier) // [fork] round 129
                     // [fork] round 122 SKIP_BUTTON_122: the ring first, the fill over it with matching corners: no gap can show
-                    .then(if (nuvioCOwnRing && isFocused) Modifier.drawBehind {
+                    .then(if (nuvioCOwnRing && !nuvioCFills && isFocused) Modifier.drawBehind {
                         val ring = 2.dp.toPx()
                         val r = nuvioCCorner.toPx()
                         drawRoundRect(Color.White, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r))
@@ -235,7 +238,7 @@ fun SkipIntroButton(
                     } else Modifier)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 18.dp).padding(top = NuvioTheme.spacing.md + (if (nuvioCOwnRing) 2.dp else 0.dp), bottom = NuvioTheme.spacing.md - (if (nuvioCOwnRing) 2.dp else 0.dp)), // [fork] round 122: words in the middle, the time line's room counted in
+                    modifier = if (nuvioCFills) Modifier.padding(horizontal = 18.dp, vertical = NuvioTheme.spacing.md + 2.dp) else Modifier.padding(horizontal = 18.dp).padding(top = NuvioTheme.spacing.md + (if (nuvioCOwnRing) 2.dp else 0.dp), bottom = NuvioTheme.spacing.md - (if (nuvioCOwnRing) 2.dp else 0.dp)), // [fork] round 122: words in the middle, the time line's room counted in
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -255,7 +258,7 @@ fun SkipIntroButton(
                 val nuvioCInset = if (nuvioCOwnRing && isFocused) 2.dp else 0.dp // [fork] round 122: the time line stays inside the ring
                 val trackColor = Color.White.copy(alpha = 0.15f)
                 val fillColor = NuvioPrimitives.neutral875.copy(alpha = 0.85f)
-                Box(
+                if (!nuvioCFills) Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = nuvioCInset, end = nuvioCInset, bottom = nuvioCInset)

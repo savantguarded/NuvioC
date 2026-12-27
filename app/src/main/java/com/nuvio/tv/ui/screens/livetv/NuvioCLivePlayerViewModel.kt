@@ -26,7 +26,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class NuvioCLiveOver { NONE, BANNER, CONTROLS, QUICK }
+enum class NuvioCLiveOver { NONE, BANNER, CONTROLS, QUICK, /** Round 129: Stream info. */ INFO }
 
 /** One picture of Multiview; an empty one has no channel and costs nothing. */
 class NuvioCLivePane(val id: Int, val channel: LiveChannel?, val engine: NuvioCLiveEngine?)
@@ -85,6 +85,15 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
             s.multi != null -> { list = s.list; listName = s.listName; openMulti(s.multi) }
             s.channel != null -> { list = s.list; listName = s.listName; show(s.channel, s.version, wait = 0) }
             else -> closed = true
+        }
+        // round 129: a reminder's channel, asked for while Live TV is already playing
+        viewModelScope.launch {
+            NuvioCLiveSession.asked.collect { a ->
+                val ch = a?.channel ?: return@collect
+                NuvioCLiveSession.asked.value = null
+                if (multi) { list = a.list; listName = a.listName; fullScreen(ch, returns = true) }
+                else { if (ch.key != channel?.key) show(ch); list = a.list; listName = a.listName }
+            }
         }
         viewModelScope.launch {
             while (isActive) {
@@ -175,8 +184,12 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
         list = from; listName = name
     }
     fun hideOver() { hiding?.cancel(); over = NuvioCLiveOver.NONE }
-    fun hold(on: Boolean) { if (on) hiding?.cancel() else if (over != NuvioCLiveOver.NONE && over != NuvioCLiveOver.QUICK) hideLater(8_000) }
-    private fun hideLater(ms: Long) { hiding?.cancel(); hiding = viewModelScope.launch { delay(ms); if (over != NuvioCLiveOver.QUICK) over = NuvioCLiveOver.NONE } }
+    fun hold(on: Boolean) { if (on) hiding?.cancel() else if (over == NuvioCLiveOver.BANNER || over == NuvioCLiveOver.CONTROLS) hideLater(8_000) }
+    private fun hideLater(ms: Long) { hiding?.cancel(); hiding = viewModelScope.launch { delay(ms); if (over == NuvioCLiveOver.BANNER || over == NuvioCLiveOver.CONTROLS) over = NuvioCLiveOver.NONE } }
+
+    /** Round 129: stays until Back or OK, which go back to its button; Up and Down change the channel as ever. */
+    fun info() { hiding?.cancel(); over = NuvioCLiveOver.INFO }
+    fun infoBack() { controls(); button(INFO) }
 
     fun version(i: Int) {
         val ch = channel ?: return
@@ -205,6 +218,7 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
     fun backOut(): Boolean {
         if (multi) { val c = panes.getOrNull(pane)?.channel ?: return false; fullScreen(c, returns = false); return true }
         if (over == NuvioCLiveOver.QUICK && inGroups) { quickRight(); if (!inGroups) return true }
+        if (over == NuvioCLiveOver.INFO) { infoBack(); return true }
         if (over == NuvioCLiveOver.CONTROLS || over == NuvioCLiveOver.QUICK) { hideOver(); return true }
         if (fromMulti) { fromMulti = false; openMulti(NuvioCLiveSession.panes); return true }
         return false
@@ -312,5 +326,5 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
         panes.forEach { it.engine?.release() }
     }
 
-    companion object { const val BUTTONS = 9 }
+    companion object { const val INFO = 9; val BUTTONS = if (com.nuvio.tv.NuvioCFeatures.LIVE_INFO_129) 10 else 9 }
 }

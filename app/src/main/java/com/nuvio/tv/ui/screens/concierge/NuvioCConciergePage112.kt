@@ -61,6 +61,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -228,7 +230,7 @@ internal fun NuvioCConciergePage112(
     ) {
         if (front != null) item(key = FRONT, contentType = FRONT) {
             Front(
-                front, ui.hello, ui.under, corner, lead, doors, margin, ui.filling,
+                front, ui.hello, ui.under, corner, lead, doors, margin, ui.filling, viewModel.made,
                 onLead = { spot.line = FRONT; spot.title = LEAD; through = null; deep = false },
                 onDoor = { i -> spot.line = FRONT; spot.title = "$DOOR$i"; through = null; deep = false },
                 lastDoor = { spot.along[FRONT] ?: 0 }, keepDoor = { spot.along[FRONT] = it },
@@ -269,7 +271,15 @@ internal fun NuvioCConciergePage112(
                 }
             }
         }
-        if (ui.filling) item(key = "filling", contentType = "filling") {
+        if (ui.filling && com.nuvio.tv.NuvioCFeatures.CONCIERGE_BUILDING_129) {
+            // [fork] round 129: once the four doors stand, a line under the rows says that more follow
+            if (front == null || front.doors.isNotEmpty()) item(key = "filling", contentType = "filling") {
+                Row(Modifier.padding(start = margin, top = LINE_TOP), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    com.nuvio.tv.ui.components.LoadingIndicator(Modifier.size(16.dp))
+                    Text("More rows are on their way", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1)
+                }
+            }
+        } else if (ui.filling) item(key = "filling", contentType = "filling") {
             com.nuvio.tv.ui.components.NuvioCWaitGroup119 { Column(Modifier.fillMaxWidth().padding(start = margin, top = LINE_TOP)) {
                 repeat(2) {
                     NuvioCWaitBox119(Modifier.size(210.dp, 16.dp), RoundedCornerShape(6.dp))
@@ -281,11 +291,29 @@ internal fun NuvioCConciergePage112(
     }
 }
 
+/** [fork] round 129 CONCIERGE_BUILDING_129: stands where the four doors will be. */
+@Composable
+private fun Building129(made: kotlinx.coroutines.flow.StateFlow<Float>, shape: RoundedCornerShape, modifier: Modifier) = Column(
+    modifier.clip(shape).background(PLATE).padding(horizontal = 28.dp), verticalArrangement = Arrangement.Center
+) {
+    com.nuvio.tv.ui.components.LoadingIndicator(Modifier.size(30.dp))
+    Text("Building this profile\u2019s page", style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 24.sp), fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 2, modifier = Modifier.padding(top = 14.dp))
+    Text(
+        "The pick is ready. The rows are being chosen from what this profile watches, and appear here as they are done.",
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.5.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp)
+    )
+    val far by made.collectAsState()
+    val ink = NuvioTheme.colors.Secondary
+    Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.16f)).drawBehind {
+        drawRect(ink, size = androidx.compose.ui.geometry.Size(size.width * far.coerceIn(0.02f, 1f), size.height))
+    })
+}
+
 // ---- one pick, four ways in --------------------------------------------------------------------------------
 
 @Composable
 private fun Front(
-    front: NuvioCConciergeFront, hello: String, under: String, corner: Dp, lead: FocusRequester, doors: List<FocusRequester>, margin: Dp, filling: Boolean,
+    front: NuvioCConciergeFront, hello: String, under: String, corner: Dp, lead: FocusRequester, doors: List<FocusRequester>, margin: Dp, filling: Boolean, made: kotlinx.coroutines.flow.StateFlow<Float>,
     onLead: () -> Unit, onDoor: (Int) -> Unit, lastDoor: () -> Int, keepDoor: (Int) -> Unit, onOpen: () -> Unit, onHold: (NuvioCConciergeCard) -> Unit, onGo: (Int) -> Unit
 ) {
     val shape = remember(corner) { RoundedCornerShape(corner) }
@@ -305,6 +333,9 @@ private fun Front(
                         Door(d, shape, Modifier.focusRequester(doors[i]).focusProperties { left = lead }, { keepDoor(i); onDoor(i) }) { onGo(i) }
                     }
                 } }
+            } else if (filling && com.nuvio.tv.NuvioCFeatures.CONCIERGE_BUILDING_129) {
+                Spacer(Modifier.width(GAP))
+                Building129(made, shape, Modifier.weight(368f).height(LEAD_H))
             } else if (filling) { // [fork] round 119: their places, so the pick doesn't change its size when they come
                 Spacer(Modifier.width(GAP))
                 Column(Modifier.weight(368f), verticalArrangement = Arrangement.spacedBy(DOOR_GAP)) { com.nuvio.tv.ui.components.NuvioCWaitGroup119 { repeat(4) { NuvioCWaitBox119(Modifier.fillMaxWidth().height(DOOR_H), shape) } } }

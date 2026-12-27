@@ -647,10 +647,24 @@ internal fun NuvioCCastSkeleton106(personName: String) {
                     }
                 }
             }
-            Row(Modifier.padding(top = 14.dp).height(NUVIO_C_BAR_PILL_95), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.cast_detail_filmography), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary)
+            // [fork] round 129 FILMOGRAPHY_WAIT_129: the very numbers of the loaded page
+            val slim = SLIM && com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_WAIT_129
+            Row(
+                Modifier.fillMaxWidth().padding(top = if (slim) 10.dp else 14.dp, end = nuvioCPageSide105).height(if (slim) SLIM_TAB else NUVIO_C_BAR_PILL_95),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(stringResource(R.string.cast_detail_filmography), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, modifier = Modifier.padding(end = 10.dp))
+                if (slim) {
+                    val pill = RoundedCornerShape(50)
+                    listOf(44, 82, 72).forEach { Box(Modifier.size(it.dp, SLIM_TAB).clip(pill).background(shimmer)) }
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.size(112.dp, SLIM_TAB).clip(pill).background(shimmer))
+                }
             }
-            Spacer(Modifier.height(8.dp + NUVIO_C_BAR_PILL_95 - 6.dp + 10.dp))
+            if (slim) {
+                Box(Modifier.padding(top = 4.dp).height(NUVIO_C_BAR_PILL_95 - 6.dp), contentAlignment = Alignment.CenterStart) { Box(Modifier.size(230.dp, 15.dp).clip(line).background(shimmer)) }
+                Spacer(Modifier.height(8.dp))
+            } else Spacer(Modifier.height(8.dp + NUVIO_C_BAR_PILL_95 - 6.dp + 10.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), userScrollEnabled = false) {
                 items(6) { Box(Modifier.size(POSTER_W, POSTER_H).clip(RoundedCornerShape(10.dp)).background(shimmer)) }
             }

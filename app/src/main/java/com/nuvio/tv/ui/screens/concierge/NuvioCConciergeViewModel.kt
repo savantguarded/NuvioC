@@ -77,6 +77,10 @@ class NuvioCConciergeViewModel @Inject constructor(
     private val _ui = MutableStateFlow(NuvioCConciergeUi())
     val ui: StateFlow<NuvioCConciergeUi> = _ui.asStateFlow()
 
+    /** Round 129: how far the rows still being made are; on its own, so a step redraws one line and not the page. */
+    private val _made = MutableStateFlow(0f)
+    val made: StateFlow<Float> = _made.asStateFlow()
+
     val watchedFilms: StateFlow<Set<String>> = watchProgress.observeWatchedMovieIds().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
     val watchedShows: StateFlow<Set<String>> = watchedSeries.fullyWatchedSeriesIds
 
@@ -88,8 +92,13 @@ class NuvioCConciergeViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            var before: NuvioCConciergeState? = null
             concierge.state.collect { s ->
-                if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it.copy(stage = s.stage, filling = s.filling), s, was = it.takeIf { u -> NuvioCFeatures.CONCIERGE_AHEAD_124 && u.filling }) }
+                _made.value = s.progress
+                val step = NuvioCFeatures.CONCIERGE_BUILDING_129 && s.stage == NuvioCConciergeStage.READY && before?.copy(progress = s.progress) == s
+                before = s
+                if (step) Unit
+                else if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it.copy(stage = s.stage, filling = s.filling), s, was = it.takeIf { u -> NuvioCFeatures.CONCIERGE_AHEAD_124 && u.filling }) }
                 else {
                     _ui.update { it.copy(stage = s.stage, progress = s.progress, filling = false) }
                     if (s.stage == NuvioCConciergeStage.FIRST_VISIT && _ui.value.known.isEmpty()) {

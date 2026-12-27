@@ -2158,4 +2158,32 @@ object NuvioCFeatures {
     const val FILMOGRAPHY_SLIM_128 = true
     /** Details, Information: "No major award wins" stands in the middle of its tile, like the line above it. */
     const val INFO_EMPTY_MIDDLE_128 = true
+
+    // ---- Round 129 (2026-12-27) ----
+    /** Filmography, opening: the placeholder has the page's own lines since round 128, with its tabs and pills. */
+    const val FILMOGRAPHY_WAIT_129 = true
+    /** Skip Intro and its like: the button fills up as the countdown, instead of a line that ran over its round corners. */
+    const val SKIP_FILL_129 = true
+    /** Player: Stream info opened from the controls closes back to them, on its button (or More). */
+    const val INFO_BACK_129 = true
+    /** Concierge, while a page is being made: one panel says so and how far it is, instead of empty cards. */
+    const val CONCIERGE_BUILDING_129 = true
+    /** Concierge: the bar on Home always has five picks, and one profile's page never loses titles to another's. */
+    const val CONCIERGE_FIVE_129 = true
+    /** Live TV, Sports: opening it lands on the first game as soon as there is one. */
+    const val LIVE_FIRST_GAME_129 = true
+    /** Live TV: a stream that stops or drops leaves its last picture up, with one small line. */
+    const val LIVE_HOLD_129 = true
+    /** Live TV: the time at the top right while the banner or the controls show, with the sleep timer's end. */
+    const val LIVE_CLOCK_129 = true
+    /** Live TV: OK on a reminder opens its channel (never over a film, where OK is Pause). */
+    const val LIVE_BELL_OPEN_129 = true
+    /** Live TV: Stream info in the controls. */
+    const val LIVE_INFO_129 = true
+    /** Live TV, Guide: a button over the names jumps to this evening, tomorrow or the day after. */
+    const val LIVE_GUIDE_DAY_129 = true
+    /** Live TV: channels and guide are kept up to date without opening Live TV, while nothing plays and no key is pressed. */
+    const val LIVE_FRESH_129 = true
+    /** Live TV: says once a day that a subscription ends within a week. */
+    const val LIVE_ENDING_129 = true
 }

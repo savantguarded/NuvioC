@@ -100,7 +100,8 @@ fun NuvioCConciergeScreen(
             NuvioCConciergeStage.LOADING -> Waiting(ui.progress)
             NuvioCConciergeStage.FAILED -> Failed(viewModel::retry)
             NuvioCConciergeStage.FIRST_VISIT -> if (ui.known.isEmpty()) Waiting(1f) else FirstVisit(ui.known, viewModel::startFrom)
-            NuvioCConciergeStage.READY -> if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_FRONT_112) NuvioCConciergePage112(viewModel, ui, onOpen = { line, card -> // [fork] round 112
+            NuvioCConciergeStage.READY -> if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_BUILDING_129 && ui.filling && ui.front == null && ui.lines.isEmpty()) Waiting(viewModel.made.collectAsState().value) // [fork] round 129: never an empty page
+            else if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_FRONT_112) NuvioCConciergePage112(viewModel, ui, onOpen = { line, card -> // [fork] round 112
                 if (line?.rate == true) rating = card.fact else { viewModel.onAway(); onOpenTitle(card.fact.id, card.fact.type) }
             }, onHold = { why = it })
             else NuvioCConciergeRows110(viewModel, ui.lines, onOpen = { line, card ->

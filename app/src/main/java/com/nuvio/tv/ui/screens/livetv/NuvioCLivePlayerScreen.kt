@@ -87,7 +87,7 @@ import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
 
-private val BUTTON_NAMES = listOf("Channels", "Guide", "Add to Multiview", "Versions", "Audio", "Subtitles", "Picture shape", "Sleep timer", "Favourite")
+private val BUTTON_NAMES = listOf("Channels", "Guide", "Add to Multiview", "Versions", "Audio", "Subtitles", "Picture shape", "Sleep timer", "Favourite", "Stream info")
 private val SHAPES = listOf("Original", "Fill the screen", "Zoom", "Stretch 4:3 to 16:9")
 
 private const val AGAIN = "Try again"
@@ -132,8 +132,9 @@ fun NuvioCLivePlayerScreen(viewModel: NuvioCLivePlayerViewModel = hiltViewModel(
         when (vm.over) {
             NuvioCLiveOver.QUICK -> vm.quickPick()
             NuvioCLiveOver.CONTROLS -> when (vm.button) {
-                0 -> vm.quickOpen(); 1 -> vm.toGuide(); 2 -> vm.addToMulti(); 3 -> menu = "versions"; 4 -> menu = "audio"; 5 -> menu = "text"; 6 -> menu = "shape"; 7 -> menu = "sleep"; else -> { vm.favourite(); vm.controls(); vm.button(8) }
+                0 -> vm.quickOpen(); 1 -> vm.toGuide(); 2 -> vm.addToMulti(); 3 -> menu = "versions"; 4 -> menu = "audio"; 5 -> menu = "text"; 6 -> menu = "shape"; 7 -> menu = "sleep"; NuvioCLivePlayerViewModel.INFO -> vm.info(); else -> { vm.favourite(); vm.controls(); vm.button(8) }
             }
+            NuvioCLiveOver.INFO -> vm.infoBack()
             else -> if (failed()) when (failButtons(vm.channel).getOrNull(failAt)) { VERSIONS -> menu = "versions"; CHANNELS -> vm.quickOpen(); else -> engine?.retry() } else vm.controls()
         }
     }
@@ -268,6 +269,7 @@ private fun Picture(engine: NuvioCLiveEngine, shape: Int, modifier: Modifier, ta
             player = engine.player
         }
     }
+    DisposableEffect(view) { engine.onHold = { view.setKeepContentOnPlayerReset(it) }; onDispose { engine.onHold = null } } // round 129
     AndroidView(factory = { view }, modifier = modifier.focusProperties { canFocus = false }, update = {
         it.keepScreenOn = state.channel != null && state.fail == null
         it.resizeMode = when (shape) { 1, 3 -> AspectRatioFrameLayout.RESIZE_MODE_FILL; 2 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM; else -> AspectRatioFrameLayout.RESIZE_MODE_FIT }
@@ -288,12 +290,14 @@ private fun BoxScope.Full(vm: NuvioCLivePlayerViewModel, favourites: List<String
         Picture(engine, shape, Modifier.fillMaxSize())
     }
     val moving = state?.channel?.key != ch.key
+    val holds = com.nuvio.tv.NuvioCFeatures.LIVE_HOLD_129
     if (moving || (state?.playing != true && state?.dropped != true && state?.fail == null)) Box(Modifier.fillMaxSize().background(Color(0xB8000000)))
     var slow by remember(ch.key, state?.playing, state?.dropped) { mutableStateOf(false) }
     LaunchedEffect(ch.key, state?.playing, state?.dropped, moving) { slow = false; if (state?.playing != true && !moving) { delay(if (state?.dropped == true) 1_500 else 2_500); slow = true } }
     when {
         moving -> Unit
         state?.fail != null -> Failed(ch, state, failAt)
+        slow && holds && state?.dropped == true -> Unit // round 129: the last picture and a small line, below
         slow -> Column(Modifier.fillMaxSize().then(if (state?.dropped == true) Modifier.background(Color(0x8C000000)) else Modifier), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             LoadingIndicator(Modifier.size(32.dp))
             Spacer(Modifier.height(13.dp))
@@ -301,6 +305,15 @@ private fun BoxScope.Full(vm: NuvioCLivePlayerViewModel, favourites: List<String
         }
     }
     val broken = !moving && state?.fail != null // the error names the channel itself
+    val wait = if (!holds || moving || broken) null else if (state?.dropped == true && slow) "Reconnecting to ${ch.name}" else if (state?.stalled == true) "Waiting for ${ch.name}" else null
+    val talking = vm.over == NuvioCLiveOver.BANNER || vm.over == NuvioCLiveOver.CONTROLS
+    if (wait != null) {
+        Box(Modifier.fillMaxSize().background(Color(0x38000000)))
+        if (vm.over != NuvioCLiveOver.QUICK && vm.over != NuvioCLiveOver.INFO) LiveWait129(wait, if (talking) Modifier.align(Alignment.Center) else Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp))
+    }
+    if (com.nuvio.tv.NuvioCFeatures.LIVE_CLOCK_129) AnimatedVisibility((vm.over == NuvioCLiveOver.BANNER && !broken) || vm.over == NuvioCLiveOver.CONTROLS, Modifier.align(Alignment.TopEnd), enter = fadeIn(tween(160)), exit = fadeOut(tween(220))) { LiveClock129(vm.sleepAt, Modifier) }
+    val provider = remember(ch.pid) { NuvioCLivePrefs.providers.value.firstOrNull { it.id == ch.pid }?.name.orEmpty() }
+    AnimatedVisibility(vm.over == NuvioCLiveOver.INFO && engine != null, Modifier.align(Alignment.BottomEnd), enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) { if (engine != null) LiveInfo129(engine, provider, Modifier) }
     AnimatedVisibility((vm.over == NuvioCLiveOver.BANNER && !broken) || vm.over == NuvioCLiveOver.CONTROLS, Modifier.align(Alignment.BottomStart), enter = fadeIn(tween(160)), exit = fadeOut(tween(220))) { Banner(vm, ch, state, favourites) }
     AnimatedVisibility(vm.over == NuvioCLiveOver.QUICK, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) { Quick(vm) }
 }
@@ -363,7 +376,7 @@ private fun Banner(vm: NuvioCLivePlayerViewModel, ch: LiveChannel, state: NuvioC
                 Line(next?.let { "Next, ${nuvioCLiveClock(it.start)}: ${it.title}" } ?: if (p == null && ch.key in vm.programs) "No guide for this channel" else "", live(12, line = 38), Color(0xFFB9BFC8), Modifier.weight(1f).padding(end = 12.dp))
                 if (vm.over == NuvioCLiveOver.CONTROLS) {
                     val fav = ch.key in favourites
-                    val icons = listOf(NuvioCLiveIcons.list, NuvioCLiveIcons.grid, NuvioCLiveIcons.multi, NuvioCLiveIcons.versions, NuvioCLiveIcons.audio, NuvioCLiveIcons.captions, NuvioCLiveIcons.shape, NuvioCLiveIcons.sleep, if (fav) NuvioCLiveIcons.starOn else NuvioCLiveIcons.star)
+                    val icons = listOf(NuvioCLiveIcons.list, NuvioCLiveIcons.grid, NuvioCLiveIcons.multi, NuvioCLiveIcons.versions, NuvioCLiveIcons.audio, NuvioCLiveIcons.captions, NuvioCLiveIcons.shape, NuvioCLiveIcons.sleep, if (fav) NuvioCLiveIcons.starOn else NuvioCLiveIcons.star, NuvioCLiveIcons.info).take(NuvioCLivePlayerViewModel.BUTTONS)
                     Column(Modifier.width(PITCH * icons.size)) {
                         Row(Modifier.clip(CircleShape).background(Color(0xDB26292E))) {
                             icons.forEachIndexed { i, icon ->
@@ -460,6 +473,7 @@ private fun BoxScope.Multi(vm: NuvioCLivePlayerViewModel, touched: Int, menuOpen
                     Picture(p.engine, 0, Modifier.fillMaxSize(), tall = false)
                     when {
                         s.fail != null -> Note(ch, s.fail!!.title, "The others keep playing. OK to try again.")
+                        s.dropped && com.nuvio.tv.NuvioCFeatures.LIVE_HOLD_129 -> LoadingIndicator(Modifier.size(24.dp)) // round 129: over the last picture
                         !s.playing -> Box(Modifier.fillMaxSize().background(Color(0xB8000000)), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(24.dp)) }
                     }
                     AnimatedVisibility(words && s.fail == null, Modifier.align(Alignment.BottomStart), enter = fadeIn(tween(160)), exit = fadeOut(tween(420))) { Row(

@@ -1714,7 +1714,10 @@ open class MainActivity : ComponentActivity() {
                             }
 
                             // [fork] round 111 LIVE_TV_111: Live TV reminders, a line at the top of any page
-                            if (com.nuvio.tv.NuvioCFeatures.LIVE_TV_111) NuvioCLiveReminders { nuvioCLive.get() }
+                            if (com.nuvio.tv.NuvioCFeatures.LIVE_TV_111) NuvioCLiveReminders(onOpen = { start -> // [fork] round 129: OK on the reminder
+                                if (navController.currentDestination?.route == Screen.LivePlayer.route) com.nuvio.tv.ui.screens.livetv.NuvioCLiveSession.asked.value = start
+                                else { com.nuvio.tv.ui.screens.livetv.NuvioCLiveSession.start = start; navController.navigate(Screen.LivePlayer.route) { launchSingleTop = true } }
+                            }) { nuvioCLive.get() }
 
                             // [fork] calendar_bells: the first version's reminder card and corner message.
                             if (com.nuvio.tv.NuvioCFeatures.LIBRARY_CALENDAR && com.nuvio.tv.NuvioCFeatures.CALENDAR_BELLS) {
@@ -2000,6 +2003,7 @@ open class MainActivity : ComponentActivity() {
         if (event.action == KeyEvent.ACTION_DOWN) com.nuvio.tv.ui.screens.detail.NuvioCDetailReturnGuard.cancel() // [fork] round 57b
         if (com.nuvio.tv.NuvioCFeatures.STARTUP_SETTLE && com.nuvio.tv.core.nuvioc.NuvioCStartup.holdingKeys) return true // [fork] startup_settle
         if (ambientIdleController.consumeKeyEvent(event)) return true
+        if (com.nuvio.tv.ui.screens.livetv.NuvioCLiveBell129.consume(event)) return true // [fork] round 129 LIVE_BELL_OPEN_129
         // [fork] calendar_bells: Menu while the corner message shows opens the reminder card.
         if (com.nuvio.tv.NuvioCFeatures.LIBRARY_CALENDAR && com.nuvio.tv.NuvioCFeatures.CALENDAR_BELLS &&
             !com.nuvio.tv.NuvioCFeatures.CALENDAR_CORNER_PLAIN && // [fork] round 34: listener gone with the hint

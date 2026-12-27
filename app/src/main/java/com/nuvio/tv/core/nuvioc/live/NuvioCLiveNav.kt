@@ -88,7 +88,13 @@ object NuvioCLiveNav {
             dy != 0 -> p.copy(row = (p.row + dy).coerceIn(0, maxOf(0, page.rows - 1)))
             else -> p
         }
-        Zone.DAYS -> when {
+        // round 129 LIVE_GUIDE_DAY_129: the Guide's one button, between the tabs and its first line
+        Zone.DAYS -> if (p.tab == GUIDE) when {
+            dx < 0 -> if (held) p else p.copy(zone = Zone.PANEL)
+            dx > 0 -> p
+            dy < 0 -> if (held) p else up(p)
+            else -> if (page.rows > 0) p.copy(zone = Zone.LIST) else p
+        } else when {
             dx < 0 && p.pill == 0 -> if (held) p else null
             dx != 0 -> p.copy(pill = (p.pill + dx).coerceIn(0, DAYS - 1))
             dy < 0 -> if (held) p else up(p)
@@ -146,7 +152,7 @@ object NuvioCLiveNav {
     }
 
     private fun guide(p: Pos, page: Page, dx: Int, dy: Int, held: Boolean): Pos {
-        if (dy < 0 && p.row == 0) return if (held) p else up(p)
+        if (dy < 0 && p.row == 0) return if (held) p else if (com.nuvio.tv.NuvioCFeatures.LIVE_GUIDE_DAY_129) p.copy(zone = Zone.DAYS, pill = 0) else up(p)
         if (dy != 0) return p.copy(row = (p.row + dy).coerceIn(0, maxOf(0, page.rows - 1)))
         val floor = NuvioCLiveRules.floor(page.now)
         val t = NuvioCLiveRules.step(page.programs(p.row), p.time, dx > 0, page.now, floor)

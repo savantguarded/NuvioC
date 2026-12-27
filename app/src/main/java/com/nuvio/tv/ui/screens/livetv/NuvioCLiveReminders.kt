@@ -33,7 +33,8 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
 
 @Composable
-fun BoxScope.NuvioCLiveReminders(repo: () -> NuvioCLiveRepo) {
+fun BoxScope.NuvioCLiveReminders(onOpen: (NuvioCLiveSession.Start) -> Unit = {}, repo: () -> NuvioCLiveRepo) {
+    val openNow by androidx.compose.runtime.rememberUpdatedState(onOpen)
     val context = LocalContext.current
     var text by remember { mutableStateOf("") }
     var on by remember { mutableStateOf(false) }
@@ -47,10 +48,18 @@ fun BoxScope.NuvioCLiveReminders(repo: () -> NuvioCLiveRepo) {
                 val part = id.split('|', limit = 3)
                 val start = part[0].toLongOrNull() ?: return@forEach
                 if (now - start > 1_200_000L) return@forEach // the app was closed when it began
-                val channel = part.getOrNull(2)?.ifEmpty { null }?.let { k -> runCatching { repo().byKeys(listOf(k)).firstOrNull()?.name }.getOrNull() }
+                val found = part.getOrNull(2)?.ifEmpty { null }?.let { k -> runCatching { repo().byKeys(listOf(k)).firstOrNull() }.getOrNull() }
+                val channel = found?.name
                 text = part[1] + (if (start > now) " starts at ${nuvioCLiveClock(start)}" else " is on now") + (channel?.let { ", $it" } ?: "")
+                // round 129 LIVE_BELL_OPEN_129: OK switches to it; over a film OK stays Pause, so there it only tells
+                val opens = com.nuvio.tv.NuvioCFeatures.LIVE_BELL_OPEN_129 && found != null && !com.nuvio.tv.core.NuvioCPlayback.active
+                if (opens && found != null) {
+                    val list = runCatching { repo().channels(com.nuvio.tv.core.nuvioc.live.LiveGroup(found.group, 1)) }.getOrDefault(emptyList()).let { l -> if (l.any { it.key == found.key }) l else listOf(found) }
+                    text += ". OK to watch"
+                    NuvioCLiveBell129.offer { on = false; openNow(NuvioCLiveSession.Start(found, list, found.group)) }
+                }
                 on = true
-                delay(9_000)
+                try { delay(if (opens) 14_000 else 9_000) } finally { NuvioCLiveBell129.withdraw() }
                 on = false
                 delay(600)
             }
@@ -72,6 +81,18 @@ fun BoxScope.NuvioCLiveReminders(repo: () -> NuvioCLiveRepo) {
                 val cfg = NuvioCLivePrefs.config.value
                 if (cfg.teamBells && cfg.teams.isNotEmpty()) live.gamesAhead(tomorrow = true)
             }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+        }
+    }
+    // round 129 LIVE_FRESH_129: channels a day old and a guide half a day old are brought in without a visit, in a quiet moment
+    if (com.nuvio.tv.NuvioCFeatures.LIVE_FRESH_129) LaunchedEffect(Unit) {
+        delay(4 * 60_000L)
+        while (true) {
+            val quiet = android.os.SystemClock.elapsedRealtime() - NuvioCLiveBell129.lastKey > 60_000L
+            val started = quiet && !com.nuvio.tv.core.NuvioCPlayback.active && runCatching {
+                val live = repo()
+                if (live.playing) false else { live.start(); if (NuvioCLivePrefs.providers.value.isNotEmpty()) live.freshen(); true }
+            }.getOrDefault(false)
+            delay(if (started) 60 * 60_000L else 60_000L)
         }
     }
     AnimatedVisibility(on, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {

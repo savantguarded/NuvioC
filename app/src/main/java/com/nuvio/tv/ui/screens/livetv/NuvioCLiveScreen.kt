@@ -126,6 +126,7 @@ private sealed interface Open {
     data object Playlist : Open
     data object Groups : Open
     data object Day : Open
+    data object Jump : Open
     data object Filter : Open
 }
 
@@ -151,7 +152,7 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
                 val p = vm.here()
                 if (pos.tab == NuvioCLiveNav.GUIDE && p != null && p.start > vm.now) vm.bell(p.start, p.title, ch.key) else play(ch, null)
             }
-            Zone.DAYS -> if (!NuvioCLiveNav.GRID) vm.pill(pos.pill) else open = if (pos.pill == NuvioCLiveNav.DAY) Open.Day else Open.Filter
+            Zone.DAYS -> if (pos.tab == NuvioCLiveNav.GUIDE) open = Open.Jump else if (!NuvioCLiveNav.GRID) vm.pill(pos.pill) else open = if (pos.pill == NuvioCLiveNav.DAY) Open.Day else Open.Filter
             Zone.LIVE -> vm.liveGames().getOrNull(pos.live)?.let { open = Open.Game(it) }
             Zone.LATER -> vm.laterGames().getOrNull(pos.later)?.let { g -> if (g.state == "pre" && g.start > vm.now) vm.bell(g.start, g.title, vm.gameChannels[g.id]?.firstOrNull()?.key.orEmpty()) else open = Open.Game(g) }
         }
@@ -170,8 +171,8 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
     // round 119: the list of days lives on the page, so the highlight has nowhere to get lost
     var dayAt by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
     val picking by remember { derivedStateOf { dayAt >= 0 } }
-    fun ok119() { if (dayAt >= 0) { vm.toDay(dayAt); dayAt = -1 } else if (com.nuvio.tv.NuvioCFeatures.SPORTS_DAYS_119 && NuvioCLiveNav.GRID && vm.pos.zone == Zone.DAYS && vm.pos.pill == NuvioCLiveNav.DAY) dayAt = vm.day else ok() }
-    fun hold119() { if (dayAt < 0) hold() }
+    fun ok119() { vm.settleHere(); if (dayAt >= 0) { vm.toDay(dayAt); dayAt = -1 } else if (com.nuvio.tv.NuvioCFeatures.SPORTS_DAYS_119 && NuvioCLiveNav.GRID && vm.pos.tab == NuvioCLiveNav.SPORTS && vm.pos.zone == Zone.DAYS && vm.pos.pill == NuvioCLiveNav.DAY) dayAt = vm.day else ok() }
+    fun hold119() { vm.settleHere(); if (dayAt < 0) hold() }
     fun move119(dx: Int, dy: Int, held: Boolean): Boolean { if (dayAt < 0) return vm.move(dx, dy, held); dayAt = (dayAt + dy).coerceIn(0, NuvioCLiveNav.DAY_PILLS - 1); return true }
 
     if (com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_119) LiveBackdrop119(vm)
@@ -228,6 +229,8 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
         }
         // round 118: what the row of day pills was
         Open.Day -> LiveMenu("Day", null, List(NuvioCLiveNav.DAY_PILLS) { i -> LiveOption(nuvioCLiveDayName(i), current = i == vm.day) { vm.toDay(i) } }, onDismiss = { open = null })
+        // round 129: the Guide's other days
+        Open.Jump -> LiveMenu("Go to", null, vm.jumps().map { j -> LiveOption(j.name, nuvioCLiveClock(j.at)) { vm.jump(j.at) } }, onDismiss = { open = null })
         Open.Filter -> LiveMenu("Filter", "Leagues and teams are chosen in Settings, Live TV.", listOf(
             LiveOption("My teams only", if (vm.mine) "On" else "Off", current = vm.mine) { vm.onlyMine(!vm.mine) },
             LiveOption("Hide scores", if (config.hideScores) "On" else "Off", current = config.hideScores) { vm.hideScores(!config.hideScores) }

@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +39,7 @@ import com.nuvio.tv.R
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.keepLtr
 import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 internal val nuvioCStreamInfo121: Boolean get() = NuvioCFeatures.STREAM_INFO_121 && NuvioCPanels70.on
@@ -48,14 +51,46 @@ private fun PlayerViewModel.setStreamInfo(on: Boolean) {
 /** The Info button and the remote's Info key: opens it and lets the controls go, or closes it. */
 internal fun PlayerViewModel.nuvioCInfoPressed121(state: PlayerUiState) {
     if (!nuvioCStreamInfo121) { nuvioCToggleHud(state); return }
+    if (NuvioCFeatures.INFO_BACK_129 && state.playerStatsHudEnabled) { closeInfo129(); return }
+    NuvioCInfoBack129.fromControls = state.showControls
     setStreamInfo(!state.playerStatsHudEnabled)
     if (!state.playerStatsHudEnabled) hideControls()
+}
+
+/** Round 129 INFO_BACK_129: where Stream info was opened from, and that the controls coming up now are its return. */
+internal object NuvioCInfoBack129 {
+    var fromControls = false
+    val landing = androidx.compose.runtime.mutableStateOf(false)
+}
+
+private fun PlayerViewModel.closeInfo129() {
+    setStreamInfo(false)
+    if (!NuvioCInfoBack129.fromControls) return
+    NuvioCInfoBack129.fromControls = false
+    if (controller.uiState.value.showControls) return
+    NuvioCInfoBack129.landing.value = true
+    onEvent(PlayerEvent.OnToggleControls)
+}
+
+/** In the Modern controls: the focus goes to the button that opened it, or More opens again on its line, as after every other panel. */
+@Composable
+internal fun NuvioCInfoReturn129(memory: NuvioCFocusMemory?, button: () -> String, inMore: () -> Boolean, openMore: () -> Unit) {
+    val landing = NuvioCInfoBack129.landing
+    val name by rememberUpdatedState(button)
+    val away by rememberUpdatedState(inMore)
+    LaunchedEffect(landing.value) {
+        if (!landing.value) return@LaunchedEffect
+        delay(120) // the buttons have found their side by now; the controls give the focus back at 250 ms
+        memory?.onClick(name())
+        if (away() && NuvioCFeatures.MORE_RETURN) { delay(230); openMore() }
+        landing.value = false
+    }
 }
 
 /** Back while it is up with nothing over it closes it. True = there was something to close. */
 internal fun PlayerViewModel.nuvioCInfoBack121(state: PlayerUiState): Boolean {
     if (!nuvioCStreamInfo121 || !state.playerStatsHudEnabled || state.showControls || !state.error.isNullOrBlank() || state.showLoadingOverlay || state.showPauseOverlay) return false
-    setStreamInfo(false)
+    if (NuvioCFeatures.INFO_BACK_129) closeInfo129() else setStreamInfo(false)
     return true
 }
 

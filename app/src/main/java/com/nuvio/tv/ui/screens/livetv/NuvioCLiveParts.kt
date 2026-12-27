@@ -281,5 +281,6 @@ internal object NuvioCLiveIcons {
     private const val STAR = "M12,3l2.7,5.9l6.3,0.7l-4.7,4.3l1.3,6.3l-5.6,-3.2l-5.6,3.2l1.3,-6.3l-4.7,-4.3l6.3,-0.7z"
     val star by lazy { make("star", listOf(STAR)) }
     val starOn by lazy { make("starOn", listOf(STAR), listOf(STAR)) }
+    val info by lazy { make("info", listOf("M12,3a9,9 0 1 1 0,18a9,9 0 1 1 0,-18zM12,11v5.5M12,7.6h0.01")) }
     val bell by lazy { make("bell", fills = listOf("M12,22a2.2,2.2 0 0 0 2.2,-2.2h-4.4a2.2,2.2 0 0 0 2.2,2.2zM18.5,16v-5a6.5,6.5 0 0 0 -5,-6.3v-0.7a1.5,1.5 0 0 0 -3,0v0.7a6.5,6.5 0 0 0 -5,6.3v5l-2,2v1h17v-1z")) }
 }

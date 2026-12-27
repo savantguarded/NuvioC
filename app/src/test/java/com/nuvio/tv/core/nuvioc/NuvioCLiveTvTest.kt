@@ -162,7 +162,10 @@ http://s/stray""".reader().buffered()) { got += it }
     @Test
     fun `up from the top row lands on the open tab and down returns to the same row`() {
         val top = Pos(tab = NuvioCLiveNav.GUIDE, zone = Zone.LIST, row = 0, time = NOW, from = NuvioCLiveRules.floor(NOW))
-        val up = NuvioCLiveNav.move(top, page(), 0, -1, held = false)!!
+        val day = NuvioCLiveNav.move(top, page(), 0, -1, held = false)!! // round 129: the Day button stands between them
+        assertEquals(Zone.DAYS, day.zone); assertEquals(Zone.LIST, NuvioCLiveNav.move(day, page(), 0, 1, false)!!.zone)
+        assertEquals(day, NuvioCLiveNav.move(day, page(), 0, -1, held = true)); assertEquals(Zone.PANEL, NuvioCLiveNav.move(day, page(), -1, 0, false)!!.zone)
+        val up = NuvioCLiveNav.move(day, page(), 0, -1, held = false)!!
         assertEquals(Zone.HEAD, up.zone); assertEquals(NuvioCLiveNav.GUIDE, up.head)
         assertEquals(top, NuvioCLiveNav.move(top, page(), 0, -1, held = true)) // a held key stops
         assertEquals(Zone.LIST, NuvioCLiveNav.move(up, page(), 0, 1, false)!!.zone)
