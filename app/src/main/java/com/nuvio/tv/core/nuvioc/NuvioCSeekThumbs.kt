@@ -15,6 +15,7 @@ import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -82,6 +83,8 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
     private sealed interface Event {
         data object Prepare : Event
         data object Want : Event
+        /** Round 130: the film is paused and nobody looks: these are worth having. Empty = it plays again. */
+        class Idle(val places: List<Long>) : Event
         class Fetched(val index: Int, val ms: Long, val error: IOException?) : Event
         class Made(val index: Int, val ms: Long, val jpeg: ByteArray?, val error: IOException?) : Event
     }
@@ -94,6 +97,12 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
     private var asked = -1L
     private var askedAt = 0L
     private var settling: Job? = null
+    /** Round 130 SEEK_KEEP_130: this title's pictures on the TV; null until its length is known. */
+    @Volatile private var store: NuvioCSeekStore130? = null
+    @Volatile private var lengthMs = 0L
+    @Volatile private var lastMs = -1L
+    private val lock = Any() // who sets [picture]
+    private var nearing: Job? = null
     /** Given up for this file. */
     @Volatile private var over = false
     private val app = context.applicationContext
@@ -111,6 +120,39 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         latest = ms.coerceAtLeast(0L)
         loading = true
         events.trySend(Event.Want)
+        near(latest)
+    }
+
+    /** Round 130: which film this is, once it plays and its length is known. */
+    fun keep(title: String, durationMs: Long) {
+        if (!NuvioCFeatures.SEEK_KEEP_130 || store != null) return
+        scope.launch(Dispatchers.IO) {
+            if (lastMs > durationMs + 5_000L) return@launch // not this file's length
+            lengthMs = durationMs
+            store = NuvioCSeekStore130.open(app, title, durationMs)
+        }
+    }
+
+    /** Round 130 SEEK_PAUSED_130: a few pictures while the film is paused; an empty list stops it. */
+    fun whilePaused(places: List<Long>) {
+        resting = places.isNotEmpty()
+        if (!over) events.trySend(Event.Idle(places))
+    }
+    /** False from the moment Play is pressed: what was only downloaded by then is not made. */
+    @Volatile private var resting = false
+
+    /** Round 130 SEEK_NEAR_130: the nearest picture there is, at once, until the exact one comes. Never waits for the download. */
+    private fun near(ms: Long) {
+        if (!NuvioCFeatures.SEEK_NEAR_130) return
+        val from = store ?: return
+        nearing?.cancel()
+        nearing = scope.launch(Dispatchers.IO) {
+            val time = from.closest(ms)?.takeIf { NuvioCRound130Rules.near(it, ms) } ?: return@launch
+            fun better() = latest == ms && loading && picture.let { it == null || abs(it.timeMs - ms) > abs(time - ms) }
+            if (!better()) return@launch
+            val image = from.read(time)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } ?: return@launch
+            synchronized(lock) { if (better()) picture = Picture(image.asImageBitmap(), time) }
+        }
     }
 
     /**
@@ -128,28 +170,37 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         latest = if (moving) NuvioCRound118Rules.stop(ms) else ms
         loading = true
         events.trySend(Event.Want)
+        near(latest)
         if (moving) settling = scope.launch(Dispatchers.Default) {
             delay(NuvioCRound118Rules.MOVING_MS)
             exact = true
             latest = ms
             loading = true
             events.trySend(Event.Want)
+            near(ms)
         }
     }
 
     /** Seeking is over: the next one must not open on this one's last picture. */
     fun clear() {
         settling?.cancel()
+        nearing?.cancel()
         asked = -1L
-        latest = -1L
-        loading = false
-        picture = null
+        synchronized(lock) {
+            latest = -1L
+            loading = false
+            picture = null
+        }
     }
 
-    fun stop() {
-        latest = -1L
+    /** [finished]: round 130, the film was seen to its end. */
+    fun stop(finished: Boolean = false) {
+        synchronized(lock) {
+            latest = -1L
+            picture = null
+        }
         scope.cancel()
-        picture = null
+        store?.close(finished)
         usable = false
     }
 
@@ -172,11 +223,24 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>) = size > KEPT
         }
 
+        val idle = ArrayDeque<Int>() // round 130 SEEK_PAUSED_130: still to be made while the film is paused
+        var idling = -1 // the one of them being made
+
         fun show(index: Int, jpeg: ByteArray, newest: Boolean) {
             if (latest < 0) return
-            if (picture?.timeMs != times[index]) BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.let { picture = Picture(it.asImageBitmap(), times[index]) }
-            if (newest) loading = false
+            // round 130: a place passed on the way never replaces a picture that is nearer
+            if (NuvioCFeatures.SEEK_NEAR_130 && !newest && picture.let { p -> p != null && latest.let { w -> w < 0 || abs(p.timeMs - w) < abs(times[index] - w) } }) return
+            val image = if (picture?.timeMs != times[index]) BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap() else null
+            synchronized(lock) {
+                if (latest < 0) return
+                if (image != null) picture = Picture(image, times[index])
+                if (newest) loading = false
+            }
         }
+
+        /** Made before, now or in an earlier playback. */
+        fun had(index: Int): ByteArray? = kept[index] ?: store?.takeIf { it.has(times[index]) }?.read(times[index])?.also { kept[index] = it }
+        fun made(index: Int) = kept[index] != null || store?.has(times[index]) == true
 
         /** True = no more pictures for this file. */
         fun failure(e: IOException): Boolean {
@@ -200,22 +264,25 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                     warm = false
                     continue
                 }
+                if (e is Event.Idle && e.places.isEmpty() && handle == 0L) continue // round 130: nothing to stop
                 when (e) {
+                    is Event.Idle -> idle.clear()
                     is Event.Fetched -> if (stocking.remove(e.index)) {
                         fetching.remove(e.index)
                         if (e.error == null) stock += e.index else noStock += e.index
                     } else {
                         fetching.remove(e.index)
-                        if (e.error == null) { fetched.add(e.index); fetchMs = e.ms } else if (e.index != ahead) { failed = e.index; if (failure(e.error)) return }
+                        if (e.error == null) { fetched.add(e.index); fetchMs = e.ms } else if (e.index != ahead && e.index != idling) { failed = e.index; if (failure(e.error)) return }
                     }
                     is Event.Made -> {
                         making = null
                         if (e.jpeg != null) {
                             failures = 0
                             kept[e.index] = e.jpeg
+                            store?.save(times[e.index], e.jpeg)
                             lastMade = NuvioCSeekThumbRules.timing(fetchMs, e.ms)
                             if (e.index != ahead) show(e.index, e.jpeg, newest = false)
-                        } else if (e.error != null && e.index != ahead) { failed = e.index; if (failure(e.error)) return }
+                        } else if (e.error != null && e.index != ahead && e.index != idling) { failed = e.index; if (failure(e.error)) return }
                     }
                     else -> Unit
                 }
@@ -226,6 +293,9 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                         shape = NuvioCSeekThumbsNative.height(handle).takeIf { it > 0 }?.let { WIDTH / it.toFloat() }
                         times = NuvioCSeekThumbsNative.times(handle)
                         usable = times.isNotEmpty()
+                        lastMs = times.lastOrNull() ?: -1L
+                        // round 130: a length that can't be this file's (the film before it) names the wrong folder
+                        if (store != null && lastMs > lengthMs + 5_000L) store = null
                         failures = 0
                         Log.i(TAG, "index read: ${times.size} pictures")
                     } catch (x: IOException) {
@@ -235,23 +305,25 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                         continue
                     }
                 }
+                if (e is Event.Idle) idle.addAll(e.places.map { NuvioCSeekThumbRules.closest(times, it) }.filter { it >= 0 && !made(it) }.distinct())
                 val ms = latest
+                if (ms >= 0) { idle.clear(); idling = -1 }
                 val index = if (ms < 0) -1 else NuvioCSeekThumbRules.closest(times, ms)
                 if (index != failed) failed = -1
                 if (index >= 0) {
-                    val ready = kept[index]
+                    val ready = had(index)
                     if (ready == null && stock.remove(index)) fetched.add(index) // round 119: here already, only to be made
                     if (ready != null) {
                         show(index, ready, newest = true)
                         if (NuvioCFeatures.SEEK_FAST_118 && exact && making == null && fetching.isEmpty() && fetched.isEmpty()) {
                             val next = NuvioCSeekThumbRules.closest(times, NuvioCRound118Rules.ahead(ms, way))
-                            if (next != index && next != ahead && kept[next] == null && !shortOfMemory()) {
+                            if (next != index && next != ahead && !made(next) && !shortOfMemory()) {
                                 ahead = next
                                 if (stock.remove(next)) fetched.add(next) else fetching[next] = fetch(jobs, handle, next)
                             } else if (NuvioCFeatures.SEEK_STOCK_119) {
                                 val further = NuvioCRound119Rules.further(times, ms, way).filter { it != index && it != next }
                                 stock.filter { it !in further && it != next }.forEach { stock.remove(it); NuvioCSeekThumbsNative.discard(handle, it) }
-                                further.firstOrNull { it !in stock && it !in noStock && kept[it] == null }?.takeIf { !shortOfMemory() }?.let {
+                                further.firstOrNull { it !in stock && it !in noStock && !made(it) }?.takeIf { !shortOfMemory() }?.let {
                                     stocking += it
                                     fetching[it] = fetch(jobs, handle, it)
                                 }
@@ -264,12 +336,19 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                         fetching[index] = fetch(jobs, handle, index)
                     }
                 }
+                // round 130: one at a time, and only while nobody looks
+                if (ms < 0 && making == null && fetching.isEmpty() && fetched.isEmpty()) {
+                    val next = idle.removeFirstOrNull()?.takeIf { !shortOfMemory() }
+                    idling = next ?: -1
+                    if (next != null) fetching[next] = fetch(jobs, handle, next)
+                }
                 if (making == null && fetched.isNotEmpty()) {
                     val pick = if (index in fetched) index else fetched.last()
                     // the others are older than this one: making them would only hold up the next
                     fetched.forEach { if (it != pick) NuvioCSeekThumbsNative.discard(handle, it) }
                     fetched.clear()
-                    if (ms < 0) NuvioCSeekThumbsNative.discard(handle, pick)
+                    val quietly = pick == idling && ms < 0 && resting
+                    if (ms < 0 && !quietly) NuvioCSeekThumbsNative.discard(handle, pick)
                     else {
                         making = pick
                         warm = true
@@ -277,7 +356,7 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
                         jobs.launch(renderer) {
                             val from = System.nanoTime()
                             var error: IOException? = null
-                            val jpeg = try { NuvioCSeekThumbsNative.render(file, pick, playing()) } catch (x: IOException) { error = x; null }
+                            val jpeg = try { NuvioCSeekThumbsNative.render(file, pick, quietly || playing()) } catch (x: IOException) { error = x; null }
                             events.trySend(Event.Made(pick, (System.nanoTime() - from) / 1_000_000, jpeg, error))
                         }
                     }

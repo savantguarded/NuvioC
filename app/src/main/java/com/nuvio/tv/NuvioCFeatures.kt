@@ -2186,4 +2186,16 @@ object NuvioCFeatures {
     const val LIVE_FRESH_129 = true
     /** Live TV: says once a day that a subscription ends within a week. */
     const val LIVE_ENDING_129 = true
+
+    // ---- Round 130 (2026-12-28) ----
+    /** Seek pictures are kept on the TV, by title and length and not by link: 250 MB for all films, longest unused out first, a finished film's go. */
+    const val SEEK_KEEP_130 = true
+    /** Seek pictures: the nearest one kept (a minute away at most) shows at once, without a spinner, until the exact one is there. */
+    const val SEEK_NEAR_130 = true
+    /** Seek pictures: after 2 s of pause up to six are made, the next chapter's first; Play stops it. Nothing is made while a film plays. */
+    const val SEEK_PAUSED_130 = true
+    /** Concierge: every visit mixes the titles inside its rows; today's picks, the bar on Home and the rows themselves stay. */
+    const val CONCIERGE_MIX_130 = true
+    /** Details, first opening: the round buttons come in together once they are known, a later one slides in, and the Play and Trailer icons are there in the first frame. */
+    const val BUTTONS_CALM_130 = true
 }

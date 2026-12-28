@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 129, on official `1.2.0-beta.10`), 2026-12-27.
+Last verified against: branch `nuvio-c` (rounds 114 to 130, on official `1.2.0-beta.10`), 2026-12-28.
 
 ## 1. What this is
 
@@ -146,7 +146,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | First seconds: retry, skipped source, calm start | `ui/screens/player/NuvioCStart116.kt`, rules `core/nuvioc/NuvioCRound116Rules.kt` |
 | Queue in the player | panel `ui/screens/player/NuvioCQueuePanel120.kt`, tabs' sources `NuvioCQueueViewModel120.kt`, end of the film and the card `NuvioCQueueEnd120.kt`, kept per title and synced `data/nuvioc/NuvioCQueue.kt`, rules `core/nuvioc/NuvioCQueueRules.kt` (`NuvioCShelf`: one per title, found under any of its ids) |
 | Skip times, auto skip | `data/repository/SkipIntroRepository.kt`, `data/nuvioc/NuvioCSkipSources113.kt`, `ui/screens/player/NuvioCSkip120.kt` |
-| Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, keys while looking `NuvioCSeekLook117.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, engine `native/seekthumbs/` |
+| Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, keys while looking `NuvioCSeekLook117.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, kept on the TV `core/nuvioc/NuvioCSeekStore130.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, `NuvioCRound130Rules.kt`, engine `native/seekthumbs/` |
 | Playback start, sources | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
 | Stream info, HUD, message spot | `player/NuvioCStreamInfo121.kt` (panel), `NuvioCStatsPanel.kt` (numbers), `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
 | Home rows, hero | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`), `ui/components/HeroCarousel.kt` |

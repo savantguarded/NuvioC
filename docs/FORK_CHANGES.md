@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail: the comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History: git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.10` (merged 2026-12-24). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 955 switches, 0 off. Check: `git diff --stat 1.2.0-beta.10 HEAD`.
+Base: official `1.2.0-beta.10` (merged 2026-12-24). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 960 switches, 0 off. Check: `git diff --stat 1.2.0-beta.10 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, beside official. Branding: CI (`.github/workflows/nuvio-c.yml`).
@@ -17,14 +17,15 @@ Base: official `1.2.0-beta.10` (merged 2026-12-24). Ours kept: episode row, Cale
 - Modern panels (Subtitles, Audio, Sources, Episodes, Chapters, More, Details, Watch Party, Delay): one card look, 12 dp tiles, one 320 dp frame on the seek bar line, accent ring; Episodes taller, date, length and rating in one line (`EPISODES_CARD_125`, `EPISODE_LINE_126`) (`PANEL_*`, `OSD_PANELS_*`, `player/NuvioCPanels70.kt`).
 - Queue (`QUEUE_120`): made in the player; each title keeps its own (ten at most) whatever is played in between, per profile, synced (`QUEUE_KEPT_128`); plays at its end, before recommendations or the next episode. Tabs: Up next, Episodes or Collection, Like this, Library, Search; single episodes too (`QUEUE_EPISODE_121`, `player/NuvioCQueue*120.kt`); waiting rows, a count on its button (`QUEUE_WAIT_122`, `QUEUE_COUNT_125`).
 - Panel tabs: open as the highlight reaches them, Left / Right in a list go to the next one, Back closes; lists fade out below them (`PANEL_TABS_122`).
-- Info panel: About / Cast / Crew (`OSD_ABOUT*`, `NuvioCOsdCast.kt`, `NuvioCOsdAbout.kt`). Skip button with its own ring that fills up as the countdown (`SKIP_FILL_129`, `player/NuvioCSkipFill129.kt`).
+- Info panel: About / Cast / Crew (`OSD_ABOUT*`). Skip button with its own ring that fills up as the countdown (`SKIP_FILL_129`, `player/NuvioCSkipFill129.kt`).
 - Start: a failing first source is opened twice, a skip is one line on the loading page (`SOURCE_RETRY_116`, `SOURCE_SKIPPED_120`); subtitle matching waits for 15 s loaded (`START_CALM_116`, `player/NuvioCStart116.kt`).
 - Holding Left / Right shows pictures: OK plays, Back returns, Up / Down change chapter (`SEEK_THUMBS_115`, `SEEK_OK_117`, `SEEK_FAST_118`, `player/NuvioCSeekThumbs115.kt`, `native/seekthumbs/`).
+- Seek pictures kept on the TV by title and length (250 MB); the nearest stands in, no spinner; up to six made while paused (`SEEK_*_130`, `core/nuvioc/NuvioCSeekStore130.kt`).
 - Watch Party: panel in the card look and a top pill with up to two full names (+N) (`PARTY_*`, slim panel `ui/screens/party/NuvioCParty125.kt`).
 - Stream info: one panel, every number, no settings; Back returns to the controls (`STREAM_INFO_121`, `INFO_BACK_129`, `player/NuvioCStreamInfo121.kt`). Messages top-centre (`player/NuvioCMessageSpot.kt`).
 
 ## Subtitles
-- Lift above the controls, fork fonts, SDH preference, outline width, plain language names, HDR dim; built on official's mpv styling (`SUB_*`, `SUBTITLE_*`, `player/NuvioCSubtitle*.kt`).
+- Lift above the controls, fork fonts, SDH preference, outline width, plain language names, HDR dim (`SUB_*`, `SUBTITLE_*`, `player/NuvioCSubtitle*.kt`).
 - Modern Subtitles panel: one list with headings, two-line rows, sync footer naming what it synced to (`player/NuvioCSubRows74.kt`). Official Sync panel drawn in our look, opened with OK on the ticked subtitle (`ui/screens/player/NuvioCSyncPanelB7.kt`); hold OK on CC toggles subtitles.
 - Sync results remembered per profile, title and file (add-on subtitles on ExoPlayer), restored lightly once the player is ready; Sync to audio replaces the saved one (`SYNC_*`, `player/NuvioCSyncMemory.kt`).
 - Settings page in four groups (Choosing, Sync, Look, Advanced); Default source Built-in / Add-on per profile: the built-in one shows until the add-on is ready (`SUB_SETTINGS_105`, `SUB_SOURCE_105`, `ui/screens/settings/NuvioCSubtitleSettings105.kt`).
@@ -43,17 +44,18 @@ Base: official `1.2.0-beta.10` (merged 2026-12-24). Ours kept: episode row, Cale
 ## Details page
 - Hero (`DETAILS_HERO_123`, `ui/screens/detail/NuvioCHero123.kt`, buttons in `HeroSection.kt`): logo, tagline, facts and badges on one line, genre pills, 4-line synopsis, then 36 dp buttons with the ratings on their right. On = solid icon on an accent tint; the name says the state. A small arrow while Play is focused, a soft fade at the foot (`DETAILS_ARROW_123`, `DETAILS_FOOT_FADE_123`).
 - Quality badges: from one real release (Torrentio, QualiCache fallback), editions, NOT YET ON DIGITAL gate, cached on the TV (`QUALITY_*`, `EDITIONS_*`, `data/quality/`, `ui/screens/detail/NuvioCQualityLine.kt`).
+- First opening: the round buttons fade in together, a later one slides in (`BUTTONS_CALM_130`, `ui/screens/detail/NuvioCButtons130.kt`).
 - Late data redraws only its own row (`DETAILS_PARTS_119`, `ui/screens/detail/NuvioCLate119.kt`); Information and late rows hold their height with a moving light (`INFO_WAIT_119`, `LATE_ROWS_119`, `WAIT_SHIMMER_119`), then fade in once (`DETAILS_FADE_122`).
-- Award laurels top right (up to 3 wins, from Wikidata), Information as three tiles: facts, service logos, every award (`INFO_TILES_110`, `DETAIL_LAURELS`, `ui/screens/detail/NuvioCLaurels.kt`, `NuvioCDetailInfo.kt`, `NuvioCDetailExtras.kt`).
-- Rows: Cast, Collection, Ratings, More like this (Trakt topped up from TMDB), Reviews (Trakt + IMDb + TMDB, `REVIEWS_*`, `ui/screens/detail/NuvioCReviews70.kt`); ratings graph page with episode search (`GRAPH_OK_MENU`, `EPISODE_SEARCH_113`, `ui/screens/detail/NuvioCSeriesGraph.kt`, `NuvioCEpisodeSearch113.kt`).
+- Award laurels top right (up to 3 wins, from Wikidata), Information as three tiles: facts, service logos, every award (`INFO_TILES_110`, `DETAIL_LAURELS`, `ui/screens/detail/NuvioCLaurels.kt`).
+- Rows: Cast, Collection, Ratings, More like this (Trakt topped up from TMDB), Reviews (Trakt + IMDb + TMDB, `REVIEWS_*`); ratings graph page with episode search (`GRAPH_OK_MENU`, `EPISODE_SEARCH_113`, `ui/screens/detail/NuvioCSeriesGraph.kt`, `NuvioCEpisodeSearch113.kt`).
 - Late rows start one by one, only while the page stands still, in room kept for them (`DETAIL_STILL_112`, `core/nuvioc/NuvioCStill112.kt`). Information: even, fixed grid, each service once (`INFO_GRID_112`, `INFO_STEADY_114`).
 - Opening and focus: placeholder + fade-in, deferred loads, focus returns to the right episode / button after Sources or playback (`DETAIL_OPEN_*`, `EPISODE_*`, `FOCUS_RETURN_*`, `NuvioCDetailOpen.kt`, `MetaDetailsScreen.kt`).
-- Page moves: the top leaves whole (`HERO_CLEAR_126`), a row keeps the focus after a page over it closes (`ROW_RETURN_126`).
+- The top leaves whole (`HERO_CLEAR_126`), a row keeps the focus after a page over it closes (`ROW_RETURN_126`).
 - Idle page: after 10 / 20 / 30 s (20 by default, per profile) with focus on Play, a background trailer opens full screen once per visit, with the trailer button's controls (`TRAILER_IDLE_*`, `ui/screens/detail/NuvioCTrailerIdle.kt`).
 - Background trailer layer: sound toggle, one Back exits, resume after Sources, hero dims to 60% over it, IMDb backup when YouTube limits (`TRAILER_*`, `ui/components/BackgroundTrailerLayer.kt`, `data/trailer/NuvioCImdbTrailerResolver.kt`).
 
 ## Episode shuffle
-- One kept random episode per show and profile (this TV) until played or changed, shared by Home and details; the Shuffle button opens a selector (`SHUFFLE_*`, `domain/model/NuvioCShufflePick.kt`, `EpisodeShuffleDialog.kt`, `EpisodeShufflePreview.kt`).
+- One kept random episode per show and profile (this TV) until played or changed, shared by Home and details; the Shuffle button opens a selector (`SHUFFLE_*`, `domain/model/NuvioCShufflePick.kt`).
 
 ## Ratings and trackers
 - Rating pill syncs to Trakt, MDBList, Simkl; post-play prompt (`RATINGS_*`, `RATING_*`, `data/nuvioc/NuvioCRatingService.kt`).
@@ -91,21 +93,22 @@ Base: official `1.2.0-beta.10` (merged 2026-12-24). Ours kept: episode row, Cale
 ## Concierge
 - Page: one pick and four ways in, then landscape rows, films and shows mixed, names underneath (`CONCIERGE_FRONT_112`, `ui/screens/concierge/NuvioCConciergePage112.kt`); Hold OK = why; Back goes to the row's start first (`CONCIERGE_BACK_114`); titles in bold, a focused line slides (`CONCIERGE_TEXT_120`).
 - Bar on Home, 7 s a pick, always five (`CONCIERGE_BAR_110`, `CONCIERGE_FIVE_129`); a page being made says so (`CONCIERGE_BUILDING_129`).
-- New every day: tomorrow's whole page is made today, and one still being made shows its rows as they come (`CONCIERGE_READY_119`, `CONCIERGE_AHEAD_124`); four rows with a subject (`CONCIERGE_ROWS_119`, `core/nuvioc/NuvioCConciergeRows119.kt`, list from Watchly).
+- New every day: tomorrow's whole page is made today, and one still being made shows its rows as they come (`CONCIERGE_READY_119`, `CONCIERGE_AHEAD_124`); four rows with a subject (`CONCIERGE_ROWS_119`, `core/nuvioc/NuvioCConciergeRows119.kt`).
 - On this day, Watch it again, From the people behind; quiet and famous titles mixed, two of a film series at most (`CONCIERGE_ROWS_124`, `core/nuvioc/NuvioCConciergeRows124.kt`).
+- Every visit mixes the titles inside most rows, not today's picks (`CONCIERGE_MIX_130`).
 - Quality floor, no TV movies or films under 40 minutes, a second rating for little-known titles (`CONCIERGE_PICKS_110`, `CONCIERGE_NO_SHORTS_124`). Every profile draws its own (`CONCIERGE_OWN_DICE_124`).
 - Learns from Insights and ratings, history alone, or five picks on a first visit. Settings > Layout > Concierge, synced per profile.
 
 ## Taste
 - Called Insights on screen (`INSIGHTS_106`; code and data keep the name Taste). Per profile: Overview / Stats / Wrapped, range pills, every card opens a page (`INSIGHTS_*_114`) (`TASTE_*`, `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt`).
-- Ratings come from Trakt, Simkl, MDBList and this TV, newest wins, one per title (`RATINGS_ALL_107`, `NuvioCRatingService.allRated`, `core/nuvioc/NuvioCRound107Rules.kt`).
+- Ratings come from Trakt, Simkl, MDBList and this TV, newest wins, one per title (`RATINGS_ALL_107`, `NuvioCRatingService.allRated`).
 
 ## Library, Collections, Cast
 - Official status tabs since beta.7, plus Random pick, poster fallback, TMDB names for nameless history titles (`LIBRARY_*`, `data/nuvioc/NuvioCTitleNames.kt`).
 - Library grid (`ui/screens/library/NuvioCLibraryBar95.kt`): 6 posters across, focused title with its year on one line (`LIBRARY_TITLE_105`); Down from the bar lands on the first poster (`LIBRARY_SLIM_95`, `LIBRARY_STATIC_97`, `LIBRARY_GRID7_97`, `LIBRARY_FOCUS_FIRST_97`).
 - Library and Explore See all share one header: title, pills, then the focused name with year and genre left and buttons right (`GRID_HEADER_106`, `NuvioCFocusedTitle106`). Back from a poster goes to the List pill, Back again leaves (`LIBRARY_BACK_106`).
 - Add-to-lists panel: source pill tabs on top, one list column (`LIST_PICKER_95`, `ui/components/posteroptions/NuvioCListPicker95.kt`). Collections: add-on meta first, watched ticks on TMDB-sourced posters (`ui/screens/collection/FolderDetailViewModel.kt`).
-- Cast page: acting credits with characters, undated first; small photo and biography, slim type pills with counts, Sort pill, bigger posters (`FILMOGRAPHY_106`, `FILMOGRAPHY_WAIT_129`, `ui/screens/cast/NuvioCCast106.kt`, `core/tmdb/NuvioCFilmography.kt`).
+- Cast page: acting credits with characters, undated first; small photo and biography, slim type pills with counts, Sort pill, bigger posters (`FILMOGRAPHY_106`, `FILMOGRAPHY_WAIT_129`, `ui/screens/cast/NuvioCCast106.kt`).
 - Grids and lists fade out under a fixed header once scrolled: Library, Explore, See all, folders, Activity, Calendar (`HEAD_FADE_124`, `ui/components/NuvioCHeadFade124.kt`).
 
 ## Service health (Add-ons page)
@@ -116,14 +119,14 @@ Base: official `1.2.0-beta.10` (merged 2026-12-24). Ours kept: episode row, Cale
 - Closing the sidebar returns to the item left (`SIDEBAR_RETURN_125`, `ui/components/NuvioCReturn125.kt`). Prism at rest is a 27 dp see-through icon in the side margin, no label; Left grows it into the menu (`PILL_MARGIN_106`, `PILL_HIGHER_107`).
 - Settings: full height, our own order (`SETTINGS_ORDER_108`).
 - "Add-on" / "show" wording: `app/src/full/res/values/nuvio_c_wording.xml`, written by `scripts/nuvio-c-wording.py`.
-- Profile screen: one background per profile per start (`PROFILE_BG_LOCK_105`); a gliding pill (`PROFILE_PILL_112`, `ui/screens/profile/NuvioCProfileColumn112.kt`), greeting, day and weather (Open-Meteo) above large pills (`PROFILE_BIG_114`) (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`, `core/nuvioc/NuvioCWeather90.kt`).
+- Profile screen: one background per profile per start (`PROFILE_BG_LOCK_105`); a gliding pill (`PROFILE_PILL_112`, `ui/screens/profile/NuvioCProfileColumn112.kt`), greeting, day and weather (Open-Meteo) above large pills (`PROFILE_BIG_114`) (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`).
 - Start-up: official launch animation, then our short splash; profiles drawn from the first frame (`STARTUP_*`, `core/nuvioc/NuvioCStartup*.kt`).
 - App fonts (their middle dot drawn 1.5 times as thick, round 125), logo sizing, focus rings, short messages as one dark pill (`MESSAGES_112`, `ui/components/NuvioCMessage112.kt`), 40 dp page margin (`NuvioCPageMargin.kt`, `PAGE_MARGIN_105`), held keys stop at edges (`ui/components/NuvioCHoldStops.kt`).
 
 ## Performance
-- Round 118: the details page, the player and its event handler are cut into parts (`ui/util/NuvioCPart118.kt`).
+- The details page, the player and its event handler are cut into parts (`ui/util/NuvioCPart118.kt`).
 - Home: a held key lands on the nearest row (`HOME_LANDING_118`).
-- Player memory trim, fast exit, start-up job queue, trace slices (`core/NuvioCPerf.kt`, `core/NuvioCPlayerMemory.kt`, `core/nuvioc/NuvioCStartupQueue.kt`).
+- Player memory trim, fast exit, start-up job queue, trace slices (`core/NuvioCPerf.kt`).
 - Home: watched marks merged off the main thread (`WATCHED_OFF_MAIN_106`), background rows shown in batches (`HOME_BATCH_106`), no catalogue reload during a film (`HOME_HOLD_PLAYER_106`) (`ui/screens/home/NuvioCHomeLight106.kt`).
 
 ## Switched off

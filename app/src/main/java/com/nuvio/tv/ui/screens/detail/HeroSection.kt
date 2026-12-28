@@ -245,7 +245,7 @@ fun HeroContentSection(
             !logoLoadFailed &&
             !(isTrailerPlaying && hideLogoDuringTrailer && !nuvioCFadeLogo) // [fork]
     val libraryAddPainter = rememberRawSvgPainter(rawIconRes = com.nuvio.tv.R.raw.library_add_plus)
-    val trailerPainter = rememberRawSvgPainter(rawIconRes = com.nuvio.tv.R.raw.trailer_play_button)
+    val trailerPainter = if (com.nuvio.tv.NuvioCFeatures.BUTTONS_CALM_130) androidx.compose.ui.res.painterResource(R.drawable.nuvio_c_ic_hero_trailer) else rememberRawSvgPainter(rawIconRes = com.nuvio.tv.R.raw.trailer_play_button) // [fork] round 130: there in the first frame
     val strCreator = stringResource(R.string.hero_creator)
     val strDirector = stringResource(R.string.hero_director)
     val strWriter = stringResource(R.string.hero_writer)
@@ -462,6 +462,7 @@ fun HeroContentSection(
                             )
                         }
 
+                        NuvioCButtons130(meta.id, listOf(showRandomEpisodeButton, nuvioCBellAvailable, nuvioCBellOn, isInLibrary, isMovieWatched, ratingState.isAvailable, ratingState.rating, nuvioCGraphAvailable, trailerAvailable, nextToWatch?.displayText)) { // [fork] round 130 BUTTONS_CALM_130
                         if (showRandomEpisodeButton && com.nuvio.tv.NuvioCFeatures.SHUFFLE_BUTTON_SIZE) { // [fork] round like the others, next to Play
                             NuvioCLift(nuvioCBlockLift) { // [fork] round 61 trailer_block_dim: focused button back to full
                                 ActionIconButton(
@@ -595,6 +596,7 @@ fun HeroContentSection(
                                 )
                             }
                         }
+                        } // [fork] round 130
                     }
                     } // [fork] round 123: end of NuvioCHeroButtons123
 
@@ -715,7 +717,7 @@ internal fun PlayButton(
             focusRequester.requestFocusAfterFrames()
         }
     }
-    val playPainter = rememberRawSvgPainter(rawIconRes = com.nuvio.tv.R.raw.ic_player_play)
+    val playPainter = if (com.nuvio.tv.NuvioCFeatures.BUTTONS_CALM_130) androidx.compose.ui.res.painterResource(R.drawable.nuvio_c_ic_hero_play) else rememberRawSvgPainter(rawIconRes = com.nuvio.tv.R.raw.ic_player_play) // [fork] round 130
     val nuvioCPill = com.nuvio.tv.ui.components.rememberNuvioCPillScale() // [fork] pill_focus_growth
     val nuvioCNew = LocalNuvioCHero123.current // [fork] round 123: 36 dp pill
     val nuvioCUp = LocalNuvioCHeroUp123.current ?: FocusRequester.Cancel // [fork] round 123
@@ -1414,7 +1416,7 @@ private fun NuvioCHeroFacts(meta: Meta, hideImdbRating: Boolean, tmdbRating: Flo
 private fun NuvioCLift(alpha: () -> Float, content: @Composable () -> Unit) {
     if (!com.nuvio.tv.NuvioCFeatures.TRAILER_BLOCK_DIM) { content(); return }
     var focused by remember { mutableStateOf(false) }
-    Box(Modifier.onFocusChanged { focused = it.hasFocus }.nuvioCFade { if (focused) 1f else alpha() }) { content() }
+    Box(nuvioCArrive130().onFocusChanged { focused = it.hasFocus }.nuvioCFade { if (focused) 1f else alpha() }) { content() }
 }
 
 /** Under the synopsis: year • duration (a show's episode length). */

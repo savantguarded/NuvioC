@@ -53,10 +53,12 @@ import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.core.nuvioc.NuvioCPrefs
 import com.nuvio.tv.core.nuvioc.NuvioCRound118Rules
+import com.nuvio.tv.core.nuvioc.NuvioCRound130Rules
 import com.nuvio.tv.core.nuvioc.NuvioCSeekThumbRules
 import com.nuvio.tv.core.nuvioc.NuvioCSeekThumbs
 import com.nuvio.tv.core.nuvioc.NuvioCSeekThumbsNative
 import kotlin.math.roundToInt
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -130,10 +132,11 @@ internal fun NuvioCSeekThumbHost(
         if (usable && url != null && NuvioCPrefs.seekThumbs(context) && NuvioCSeekThumbsNative.loaded)
             NuvioCSeekThumbs(context, url, viewModel.getCurrentHeaders()) { plays.value } else null
     }
+    val seen = remember(thumbs) { longArrayOf(0L, 0L) } // round 130: how far this film got, and its length
     DisposableEffect(thumbs) {
         thumbs?.start()
         onDispose {
-            thumbs?.stop()
+            thumbs?.stop(finished = seen[1] > 0L && NuvioCRound130Rules.finished(seen[0], seen[1])) // round 130: its pictures go
             NuvioCSeekThumbUi.ready = false
             NuvioCSeekThumbUi.shown = false
             NuvioCSeekThumbUi.originMs = -1L
@@ -159,7 +162,31 @@ internal fun NuvioCSeekThumbHost(
         thumbs.prepare()
     }
 
+    if (NuvioCFeatures.SEEK_KEEP_130) LaunchedEffect(thumbs, playing) {
+        if (!playing) return@LaunchedEffect
+        var told = false
+        viewModel.playbackTimeline.collect { t ->
+            if (t.duration <= 60_000L || t.currentPosition <= 0L) return@collect
+            seen[0] = t.currentPosition
+            seen[1] = t.duration
+            if (!told) (viewModel.controller.currentVideoId ?: viewModel.controller.contentId)?.let { told = true; thumbs.keep(it, t.duration) }
+        }
+    }
+
     val pending = uiState.pendingPreviewSeekPosition
+    // round 130: paused, nobody looking, enough of the film loaded: a few pictures, the next chapter's first
+    val resting = NuvioCFeatures.SEEK_PAUSED_130 && playing && pending == null && !uiState.isPlaying && !uiState.isBuffering && !uiState.playbackEnded
+    LaunchedEffect(thumbs, resting) {
+        if (!resting) return@LaunchedEffect
+        try {
+            delay(REST_MS)
+            while (viewModel.playbackTimeline.value.let { it.bufferedPosition - it.currentPosition } < START_AHEAD_MS) delay(1_000)
+            val at = viewModel.playbackTimeline.value
+            val chapters = uiState.chapters
+            thumbs.whilePaused(NuvioCRound130Rules.whilePaused(at.currentPosition, at.duration, PlayerChapters.nextStartMs(chapters, at.currentPosition), PlayerChapters.previousStartMs(chapters, at.currentPosition)))
+            awaitCancellation()
+        } finally { thumbs.whilePaused(emptyList()) }
+    }
     var holding by remember(thumbs) { mutableStateOf(false) }
     var early by remember(thumbs) { mutableStateOf(false) } // round 118: longer than a tap: the download starts before the box shows
     var pointer by remember(thumbs) { mutableLongStateOf(0L) }
@@ -196,7 +223,9 @@ internal fun NuvioCSeekThumbHost(
     // the fade out still needs the picture after `clear`
     var last by remember(thumbs) { mutableStateOf<NuvioCSeekThumbs.Picture?>(null) }
     thumbs.picture?.let { last = it }
-    val waiting = NuvioCFeatures.SEEK_OK_117 && thumbs.loading
+    // round 130: no spinner while a picture from close by stands in
+    val stands = NuvioCFeatures.SEEK_NEAR_130 && pending != null && thumbs.picture?.let { NuvioCRound130Rules.near(it.timeMs, pending) } == true
+    val waiting = NuvioCFeatures.SEEK_OK_117 && thumbs.loading && !stands
     val clear by animateFloatAsState(if (waiting) 0.35f else 1f, tween(if (waiting) 400 else 120), label = "seekThumbWaits")
     val timeAtRight = rememberUpdatedState(uiState.showControls)
 
@@ -262,6 +291,8 @@ private const val INDEX_AFTER_MS = 5_000L
 private const val START_AHEAD_MS = 8_000L
 private const val START_AT_MOST_MS = 4_000L
 private const val EARLY_MS = 150L
+/** Round 130: a short pause makes nothing. */
+private const val REST_MS = 2_000L
 /** A tap is about 100 ms and a remote repeats from about 400 ms, so this is a held key. */
 private const val HOLD_MS = 250L
 private const val LINGER_MS = 700L

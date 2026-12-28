@@ -188,6 +188,7 @@ internal fun NuvioCRatings123(ratings: MDBListRatings?, order: List<String>, alp
 /** The details page's ratings: MDBList's, or IMDb and TMDB where a profile has no MDBList. */
 @Composable
 internal fun NuvioCHeroRatings123(meta: Meta, ratings: MDBListRatings?, order: List<String>, pending: Boolean, hideImdb: Boolean, tmdbRating: Float?, alpha: () -> Float) {
+    NuvioCWarmMarks130() // round 130
     val waiting = rememberNuvioCRatingsHold(pending, meta.id)
     val own = ratings?.takeIf { !it.isEmpty() }
     val plain = if (own != null || waiting) null else MDBListRatings(

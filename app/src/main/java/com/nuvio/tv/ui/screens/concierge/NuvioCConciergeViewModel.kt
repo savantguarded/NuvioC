@@ -11,6 +11,7 @@ import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Fact
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeWords112
+import com.nuvio.tv.core.nuvioc.NuvioCRound130Rules
 import com.nuvio.tv.data.local.WatchedSeriesStateHolder
 import com.nuvio.tv.data.nuvioc.NuvioCConcierge
 import com.nuvio.tv.data.nuvioc.NuvioCConciergeFront
@@ -87,6 +88,19 @@ class NuvioCConciergeViewModel @Inject constructor(
     var spot = NuvioCConciergeSpot()
         private set
     private var away = false
+    /** Round 130 CONCIERGE_MIX_130: the order every row has in this visit; a new visit mixes them again. */
+    private val orders = HashMap<String, List<String>>()
+    private val dice = kotlin.random.Random(System.nanoTime())
+    private var visited = false
+
+    @Synchronized private fun mixed(line: NuvioCConciergeLine): NuvioCConciergeLine {
+        if (!NuvioCFeatures.CONCIERGE_MIX_130 || line.rate || !NuvioCRound130Rules.mixes(line.id)) return line
+        val cards = line.cards.associateBy { it.fact.key }
+        val order = NuvioCRound130Rules.visitOrder(line.cards.map { it.fact.key }.distinct(), orders[line.key], dice)
+        orders[line.key] = order
+        return line.copy(cards = order.mapNotNull { cards[it] })
+    }
+    @Synchronized private fun forget() = orders.clear()
     private var hour = LocalTime.now().hour
     private var messageJob: Job? = null
 
@@ -114,7 +128,7 @@ class NuvioCConciergeViewModel @Inject constructor(
     private fun arranged(ui: NuvioCConciergeUi, s: NuvioCConciergeState, was: NuvioCConciergeUi? = null): NuvioCConciergeUi {
         if (!NuvioCFeatures.CONCIERGE_FRONT_112) return ui.copy(lines = NuvioCConciergeLines.of(s.films, s.shows, hour))
         val day = NuvioCConciergeEngine.dayOf(System.currentTimeMillis(), java.time.ZoneId.systemDefault())
-        val made = NuvioCConciergeLines.page(s.films, s.shows, hour, day, NuvioCFeatures.CONCIERGE_AHEAD_124 && s.filling)
+        val made = NuvioCConciergeLines.page(s.films, s.shows, hour, day, NuvioCFeatures.CONCIERGE_AHEAD_124 && s.filling).map(::mixed)
         val lines = if (was == null) made else NuvioCConciergeLines.steady(was.lines, made)
         val front = NuvioCConciergeLines.front(s.films, s.shows, lines, hour, day)
         return ui.copy(
@@ -128,6 +142,8 @@ class NuvioCConciergeViewModel @Inject constructor(
         if (!away) {
             spot = NuvioCConciergeSpot()
             hour = LocalTime.now().hour
+            if (visited) forget() // the first visit keeps the order its rows were just made in
+            visited = true
             val s = concierge.state.value
             if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it, s) }
         }
