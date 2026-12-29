@@ -204,8 +204,8 @@ internal fun ColorSelectionDialog(
                         role = Role.Button
                     },
                     colors = CardDefaults.colors(
-                        containerColor = NuvioTheme.colors.BackgroundElevated,
-                        focusedContainerColor = NuvioTheme.colors.Primary
+                        containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
+                        focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Primary)
                     ),
                     border = CardDefaults.border(
                         focusedBorder = Border(
@@ -250,8 +250,8 @@ internal fun ColorSelectionDialog(
                         role = Role.Button
                     },
                     colors = CardDefaults.colors(
-                        containerColor = NuvioTheme.colors.BackgroundElevated,
-                        focusedContainerColor = NuvioTheme.colors.Primary
+                        containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
+                        focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Primary)
                     ),
                     border = CardDefaults.border(
                         focusedBorder = Border(
@@ -279,8 +279,8 @@ internal fun ColorSelectionDialog(
                 Card(
                     onClick = onDismiss,
                     colors = CardDefaults.colors(
-                        containerColor = NuvioTheme.colors.BackgroundElevated,
-                        focusedContainerColor = NuvioTheme.colors.Primary
+                        containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
+                        focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Primary)
                     ),
                     border = CardDefaults.border(
                         focusedBorder = Border(
@@ -304,8 +304,8 @@ internal fun ColorSelectionDialog(
                 Card(
                     onClick = { onColorSelected(currentChipColor.copy(alpha = alphaPercent / 100f)) },
                     colors = CardDefaults.colors(
-                        containerColor = NuvioTheme.colors.BackgroundElevated,
-                        focusedContainerColor = NuvioTheme.colors.Primary
+                        containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
+                        focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Primary)
                     ),
                     border = CardDefaults.border(
                         focusedBorder = Border(

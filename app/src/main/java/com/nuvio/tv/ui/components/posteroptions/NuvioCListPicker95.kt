@@ -224,13 +224,14 @@ internal fun NuvioCListPicker95(
                     .height(40.dp)
                     .nuvioCHoldStop(NuvioCHoldDir.DOWN) { true }
                     .nuvioCHoldStop(NuvioCHoldDir.RIGHT) { true },
-                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+                shape = ClickableSurfaceDefaults.shape(com.nuvio.tv.ui.components.WindowShape131), // round 131
                 scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                border = ClickableSurfaceDefaults.border(focusedBorder = androidx.tv.material3.Border(NuvioTheme.focusRing.border(2.dp), shape = com.nuvio.tv.ui.components.WindowShape131)),
                 colors = ClickableSurfaceDefaults.colors(
-                    containerColor = Color.White.copy(alpha = 0.10f),
+                    containerColor = NuvioTheme.colors.BackgroundCard,
                     contentColor = NuvioTheme.colors.TextPrimary,
-                    focusedContainerColor = Color.White,
-                    focusedContentColor = Color.Black
+                    focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(Color.White),
+                    focusedContentColor = com.nuvio.tv.ui.components.windowInk131(Color.Black)
                 )
             ) {
                 Box(Modifier.padding(horizontal = 28.dp).height(40.dp), contentAlignment = Alignment.Center) {

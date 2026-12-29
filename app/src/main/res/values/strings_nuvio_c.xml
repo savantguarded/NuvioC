@@ -620,4 +620,5 @@
     <string name="nuvio_c_sidebar124_pages_sub">Home stays first, Settings last. The button on the right moves a page.</string>
     <string name="nuvio_c_sidebar124_always">Always shown</string>
     <string name="nuvio_c_sidebar124_move">Move %1$s</string>
+    <string name="nuvio_c_glass131">Glass</string>
 </resources>

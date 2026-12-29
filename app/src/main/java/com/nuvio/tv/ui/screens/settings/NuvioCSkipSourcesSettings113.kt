@@ -127,7 +127,10 @@ private fun Page(config: NuvioCSkipSources113.Config, onChange: (NuvioCSkipSourc
             ) { id, isMoving, onStart, onConfirm ->
                 val shape = RoundedCornerShape(10.dp)
                 val off = id in config.off
-                Row(
+                if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) com.nuvio.tv.ui.components.ReorderRow131( // round 131
+                    name = sourceName(id), note = stringResource(sourceText(id)), lifted = isMoving, on = !off, dim = moving != null && !isMoving, moveLabel = stringResource(R.string.nuvio_c_skip113_move),
+                    onTurn = { if (moving == null) onChange(config.copy(off = if (off) config.off - id else config.off + id)) }, onMove = { if (isMoving) onConfirm() else onStart() }
+                ) else Row(
                     Modifier.fillMaxWidth().height(60.dp).background(if (isMoving) NuvioTheme.colors.FocusBackground else NuvioTheme.colors.BackgroundCard, shape)
                         .then(if (isMoving) Modifier.border(BorderStroke(2.dp, NuvioTheme.colors.FocusRing), shape) else Modifier).padding(start = 18.dp, end = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)

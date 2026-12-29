@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import com.nuvio.tv.ui.components.InWindow131
+import com.nuvio.tv.ui.components.windowEdge131
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,7 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.tv.material3.Button
+import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
@@ -73,7 +75,7 @@ internal fun ManageListsDialog(
     val personalTabs = remember(tabs) { tabs.filter { it.type == LibraryListTab.Type.PERSONAL } }
     val firstFocusRequester = remember { FocusRequester() }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = onDismiss) { InWindow131 { // [fork] round 131
         AmbientDialogEffect(onDismiss)
         LaunchedEffect(personalTabs.size, pending) {
             if (pending) return@LaunchedEffect
@@ -83,6 +85,7 @@ internal fun ManageListsDialog(
             modifier = Modifier
                 .width(620.dp)
                 .background(NuvioTheme.colors.BackgroundElevated, RoundedCornerShape(NuvioTheme.radii.xl))
+                .windowEdge131()
                 .padding(NuvioTheme.spacing.xl)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -201,7 +204,7 @@ internal fun ManageListsDialog(
                 }
             }
         }
-    }
+    } }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)

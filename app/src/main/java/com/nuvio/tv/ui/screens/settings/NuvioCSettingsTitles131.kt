@@ -27,7 +27,7 @@ internal object NuvioCSettingsTitles131 {
             R.string.layout_poster_labels, R.string.layout_addon_name, R.string.layout_catalog_type, R.string.layout_hide_unreleased,
             R.string.calendar_setting_coming_up, R.string.calendar_coming_up_hidden, R.string.layout_overall_ratings, R.string.layout_hero_description_auto_scroll
         ),
-        L.SIDEBAR to rows(R.string.nuvio_c_sidebar124_hide, R.string.layout_modern_sidebar_blur, NUVIO_C_MENU_PAGES_131),
+        L.SIDEBAR to rows(R.string.nuvio_c_sidebar124_hide, R.string.nuvio_c_glass131, NUVIO_C_MENU_PAGES_131),
         L.CALENDAR to rows(
             R.string.nuvio_c_calendar_start_in, R.string.calendar_setting_days, R.string.calendar_setting_zone, R.string.calendar_setting_corner,
             R.string.nuvio_c_calendar_extended, R.string.nuvio_c_calendar_films, R.string.calendar_setting_lists, R.string.calendar_setting_other_services,

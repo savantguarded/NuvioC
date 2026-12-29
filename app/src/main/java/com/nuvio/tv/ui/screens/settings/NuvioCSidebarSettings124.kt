@@ -85,7 +85,7 @@ import com.nuvio.tv.ui.navigation.Screen
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
 
-private val ROW_H = 42.dp
+private val ROW_H = 46.dp
 private val ROW_GAP = 4.dp
 private const val STEP_MS = 140L
 
@@ -262,7 +262,7 @@ private fun Pages(calendar: CalendarSettingsViewModel = hiltViewModel(), explore
                 val bring = remember { BringIntoViewRequester() }
                 if (lifted) LaunchedEffect(order) { delay(150); bring.bringIntoView() } // the list follows the page being moved
                 PageRow(
-                    name = nuvioCPageName(route), on = shown(route), lifted = lifted,
+                    name = nuvioCPageName(route), on = shown(route), lifted = lifted, dim = moving != null && !lifted,
                     onTurn = { turn(route) },
                     onMove = { if (lifted) { moving = null; NuvioCSidebarOrder122.save(context, order) } else moving = route },
                     modifier = Modifier.fillMaxWidth().height(ROW_H).offset { IntOffset(0, y.roundToPx()) }.zIndex(if (lifted) 1f else 0f).bringIntoViewRequester(bring)
@@ -276,8 +276,14 @@ private fun Pages(calendar: CalendarSettingsViewModel = hiltViewModel(), explore
 }
 
 @Composable
-private fun PageRow(name: String, on: Boolean?, lifted: Boolean, onTurn: () -> Unit, onMove: () -> Unit, modifier: Modifier) {
+private fun PageRow(name: String, on: Boolean?, lifted: Boolean, onTurn: () -> Unit, onMove: () -> Unit, modifier: Modifier, dim: Boolean = false) {
     val move = stringResource(R.string.nuvio_c_sidebar124_move, name)
+    if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) { // [fork] round 131: every list you put in order has this row
+        com.nuvio.tv.ui.components.ReorderRow131(
+            name = name, lifted = lifted, onMove = onMove, moveLabel = move, modifier = modifier, on = on, always = if (on == null) stringResource(R.string.nuvio_c_sidebar124_always) else null, onTurn = onTurn, dim = dim
+        )
+        return
+    }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(ROW_GAP)) {
         Card(
             onClick = onTurn,

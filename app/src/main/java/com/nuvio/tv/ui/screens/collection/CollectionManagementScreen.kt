@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Border
-import androidx.tv.material3.Button
+import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -717,6 +717,20 @@ private fun CollectionListItem(
     onStartMove: () -> Unit,
     onConfirmMove: () -> Unit
 ) {
+    if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) { // [fork] round 131: every list you put in order has this row
+        com.nuvio.tv.ui.components.ReorderRow131(
+            name = collection.title, note = stringResource(R.string.collections_folder_count, collection.folders.size) + if (collection.pinToTop) " · " + stringResource(R.string.collections_pinned) else "",
+            lifted = isMoving, dim = !actionsEnabled && !isMoving, canMove = canMove && actionsEnabled, moveLabel = stringResource(R.string.cd_reorder), onMove = if (isMoving) onConfirmMove else onStartMove,
+            modifier = Modifier.trapHorizontalFocus()
+        ) {
+            val able = actionsEnabled && !isMoving
+            val edit = stringResource(R.string.cd_edit)
+            val delete = stringResource(R.string.cd_delete)
+            com.nuvio.tv.ui.components.ReorderKey131(onEdit, if (editFocusRequester != null) Modifier.focusRequester(editFocusRequester) else Modifier, enabled = able) { Icon(Icons.Default.Edit, edit, Modifier.size(20.dp)) }
+            com.nuvio.tv.ui.components.ReorderKey131(onDelete, if (deleteFocusRequester != null) Modifier.focusRequester(deleteFocusRequester) else Modifier, enabled = able) { Icon(Icons.Default.Delete, delete, Modifier.size(20.dp)) }
+        }
+        return
+    }
     val cardColor by animateColorAsState(
         targetValue = if (isMoving) {
             NuvioTheme.colors.FocusBackground

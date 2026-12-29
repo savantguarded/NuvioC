@@ -62,7 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Border
-import androidx.tv.material3.Button
+import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
@@ -422,6 +422,13 @@ private fun RatingOrderRow(
             withFrameNanos { }
             runCatching { moveFocusRequester.requestFocus() }
         }
+    }
+    if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) { // [fork] round 131: every list you put in order has this row
+        com.nuvio.tv.ui.components.ReorderRow131(
+            name = title, lifted = isMoving, on = checked, enabled = enabled, canMove = canMove && actionsEnabled, dim = enabled && !actionsEnabled && !isMoving, moveLabel = stringResource(R.string.cd_reorder),
+            onTurn = { if (enabled && actionsEnabled && !isMoving) onToggle() }, onMove = { if (isMoving) onConfirmMove() else if (canMove && actionsEnabled) onStartMove() }, mover = moveFocusRequester
+        )
+        return
     }
     val flat = isFlatSettingsStyle()
     val contentAlpha = if (enabled) 1f else 0.4f

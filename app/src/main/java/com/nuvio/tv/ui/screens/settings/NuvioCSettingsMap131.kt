@@ -147,7 +147,7 @@ internal object NuvioCSettingsMap131 {
     )
 
     /** Rows official or we added lately, with the round they came in. Take a round's out when the next official release is in. */
-    val NEW: Map<Any, Int> = mapOf(R.string.layout_background_mode to 131, R.string.layout_modern_sidebar_blur to 131)
+    val NEW: Map<Any, Int> = mapOf(R.string.layout_background_mode to 131, R.string.nuvio_c_glass131 to 131)
 
     /** Rows that never leave this TV: `localOnlyPlayerProfileSettingsKeys` in ProfileSettingsSyncService.kt. */
     val LOCAL: Set<Any> = setOf(

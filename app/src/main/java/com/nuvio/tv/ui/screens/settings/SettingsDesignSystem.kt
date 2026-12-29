@@ -80,7 +80,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.Border
-import androidx.tv.material3.Button
+import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardBorder
@@ -1003,7 +1003,7 @@ internal fun <T> SettingsSingleChoiceDialog(
             LazyColumn(
                 state = listState,
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm),
-                contentPadding = PaddingValues(vertical = NuvioTheme.spacing.xs)
+                contentPadding = PaddingValues(horizontal = dialogRoom131(), vertical = NuvioTheme.spacing.xs)
             ) {
                 itemsIndexed(
                     items = options,
@@ -1020,16 +1020,17 @@ internal fun <T> SettingsSingleChoiceDialog(
                                 this.selected = isSelected
                             },
                         colors = CardDefaults.colors(
-                            containerColor = if (isSelected) NuvioTheme.colors.FocusBackground else NuvioTheme.colors.BackgroundCard,
-                            focusedContainerColor = NuvioTheme.colors.FocusBackground
+                            containerColor = if (isSelected && !com.nuvio.tv.NuvioCFeatures.WINDOWS_131) NuvioTheme.colors.FocusBackground else NuvioTheme.colors.BackgroundCard, // [fork] round 131: the tick says it
+                            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.FocusBackground)
                         ),
-                        shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
+                        border = dialogRing131(),
+                        shape = CardDefaults.shape(dialogRowShape131()),
                         scale = CardDefaults.scale(focusedScale = 1f)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(NuvioTheme.spacing.lg),
+                                .padding(horizontal = NuvioTheme.spacing.lg, vertical = dialogRowPad131()),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -1118,7 +1119,7 @@ internal fun <T> SettingsMultiChoiceDialog(
                 LazyColumn(
                     state = listState,
                     verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm),
-                    contentPadding = PaddingValues(vertical = NuvioTheme.spacing.xs)
+                    contentPadding = PaddingValues(horizontal = dialogRoom131(), vertical = NuvioTheme.spacing.xs)
                 ) {
                     itemsIndexed(
                         items = options,
@@ -1142,16 +1143,17 @@ internal fun <T> SettingsMultiChoiceDialog(
                                     toggleableState = if (isSelected) ToggleableState.On else ToggleableState.Off
                                 },
                             colors = CardDefaults.colors(
-                                containerColor = if (isSelected) NuvioTheme.colors.FocusBackground else NuvioTheme.colors.BackgroundCard,
-                                focusedContainerColor = NuvioTheme.colors.FocusBackground
+                                containerColor = if (isSelected && !com.nuvio.tv.NuvioCFeatures.WINDOWS_131) NuvioTheme.colors.FocusBackground else NuvioTheme.colors.BackgroundCard, // [fork] round 131
+                                focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.FocusBackground)
                             ),
-                            shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
+                            border = dialogRing131(),
+                            shape = CardDefaults.shape(dialogRowShape131()),
                             scale = CardDefaults.scale(focusedScale = 1f)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(NuvioTheme.spacing.lg),
+                                    .padding(horizontal = NuvioTheme.spacing.lg, vertical = dialogRowPad131()),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f).graphicsLayer { alpha = if (option.value in disabledValues) 0.42f else 1f }) { // [fork] round 70: greyed option
@@ -1201,6 +1203,15 @@ internal fun <T> SettingsMultiChoiceDialog(
         }
     }
 }
+
+// [fork] round 131 WINDOWS_131: the rows of the two choice dialogs above
+@Composable
+private fun dialogRing131(): CardBorder = if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) CardDefaults.border(focusedBorder = Border(NuvioTheme.focusRing.border(2.dp), shape = com.nuvio.tv.ui.components.WindowShape131)) else CardDefaults.border()
+private fun dialogRowShape131() = if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) com.nuvio.tv.ui.components.WindowShape131 else RoundedCornerShape(10.dp)
+private fun dialogRoom131(): Dp = if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) 2.dp else 0.dp
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+private fun dialogRowPad131(): Dp = if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) 11.dp else NuvioTheme.spacing.lg
 
 @Composable
 internal fun SettingsDialogActionRow(

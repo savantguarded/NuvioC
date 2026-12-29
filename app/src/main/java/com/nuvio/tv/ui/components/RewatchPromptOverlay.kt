@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import com.nuvio.tv.ui.components.windowEdge131
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,7 +114,8 @@ private fun RewatchQuestion(
         Box(
             modifier = modifier
                 .clip(RoundedCornerShape(NuvioTheme.radii.xl))
-                .background(NuvioTheme.colors.BackgroundCard)
+                .background(com.nuvio.tv.ui.components.windowGround131(NuvioTheme.colors.BackgroundCard))
+                .then(Modifier.windowEdge131())
         ) {
             Column(
                 modifier = Modifier
@@ -149,8 +151,8 @@ private fun RewatchQuestion(
                             .weight(1f)
                             .focusProperties { canFocus = allowDeclineFocus },
                         colors = CardDefaults.colors(
-                            containerColor = NuvioTheme.colors.BackgroundElevated,
-                            focusedContainerColor = NuvioTheme.colors.BackgroundElevated
+                            containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
+                            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.BackgroundElevated)
                         ),
                         border = CardDefaults.border(
                             focusedBorder = Border(
@@ -159,7 +161,7 @@ private fun RewatchQuestion(
                             )
                         ),
                         shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md)),
-                        scale = CardDefaults.scale(focusedScale = 1.05f)
+                        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.05f))
                     ) {
                         Text(
                             text = stringResource(R.string.rewatch_prompt_dismiss),
@@ -181,8 +183,8 @@ private fun RewatchQuestion(
                             .focusRequester(grantFocusRequester)
                             .onFocusChanged { startFocused = it.isFocused },
                         colors = CardDefaults.colors(
-                            containerColor = NuvioTheme.colors.BackgroundElevated,
-                            focusedContainerColor = NuvioTheme.colors.Secondary
+                            containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
+                            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Secondary)
                         ),
                         border = CardDefaults.border(
                             focusedBorder = Border(
@@ -191,12 +193,12 @@ private fun RewatchQuestion(
                             )
                         ),
                         shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md)),
-                        scale = CardDefaults.scale(focusedScale = 1.05f)
+                        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.05f))
                     ) {
                         Text(
                             text = stringResource(R.string.rewatch_prompt_confirm),
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (startFocused) NuvioTheme.colors.OnSecondary else NuvioTheme.colors.TextPrimary,
+                            color = if (startFocused) com.nuvio.tv.ui.components.windowInk131(NuvioTheme.colors.OnSecondary) else NuvioTheme.colors.TextPrimary,
                             modifier = Modifier
                                 .padding(horizontal = NuvioTheme.spacing.lg, vertical = 14.dp)
                                 .fillMaxWidth(),
