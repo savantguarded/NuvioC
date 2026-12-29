@@ -52,7 +52,7 @@ internal fun PlaybackSettingsSections(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = NuvioTheme.spacing.xs, bottom = NuvioTheme.spacing.xxl),
-            verticalArrangement = Arrangement.spacedBy(if (nuvioCPanels132()) 5.dp else NuvioTheme.spacing.md) // [fork] round 133
+            verticalArrangement = Arrangement.spacedBy(if (nuvioCPanels132()) androidx.compose.ui.unit.Dp(5f) else NuvioTheme.spacing.md) // [fork] round 133
         ) {
             items(items = sections, key = { it.name }) { section ->
                 val expanded = section.name in expandedSections
