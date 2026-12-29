@@ -249,6 +249,7 @@ internal fun ModernSidebarBlurPanel(
                         iconRes = nuvioCPinned.iconRes,
                         icon = nuvioCPinned.icon,
                         selected = selectedDrawerRoute == nuvioCPinned.route,
+                        accentWhenSelected = true, // [fork] beta.11: this row is not drawn in the Light glass
                         focusEnabled = keepSidebarFocusDuringCollapse,
                         labelAlpha = sidebarLabelAlpha,
                         iconScale = sidebarIconScale,
