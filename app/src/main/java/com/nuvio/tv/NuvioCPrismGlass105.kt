@@ -156,6 +156,7 @@ internal fun PrismGlassSurface105(
             .prismGlassEdge110(glass)
             .drawBehind { drawRect(tint.copy(alpha = lerpFloat(tint.alpha, 0.55f, resting()))) }
             .sidebarGpuBackdrop(material)
+            .then(if (LocalPrismLightGlass.current && !translucentFallback) Modifier.drawBehind { drawRect(PRISM_LIGHT_VEIL) } else Modifier)
             .drawWithContent {
                 drawContent()
                 val stroke = glass.unit.dp.toPx()

@@ -113,9 +113,8 @@ internal fun NuvioCSidebarSettings124(uiState: LayoutSettingsUiState, onEvent: (
         checked = uiState.sidebarCollapsedByDefault, onToggle = { onEvent(LayoutSettingsEvent.SetSidebarCollapsed(!uiState.sidebarCollapsedByDefault)) }
     )
     val glass = current == NuvioCSidebarStyleChoice.PRISM || current == NuvioCSidebarStyleChoice.MODERN
-    if (glass && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) SettingsToggleRow(
-        title = stringResource(R.string.nuvio_c_sidebar124_blur), subtitle = stringResource(R.string.nuvio_c_sidebar124_blur_sub),
-        checked = uiState.modernSidebarBlurEnabled, onToggle = { onEvent(LayoutSettingsEvent.SetModernSidebarBlurEnabled(!uiState.modernSidebarBlurEnabled)) }
+    if (glass && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) SidebarGlassRow( // beta.11: none, dark or light glass (was on / off)
+        glass = uiState.modernSidebarGlass, onGlassSelected = { onEvent(LayoutSettingsEvent.SetModernSidebarGlass(it)) }
     )
 
     SettingsSectionLabel(text = stringResource(R.string.nuvio_c_sidebar124_pages), description = stringResource(R.string.nuvio_c_sidebar124_pages_sub))

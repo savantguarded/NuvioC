@@ -52,6 +52,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.nuvio.tv.R
 import com.nuvio.tv.ui.screens.player.nuvioCFocusLabel // [fork] detail_focus_label
+import com.nuvio.tv.ui.components.artwork.artworkContainerColor
+import com.nuvio.tv.ui.components.artwork.artworkGlass
 import com.nuvio.tv.ui.theme.NuvioMotion
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlin.math.PI
@@ -88,6 +90,7 @@ internal fun RatingActionButton(
         onClick = onClick,
         modifier = Modifier
             .then(if (nuvioCFocusRequester != null) Modifier.focusRequester(nuvioCFocusRequester) else Modifier)
+            .then(if (nuvioCLook == null) Modifier.artworkGlass() else Modifier) // [fork] round 123: our look keeps its own ground
             .onFocusChanged { state ->
                 focused = state.isFocused
                 if (state.isFocused) onFocused()
@@ -101,7 +104,7 @@ internal fun RatingActionButton(
             },
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = nuvioCLook?.container ?: NuvioTheme.colors.BackgroundCard,
+            containerColor = nuvioCLook?.container ?: artworkContainerColor(),
             focusedContainerColor = nuvioCLook?.focused ?: NuvioTheme.colors.Secondary,
             contentColor = if (nuvioCLook != null) androidx.compose.ui.graphics.Color.White else NuvioTheme.colors.TextPrimary,
             focusedContentColor = if (nuvioCLook != null) androidx.compose.ui.graphics.Color.White else NuvioTheme.colors.OnSecondary

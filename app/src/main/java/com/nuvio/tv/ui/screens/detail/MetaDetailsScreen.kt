@@ -102,7 +102,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -116,6 +115,7 @@ import com.nuvio.tv.ui.util.dpadVerticalFastScroll
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -164,9 +164,11 @@ import com.nuvio.tv.ui.components.MetaDetailsSkeleton
 import com.nuvio.tv.ui.components.PlayManualOverrideDialog
 import com.nuvio.tv.ui.components.SynopsisOverlay
 import com.nuvio.tv.ui.components.TrailerPlayer
+import com.nuvio.tv.ui.components.artwork.LocalArtworkGlass
 import com.nuvio.tv.ui.components.posteroptions.TrackingRemovalConfirmationDialog
 import com.nuvio.tv.core.tracking.supportsMembershipFor
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -190,7 +192,7 @@ private class DetailTapScroll {
 
 private const val RAPID_DOWN_TAP_MS = 280L
 private const val LOADING_SKELETON_DELAY_MS = 300L
-private const val LEFT_GRADIENT_FADE_FRACTION = 0.78f
+private const val BACKDROP_CROSSFADE_MS = 400
 
 private enum class PeopleSectionTab {
     CAST,
@@ -678,14 +680,21 @@ fun MetaDetailsScreen(
     NuvioCTrailerAutostartEffect(viewModel.nuvioCAutostart, childOverlayVisible) // [fork] background-trailer countdown
 
     val rootBackgroundTrailerController = LocalBackgroundTrailerController.current
-    val rootBackgroundColor = NuvioTheme.colors.Background
+    val detailBackground = rememberDetailBackground(
+        mode = uiState.backgroundMode,
+        artworkUrl = uiState.meta?.let { it.backdropUrl ?: it.poster } ?: heroBackdropUrl
+    )
+    val trailerGrowing = !playOnLoad &&
+        (uiState.isTrailerPlaying || uiState.isBackgroundTrailerPlaying) &&
+        rootBackgroundTrailerController?.isGrowing == true &&
+        rootBackgroundTrailerController.isRendering(uiState.trailerUrl)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .drawBehind {
                 val ownTrailerRendering = (uiState.isTrailerPlaying || uiState.isBackgroundTrailerPlaying) &&
                     rootBackgroundTrailerController?.isRendering(uiState.trailerUrl) == true
-                if (!ownTrailerRendering) drawRect(rootBackgroundColor)
+                if (!ownTrailerRendering) detailBackground.drawBase(this)
             }
             .onPreviewKeyEvent { keyEvent ->
                 // [fork] round 105 TRAILER_IDLE_FULL_105: any button brings the page back, and does nothing else
@@ -776,7 +785,7 @@ fun MetaDetailsScreen(
             }
     ) {
         when {
-            uiState.isLoading -> {
+            uiState.isLoading || (trailerGrowing && uiState.meta != null) -> {
                 val loadingTrailerUrl = uiState.trailerUrl?.takeIf {
                     uiState.isTrailerPlaying || uiState.isBackgroundTrailerPlaying
                 }
@@ -798,7 +807,8 @@ fun MetaDetailsScreen(
                     )
                 }
                 var showLoadingSkeleton by remember { mutableStateOf(false) }
-                LaunchedEffect(Unit) {
+                LaunchedEffect(trailerGrowing) {
+                    if (trailerGrowing) return@LaunchedEffect
                     delay(LOADING_SKELETON_DELAY_MS)
                     showLoadingSkeleton = true
                 }
@@ -807,7 +817,7 @@ fun MetaDetailsScreen(
                 val loadingBackdropAlpha by animateFloatAsState(
                     targetValue = when {
                         loadingTrailerRendering -> 0f
-                        entryEpisodeFocus != null || returnFocusEpisode != null -> 0.15f
+                        entryEpisodeFocus != null || returnFocusEpisode != null -> detailBackground.scrolledArtworkAlpha
                         else -> 1f
                     },
                     animationSpec = tween(durationMillis = 800),
@@ -845,6 +855,7 @@ fun MetaDetailsScreen(
                         AsyncImage(
                             model = loadingBackdropRequest,
                             contentDescription = null,
+                            onSuccess = { detailBackground.onArtworkLoaded(loadingBackdropRequest) },
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer { alpha = loadingBackdropAlpha },
@@ -860,7 +871,7 @@ fun MetaDetailsScreen(
                         )
                     }
                     if (hasLoadingBackdrop) {
-                        NuvioCLoadingShade { loadingGradientAlpha } // [fork] beta.10 merge: official's shade, shared with the fade below
+                        DetailBackdropFade(detailBackground) { loadingGradientAlpha }
                     }
                     if (showLoadingSkeleton && !(uiState.isTrailerPlaying && loadingTrailerRendering)) {
                         val skeletonAlpha = remember { Animatable(0f) }
@@ -1043,7 +1054,7 @@ fun MetaDetailsScreen(
                     PlaybackHandoffBackdrop(backdropUrl = heroBackdropUrl ?: meta.backdropUrl)
                 }
                 val nuvioCStageRows = remember(meta.id) { nuvioCReveal.value < 1f } // [fork] round 61: fresh open only
-                if (nuvioCReveal.value < 1f) { if (com.nuvio.tv.NuvioCFeatures.DETAIL_OPEN_FAST) NuvioCOpenUnderlay(heroBackdropUrl, skeleton = if (com.nuvio.tv.NuvioCFeatures.OPEN_NO_FLASH_126) nuvioCSkeletonSeen[0] else 1f) { NuvioCLoadingShade { 1f } } else NuvioCDetailSkeleton(backdropAware = !heroBackdropUrl.isNullOrBlank()) } // [fork] under the fade; round 62: with the picture, never black
+                if (nuvioCReveal.value < 1f) { if (com.nuvio.tv.NuvioCFeatures.DETAIL_OPEN_FAST) NuvioCOpenUnderlay(heroBackdropUrl, skeleton = if (com.nuvio.tv.NuvioCFeatures.OPEN_NO_FLASH_126) nuvioCSkeletonSeen[0] else 1f) { DetailBackdropFade(detailBackground) { 1f } } else NuvioCDetailSkeleton(backdropAware = !heroBackdropUrl.isNullOrBlank()) } // [fork] under the fade; round 62: with the picture, never black
                 MetaDetailsContent(
                     modifier = Modifier.graphicsLayer {
                         alpha = playOnLoadReturnContentAlpha * nuvioCReveal.value // [fork] round 61
@@ -1056,6 +1067,7 @@ fun MetaDetailsScreen(
                     nuvioCEarlyEpisodeRatings = if (com.nuvio.tv.NuvioCFeatures.EPISODE_RATINGS_EARLY) viewModel.nuvioCEarlyEpisodeRatings else null, // [fork] round 67
                     nuvioCOnScrolled = { viewModel.nuvioCOpenDeferGate() }, // [fork] round 61 detail_defer_loads
                     nuvioCExpectedRows = viewModel.nuvioCExpectedRows, // [fork] round 112
+                    background = detailBackground,
                     drawBackground = playOnLoad && !playOnLoadReturnContentRevealed,
                     heroBackdropUrl = heroBackdropUrl,
                     meta = meta,
@@ -1419,6 +1431,7 @@ private fun MetaDetailsContent(
     nuvioCEarlyEpisodeRatings: kotlinx.coroutines.flow.StateFlow<Pair<String, Map<Pair<Int, Int>, Double>>?>? = null, // [fork] round 67 episode_ratings_early: leaf state, read only by the episodes row
     nuvioCOnScrolled: () -> Unit = {}, // [fork] round 61 detail_defer_loads
     nuvioCExpectedRows: kotlinx.coroutines.flow.StateFlow<Map<String, String>>? = null, // [fork] round 112 DETAIL_STILL_112
+    background: DetailBackground,
     drawBackground: Boolean = false,
     heroBackdropUrl: String? = null,
     meta: Meta,
@@ -2729,7 +2742,6 @@ private fun MetaDetailsContent(
     val configuration = LocalConfiguration.current
     val localContext = LocalContext.current
     val localDensity = LocalDensity.current
-    val isRtl = isRtlLayout()
     val screenWidthDp = remember(configuration) { configuration.screenWidthDp.dp }
     val screenHeightDp = remember(configuration) { configuration.screenHeightDp.dp }
     val backdropWidthPx = remember(screenWidthDp, localDensity) {
@@ -2771,13 +2783,14 @@ private fun MetaDetailsContent(
         } else {
             ImageRequest.Builder(localContext)
                 .data(backdropDataUrl)
-                .apply { if (shouldShowSeedBackdropUnderlay) crossfade(400) else if (hasHeroBackdrop) crossfade(false) else crossfade(400) }
+                .apply {
+                    if (shouldShowSeedBackdropUnderlay || !hasHeroBackdrop) crossfade(BACKDROP_CROSSFADE_MS) else crossfade(false)
+                }
                 .size(width = backdropWidthPx, height = backdropHeightPx)
                 .build()
         }
     } }
 
-    val leftGradientBitmap = rememberLeftGradientBitmap(backgroundColor, backdropWidthPx, backdropHeightPx, isRtl)
     val bottomGradientBitmap = remember(backgroundColor, backdropWidthPx, backdropHeightPx) { com.nuvio.tv.ui.util.nuvioCMade118 { // [fork] round 118
         val w = backdropWidthPx.coerceAtLeast(1)
         val h = backdropHeightPx.coerceAtLeast(1)
@@ -2819,7 +2832,7 @@ private fun MetaDetailsContent(
                 if (!drawBackground) return@drawBehind
                 val ownTrailerRendering = (isTrailerPlaying || isBackgroundTrailerPlaying) &&
                     contentBackgroundTrailerController?.isRendering(trailerUrl) == true
-                if (!ownTrailerRendering) drawRect(backgroundColor)
+                if (!ownTrailerRendering) background.drawBase(this)
             }
             .onPreviewKeyEvent { randomEpisodePlaybackPending }
     ) {
@@ -2860,7 +2873,7 @@ private fun MetaDetailsContent(
             onTrailerProgressChanged = onTrailerProgressChanged,
             onTrailerEnded = onTrailerEnded,
             isScrolledPastHeroState = { isScrolledPastHero }, // [fork] read only by the backdrop, not the whole page
-            leftGradient = leftGradientBitmap,
+            background = background,
             bottomGradient = bottomGradientBitmap,
         )
         // [fork] laurels build DETAIL_LAURELS: award laurels top right, over the backdrop, under the page (never focusable)
@@ -2882,7 +2895,8 @@ private fun MetaDetailsContent(
                 restoreNoScrollBringIntoViewSpec
             } else {
                 detailPageBringIntoViewSpec
-            }
+            },
+            LocalArtworkGlass provides background.glass
         ) {
         val nuvioCRateFocus = remember { FocusRequester() } // [fork] Rate button + dialog
         val nuvioCRating = rememberNuvioCRating(meta, nuvioCRateFocus) // [fork]
@@ -3975,8 +3989,8 @@ private fun MetaDetailsContent(
         if (isSharedTrailerOverlayVisible) {
             SharedTrailerOverlay(
                 title = selectedSharedTrailer?.name?.takeIf { it.isNotBlank() }
-                    ?: selectedSharedTrailer?.type?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.detail_tab_trailer),
+                    ?: localizedTrailerType(selectedSharedTrailer?.type, strTabTrailer)
+                    ?: strTabTrailer,
                 trailerUrl = sharedTrailerUrl,
                 trailerAudioUrl = sharedTrailerAudioUrl,
                 isLoading = isSharedTrailerLoading,
@@ -4132,93 +4146,6 @@ private fun Modifier.fadeBelowHero(
 }
 
 @Composable
-private fun rememberLeftGradientBitmap(
-    backgroundColor: Color,
-    backdropWidthPx: Int,
-    backdropHeightPx: Int,
-    isRtl: Boolean
-): ImageBitmap =
-    remember(backgroundColor, backdropWidthPx, backdropHeightPx, isRtl) {
-        val w = backdropWidthPx.coerceAtLeast(1)
-        val h = backdropHeightPx.coerceAtLeast(1)
-        val transparent = backgroundColor.copy(alpha = 0f).toArgb()
-        val bmp = android.graphics.Bitmap.createBitmap(w, 2, android.graphics.Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bmp)
-        val fadeWidth = w * (if (com.nuvio.tv.NuvioCFeatures.HERO_SYNOPSIS_WIDE && !com.nuvio.tv.NuvioCFeatures.DETAIL_SCRIM_V66) 0.86f else LEFT_GRADIENT_FADE_FRACTION) // [fork] round 43 wide; round 66 detail_scrim_v66: official again
-        val shader = if (isRtl) {
-            android.graphics.LinearGradient(
-                w.toFloat(), 0f, w - fadeWidth, 0f,
-                intArrayOf(
-                    backgroundColor.copy(alpha = 1f).toArgb(),
-                    backgroundColor.copy(alpha = 0.95f).toArgb(),
-                    backgroundColor.copy(alpha = 0.84f).toArgb(),
-                    backgroundColor.copy(alpha = 0.70f).toArgb(),
-                    backgroundColor.copy(alpha = 0.52f).toArgb(),
-                    backgroundColor.copy(alpha = 0.34f).toArgb(),
-                    backgroundColor.copy(alpha = 0.18f).toArgb(),
-                    backgroundColor.copy(alpha = 0.07f).toArgb(),
-                    transparent
-                ),
-                floatArrayOf(0f, 0.10f, 0.22f, 0.36f, 0.52f, 0.66f, 0.78f, 0.90f, 1f),
-                android.graphics.Shader.TileMode.CLAMP
-            )
-        } else {
-            android.graphics.LinearGradient(
-                0f, 0f, fadeWidth, 0f,
-                intArrayOf(
-                    backgroundColor.copy(alpha = 1f).toArgb(),
-                    backgroundColor.copy(alpha = 0.95f).toArgb(),
-                    backgroundColor.copy(alpha = 0.84f).toArgb(),
-                    backgroundColor.copy(alpha = 0.70f).toArgb(),
-                    backgroundColor.copy(alpha = 0.52f).toArgb(),
-                    backgroundColor.copy(alpha = 0.34f).toArgb(),
-                    backgroundColor.copy(alpha = 0.18f).toArgb(),
-                    backgroundColor.copy(alpha = 0.07f).toArgb(),
-                    transparent
-                ),
-                floatArrayOf(0f, 0.10f, 0.22f, 0.36f, 0.52f, 0.66f, 0.78f, 0.90f, 1f),
-                android.graphics.Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(0f, 0f, w.toFloat(), 2f, android.graphics.Paint().apply {
-            this.shader = shader
-        })
-        bmp.asImageBitmap()
-    }
-
-/** [fork] beta.10 merge: official's dark side over the loading picture; also under our 180 ms fade, so the light never jumps between the two. */
-@Composable
-private fun NuvioCLoadingShade(alpha: () -> Float) {
-    val configuration = LocalConfiguration.current
-    val density = LocalDensity.current
-    val shade = rememberLeftGradientBitmap(
-        backgroundColor = NuvioTheme.colors.Background,
-        backdropWidthPx = with(density) { configuration.screenWidthDp.dp.roundToPx() },
-        backdropHeightPx = with(density) { configuration.screenHeightDp.dp.roundToPx() },
-        isRtl = isRtlLayout()
-    )
-    Box(Modifier.fillMaxSize().drawLeftGradient(shade, alpha))
-}
-
-private fun Modifier.drawLeftGradient(leftGradient: ImageBitmap, alpha: () -> Float): Modifier = drawBehind {
-    val gradientAlpha = alpha()
-    if (gradientAlpha <= 0f) return@drawBehind
-    val srcWidth = kotlin.math.ceil(leftGradient.width * LEFT_GRADIENT_FADE_FRACTION).toInt()
-        .coerceIn(1, leftGradient.width)
-    val dstWidth = kotlin.math.ceil(size.width * srcWidth / leftGradient.width).toInt()
-    val rtl = layoutDirection == LayoutDirection.Rtl
-    drawImage(
-        leftGradient,
-        srcOffset = androidx.compose.ui.unit.IntOffset(if (rtl) leftGradient.width - srcWidth else 0, 0),
-        srcSize = androidx.compose.ui.unit.IntSize(srcWidth, leftGradient.height),
-        dstOffset = androidx.compose.ui.unit.IntOffset(if (rtl) size.width.toInt() - dstWidth else 0, 0),
-        dstSize = androidx.compose.ui.unit.IntSize(dstWidth, size.height.toInt()),
-        alpha = gradientAlpha,
-        filterQuality = androidx.compose.ui.graphics.FilterQuality.Low
-    )
-}
-
-@Composable
 private fun BackdropLayer(
     backdropRequest: ImageRequest,
     heroBackdropRequest: ImageRequest? = null,
@@ -4238,7 +4165,7 @@ private fun BackdropLayer(
     onTrailerProgressChanged: (Long, Long) -> Unit,
     onTrailerEnded: () -> Unit,
     isScrolledPastHeroState: () -> Boolean, // [fork] lambda: only the backdrop recomposes when it flips
-    leftGradient: ImageBitmap,
+    background: DetailBackground,
     bottomGradient: ImageBitmap,
 ) {
     val nuvioCBackgroundMuted = com.nuvio.tv.data.local.rememberNuvioCBackgroundTrailerMuted() // [fork]
@@ -4267,12 +4194,32 @@ private fun BackdropLayer(
         targetValue = when {
             isTrailerPlaying && isTrailerShown -> 0f
             isBackgroundTrailerVisible && isTrailerShown -> 0f
-            isScrolledPastHero -> 0.15f
+            isScrolledPastHero -> background.scrolledArtworkAlpha
             else -> 1f
         },
         animationSpec = tween(durationMillis = if (isScrolledPastHero) 300 else 800),
         label = "backdropFade"
     )
+    SideEffect { background.glass?.artworkAlpha = backdropAlphaState }
+    val blendsWithArtwork = background.blendsWithArtwork && !isTrailerShown
+    val artworkLayer = Modifier
+        .fillMaxSize()
+        .graphicsLayer {
+            val artworkAlpha = backdropAlphaState.value
+            alpha = if (blendsWithArtwork && artworkAlpha > 0f) 1f else artworkAlpha
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
+    var isArtworkLoaded by remember(backdropRequest) { mutableStateOf(false) }
+    LaunchedEffect(background, blendsWithArtwork, isArtworkLoaded) {
+        if (!blendsWithArtwork || !isArtworkLoaded) return@LaunchedEffect
+        delay(BACKDROP_CROSSFADE_MS.toLong())
+        try {
+            background.coveringArtworkAlpha = backdropAlphaState
+            awaitCancellation()
+        } finally {
+            background.coveringArtworkAlpha = null
+        }
+    }
     val trailerAlphaState = animateFloatAsState(
         targetValue = when {
             isTrailerPlaying -> 1f
@@ -4289,14 +4236,31 @@ private fun BackdropLayer(
         animationSpec = tween(durationMillis = if (isScrolledPastHero) 300 else 800),
         label = "gradientFade"
     )
+    val isTrailerDrawn = { isAnyTrailerPlaying && backgroundTrailerController?.isRendering(trailerUrl) == true }
+    val coveredTrailerAlpha = {
+        trailerAlphaState.value.takeIf {
+            it < 1f && gradientAlphaState.value > 0f && backdropAlphaState.value <= 0f && isTrailerDrawn()
+        }
+    }
     Box(modifier = Modifier.fillMaxSize()) {
+        background.painter?.let { painter ->
+            Spacer(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        if (isTrailerDrawn() && coveredTrailerAlpha() == null) {
+                            with(painter) { drawBase(alpha = 1f - trailerAlphaState.value) }
+                        }
+                    }
+            )
+        }
         // Show hero backdrop from previous screen as persistent underlay
         // to prevent flash/re-render during navigation transition
         if (showHeroBackdropUnderlay && heroBackdropRequest != null) {
             AsyncImage(
                 model = heroBackdropRequest,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlphaState.value; if (com.nuvio.tv.NuvioCFeatures.BACKDROP_MODULATE_76) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }, // [fork] draw-time alpha; round 76: no full-screen off-screen copy while faded
+                modifier = artworkLayer,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopEnd
             )
@@ -4304,8 +4268,12 @@ private fun BackdropLayer(
         AsyncImage(
             model = backdropRequest,
             contentDescription = null,
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = backdropAlphaState.value; if (com.nuvio.tv.NuvioCFeatures.BACKDROP_MODULATE_76) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }, // [fork] draw-time alpha; round 76: no full-screen off-screen copy while faded: the 800 ms crossfade no longer recomposes the backdrop and trailer layer
-            onSuccess = { showHeroBackdropUnderlay = false },
+            modifier = artworkLayer,
+            onSuccess = {
+                showHeroBackdropUnderlay = false
+                isArtworkLoaded = true
+                background.onArtworkLoaded(backdropRequest)
+            },
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopEnd
         )
@@ -4327,7 +4295,10 @@ private fun BackdropLayer(
                     autoCropLetterbox = isBackgroundTrailerPlaying,
                     seekRequestToken = if (showTrailerControls) trailerSeekToken else 0,
                     seekDeltaMs = if (showTrailerControls) trailerSeekDeltaMs else 0L,
-                    alpha = { trailerAlphaState.value },
+                    alpha = {
+                        val trailerAlpha = trailerAlphaState.value
+                        if (background.painter != null && trailerAlpha > 0f) 1f else trailerAlpha
+                    },
                     onEnded = { latestOnTrailerEnded() },
                     onFirstFrameRendered = { isTrailerRendered = true },
                     onProgressChanged = { position, duration -> latestOnTrailerProgressChanged(position, duration) },
@@ -4367,12 +4338,13 @@ private fun BackdropLayer(
                     }
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawLeftGradient(leftGradient) { gradientAlphaState.value }
-                .nuvioCFootFade123(NuvioTheme.colors.Background) { gradientAlphaState.value } // [fork] round 123
-        )
+        DetailBackdropFade(
+            background = background,
+            blendedArtworkAlpha = backdropAlphaState.takeIf { blendsWithArtwork },
+            trailerAlpha = coveredTrailerAlpha
+        ) { gradientAlphaState.value }
+        // [fork] round 123: the soft foot; the artwork backgrounds blend by themselves
+        if (background.painter == null) Box(modifier = Modifier.fillMaxSize().nuvioCFootFade123(NuvioTheme.colors.Background) { gradientAlphaState.value })
     }
 }
 

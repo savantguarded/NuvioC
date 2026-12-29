@@ -60,6 +60,7 @@ import androidx.media3.ui.SubtitleView
 import android.view.LayoutInflater
 import android.view.TextureView
 import com.nuvio.tv.R
+import com.nuvio.tv.ui.screens.ambient.LocalAmbientIdleController
 import kotlinx.coroutines.delay
 
 private fun buildTrailerMediaItem(videoUrl: String, subtitle: TrailerSubtitleTrack?): MediaItem =
@@ -102,6 +103,7 @@ fun TrailerPlayer(
     nuvioCFadeInOnStart: Boolean = false, // [fork] start silent and fade the sound in over 1 s (background trailer with sound)
     nuvioCResume: Boolean = false, // [fork] round 31 trailer_resume: details background trailer only (NuvioCTrailerResume.kt)
     detectLetterbox: Boolean = false,
+    showHandoffAtOnce: Boolean = false,
     modifier: Modifier = Modifier,
     enter: EnterTransition = fadeIn(animationSpec = tween(800)),
     exit: ExitTransition = fadeOut(animationSpec = tween(500)),
@@ -125,7 +127,8 @@ fun TrailerPlayer(
     val rootView = LocalView.current
     val incomingHandoff = remember(trailerUrl, resolvedPool) { resolvedPool?.pendingHandoffFor(trailerUrl) }
     val seamlessHandoff = remember(incomingHandoff, rootView) {
-        incomingHandoff?.sourceBounds?.coversView(rootView.width, rootView.height) == true
+        incomingHandoff != null &&
+            (showHandoffAtOnce || incomingHandoff.sourceBounds?.coversView(rootView.width, rootView.height) == true)
     }
     val hasRenderedFirstFrameState = remember(trailerUrl) { mutableStateOf(seamlessHandoff) }
     var hasRenderedFirstFrame by hasRenderedFirstFrameState
@@ -230,7 +233,7 @@ fun TrailerPlayer(
             if (nuvioCResume) NuvioCTrailerResume.startAt(trailerUrl).takeIf { it > 0L }?.let { player.seekTo(it) } // [fork] trailer_resume
             player.prepare()
             resolvedPool?.onMediaLoaded(ownerToken, trailerUrl)
-            lastBounds[0]?.let { resolvedPool?.onOwnerBounds(ownerToken, it) }
+            lastBounds[0]?.let { resolvedPool?.onOwnerBounds(ownerToken, it, zoomScale) }
             player.playWhenReady = nuvioCStart()
         } else {
             hasRenderedFirstFrame = false
@@ -257,6 +260,7 @@ fun TrailerPlayer(
     }
 
     val letterboxDetectionEnabled = autoCropLetterbox || detectLetterbox
+    val idleController = LocalAmbientIdleController.current
     LaunchedEffect(letterboxDetectionEnabled, hasRenderedFirstFrame, trailerPlayer) {
         if (letterboxZoomLocked) return@LaunchedEffect
         letterboxZoom = 1f
@@ -275,6 +279,7 @@ fun TrailerPlayer(
                 if (nuvioCSmooth && com.nuvio.tv.core.NuvioCInput.recentlyActive(NUVIO_C_SAMPLE_QUIET_MS)) continue
                 // [fork] round 52 details_smooth: nor while the page is still gliding after the key was let go
                 if (com.nuvio.tv.NuvioCFeatures.DETAILS_SMOOTH && com.nuvio.tv.core.NuvioCInput.pageScrolling) continue
+                if (idleController?.isIdleFor(LETTERBOX_SAMPLE_IDLE_MS) == false) continue
                 val textureView = playerViewRef.value?.videoSurfaceView as? TextureView ?: continue
                 val bar = sampler.sample(textureView) ?: continue
                 if (nuvioCSmooth) { // [fork] no bars on 10 real frames in a row: full-frame trailer, stop checking
@@ -454,7 +459,7 @@ fun TrailerPlayer(
                     .onGloballyPositioned { coordinates ->
                         val bounds = coordinates.boundsInWindow()
                         lastBounds[0] = bounds
-                        resolvedPool?.onOwnerBounds(ownerToken, bounds)
+                        resolvedPool?.onOwnerBounds(ownerToken, bounds, zoomScale)
                     }
                     .clipToBounds()
                     .graphicsLayer {
@@ -510,3 +515,4 @@ private fun Rect.coversView(viewWidth: Int, viewHeight: Int): Boolean {
 }
 
 private const val FULL_SCREEN_SOURCE_COVERAGE = 0.95f
+private const val LETTERBOX_SAMPLE_IDLE_MS = 700L

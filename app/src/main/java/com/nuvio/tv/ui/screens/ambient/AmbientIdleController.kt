@@ -27,6 +27,9 @@ class AmbientIdleController {
         _lastInteractionAt.value = SystemClock.uptimeMillis()
     }
 
+    fun isIdleFor(durationMs: Long): Boolean =
+        SystemClock.uptimeMillis() - _lastInteractionAt.value >= durationMs
+
     fun show() {
         _isShowing.value = true
     }

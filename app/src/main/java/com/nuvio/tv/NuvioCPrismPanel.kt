@@ -127,6 +127,10 @@ internal fun prismCompactIndicatorWidth(pillWidth: Float, circleProgress: Float)
 
 internal data class PrismProfileChoice(val id: Int, val name: String, val colorHex: String, val avatarUrl: String?)
 
+/** beta.11 merge: "Light glass". One pale veil over the blurred page, on the glass that is drawn anyway: no extra layer. */
+internal val LocalPrismLightGlass = androidx.compose.runtime.staticCompositionLocalOf { false }
+internal val PRISM_LIGHT_VEIL = Color.White.copy(alpha = 0.09f)
+
 @Composable
 internal fun Modifier.prismGlassSurface(
     shape: RoundedCornerShape,
@@ -144,6 +148,7 @@ internal fun Modifier.prismGlassSurface(
         .clip(shape)
         .background(tint, shape)
         .sidebarGpuBackdrop(gpuMaterial)
+        .then(if (LocalPrismLightGlass.current && !translucentFallback) Modifier.background(PRISM_LIGHT_VEIL, shape) else Modifier)
         .border((referenceScale).dp, rim, shape)
 }
 

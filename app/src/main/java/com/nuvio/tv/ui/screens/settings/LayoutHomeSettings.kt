@@ -95,6 +95,10 @@ internal fun LayoutHomeLayoutSection(
                 onEvent(LayoutSettingsEvent.SetModernHeroFullScreenBackdropEnabled(!uiState.modernHeroFullScreenBackdropEnabled))
             }
         )
+        BackgroundModeRow(
+            mode = uiState.homeBackgroundMode,
+            onModeSelected = { onEvent(LayoutSettingsEvent.SetHomeBackgroundMode(it)) }
+        )
     }
 
     LayoutPerLayoutToggles(
@@ -449,11 +453,9 @@ internal fun LayoutSidebarSection(
     )
     if (uiState.modernSidebarEnabled && !(com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE && nuvioCFade)) { // round 69: Fade has no options of its own
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            SettingsToggleRow(
-                title = stringResource(R.string.layout_modern_sidebar_blur),
-                subtitle = stringResource(R.string.layout_modern_sidebar_blur_sub),
-                checked = uiState.modernSidebarBlurEnabled,
-                onToggle = { onEvent(LayoutSettingsEvent.SetModernSidebarBlurEnabled(!uiState.modernSidebarBlurEnabled)) }
+            SidebarGlassRow(
+                glass = uiState.modernSidebarGlass,
+                onGlassSelected = { onEvent(LayoutSettingsEvent.SetModernSidebarGlass(it)) }
             )
         }
         SettingsToggleRow(

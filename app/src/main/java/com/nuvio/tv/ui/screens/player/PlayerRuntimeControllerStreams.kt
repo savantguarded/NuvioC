@@ -1919,6 +1919,7 @@ private fun PlayerRuntimeController.switchToEpisodeStreamCommon(
         it.clearFrameRateDetection().copy(
             isBuffering = true,
             error = null,
+            currentVideoId = currentVideoId,
             currentSeason = currentSeason,
             currentEpisode = currentEpisode,
             currentEpisodeTitle = currentEpisodeTitle,

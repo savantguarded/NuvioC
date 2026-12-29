@@ -98,6 +98,8 @@ import com.nuvio.tv.domain.model.isWatchedAsOneItem
 import com.nuvio.tv.ui.components.ImdbRatingSourceLabel
 import com.nuvio.tv.ui.components.MDBListRatingsRow
 import com.nuvio.tv.ui.components.SynopsisDescription
+import com.nuvio.tv.ui.components.artwork.artworkContainerColor
+import com.nuvio.tv.ui.components.artwork.artworkGlass
 import com.nuvio.tv.ui.theme.NuvioTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -735,6 +737,7 @@ internal fun PlayButton(
         modifier = modifier
             .then(if (nuvioCNew) Modifier.height(NuvioCHero123.BUTTON) else Modifier) // [fork] round 123
             .then(nuvioCPill?.modifier ?: Modifier) // [fork] pill_focus_growth
+            .then(if (enabled) Modifier else Modifier.artworkGlass(tint = Color.Transparent))
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged {
                 if (it.isFocused) {
@@ -851,6 +854,7 @@ private fun ActionIconButtonPainter(
         enabled = enabled,
         modifier = Modifier
             .size(NuvioCHeroRow65.round) // [fork] round 65
+            .then(if (nuvioCLook == null) Modifier.artworkGlass() else Modifier) // [fork] round 123: our look keeps its own ground
             .onFocusChanged { state ->
                 nuvioCFocused = state.isFocused
                 if (state.isFocused) onFocused()
@@ -858,7 +862,7 @@ private fun ActionIconButtonPainter(
             .nuvioCDetailFocusLabel(nuvioCFocused, contentDescription) // [fork] detail_focus_label
             .focusProperties { up = nuvioCUp },
         colors = IconButtonDefaults.colors(
-            containerColor = nuvioCLook?.container ?: NuvioTheme.colors.BackgroundCard,
+            containerColor = nuvioCLook?.container ?: artworkContainerColor(),
             focusedContainerColor = nuvioCLook?.focused ?: NuvioTheme.colors.Secondary,
             contentColor = nuvioCLook?.content ?: NuvioTheme.colors.TextPrimary,
             focusedContentColor = nuvioCLook?.focusedContent ?: NuvioTheme.colors.OnSecondary
@@ -917,6 +921,7 @@ private fun ActionIconButton(
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .size(NuvioCHeroRow65.round) // [fork] round 65
+            .then(if (selected || nuvioCLook != null) Modifier else Modifier.artworkGlass()) // [fork] round 123: our look keeps its own ground
             .onFocusChanged { state ->
                 nuvioCFocused = state.isFocused
                 if (state.isFocused) onFocused()
@@ -969,7 +974,7 @@ private fun ActionIconButton(
             disabledContainerColor = nuvioCLook.container,
             disabledContentColor = nuvioCLook.content
         ) else IconButtonDefaults.colors(
-            containerColor = if (selected) selectedContainerColor else NuvioTheme.colors.BackgroundCard,
+            containerColor = if (selected) selectedContainerColor else artworkContainerColor(),
             focusedContainerColor = NuvioTheme.colors.Secondary,
             contentColor = if (selected) selectedContentColor else NuvioTheme.colors.TextPrimary,
             focusedContentColor = NuvioTheme.colors.OnSecondary
