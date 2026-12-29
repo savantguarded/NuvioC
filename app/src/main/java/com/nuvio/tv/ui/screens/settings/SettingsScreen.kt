@@ -45,7 +45,10 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.GridView
@@ -173,6 +176,17 @@ private fun settingsSectionSpec(category: SettingsCategory): SettingsSectionSpec
     SettingsCategory.ADVANCED -> SettingsSectionSpec(category, stringResource(R.string.settings_advanced), Icons.Default.Build, destination = SettingsSectionDestination.Inline)
     SettingsCategory.ABOUT -> SettingsSectionSpec(category, stringResource(R.string.about_title), Icons.Default.Info, destination = SettingsSectionDestination.Inline)
     SettingsCategory.DEBUG -> SettingsSectionSpec(category, stringResource(R.string.settings_debug), Icons.Default.BugReport, destination = SettingsSectionDestination.Inline)
+    // [fork] round 131 SETTINGS_MAP_131
+    SettingsCategory.C_FIND -> SettingsSectionSpec(category, name131(category), Icons.Default.Search, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.C_YOU -> SettingsSectionSpec(category, name131(category), Icons.Default.Person, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.C_LOOK -> SettingsSectionSpec(category, name131(category), Icons.Default.Palette, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.C_HOME -> SettingsSectionSpec(category, name131(category), Icons.Default.Home, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.C_PAGES -> SettingsSectionSpec(category, name131(category), Icons.Default.Description, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.C_SOURCES -> SettingsSectionSpec(category, name131(category), Icons.Default.Dns, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.C_PLAYER -> SettingsSectionSpec(category, name131(category), Icons.Rounded.PlayArrow, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.C_LIVE -> SettingsSectionSpec(category, name131(category), com.nuvio.tv.ui.screens.livetv.NuvioCLiveIcons.tv, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.C_TRACKING -> SettingsSectionSpec(category, name131(category), Icons.Default.Sync, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.C_SYSTEM -> SettingsSectionSpec(category, name131(category), Icons.Default.Settings, destination = SettingsSectionDestination.Inline)
     SettingsCategory.EXPERIENCE -> SettingsSectionSpec(category, stringResource(R.string.settings_experience), Icons.Default.Tune, destination = SettingsSectionDestination.Inline)
 }
 
@@ -215,7 +229,8 @@ fun SettingsScreen(
     val isEssentialMode = loadedExperienceMode == ExperienceMode.ESSENTIAL
 
     val visibleCategories = remember(isPrimaryProfileActive, isEssentialMode, isWatchPartyAvailable) {
-        visibleSettingsCategories(
+        if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131 && !isEssentialMode) nuvioCSettingsGroups131(BuildConfig.IS_DEBUG_BUILD) // [fork] round 131
+        else visibleSettingsCategories(
             isPrimaryProfile = isPrimaryProfileActive,
             isEssentialMode = isEssentialMode,
             isDebugBuild = BuildConfig.IS_DEBUG_BUILD,
@@ -228,9 +243,14 @@ fun SettingsScreen(
     val isHorizonStyle = NuvioTheme.settingsUiStyle == SettingsUiStyle.HORIZON
     var selectedCategory by rememberSaveable {
         mutableStateOf(
-            visibleSections.firstOrNull()?.category ?: SettingsCategory.APPEARANCE
+            visibleSections.firstOrNull { it.category != SettingsCategory.C_FIND }?.category ?: SettingsCategory.APPEARANCE // [fork] round 131: not on the search field
         )
     }
+    // [fork] round 131 SETTINGS_MAP_131
+    val savedPage131 = rememberSaveable { mutableStateOf<String?>(null) }
+    val savedTrip131 = rememberSaveable { mutableStateOf<String?>(null) }
+    val nav131 = remember { Nav131(savedPage131, savedTrip131) }
+    val new131 = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131) rememberNewGroups131() else emptySet()
     val railFocusRequesters = remember(visibleSections) {
         visibleSections.associate { it.category to FocusRequester() }
     }
@@ -249,7 +269,7 @@ fun SettingsScreen(
             SettingsCategory.ADVANCED to FocusRequester(),
             SettingsCategory.ABOUT to FocusRequester(),
             SettingsCategory.ACCOUNT to FocusRequester()
-        )
+        ) + SettingsCategory.entries.filter { it.group == SettingsRailGroup.NUVIO_C }.associateWith { FocusRequester() } // [fork] round 131
     }
     val railContainerFocusRequester = remember { FocusRequester() }
     val integrationHubFocusRequester = remember { FocusRequester() }
@@ -470,6 +490,7 @@ fun SettingsScreen(
                         integrationHubReturnSection = IntegrationSettingsSection.Hub
                     }
                     allowDetailAutofocus = true
+                    if (selectedCategory != section.category) nav131.leave() // [fork] round 131
                     selectedCategory = section.category
                     pendingContentFocusCategory = section.category
                     pendingContentFocusRequestId += 1L
@@ -485,6 +506,7 @@ fun SettingsScreen(
                         integrationHubReturnSection = IntegrationSettingsSection.Hub
                     }
                     allowDetailAutofocus = false
+                    nav131.leave() // [fork] round 131
                     selectedCategory = category
                 }
             }
@@ -668,6 +690,14 @@ fun SettingsScreen(
                             label = "settingsDetailTransition"
                         ) { animatedCategory ->
                             SettingsDetailPane(
+                        nav131 = nav131, // [fork] round 131
+                        party131 = isWatchPartyAvailable,
+                        onFound131 = { found, title ->
+                            allowDetailAutofocus = true
+                            selectedCategory = found.group
+                            railFocusCategoryName = found.group.name
+                            nav131.open(found.page.id, title, found.more)
+                        },
                                 selectedCategory = animatedCategory,
                                 isEssentialMode = isEssentialMode,
                                 isAddonManagementReadOnly = isAddonManagementReadOnly,
@@ -764,7 +794,8 @@ fun SettingsScreen(
                                     false
                                 }
                             },
-                        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
+                        contentPadding = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131) PaddingValues(NuvioTheme.spacing.xxs) else PaddingValues(0.dp), // [fork] round 131: room for the ring
+                        verticalArrangement = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131) Arrangement.spacedBy(3.dp) else Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
                     ) {
                         itemsIndexed(
                             items = visibleSections,
@@ -797,6 +828,7 @@ fun SettingsScreen(
                                     isSelected = selectedCategory == section.category,
                                     focusRequester = railFocusRequesters[section.category],
                                     onClick = { onSectionClick(section) },
+                                    nuvioCDot = section.category in new131, // [fork] round 131
                                     suppressSelectedVisual = railHadFocus
                                         && focusedTabCategory != null
                                         && focusedTabCategory != section.category
@@ -832,6 +864,14 @@ fun SettingsScreen(
                         }
                 ) {
                     SettingsDetailPane(
+                        nav131 = nav131, // [fork] round 131
+                        party131 = isWatchPartyAvailable,
+                        onFound131 = { found, title ->
+                            allowDetailAutofocus = true
+                            selectedCategory = found.group
+                            railFocusCategoryName = found.group.name
+                            nav131.open(found.page.id, title, found.more)
+                        },
                         selectedCategory = selectedCategory,
                         isEssentialMode = isEssentialMode,
                         isAddonManagementReadOnly = isAddonManagementReadOnly,
@@ -895,8 +935,23 @@ private fun SettingsDetailPane(
     onNavigateToAuthQrSignIn: () -> Unit,
     onNavigateToSupportersContributors: () -> Unit,
     onNavigateToLicensesAttributions: () -> Unit,
-    onNavigateToWatchParty: () -> Unit
+    onNavigateToWatchParty: () -> Unit,
+    nav131: Nav131, // [fork] round 131 SETTINGS_MAP_131
+    party131: Boolean,
+    onFound131: (NuvioCSettingsMap131.Found, String?) -> Unit
 ) {
+    if (selectedCategory.group == SettingsRailGroup.NUVIO_C) {
+        val primary = hiltViewModel<ProfileSettingsViewModel>().isPrimaryProfileActive.collectAsStateWithLifecycle().value
+        val go = Go131(
+            primary = primary, readOnlyAddons = isAddonManagementReadOnly, party = party131, signIn = onNavigateToAuthQrSignIn, profiles = onNavigateToManageProfiles, watchParty = onNavigateToWatchParty,
+            addons = onNavigateToAddons, plugins = onNavigateToPlugins, catalogOrder = onNavigateToCatalogOrder, collections = onNavigateToCollections,
+            supporters = onNavigateToSupportersContributors, licences = onNavigateToLicensesAttributions
+        )
+        val initial = if (allowDetailAutofocus) contentFocusRequesters[selectedCategory] else null
+        if (selectedCategory == SettingsCategory.C_FIND) NuvioCFindSettings131(go, initial, onFound131)
+        else androidx.compose.runtime.key(selectedCategory) { NuvioCSettingsGroup131(selectedCategory, nav131, go, initial) }
+        return
+    }
     when (selectedCategory) {
         SettingsCategory.EXPERIENCE -> EssentialAdvancedSettingsContent(
             experienceModeViewModel = experienceModeViewModel,
@@ -1030,6 +1085,7 @@ private fun SettingsDetailPane(
         )
         SettingsCategory.LIVE_TV -> LiveTvSettingsContent(if (allowDetailAutofocus) contentFocusRequesters[SettingsCategory.LIVE_TV] else null) // [fork] round 111
         SettingsCategory.DEBUG -> DebugSettingsContent()
+        else -> Unit // [fork] round 131: drawn above
     }
 }
 
@@ -1073,7 +1129,7 @@ private fun EssentialAdvancedSettingsContent(
 }
 
 @Composable
-private fun AccountSettingsInline(
+internal fun AccountSettingsInline(
     onNavigateToAuthQrSignIn: () -> Unit,
     initialFocusRequester: FocusRequester?
 ) {

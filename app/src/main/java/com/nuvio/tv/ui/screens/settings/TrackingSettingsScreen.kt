@@ -583,8 +583,8 @@ internal fun TrackingSettingsOverview(
             title = stringResource(R.string.settings_tracking_title),
             subtitle = stringResource(R.string.settings_tracking_description)
         )
-        Box(modifier = Modifier.weight(1f)) {
-            LazyColumn(
+        Box(modifier = if (nuvioCFlow131()) Modifier else Modifier.weight(1f)) { // [fork] round 131
+            NuvioCPane131(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()

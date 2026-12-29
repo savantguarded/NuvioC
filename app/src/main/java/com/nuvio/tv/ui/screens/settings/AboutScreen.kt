@@ -105,7 +105,7 @@ fun AboutSettingsContent(
         SettingsGroupCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .then(if (nuvioCFlow131()) Modifier else Modifier.weight(1f)), // [fork] round 131
             title = null
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -113,7 +113,7 @@ fun AboutSettingsContent(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(aboutScrollState),
+                            .nuvioCPaneScroll131(aboutScrollState),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -143,7 +143,7 @@ fun AboutSettingsContent(
 
                             Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
 
-                            if (AppFeaturePolicy.inAppUpdatesEnabled) {
+                            if (AppFeaturePolicy.inAppUpdatesEnabled && LocalPick131.current == null) { // [fork] round 131: Updates is its own page
                                 UpdateChannelSettings(initialFocusRequester, modifier = firstRowModifier)
                             }
 

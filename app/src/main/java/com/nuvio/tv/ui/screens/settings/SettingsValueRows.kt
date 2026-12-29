@@ -163,6 +163,7 @@ private fun SliderSettingsItemLayout(
     modifier: Modifier,
     showStepper: Boolean = true
 ) {
+    if (!nuvioCShows131(title)) return // [fork] round 131
     var isFocused by remember { mutableStateOf(false) }
     val contentAlpha = if (enabled) 1f else 0.4f
     val isRtl = isRtlLayout()
@@ -171,6 +172,7 @@ private fun SliderSettingsItemLayout(
     Card(
         onClick = { },
         modifier = modifier
+            .nuvioCTarget131(title)
             .fillMaxWidth()
             .onFocusChanged { state ->
                 val nowFocused = state.isFocused
@@ -358,12 +360,14 @@ internal fun ColorSettingsItem(
     onFocused: () -> Unit = {},
     enabled: Boolean = true
 ) {
+    if (!nuvioCShows131(title)) return // [fork] round 131
     var isFocused by remember { mutableStateOf(false) }
     val contentAlpha = if (enabled) 1f else 0.4f
 
     Card(
         onClick = { if (enabled) onClick() },
         modifier = Modifier
+            .nuvioCTarget131(title)
             .fillMaxWidth()
             .onFocusChanged { state ->
                 val nowFocused = state.isFocused

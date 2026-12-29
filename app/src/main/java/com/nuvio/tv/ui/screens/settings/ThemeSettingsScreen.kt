@@ -176,10 +176,10 @@ fun ThemeSettingsContent(
         initialFocusRequester?.requestFocusAfterFrames()
     }
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(
+        NuvioCThemeColumn131(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(themeScrollState),
+                .nuvioCPaneScroll131(themeScrollState), // [fork] round 131
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             SettingsDetailHeader(

@@ -117,6 +117,11 @@ internal fun NuvioCSidebarSettings124(uiState: LayoutSettingsUiState, onEvent: (
         glass = uiState.modernSidebarGlass, onGlassSelected = { onEvent(LayoutSettingsEvent.SetModernSidebarGlass(it)) }
     )
 
+    if (LocalPick131.current != null) { // round 131: a page of its own, like every list you put in order
+        val open = LocalOpen131.current
+        SettingsActionRow(title = NUVIO_C_MENU_PAGES_131, subtitle = "Which pages the menu shows, in your order", onClick = { open("menu_order") })
+        return
+    }
     SettingsSectionLabel(text = stringResource(R.string.nuvio_c_sidebar124_pages), description = stringResource(R.string.nuvio_c_sidebar124_pages_sub))
     Pages()
 }
@@ -184,6 +189,12 @@ private fun StylePicture(style: NuvioCSidebarStyleChoice) {
 }
 
 // ---- pages --------------------------------------------------------------------------------------------------
+
+internal const val NUVIO_C_MENU_PAGES_131 = "Pages and their order"
+
+/** Round 131: the pages alone, as the page "Pages and their order". */
+@Composable
+internal fun NuvioCMenuPages131() = Pages()
 
 @Composable
 private fun Pages(calendar: CalendarSettingsViewModel = hiltViewModel(), explore: NuvioCExploreSettingsViewModel = hiltViewModel()) {

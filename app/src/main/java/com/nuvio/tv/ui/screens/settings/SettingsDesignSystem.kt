@@ -151,7 +151,7 @@ internal fun settingsHeaderInset(): Dp = when (NuvioTheme.settingsUiStyle) {
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 internal fun settingsRowShape(): RoundedCornerShape = when (NuvioTheme.settingsUiStyle) {
-    SettingsUiStyle.CLASSIC -> RoundedCornerShape(SettingsPillRadius)
+    SettingsUiStyle.CLASSIC -> if (nuvioCLook131()) SettingsZenRowShape else RoundedCornerShape(SettingsPillRadius) // [fork] round 131
     SettingsUiStyle.ZEN -> SettingsZenRowShape
     SettingsUiStyle.HORIZON -> SettingsHorizonRowShape
 }
@@ -159,7 +159,7 @@ internal fun settingsRowShape(): RoundedCornerShape = when (NuvioTheme.settingsU
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 internal fun settingsTallRowShape(): RoundedCornerShape =
-    if (isFlatSettingsStyle()) settingsRowShape() else RoundedCornerShape(SettingsSecondaryCardRadius)
+    if (isFlatSettingsStyle() || nuvioCLook131()) settingsRowShape() else RoundedCornerShape(SettingsSecondaryCardRadius) // [fork] round 131
 
 @Composable
 internal fun settingsRowColors(): CardColors = if (isFlatSettingsStyle()) {
@@ -167,6 +167,8 @@ internal fun settingsRowColors(): CardColors = if (isFlatSettingsStyle()) {
         containerColor = Color.Transparent,
         focusedContainerColor = settingsFocusFillColor()
     )
+} else if (nuvioCLook131()) { // [fork] round 131 SETTINGS_LOOK_131: a quiet card; focus is the ring and a lighter fill
+    CardDefaults.colors(containerColor = NuvioTheme.colors.BackgroundElevated, focusedContainerColor = nuvioCFocusFill131())
 } else {
     CardDefaults.colors(
         containerColor = NuvioTheme.colors.Background,
@@ -338,7 +340,7 @@ internal fun SettingsWorkspaceSurface(
     classicContainer: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
-    if (isFlatSettingsStyle() || !classicContainer) {
+    if (isFlatSettingsStyle() || !classicContainer || nuvioCLook131()) { // [fork] round 131: no box around the boxes
         Box(
             modifier = modifier.padding(horizontal = NuvioTheme.spacing.md, vertical = NuvioTheme.spacing.sm),
             content = content
@@ -369,11 +371,14 @@ internal fun SettingsRailButton(
     onFocused: () -> Unit = {},
     icon: ImageVector? = null,
     rawIconRes: Int? = null,
-    suppressSelectedVisual: Boolean = false
+    suppressSelectedVisual: Boolean = false,
+    nuvioCDot: Boolean = false // [fork] round 131: something new inside
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val zen = isFlatSettingsStyle()
-    val railShape = if (zen) SettingsZenRowShape else RoundedCornerShape(SettingsPillRadius)
+    val look131 = nuvioCLook131()
+    val slim131 = com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131 // ten rows fit without scrolling
+    val railShape = if (zen || look131) SettingsZenRowShape else RoundedCornerShape(SettingsPillRadius)
     val appliedModifier = if (focusRequester != null) {
         modifier.focusRequester(focusRequester)
     } else {
@@ -384,9 +389,9 @@ internal fun SettingsRailButton(
     Card(
         onClick = onClick,
         modifier = appliedModifier
-            .padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs)
+            .padding(top = if (slim131) 0.dp else NuvioTheme.spacing.xxs, bottom = if (slim131) 0.dp else NuvioTheme.spacing.xxs)
             .fillMaxWidth()
-            .heightIn(min = SettingsRailItemHeight)
+            .heightIn(min = if (slim131) 38.dp else SettingsRailItemHeight)
             .onFocusChanged { state ->
                 val nowFocused = state.isFocused
                 if (isFocused != nowFocused) {
@@ -403,21 +408,22 @@ internal fun SettingsRailButton(
             containerColor = when {
                 zen -> Color.Transparent
                 showSelected -> NuvioTheme.colors.BackgroundCard
+                look131 -> Color.Transparent
                 else -> NuvioTheme.colors.Background
             },
-            focusedContainerColor = if (zen) settingsFocusFillColor() else NuvioTheme.colors.BackgroundCard
+            focusedContainerColor = if (zen) settingsFocusFillColor() else if (look131) nuvioCFocusFill131() else NuvioTheme.colors.BackgroundCard
         ),
         border = if (zen) {
             CardDefaults.border(border = Border.None, focusedBorder = Border.None)
         } else {
             CardDefaults.border(
-                border = if (showSelected) Border(
+                border = if (showSelected && !look131) Border(
                     border = NuvioTheme.focusRing.border(NuvioTheme.spacing.hairline),
                     shape = RoundedCornerShape(SettingsPillRadius)
                 ) else Border.None,
                 focusedBorder = Border(
                     border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
-                    shape = RoundedCornerShape(SettingsPillRadius)
+                    shape = railShape
                 )
             )
         },
@@ -487,7 +493,8 @@ internal fun SettingsRailButton(
                     )
                 }
 
-                if (!zen) {
+                if (nuvioCDot) Box(Modifier.size(7.dp).background(NuvioTheme.colors.Secondary, CircleShape)) // [fork] round 131
+                if (!zen && !look131) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
@@ -610,6 +617,7 @@ internal fun SettingsDetailHeader(
     subtitle: String,
     modifier: Modifier = Modifier
 ) {
+    if (LocalPick131.current != null) return // [fork] round 131: the page has its own heading
     when (NuvioTheme.settingsUiStyle) {
         SettingsUiStyle.ZEN -> Column(
             modifier = modifier
@@ -670,6 +678,15 @@ internal fun SettingsGroupCard(
     subtitle: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val pick131 = LocalPick131.current // [fork] round 131 SETTINGS_MAP_131
+    if (pick131 != null && pick131.flow) { GroupInPage131(pick131, title, modifier, content); return }
+    if (pick131 != null || nuvioCLook131()) { // no box around rows that are cards themselves
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!title.isNullOrBlank()) SettingsSectionLabel(text = title, description = subtitle)
+            content()
+        }
+        return
+    }
     when (NuvioTheme.settingsUiStyle) {
         SettingsUiStyle.ZEN, SettingsUiStyle.HORIZON -> Column(
             modifier = modifier
@@ -750,6 +767,7 @@ internal fun SettingsToggleRow(
     titleTrailingIconTint: Color = NuvioTheme.colors.TextPrimary,
     expandSubtitleOnFocus: Boolean = false
 ) {
+    if (!nuvioCShows131(title)) return // [fork] round 131
     val contentAlpha = if (enabled) 1f else 0.4f
     var isFocused by remember { mutableStateOf(false) }
 
@@ -758,8 +776,9 @@ internal fun SettingsToggleRow(
             if (enabled) onToggle()
         },
         modifier = modifier
+            .nuvioCTarget131(title)
             .fillMaxWidth()
-            .heightIn(min = 62.dp)
+            .heightIn(min = if (nuvioCLook131()) 48.dp else 62.dp)
             .focusProperties { canFocus = enabled }
             .semantics {
                 if (!enabled) disabled()
@@ -781,7 +800,7 @@ internal fun SettingsToggleRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = NuvioTheme.spacing.md),
+                .padding(horizontal = 18.dp, vertical = if (nuvioCLook131()) 9.dp else NuvioTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -804,6 +823,7 @@ internal fun SettingsToggleRow(
                             modifier = Modifier.size(NuvioTheme.spacing.lg)
                         )
                     }
+                    RowMarks131(title) // [fork] round 131
                 }
                 if (!subtitle.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
@@ -842,13 +862,16 @@ internal fun SettingsActionRow(
     leadingArtworkSize: Dp = NuvioTheme.spacing.xl,
     valueColor: Color = NuvioTheme.colors.TextSecondary
 ) {
+    if (!nuvioCShows131(title)) return // [fork] round 131
+    val gap131 = if (nuvioCLook131()) 0.dp else NuvioTheme.spacing.xxs
     val contentAlpha = if (enabled) 1f else 0.4f
     var isFocused by remember { mutableStateOf(false) }
 
     Card(
         onClick = { if (enabled) onClick() },
         modifier = modifier
-            .padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs)
+            .nuvioCTarget131(title)
+            .padding(top = gap131, bottom = gap131)
             .fillMaxWidth()
             .focusProperties { canFocus = enabled }
             .semantics {
@@ -870,8 +893,8 @@ internal fun SettingsActionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 62.dp)
-                .padding(horizontal = 18.dp, vertical = NuvioTheme.spacing.md),
+                .heightIn(min = if (nuvioCLook131()) 48.dp else 62.dp)
+                .padding(horizontal = 18.dp, vertical = if (nuvioCLook131()) 9.dp else NuvioTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (leadingRawIconRes != null) {
@@ -907,6 +930,7 @@ internal fun SettingsActionRow(
                             modifier = Modifier.size(NuvioTheme.spacing.lg)
                         )
                     }
+                    RowMarks131(title) // [fork] round 131
                 }
                 if (!subtitle.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))

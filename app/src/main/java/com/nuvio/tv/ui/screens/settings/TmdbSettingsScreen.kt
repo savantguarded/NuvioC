@@ -67,11 +67,11 @@ fun TmdbSettingsContent(
         SettingsGroupCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .then(if (nuvioCFlow131()) Modifier else Modifier.weight(1f)) // [fork] round 131
         ) {
             val tmdbListState = rememberLazyListState()
             Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
+            NuvioCPane131( // [fork] round 131
                 state = tmdbListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = NuvioTheme.spacing.sm),

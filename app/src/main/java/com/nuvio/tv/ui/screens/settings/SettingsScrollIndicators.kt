@@ -37,6 +37,7 @@ internal fun BoxScope.SettingsVerticalScrollIndicators(
     forceBackward: Boolean = false,
     forceForward: Boolean = false
 ) {
+    if (nuvioCFlow131()) return // [fork] round 131: the page scrolls
     AnimatedVisibility(
         visible = (state.canScrollBackward || forceBackward) && !suppressBackward,
         modifier = modifier

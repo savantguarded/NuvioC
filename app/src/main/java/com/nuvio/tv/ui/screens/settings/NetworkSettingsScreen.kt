@@ -407,8 +407,9 @@ fun AdvancedSettingsContent(
     val networkListState = rememberLazyListState()
     var showExperienceModeConfirmation by remember { mutableStateOf(false) }
     var showSentryDialog by remember { mutableStateOf(false) }
+    val whole131 = nuvioCWhole131() // [fork] round 131
     Box(modifier = Modifier.fillMaxSize()) {
-    LazyColumn(
+    NuvioCPane131(
         state = networkListState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = com.nuvio.tv.ui.components.nuvioCFocusRoomPadding(bottom = 24.dp), // [fork] focus room: last card's ring not cut
@@ -853,7 +854,7 @@ fun AdvancedSettingsContent(
                 }
             }
 
-            diagnosticsCardItems(
+            if (whole131) diagnosticsCardItems(
                 diagnostics = dvDiagnostics,
                 dvCurrentlyEnabled = dvPlayerSettings.dv7HandlingMode != Dv7HandlingMode.OFF
             )

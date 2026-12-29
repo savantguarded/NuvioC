@@ -48,7 +48,8 @@ fun PlaybackSettingsScreen(
 @Composable
 fun PlaybackSettingsContent(
     viewModel: PlaybackSettingsViewModel = hiltViewModel(),
-    initialFocusRequester: FocusRequester? = null
+    initialFocusRequester: FocusRequester? = null,
+    nuvioCSection: PlaybackSection? = null // [fork] round 131: this section's rows alone, for a page of the new Settings
 ) {
     val playerSettings by viewModel.playerSettings.collectAsStateWithLifecycle(initialValue = PlayerSettings())
     val transparentLetterbox by viewModel.transparentLetterbox.collectAsStateWithLifecycle(initialValue = false)
@@ -92,7 +93,18 @@ fun PlaybackSettingsContent(
         showMemoryUsage = false
     }
 
-    Column(
+    if (nuvioCSection != null) {
+        if (nuvioCSection in visiblePlaybackSections(playerSettings)) PlaybackSectionContent(
+            section = nuvioCSection, playerSettings = playerSettings, p2p = p2p, transparentLetterbox = transparentLetterbox, zeroDoviLevel5 = zeroDoviLevel5,
+            releaseDecoderOnBackground = releaseDecoderOnBackground, onUpdate = onUpdate, onOpenDialog = { openDialog = it }, onMemorySettingChanged = { memoryUsageTrigger++ },
+            onClearTorrentCache = {
+                torrentCacheClearResult = null
+                torrentCacheClearFailed = false
+                coroutineScope.launch { runCatching { viewModel.clearTorrentCache() }.onSuccess { torrentCacheClearResult = it }.onFailure { torrentCacheClearFailed = true } }
+            }
+        )
+        if (nuvioCSection == PlaybackSection.BUFFER_NETWORK && showMemoryUsage && (playerSettings.bufferEngineEnabled || playerSettings.parallelNetworkEnabled || playerSettings.nuvioPerformanceModeEnabled)) PlaybackMemoryUsageCard(settings = playerSettings)
+    } else Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

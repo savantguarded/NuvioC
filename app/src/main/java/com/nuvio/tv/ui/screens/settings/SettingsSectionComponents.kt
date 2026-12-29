@@ -84,6 +84,7 @@ internal fun SettingsSectionLabel(
     modifier: Modifier = Modifier,
     description: String? = null
 ) {
+    if (!nuvioCShows131(text)) return // [fork] round 131
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -117,6 +118,7 @@ internal fun SettingsNote(
     modifier: Modifier = Modifier,
     tone: SettingsNoteTone = SettingsNoteTone.Info
 ) {
+    if (!nuvioCShows131(text)) return // [fork] round 131
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
@@ -165,15 +167,17 @@ internal fun SettingsResetButton(
     modifier: Modifier = Modifier,
     onFocused: () -> Unit = {}
 ) {
+    if (!nuvioCShows131(text)) return // [fork] round 131
     val flat = isFlatSettingsStyle()
-    val shape = if (flat) settingsRowShape() else RoundedCornerShape(SettingsPillRadius)
+    val look131 = nuvioCLook131()
+    val shape = if (flat || look131) settingsRowShape() else RoundedCornerShape(SettingsPillRadius)
     Button(
         onClick = onClick,
         modifier = modifier.onFocusChanged { if (it.isFocused) onFocused() },
         shape = ButtonDefaults.shape(shape = shape),
         colors = ButtonDefaults.colors(
-            containerColor = NuvioTheme.colors.Background,
-            focusedContainerColor = if (flat) settingsFocusFillColor() else NuvioTheme.colors.Background
+            containerColor = if (look131) NuvioTheme.colors.BackgroundElevated else NuvioTheme.colors.Background,
+            focusedContainerColor = if (flat) settingsFocusFillColor() else if (look131) nuvioCFocusFill131() else NuvioTheme.colors.Background
         ),
         border = if (flat) {
             ButtonDefaults.border(border = Border.None, focusedBorder = Border.None)

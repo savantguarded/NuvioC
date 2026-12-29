@@ -93,7 +93,7 @@ internal fun LayoutContinueWatchingSection(
 
     if (uiState.continueWatchingEnabled) {
         val firstStyleFocusRequester = remember { FocusRequester() }
-        Row(
+        if (nuvioCWhole131()) Row( // [fork] round 131
             modifier = Modifier
                 .fillMaxWidth()
                 .settingsOptionRow(firstStyleFocusRequester),
@@ -896,6 +896,7 @@ private fun OptionRow(
     options: List<PresetOption>,
     onSelected: (Int) -> Unit
 ) {
+    if (!nuvioCShows131(title)) return // [fork] round 131
     val selectedLabel = options.firstOrNull { it.value == selectedValue }?.label ?: stringResource(R.string.layout_custom)
 
     Text(

@@ -204,3 +204,38 @@ private fun LayoutSectionContent(
         )
     }
 }
+
+/** [fork] round 131: where a phone code's row is, so the focus finds it again when the code closes. */
+internal class Qr131 { val poster = FocusRequester(); val badge = FocusRequester() }
+internal val LocalQr131 = androidx.compose.runtime.compositionLocalOf { Qr131() }
+
+/** [fork] round 131 SETTINGS_MAP_131: one section's rows, for a page of the new Settings. */
+@Composable
+internal fun NuvioCLayoutPart131(section: LayoutSection, viewModel: LayoutSettingsViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val streamBadgeUiState by viewModel.streamBadgeUiState.collectAsStateWithLifecycle()
+    val qr = LocalQr131.current
+    if (section in visibleLayoutSections(essentialMode = false, focusedPosterHasOptions = uiState.focusedPosterHasOptions())) {
+        LayoutSectionContent(section, uiState, streamBadgeUiState, viewModel, qr.poster, qr.badge)
+    }
+}
+
+/** [fork] round 131: the two phone codes, over the whole page. */
+@Composable
+internal fun NuvioCLayoutCodes131(qr: Qr131, viewModel: LayoutSettingsViewModel = hiltViewModel()) {
+    val badges by viewModel.streamBadgeUiState.collectAsStateWithLifecycle()
+    val poster by viewModel.customPosterQrState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(badges.serverError) {
+        val error = badges.serverError ?: return@LaunchedEffect
+        com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, error, Toast.LENGTH_SHORT).show()
+    }
+    if (badges.isQrModeActive) QrCodeOverlay(
+        qrBitmap = badges.qrCodeBitmap, serverUrl = badges.serverUrl, instruction = stringResource(R.string.stream_badge_qr_instruction),
+        onClose = { runCatching { qr.badge.requestFocus() }; viewModel.stopStreamBadgeQrMode() }, qrSize = 168.dp, modifier = Modifier.clip(settingsGroupShape())
+    )
+    if (poster.isActive) QrCodeOverlay(
+        qrBitmap = poster.qrCodeBitmap, serverUrl = poster.serverUrl, instruction = stringResource(R.string.custom_poster_qr_instruction),
+        onClose = { runCatching { qr.poster.requestFocus() }; viewModel.stopCustomPosterQrMode() }, qrSize = 168.dp, modifier = Modifier.clip(settingsGroupShape())
+    )
+}

@@ -600,3 +600,20 @@ private fun toggleEventForProvider(provider: String, enabled: Boolean): MDBListS
     "mal" -> MDBListSettingsEvent.ToggleMal(enabled)
     else -> null
 }
+
+/** [fork] round 131: the ratings key by itself, on Tracking and ratings, Accounts. */
+@Composable
+internal fun NuvioCMdbKeyRow131(viewModel: MDBListSettingsViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(false) }
+    SettingsActionRow(
+        title = stringResource(R.string.mdblist_dialog_title),
+        subtitle = stringResource(R.string.mdblist_ratings_credentials_subtitle),
+        value = maskApiKey(uiState.apiKey, stringResource(if (uiState.isConnected) R.string.mdblist_ratings_connected_account else R.string.mdblist_not_set)),
+        onClick = { open = true }
+    )
+    if (open) MDBListApiKeyDialog(
+        currentValue = uiState.apiKey, viewModel = viewModel, onSaved = { open = false },
+        onClear = { viewModel.validateAndSaveApiKey("") {}; open = false }, onDismiss = { open = false }
+    )
+}

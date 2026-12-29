@@ -91,7 +91,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
     LaunchedEffect(changes, providers.size) { kept = repo.allGroups().let { g -> if (g.isEmpty()) "" else "${g.count { it.kept }} of ${g.size}" } }
     val first = if (initialFocusRequester != null) Modifier.focusRequester(initialFocusRequester) else Modifier
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
+    NuvioCThemeColumn131(Modifier.fillMaxSize().nuvioCPaneScroll131(rememberScrollState()), Arrangement.spacedBy(NuvioTheme.spacing.md)) {
         SettingsDetailHeader(title = stringResource(R.string.nuvio_c_live_tv), subtitle = stringResource(R.string.nuvio_c_live_tv_settings_sub))
         SettingsGroupCard(title = "Provider", subtitle = "Shared by every profile on this TV. The login never leaves it.") {
             SettingsActionRow("Providers", busy ?: if (providers.isEmpty()) "None yet" else providers.joinToString("; ") { "${it.name}: ${about(it)}" }, onClick = { open = "providers" }, modifier = first)

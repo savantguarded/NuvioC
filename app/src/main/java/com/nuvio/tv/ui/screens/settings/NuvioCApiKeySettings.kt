@@ -271,3 +271,17 @@ private fun NuvioCApiKeyDialog(
         }
     }
 }
+
+/** [fork] round 131: TheTVDB's key by itself, on Tracking and ratings, Accounts. */
+@Composable
+internal fun NuvioCTvdbKeyRow131(viewModel: NuvioCApiKeysViewModel = hiltViewModel()) {
+    val keys by viewModel.keys.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    SettingsActionRow(
+        title = NUVIO_C_TVDB_KEY_131, subtitle = stringResource(R.string.nuvio_c_tvdb_key_subtitle),
+        value = NuvioCApiKeys.masked(keys?.tvdb.orEmpty(), stringResource(R.string.mdblist_not_set)), onClick = { open = true }
+    )
+    if (open) NuvioCApiKeyDialog(service = NuvioCKeyService.TVDB, currentValue = keys?.tvdb.orEmpty(), viewModel = viewModel, onDone = { open = false }, onDismiss = { open = false })
+}
+
+internal const val NUVIO_C_TVDB_KEY_131 = "TheTVDB API key"

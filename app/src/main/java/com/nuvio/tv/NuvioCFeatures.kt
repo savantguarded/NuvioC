@@ -2218,4 +2218,10 @@ object NuvioCFeatures {
     const val HDR_FILE_COLORS_131 = true
     /** Player badge: releases that only say "WEB" are WEB-DL, as on the details page. */
     const val WEB_DL_131 = true
+    /** The new Settings: ten groups, pages, Advanced, Find a setting, New tags (NuvioCSettingsMap131.kt). Off = official's list. */
+    const val SETTINGS_MAP_131 = true
+    /** One look for settings rows: a quiet card, focus = accent ring and a lighter fill (Classic style only). */
+    const val SETTINGS_LOOK_131 = true
+    /** Every pop-up in one look: the same window, rows and focus, nothing grows past its edges. */
+    const val WINDOWS_131 = true
 }

@@ -89,7 +89,7 @@ internal fun PlaybackVideoSection(
         titleTrailingIconTint = NuvioTheme.colors.Warning,
         enabled = enabled
     )
-    AfrCapabilityWarningCard(
+    if (nuvioCWhole131()) AfrCapabilityWarningCard( // [fork] round 131
         snapshot = displayCapabilities,
         afrModeOn = settings.frameRateMatchingMode != FrameRateMatchingMode.OFF,
         resolutionMatchingOn = settings.resolutionMatchingEnabled,
