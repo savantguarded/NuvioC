@@ -2224,4 +2224,32 @@ object NuvioCFeatures {
     const val SETTINGS_LOOK_131 = true
     /** Every pop-up in one look: the same window, rows and focus, nothing grows past its edges. */
     const val WINDOWS_131 = true
+
+    // ---- round 132 (canvas "Nuvio C: Round 132") ----
+    /** Settings: the rows of a part stand in one panel with lines between them, text one step smaller (Classic style only). */
+    const val SETTINGS_PANELS_132 = true
+    /** Settings: no full stop after the line under a setting. */
+    const val SETTINGS_PLAIN_132 = true
+    /** Settings: the list on the left keeps its light while a section opens, so it no longer flashes. */
+    const val SETTINGS_HOLD_132 = true
+    /** Settings, Usenet: its groups start closed. */
+    const val USENET_CLOSED_132 = true
+    /** Home with Featured follows Background mode (Cinematic, Dominant Color): the colours run under the rows and fade into the picture. */
+    const val FEATURED_GROUND_132 = true
+    /** Details with a background colour: a soft shade behind the ratings, as dark as the picture there needs. */
+    const val RATINGS_SHADE_132 = true
+    /** Insights: title, month and the range buttons on one line of text; the arrows are drawn. */
+    const val INSIGHTS_LINE_132 = true
+    /** Live TV without tabs: Sports is a page of its own in the sidebar, Channels and Guide are one page with one button between them. */
+    const val LIVE_SPLIT_132 = true
+    /** Sports: OK opens a game's channels; hold OK plays the first one, or sets the reminder. */
+    const val SPORTS_OK_132 = true
+    /** Live TV: groups, the Guide from line to line, the player's lists and the top line follow Focus movement (Fixed, Gliding). */
+    const val LIVE_GLIDE_132 = true
+    /** Collections on the Classic Home, episode ratings, Insights' posters and See all follow Focus movement too. */
+    const val GLIDE_REST_132 = true
+    /** More, Info and Queue are drawn inside the player instead of in Android windows of their own. */
+    const val PLAYER_WINDOWS_132 = true
+    /** Player: the seek bar and the time are read while drawing, not built again twice a second. */
+    const val SEEK_DRAW_132 = true
 }

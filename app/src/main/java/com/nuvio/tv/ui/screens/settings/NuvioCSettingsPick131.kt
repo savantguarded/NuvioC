@@ -84,13 +84,14 @@ internal fun nuvioCLook131(): Boolean = NuvioCFeatures.SETTINGS_LOOK_131 && !isF
 
 @Composable
 internal fun Modifier.nuvioCTarget131(title: String): Modifier {
+    val row = this.nuvioCPanelRow132() // round 132
     val back = LocalReturn131.current
-    if (back != null && back.first == title) return this.focusRequester(back.second)
+    if (back != null && back.first == title) return row.focusRequester(back.second)
     val target = LocalTarget131.current
-    if (target == null || target.title != title) return this
+    if (target == null || target.title != title) return row
     val here = remember { FocusRequester() }
     LaunchedEffect(target) { here.requestFocusAfterFrames(); target.done() }
-    return this.focusRequester(here)
+    return row.focusRequester(here)
 }
 
 /** "New", and "This TV only", after a row's name. */
@@ -117,12 +118,27 @@ private object InColumn131 : ColumnScope {
 /** One under the other, with [gap] only between things that have a height: a card none of whose rows are wanted leaves no hole. */
 @Composable
 internal fun PickColumn131(modifier: Modifier = Modifier, gap: Dp = 5.dp, content: @Composable ColumnScope.() -> Unit) {
-    Layout(content = { InColumn131.content() }, modifier = modifier) { list, constraints ->
+    val panels = nuvioCPanels132()
+    val own = remember { Joins132() } // round 132: what this column looks like from the one around it
+    Layout(content = { InColumn131.content() }, modifier = if (panels) own.then(modifier) else modifier) { list, constraints ->
         val inner = constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)
         val placed = list.map { it.measure(inner) }
         val space = gap.roundToPx()
+        val wide = 14.dp.roundToPx()
         var y = 0
-        val tops = placed.map { p -> if (p.height == 0) y else { if (y > 0) y += space; y.also { y += p.height } } }
+        var above: Joins132? = null
+        var some = false
+        val tops = placed.mapIndexed { i, p ->
+            if (p.height == 0) y else {
+                val here = list[i].parentData as? Joins132
+                // round 132: rows close together, so that their panel holds; more room round anything else
+                if (some) y += if (!panels || above?.last == true && here?.first == true) space else wide
+                if (!some) own.first = here?.first == true
+                own.last = here?.last == true
+                above = here; some = true
+                y.also { y += p.height }
+            }
+        }
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else placed.maxOfOrNull { it.width } ?: 0
         layout(width, y.coerceIn(constraints.minHeight, constraints.maxHeight)) { placed.forEachIndexed { i, p -> p.placeRelative(0, tops[i]) } }
     }
@@ -159,7 +175,7 @@ internal fun GroupInPage131(pick: Pick131, title: String?, modifier: Modifier, c
     if (named && pick.cards && !whole) return
     PickColumn131(if (pick.flow) Modifier else modifier) {
         if (named && pick.only == null) SettingsSectionLabel(text = title.orEmpty())
-        if (whole) androidx.compose.runtime.CompositionLocalProvider(LocalPick131 provides Pick131(flow = pick.flow)) { content() }
+        if (whole) androidx.compose.runtime.CompositionLocalProvider(LocalPick131 provides Pick131(not = pick.not, flow = pick.flow)) { content() }
         else content()
     }
 }

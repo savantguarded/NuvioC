@@ -49,7 +49,6 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,14 +67,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -459,22 +455,14 @@ internal fun NuvioCOsdCastPanel(
     // [fork] One Back closes the overlay; only an opened "See more" takes a Back of its own first.
     var bioExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(ui.selected) { bioExpanded = false }
-    Dialog(
-        onDismissRequest = {
+    NuvioCPlayerWindow132("info", { state.open }, onBack = { // [fork] round 132: was a Dialog
             when {
                 bioExpanded -> bioExpanded = false
                 // [fork] round 32 osd_cast_back_stack: Back on a person goes back to the list (focus on them)
                 NuvioCFeatures.OSD_CAST_BACK_STACK && ui.selected != null -> viewModel.back()
                 else -> close()
             }
-        },
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            window?.setWindowAnimations(0)
-            window?.setDimAmount(0f)
-        }
+    }) {
         val shown = remember { MutableTransitionState(false).apply { targetState = true } }
         Box(Modifier.fillMaxSize()) {
             AnimatedVisibility(visibleState = shown, enter = fadeIn(tween(120))) {

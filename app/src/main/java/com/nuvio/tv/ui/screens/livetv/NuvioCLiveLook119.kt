@@ -131,7 +131,7 @@ internal fun rememberLiveSpot(ring: LiveRing): LiveSpotState {
     val state = remember { LiveSpotState() }
     val now by rememberUpdatedState(ring)
     val context = LocalContext.current
-    LaunchedEffect(Unit) { if (!NuvioCFocusMove106.gliding.value) NuvioCFocusMove106.reload(context) }
+    LaunchedEffect(Unit) { NuvioCFocusMove106.reload(context) } // round 132: also when it was on, the profile may be another one
     LaunchedEffect(Unit) {
         snapshotFlow { now.spot() }.collectLatest { s -> state.go(s, NuvioCFocusMove106.gliding.value && (!now.acrossOnly || s?.line == state.now()?.line)) }
     }

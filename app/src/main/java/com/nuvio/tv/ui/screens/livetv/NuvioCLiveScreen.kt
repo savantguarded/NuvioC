@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -90,12 +91,13 @@ private val ROOM_112 = 47.dp // what the tabs give back to the lists
 internal val GROUPS_W = if (com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125) 236.dp else 208.dp
 
 @Composable
-fun NuvioCLiveScreen(viewModel: NuvioCLiveViewModel = hiltViewModel(), onPlay: () -> Unit) {
+fun NuvioCLiveScreen(viewModel: NuvioCLiveViewModel = hiltViewModel(), sports: Boolean = false, onGuide: () -> Unit = {}, onPlay: () -> Unit) { // [sports], [onGuide] round 132 LIVE_SPLIT_132
     val context = LocalContext.current
     val holder = LocalContentFocusRequester.current
     LaunchedEffect(Unit) {
         NuvioCLiveTime.h24 = android.text.format.DateFormat.is24HourFormat(context)
-        if (viewModel.open()) viewModel.last()?.let { viewModel.play(it); onPlay() }
+        if (sports && NuvioCLiveSession.openGuide) { onGuide(); return@LaunchedEffect } // "Guide" was asked for in the player
+        if (viewModel.open(sports)) viewModel.last()?.let { viewModel.play(it); onPlay() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.leave() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.resumeGames() }
@@ -147,7 +149,7 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
         val pos = vm.pos
         val ch = vm.rows.getOrNull(pos.row)
         when (pos.zone) {
-            Zone.HEAD -> when (pos.head) { NuvioCLiveNav.MULTI -> { vm.multi(null); onPlay() }; NuvioCLiveNav.SEARCH -> open = Open.Search; else -> vm.enterPage() }
+            Zone.HEAD -> when (pos.head) { NuvioCLiveNav.MULTI -> { vm.multi(null); onPlay() }; NuvioCLiveNav.SEARCH -> open = Open.Search; else -> if (NuvioCLiveNav.SPLIT) vm.turn() else vm.enterPage() }
             Zone.PICK -> open = Open.Playlist
             Zone.GROUPS, Zone.PANEL -> if (vm.rows.isNotEmpty()) vm.land(Zone.LIST)
             Zone.LIST -> if (ch != null) {
@@ -158,7 +160,8 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
             Zone.LIVE -> vm.liveGames().getOrNull(pos.live)?.let { open = Open.Game(it) }
             Zone.LATER -> vm.laterGames().getOrNull(pos.later)?.let { g ->
                 val channels = vm.gameChannels[g.id].orEmpty()
-                if (g.state == "pre" && g.start > vm.now) vm.bell(g.start, g.title, channels.firstOrNull()?.key.orEmpty())
+                if (com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132) open = Open.Game(g) // round 132: OK opens the game's channels, hold OK takes the first
+                else if (g.state == "pre" && g.start > vm.now) vm.bell(g.start, g.title, channels.firstOrNull()?.key.orEmpty())
                 // round 131: the button on top says "Watch on": OK does just that, hold OK has the rest
                 else if (NuvioCLiveNav.MATCH && gameKey131(vm, g) == com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.GameKey.WATCH) { vm.play(channels.first(), null, channels, "Sports"); onPlay() }
                 else open = Open.Game(g)
@@ -171,7 +174,12 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
         when (pos.zone) {
             Zone.LIST -> vm.rows.getOrNull(pos.row)?.let { open = Open.Menu(it) }
             Zone.LIVE -> vm.liveGames().getOrNull(pos.live)?.let { open = Open.Game(it) }
-            Zone.LATER -> vm.laterGames().getOrNull(pos.later)?.let { open = Open.Game(it) }
+            Zone.LATER -> vm.laterGames().getOrNull(pos.later)?.let { g ->
+                val channels = vm.gameChannels[g.id].orEmpty()
+                if (com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132 && gameKey131(vm, g) == com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.GameKey.WATCH) { vm.play(channels.first(), null, channels, "Sports"); onPlay() }
+                else if (com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132 && g.state == "pre" && g.start > vm.now) vm.bell(g.start, g.title, channels.firstOrNull()?.key.orEmpty())
+                else open = Open.Game(g)
+            }
             else -> ok()
         }
     }
@@ -184,7 +192,8 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
     fun move119(dx: Int, dy: Int, held: Boolean): Boolean { if (dayAt < 0) return vm.move(dx, dy, held); dayAt = (dayAt + dy).coerceIn(0, NuvioCLiveNav.DAY_PILLS - 1); return true }
 
     if (com.nuvio.tv.NuvioCFeatures.LIVE_BACKDROP_119) LiveBackdrop119(vm)
-    BackHandler(enabled = focused && !inHead) { vm.back() }
+    val canBack by remember { derivedStateOf { vm.canBack } }
+    BackHandler(enabled = focused && if (NuvioCLiveNav.SPLIT) canBack else !inHead) { vm.back() }
     BackHandler(enabled = picking) { dayAt = -1 }
     LaunchedEffect(Unit) { holder.requestFocusAfterFrames() }
     Box(
@@ -194,7 +203,7 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
         // round 112: three rows down the tabs step aside and the page moves up into their place
         val away by remember { derivedStateOf { vm.pos.away } }
         val up = animateDpAsState(if (away) ROOM_112 else 0.dp, tween(240, easing = FastOutSlowInEasing), label = "tabs")
-        Box(Modifier.fillMaxSize().zIndex(1f).graphicsLayer { alpha = 1f - up.value / ROOM_112 }.offset { IntOffset(0, -up.value.roundToPx()) }) { Head(vm, focused) }
+        Box(Modifier.fillMaxSize().zIndex(1f).graphicsLayer { alpha = 1f - up.value / ROOM_112 }.offset { IntOffset(0, -up.value.roundToPx()) }) { if (NuvioCLiveNav.SPLIT) Head132(vm, focused) else Head(vm, focused) }
         Box(Modifier.fillMaxSize().offset { IntOffset(0, -up.value.roundToPx()) }) {
             when (tab) {
                 NuvioCLiveNav.CHANNELS -> if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) Channels114(vm, focused, config.favourites) else Channels(vm, focused, config.favourites)
@@ -311,8 +320,8 @@ private fun BoxScope.Head(vm: NuvioCLiveViewModel, focused: Boolean) {
 
 /** Round 112: focused = white with dark words, like every other pill in the app. */
 @Composable
-internal fun LivePill(text: String, on: Boolean, focused: Boolean, plain: Boolean = false, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, veil: Boolean = false) = Row( // [veil] round 131: over a picture
-    Modifier.height(29.dp).clip(RoundedCornerShape(50)).background(when { focused -> Color.White; veil && on -> Color(0x33FFFFFF); veil && !plain -> Color(0x6105070A); on -> Color(0xFF2B2F36); plain -> Color.Transparent; else -> NuvioTheme.colors.BackgroundCard }).padding(horizontal = if (icon != null) 12.dp else 14.dp),
+internal fun LivePill(text: String, on: Boolean, focused: Boolean, plain: Boolean = false, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, veil: Boolean = false, bare: Boolean = false) = Row( // [veil] round 131: over a picture; [bare] round 132: the line draws the white itself
+    Modifier.height(29.dp).clip(RoundedCornerShape(50)).background(when { focused -> if (bare) Color.Transparent else Color.White; veil && on -> Color(0x33FFFFFF); veil && !plain -> Color(0x6105070A); on -> Color(0xFF2B2F36); plain -> Color.Transparent; else -> NuvioTheme.colors.BackgroundCard }).padding(horizontal = if (icon != null) 12.dp else 14.dp),
     verticalAlignment = Alignment.CenterVertically
 ) {
     if (icon != null) Icon(icon, null, Modifier.padding(end = 6.dp).size(15.dp), tint = if (focused) Color(0xFF111215) else if (veil) Color.White else NuvioTheme.colors.TextSecondary)
@@ -339,20 +348,26 @@ internal fun LivePlaylistButton(on: Boolean, modifier: Modifier) {
 // ---- Channels ----
 
 @Composable
-internal fun LiveGroups(vm: NuvioCLiveViewModel, on: Boolean, modifier: Modifier, visible: Int) =
+internal fun LiveGroups(vm: NuvioCLiveViewModel, on: Boolean, modifier: Modifier, visible: Int, wide: Dp? = null) = // [wide] round 132 LIVE_GLIDE_132: how wide a row is, for the ring that travels
+    if (wide != null && com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) {
+        val lit by androidx.compose.runtime.rememberUpdatedState(on)
+        val slim = com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125
+        val ring = remember { LiveRing(10.dp) { if (lit) LiveSpot(vm.pos.group.toFloat(), 4.dp, wide, if (slim) 34.dp else 37.dp) else null } }
+        LiveList({ vm.pos.group }, vm.groups.size, if (slim) 37.dp else 41.dp, visible, modifier, id = { vm.groups.getOrNull(it)?.name ?: it }, ring = ring, clip = true) { i -> GroupRow(vm, i, on, ringed = true) }
+    } else
     LiveList({ vm.pos.group }, vm.groups.size, if (com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125) 37.dp else 41.dp, visible, modifier, id = { vm.groups.getOrNull(it)?.name ?: it }) { i -> GroupRow(vm, i, on) }
 
 @Composable
-private fun GroupRow(vm: NuvioCLiveViewModel, i: Int, on: Boolean) {
+private fun GroupRow(vm: NuvioCLiveViewModel, i: Int, on: Boolean, ringed: Boolean = false) {
     val g = vm.groups.getOrNull(i) ?: return
     val here by remember(i) { derivedStateOf { i == vm.pos.group } }
-    LiveGroupRow(g, here, on, slim = com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125)
+    LiveGroupRow(g, here, on, slim = com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125, ringed = ringed)
 }
 
 /** Round 112: wider and bolder, the same on the page, in the player and when picking for Multiview. */
 @Composable
-internal fun LiveGroupRow(g: LiveGroup, here: Boolean, on: Boolean, slim: Boolean = false) = Row(
-    Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(if (slim) 34.dp else 37.dp).liveCard(here && on, if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) 10.dp else 7.dp, when { here && on -> NuvioTheme.colors.FocusBackground; here -> Color(0xFF2B2F36); else -> Color.Transparent }).padding(horizontal = 12.dp),
+internal fun LiveGroupRow(g: LiveGroup, here: Boolean, on: Boolean, slim: Boolean = false, ringed: Boolean = false) = Row( // [ringed] round 132: the list draws the ring
+    Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(if (slim) 34.dp else 37.dp).liveCard(here && on && !ringed, if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) 10.dp else 7.dp, when { here && on -> NuvioTheme.colors.FocusBackground; here -> Color(0xFF2B2F36); else -> Color.Transparent }).padding(horizontal = 12.dp),
     verticalAlignment = Alignment.CenterVertically
 ) {
     val color = if (here) NuvioTheme.colors.TextPrimary else Color(0xFFC6CBD3)
@@ -626,9 +641,10 @@ private fun LaterGame(vm: NuvioCLiveViewModel, g: LiveGame, on: Boolean, hide: B
 private fun GameMenu(vm: NuvioCLiveViewModel, g: LiveGame, hide: Boolean, mine: Set<String>, onPlay: (LiveChannel, Int?) -> Unit, onWrong: () -> Unit, onMulti: (LiveChannel) -> Unit, onDismiss: () -> Unit) {
     val channels = vm.gameChannels[g.id].orEmpty()
     val options = buildList {
+        if (com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132 && g.state == "pre") add(LiveOption(if (vm.hasBell(g.start, g.title)) "Remove reminder" else "Remind me") { vm.bell(g.start, g.title, channels.firstOrNull()?.key.orEmpty()) })
         if (g.live || g.state == "pre") channels.forEach { ch -> add(LiveOption(ch.name, ch.versions.joinToString(", ") { it.label.ifEmpty { "Standard" } } + " \u00B7 " + ch.group) { onPlay(ch, null) }) }
         channels.firstOrNull()?.let { if (g.live) add(LiveOption("Add to Multiview") { onMulti(it) }) }
-        if (g.state == "pre") add(LiveOption(if (vm.hasBell(g.start, g.title)) "Remove reminder" else "Remind me") { vm.bell(g.start, g.title, channels.firstOrNull()?.key.orEmpty()) })
+        if (!com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132 && g.state == "pre") add(LiveOption(if (vm.hasBell(g.start, g.title)) "Remove reminder" else "Remind me") { vm.bell(g.start, g.title, channels.firstOrNull()?.key.orEmpty()) })
         listOfNotNull(g.first, g.second).takeIf { g.away != null }?.forEach { t -> add(LiveOption(if (t.name in mine) "Stop following ${t.short}" else "Follow ${t.short}") { vm.follow(t.name) }) }
         if (g.state != "post") add(LiveOption(if (channels.isEmpty()) "Pick the channel" else "Wrong channel?", "The choice is remembered for ${g.home.short}", keepOpen = true) { onWrong() })
     }

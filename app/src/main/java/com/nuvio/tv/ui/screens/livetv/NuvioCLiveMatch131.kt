@@ -172,7 +172,8 @@ private fun BoxScope.Words(vm: NuvioCLiveViewModel, g: LiveGame, hide: Boolean) 
     }
     val channels = vm.gameChannels[g.id].orEmpty()
     val key = gameKey131(vm, g)
-    val words = when (key) {
+    val new = com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132 // round 132: OK opens the game's channels
+    val words = if (new && key == GameKey.WATCH) "Watch" else if (new && key == GameKey.REMIND) "Reminder and channels" else when (key) {
         GameKey.WATCH -> "Watch on ${channels.first().name}"
         GameKey.SEARCHING -> "Finding the channel"
         GameKey.PICK -> "Pick the channel"
@@ -180,6 +181,8 @@ private fun BoxScope.Words(vm: NuvioCLiveViewModel, g: LiveGame, hide: Boolean) 
         GameKey.NOTHING -> return
     }
     val beside = when {
+        new && key == GameKey.WATCH -> if (channels.size == 1) "On ${channels.first().name}" else "${channels.size} of your channels show it"
+        new && key == GameKey.REMIND && vm.hasBell(g.start, g.title) -> "Reminder set"
         key == GameKey.WATCH && channels.size > 1 -> if (channels.size == 2) "or 1 more channel, hold OK" else "or ${channels.size - 1} more channels, hold OK"
         key == GameKey.REMIND && channels.isNotEmpty() -> "On ${channels.first().name}"
         key == GameKey.PICK -> "Not found on your channels"

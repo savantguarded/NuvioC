@@ -63,6 +63,7 @@ internal fun nuvioCPageOffered(route: String): Boolean = when (route) {
     Screen.Concierge.route -> NuvioCFeatures.CONCIERGE_109
     Screen.Explore.route -> NuvioCFeatures.EXPLORE
     Screen.LiveTv.route -> NuvioCFeatures.LIVE_TV_111
+    Screen.Sports.route -> NuvioCFeatures.LIVE_TV_111 && com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.SPLIT
     Screen.Calendar.route -> NuvioCFeatures.LIBRARY_CALENDAR
     Screen.Activity.route -> NuvioCFeatures.ACTIVITY
     Screen.Taste.route -> NuvioCFeatures.TASTE_PAGE
@@ -77,6 +78,7 @@ internal fun nuvioCPageName(route: String): String = stringResource(
         Screen.Explore.route -> R.string.nuvio_c_explore_title
         Screen.Discover.route -> R.string.nav_discover
         Screen.LiveTv.route -> R.string.nuvio_c_live_tv
+        Screen.Sports.route -> R.string.nuvio_c_sports132
         Screen.Library.route -> R.string.nav_library
         Screen.Calendar.route -> R.string.nav_calendar
         Screen.Activity.route -> R.string.nuvio_c_activity
@@ -100,6 +102,7 @@ internal fun NuvioCPageOrderRow122(calendar: CalendarSettingsViewModel = hiltVie
         if (!exploreConfig.menuVisible) add(Screen.Explore.route)
         if (!concierge.menu) add(Screen.Concierge.route)
         if (!live.menu) add(Screen.LiveTv.route)
+        if (!live.sportsMenu) add(Screen.Sports.route)
         if (!activity) add(Screen.Activity.route)
     }
     Page(hidden) { open = false }

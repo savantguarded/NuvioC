@@ -163,7 +163,7 @@ internal fun BoxScope.Channels114(vm: NuvioCLiveViewModel, focused: Boolean, fav
         val onPick by remember { derivedStateOf { vm.pos.zone == Zone.PICK } }
         LivePlaylistButton(focused && onPick, Modifier.offset(x = SIDE, y = UNDER).width(GROUP_W125))
     }
-    LiveGroups(vm, focused && inGroups, Modifier.offset(x = SIDE - 4.dp, y = UNDER - 4.dp + drop).width(GROUP_W125 + 8.dp).height(361.dp - drop).clipToBounds(), (if (away) 8 else 7) - (if (NuvioCLiveNav.PICKS && !WIDE) 1 else 0))
+    LiveGroups(vm, focused && inGroups, Modifier.offset(x = SIDE - 4.dp, y = UNDER - 4.dp + drop).width(GROUP_W125 + 8.dp).height(361.dp - drop).then(if (com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) Modifier else Modifier.clipToBounds()), (if (away) 8 else 7) - (if (NuvioCLiveNav.PICKS && !WIDE) 1 else 0), wide = GROUP_W125)
     val x = LIST_X125
     if (vm.rows.isEmpty()) {
         val special by remember { derivedStateOf { vm.groups.getOrNull(vm.pos.group)?.special != null } }
@@ -237,7 +237,7 @@ internal fun BoxScope.Guide114(vm: NuvioCLiveViewModel, focused: Boolean) {
         val drop = if (NuvioCLiveNav.PICKS) 44.dp else 0.dp
         val less = if (NuvioCLiveNav.PICKS) 1 else 0
         if (NuvioCLiveNav.PICKS) LivePlaylistButton(focused && onPick, Modifier.offset { IntOffset((SIDE - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), UNDER.roundToPx()) }.width(GROUPS_W - 8.dp))
-        LiveGroups(vm, focused && inPanel && !onPick, Modifier.offset { IntOffset((SIDE - 4.dp - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), (UNDER - 4.dp + drop).roundToPx()) }.width(GROUPS_W).height(361.dp - drop).clipToBounds(), (if (away) 8 else 7) - (if (WIDE) 0 else less))
+        LiveGroups(vm, focused && inPanel && !onPick, Modifier.offset { IntOffset((SIDE - 4.dp - (GROUPS_W + SIDE) + (GROUPS_W + SIDE) * (over.value / (GROUPS_W + 8.dp))).roundToPx(), (UNDER - 4.dp + drop).roundToPx()) }.width(GROUPS_W).height(361.dp - drop).then(if (com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) Modifier else Modifier.clipToBounds()), (if (away) 8 else 7) - (if (WIDE) 0 else less), wide = GROUPS_W - 8.dp)
     }
     Box(Modifier.fillMaxSize().offset { IntOffset(over.value.roundToPx(), 0) }) {
         if (com.nuvio.tv.NuvioCFeatures.LIVE_GUIDE_DAY_129) { // round 129: the day shown; OK goes to another
@@ -252,7 +252,7 @@ internal fun BoxScope.Guide114(vm: NuvioCLiveViewModel, focused: Boolean) {
         val nowAt = TIMES114 + HALF114 * ((vm.now - floor).toFloat() / NuvioCLiveRules.HALF_HOUR)
         if (nowOn) Box(Modifier.offset(x = nowAt, y = UNDER + 21.dp).width(1.dp).height(340.dp).background(NuvioTheme.colors.Secondary))
         val lit by androidx.compose.runtime.rememberUpdatedState(focused)
-        val ring = if (!com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_119) null else remember { LiveRing(9.dp, acrossOnly = true) { if (lit && vm.pos.zone == Zone.LIST) guideSpot119(vm) else null } }
+        val ring = if (!com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_119) null else remember { LiveRing(9.dp, acrossOnly = !com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) { if (lit && vm.pos.zone == Zone.LIST) guideSpot119(vm) else null } }
         com.nuvio.tv.ui.components.NuvioCWaitGroup119 {
             LiveList({ vm.pos.row }, vm.rows.size, if (WIDE) 38.dp else 47.dp, if (WIDE) (if (away) 8 else 7) else if (away) 7 else 6, Modifier.offset(y = UNDER + 21.dp).fillMaxWidth().height(340.dp), id = { vm.rows.getOrNull(it)?.key ?: it }, ring = ring, clip = true) { i -> GuideRow114(vm, i, focused, floor) }
         }

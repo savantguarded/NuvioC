@@ -178,11 +178,11 @@ fun CollectionRowSection(
             }
         }
 
-        CompositionLocalProvider(LocalBringIntoViewSpec provides horizontalBringIntoViewSpec) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides horizontalBringIntoViewSpec) { NuvioCGlideOn132(NuvioTheme.spacing.xxxl) { // [fork] round 132
             LazyRow(
                 state = listState,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxWidth().nuvioCGlideExit132()
                     .focusRequester(rowFocusRequester)
                     .focusRestorer {
                         val visibleIndices = listState.layoutInfo.visibleItemsInfo.map { it.index }
@@ -236,7 +236,7 @@ fun CollectionRowSection(
                     )
                 }
             }
-        } // CompositionLocalProvider
+        } } // CompositionLocalProvider
     }
 }
 
@@ -274,7 +274,7 @@ private fun FolderCard(
 
     Card(
         onClick = onClick,
-        modifier = modifier
+        modifier = Modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(posterCardStyle.focusedBorderWidth), shape).then(modifier) // [fork] round 132
             .width(tileWidth)
             .height(tileHeight)
             .focusRequester(focusRequester)
@@ -288,12 +288,12 @@ private fun FolderCard(
             focusedContainerColor = NuvioTheme.colors.BackgroundCard
         ),
         border = CardDefaults.border(
-            focusedBorder = Border(
+            focusedBorder = if (nuvioCGlideCards108) Border.None else Border( // [fork] round 132
                 border = NuvioTheme.focusRing.border(posterCardStyle.focusedBorderWidth),
                 shape = shape
             )
         ),
-        scale = CardDefaults.scale(focusedScale = posterCardStyle.focusedScale),
+        scale = CardDefaults.scale(focusedScale = if (nuvioCGlideCards108) 1f else posterCardStyle.focusedScale),
         glow = nuvioCPosterCardGlow(fallback = cardGlow) // [fork] round 51 poster_glow: accent halo on collections too
     ) {
         Box(

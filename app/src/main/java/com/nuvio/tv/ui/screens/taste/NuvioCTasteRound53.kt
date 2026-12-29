@@ -26,6 +26,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import com.nuvio.tv.ui.components.nuvioCGlideCard108
+import com.nuvio.tv.ui.components.nuvioCGlideCards108
+import com.nuvio.tv.ui.components.nuvioCGlideExit132
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -315,12 +318,12 @@ internal fun NuvioCTasteTabsV2(
         }
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = nuvioCFade.value }.padding(start = 40.dp, end = 40.dp, top = if (V106) 20.dp else 18.dp, bottom = if (V106) 14.dp else 20.dp), verticalArrangement = Arrangement.spacedBy(if (V106) 12.dp else 14.dp)) {
             if (V106) { // [fork] round 106: the page title with the range on the right, the tabs on their own row, as Library
-                Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.fillMaxWidth().height(42.dp), contentAlignment = Alignment.CenterStart) { Row(Modifier.fillMaxWidth().then(if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_LINE_132) Modifier else Modifier.height(42.dp)), verticalAlignment = Alignment.CenterVertically) { // [fork] round 132: title, month and pills on one line of text
                     Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_insights), style = LocalTasteTitle108.current ?: MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = if (V107) NuvioTheme.colors.TextPrimary else Color.White, maxLines = 1, modifier = Modifier.alignByBaseline())
                     if (V107 && !empty) Text(nuvioCRangeName, style = MaterialTheme.typography.bodyLarge, color = NuvioTheme.colors.TextSecondary, maxLines = 1, modifier = Modifier.padding(start = 16.dp).alignByBaseline())
                     Spacer(Modifier.weight(1f))
-                    scopePills()
-                }
+                    if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_LINE_132) Box(Modifier.alignByBaseline()) { scopePills() } else scopePills()
+                } }
                 Row(
                     Modifier.fillMaxWidth().height(32.dp)
                         // [fork] round 107: Up from anywhere on the page lands on the open tab, not on whichever tab is nearest (Top show went to Wrapped)
@@ -431,6 +434,12 @@ private fun Pill53(label: String, selected: Boolean, accent: Color, modifier: Mo
                 else Border(NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(50))
         )
     ) {
+        if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_LINE_132 && label.endsWith("\u25BE")) { // [fork] round 132: the arrow as a drawing; as a letter it came from another font and pushed the words down
+            Row(Modifier.padding(start = 15.dp, end = 12.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(label.dropLast(1).trimEnd(), style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal, maxLines = 1, softWrap = false)
+                androidx.tv.material3.Icon(com.nuvio.tv.ui.screens.livetv.NuvioCLiveIcons.down, null, Modifier.size(12.dp))
+            }
+        } else
         Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
             modifier = Modifier.padding(horizontal = 15.dp, vertical = 7.dp), maxLines = 1, softWrap = false)
     }
@@ -1161,7 +1170,7 @@ private fun Discover53(
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (row != null) {
                     Heading53(row.title, C_TEAL)
-                    LazyRow(state = viewModel.discoverListState, horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)) {
+                    com.nuvio.tv.ui.components.NuvioCGlideOn132(4.dp) { LazyRow(state = viewModel.discoverListState, modifier = Modifier.nuvioCGlideExit132(), horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)) {
                         itemsIndexed(row.items, key = { _, it -> "t:" + it.id }) { i, item ->
                             val key = "t:" + item.id
                             val last = i == row.items.lastIndex
@@ -1186,7 +1195,7 @@ private fun Discover53(
                                 onOpenTitle(item.id, item.type)
                             }
                         }
-                    }
+                    } } // [fork] round 132
                 } else Center53("Picks appear after a few more titles")
             }
         }
@@ -1257,12 +1266,12 @@ private fun Poster53(item: com.nuvio.tv.data.nuvioc.NuvioCTasteShelfItem, accent
     Column(Modifier.width(w), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Card(
             onClick = onClick,
-            modifier = modifier.width(w).height(if (com.nuvio.tv.NuvioCFeatures.TASTE_V58) 170.dp else if (v3) 156.dp else 138.dp).onFocusChanged { focused = it.isFocused },
+            modifier = Modifier.nuvioCGlideCard108(BorderStroke(if (v3) 3.dp else 2.dp, if (v3) accent else Color.White), RoundedCornerShape(10.dp), glow = true).then(modifier).width(w).height(if (com.nuvio.tv.NuvioCFeatures.TASTE_V58) 170.dp else if (v3) 156.dp else 138.dp).onFocusChanged { focused = it.isFocused },
             shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
             scale = CardDefaults.scale(focusedScale = 1f),
-            border = CardDefaults.border(focusedBorder = Border(BorderStroke(if (v3) 3.dp else 2.dp, if (v3) accent else Color.White), shape = RoundedCornerShape(10.dp))),
+            border = CardDefaults.border(focusedBorder = if (nuvioCGlideCards108) Border.None else Border(BorderStroke(if (v3) 3.dp else 2.dp, if (v3) accent else Color.White), shape = RoundedCornerShape(10.dp))),
             colors = CardDefaults.colors(containerColor = C_INNER),
-            glow = com.nuvio.tv.ui.components.nuvioCPosterCardGlow() // [fork] round 53 poster_glow_everywhere
+            glow = if (nuvioCGlideCards108) CardDefaults.glow() else com.nuvio.tv.ui.components.nuvioCPosterCardGlow() // [fork] round 53 poster_glow_everywhere; round 132: the gliding ring has its own
         ) {
             if (item.poster != null) {
                 val r = remember(item.poster) { ImageRequest.Builder(context).data(item.poster).size(184, 276).build() }

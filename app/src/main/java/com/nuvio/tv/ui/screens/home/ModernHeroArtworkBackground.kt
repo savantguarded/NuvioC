@@ -118,7 +118,8 @@ internal fun ModernHeroArtworkBackground(
     source: HeroArtworkSource,
     spec: ArtworkBackgroundSpec,
     startInset: Dp,
-    bgColor: Color
+    bgColor: Color,
+    nuvioCAlpha: (() -> Float)? = null // [fork] round 132 FEATURED_GROUND_132: 0 while the carousel is up, whose own colours are behind the rows then
 ) {
     val context = LocalContext.current
     val loader = remember(context, spec, bgColor) { ArtworkPaletteLoader(context, spec, bgColor) }
@@ -155,7 +156,8 @@ internal fun ModernHeroArtworkBackground(
             .graphicsLayer()
             .drawBehind {
                 if (trailerController?.isDrawing(painter) == true) return@drawBehind
-                with(painter) { drawFrame(startInset = startInset.toPx()) }
+                val nuvioCNow = nuvioCAlpha?.invoke() ?: 1f
+                if (nuvioCNow > 0f) with(painter) { drawFrame(startInset = startInset.toPx(), alpha = nuvioCNow) }
             }
     )
 }

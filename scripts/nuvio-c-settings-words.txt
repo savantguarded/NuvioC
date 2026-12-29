@@ -1,0 +1,439 @@
+# Nuvio C round 132 SETTINGS_WORDS_132: the wording of every settings row, plain and in one style: sentence case, one short
+# sentence, no full stop at the end. name | text. scripts/nuvio-c-wording.py puts official's into nuvio_c_wording.xml; ours are
+# in our own strings files already and are listed there, not here.
+layout_fullscreen_hero_backdrop | Full-screen background
+layout_fullscreen_hero_backdrop_sub | Fills the whole screen with the title\'s artwork
+layout_classic_focus_gradient | Artwork colours behind the page
+layout_classic_focus_gradient_sub | Blends the focused title\'s colours into the right side of Home
+layout_search_classic_focus_gradient_sub | Blends the focused title\'s colours into the right side of Search
+layout_show_hero | Featured carousel
+layout_show_hero_sub | Shows large rotating titles at the top of Home
+layout_hero_catalogs | Carousel catalogs
+layout_hero_catalogs_sub | Where the carousel\'s titles come from
+layout_follow_home | Same layout as Home
+layout_follow_home_sub | Search looks the way Home does
+layout_poster_labels | Titles under posters
+layout_modern_poster_labels_sub | Shows the title and year in Home rows
+layout_poster_labels_sub | Shows titles in rows, grids and See all
+layout_addon_name | Add-on name on rows
+layout_addon_name_sub | Shows which add-on a row comes from
+layout_catalog_type | Type on row names
+layout_catalog_type_sub | Adds Movie or Show after a row\'s name
+layout_hide_unreleased | Hide unreleased titles
+layout_hide_unreleased_sub | Leaves out films and shows that are not out yet
+layout_overall_ratings | Ratings on Home
+layout_overall_ratings_sub_on | IMDb and TMDB scores are shown
+layout_overall_ratings_sub_off | IMDb and TMDB scores are hidden
+layout_hero_description_auto_scroll | Scroll long descriptions
+layout_hero_description_auto_scroll_sub | Moves the text slowly instead of cutting it off
+layout_cw_enabled | Show Continue Watching
+layout_cw_enabled_sub | A row on Home with what you started
+layout_use_episode_thumbnails_cw | Episode pictures
+layout_use_episode_thumbnails_cw_sub | Uses the picture of the episode instead of the show
+layout_use_episode_thumbnails_calendar | Episode pictures in the Calendar
+layout_use_episode_thumbnails_calendar_sub | Uses the picture of the episode instead of the show
+layout_blur_cw_next_up | Blur in Continue Watching
+layout_blur_cw_next_up_sub | Blurs pictures of episodes you have not seen
+layout_blur_calendar | Blur in the Calendar
+layout_blur_calendar_sub | Blurs pictures of episodes you have not seen
+layout_next_up_furthest_episode | Continue from the furthest episode
+layout_next_up_furthest_episode_sub | Turn off when you are rewatching a show
+layout_show_unaired_next_up | Upcoming episodes
+layout_show_unaired_next_up_sub | Keeps a show in the row before its next episode is out
+layout_show_premieres_in_cw | New shows from your library
+layout_show_premieres_in_cw_sub | Adds the first episode of a show you saved
+layout_cw_click_action | When you press OK
+layout_cw_click_action_sub | What a card in the row opens
+layout_cw_click_stream | Play
+layout_cw_click_details | Open details
+layout_cw_click_details_upcoming | Details for upcoming episodes only
+layout_cw_click_stream_desc | Resumes, or lets you pick a source
+layout_cw_click_details_desc | Opens the title\'s page
+layout_cw_click_details_upcoming_desc | Opens the page for episodes that are not out yet, plays the rest
+layout_cw_sort_mode | Sort by
+layout_cw_sort_mode_sub | The order of the cards
+layout_cw_sort_default | Newest first
+layout_cw_sort_default_desc | What you watched last comes first
+layout_cw_sort_streaming | Ready to watch first
+layout_cw_sort_streaming_desc | Upcoming episodes stand at the end
+layout_cw_sort_split_upcoming | Upcoming in its own row
+layout_cw_sort_split_upcoming_desc | Episodes that are not out yet get a separate row
+layout_expand_poster | Expand the focused poster
+layout_expand_poster_sub | Turns it into a wide picture after a short wait
+layout_expand_delay | Wait before it expands
+layout_expand_delay_sub | How long the focus rests on a poster first
+layout_autoplay_trailer | Trailers on Home
+layout_autoplay_trailer_sub | Plays the focused title\'s trailer
+layout_autoplay_trailer_expanded | Trailers in expanded posters
+layout_autoplay_trailer_expanded_sub | Plays the trailer inside the wide picture
+layout_trailer_muted | Mute these trailers
+layout_trailer_muted_sub_preview | Plays trailers on Home without sound
+layout_trailer_muted_sub_expanded | Plays trailers in posters without sound
+layout_trailer_continue_in_details | Continue on the details page
+layout_trailer_continue_in_details_sub | The trailer keeps playing when you open the title
+layout_trailer_location | Where trailers play on Home
+layout_trailer_location_sub | In the poster or in the large picture
+layout_trailer_expanded_card | In the poster
+layout_trailer_hero_media | In the large picture
+layout_trailer_hero_media_no_expand | In the large picture, posters stay as they are
+layout_card_width | Poster size
+layout_card_radius | Rounded corners
+layout_landscape_posters | Wide posters
+layout_landscape_posters_sub | Uses wide pictures in every row
+layout_always_show_landscape_clearlogo | Backdrop with logo on wide posters
+layout_always_show_landscape_clearlogo_sub | Used instead of the wide picture an add-on sends
+layout_show_library_badge | Mark titles in your library
+layout_show_library_badge_sub | Puts a bookmark on their posters
+layout_custom_poster_qr | Set up from your phone
+layout_custom_poster_clear | Remove custom posters
+layout_custom_poster_description | Takes posters from another service; where it has none, the original stays
+settings_card_depth_enabled | Depth on pictures
+settings_card_depth_description | Adds a lit top edge and a soft shine to picture cards
+settings_card_depth_edge | Edge light
+settings_card_depth_sheen | Shine
+settings_card_depth_edge_coverage | Length of the edge light
+settings_card_depth_fine_tune | Fine-tune
+settings_card_depth_fine_tune_hint_tv | Left and Right change each value
+layout_episode_options_overlay | Background when you hold OK
+layout_episode_options_overlay_sub | What stands behind an episode\'s options
+layout_random_episode_sub | A button that plays a random episode of a show
+random_episode_title | Shuffle
+layout_season_posters | Season posters
+layout_season_posters_sub | Shows seasons as posters instead of text
+layout_blur_unwatched | Blur on the details page
+layout_blur_unwatched_sub | Blurs pictures of episodes you have not seen
+layout_episode_ratings | Ratings on episodes
+layout_episode_ratings_sub | Shown, hidden, or hidden until you have watched
+layout_prefer_external_meta | Prefer your information add-on
+layout_prefer_external_meta_sub | Used instead of what the row\'s own add-on sends
+layout_show_full_release_date | Full release date
+layout_show_full_release_date_sub | Shows day and month for films, not only the year
+audio_autoplay_trailers | Play trailers automatically
+audio_autoplay_trailers_sub | On the details page and after a title ends
+layout_trailer_play_in_background | Play behind the page
+layout_trailer_play_in_background_sub | The trailer takes the place of the picture
+layout_trailer_pause_on_scroll | Pause while scrolling
+layout_trailer_pause_on_scroll_sub | Stops when you go down and goes on at the top
+audio_trailer_delay | Wait before a trailer plays
+layout_trailer_button | Trailer button
+layout_trailer_button_sub | Shown on the details page when there is a trailer
+layout_trailer_4k | Trailers in 4K
+layout_trailer_4k_sub | Needs much more memory, best left off on TVs with 2 GB
+layout_trailer_subtitles | Subtitles on trailers
+layout_trailer_subtitles_sub | In your subtitle language when there are any
+settings_stream_size_badges_title | File size
+settings_stream_size_badges_description | Shows how large each source is
+settings_stream_badge_position_title | Badge position
+settings_stream_badge_urls_title | Badge packs
+settings_stream_badges_in_player_title | Quality badges in the player
+settings_stream_badges_in_player_description | Shows what is playing, such as 2160p or Atmos, under the title
+settings_stream_player_badges_title | Badge pack in the player
+settings_stream_addon_logo_title | Add-on logo
+settings_stream_addon_logo_description | Shows which add-on each source comes from
+layout_background_mode | Background colour
+layout_background_mode_sub | How the artwork colours the page
+layout_background_mode_normal_desc | The app\'s own plain background
+layout_background_mode_cinematic_desc | A soft blur of the artwork behind the page
+layout_background_mode_dominant_color | Main colour
+layout_background_mode_dominant_color_desc | One colour, taken from the artwork
+layout_modern_sidebar_blur_sub | What you see through the sidebar
+layout_modern_sidebar_blur_none_desc | Plain, without blur
+layout_modern_sidebar_blur_dark_desc | Blurs the page behind it and darkens it
+layout_modern_sidebar_blur_light_desc | Brighter, shows more of the page
+playback_default_player | Player
+playback_internal_player_engine | Playback engine
+playback_auto_switch_internal_player_on_error | Try the other engine if one fails
+playback_auto_switch_internal_player_on_error_sub | Switches between ExoPlayer and mpv when a video won\'t start
+playback_auto_switch_internal_player_blocked_by_fallback | Turn off Try another source to use this
+playback_release_decoder_on_background | Free the video decoder when you leave the app
+playback_release_decoder_on_background_sub | Turn on if a video won\'t play after you come back to the app
+playback_external_forward_subtitles | Send subtitles to the external player
+playback_external_forward_subtitles_sub | Passes on subtitles in your language from your add-ons
+playback_external_send_skip_segments | Send skip times to the external player
+playback_external_send_skip_segments_sub | Only some players can use them
+playback_skip_intro | Skip button
+playback_skip_intro_sub | Offers to skip intros, recaps and credits
+auto_skip_intro | Skip intros automatically
+auto_skip_intro_sub | Includes anime openings
+auto_skip_recap | Skip recaps automatically
+auto_skip_recap_sub | The \"previously on\" part
+auto_skip_outro | Skip endings automatically
+auto_skip_outro_sub | Includes anime endings
+auto_skip_movie_credits | Skip film credits automatically
+auto_skip_movie_credits_sub | Scenes after the credits are kept
+playback_loading_overlay | Loading screen
+playback_loading_overlay_sub | Shown until the picture is there
+playback_show_loading_status | Loading steps
+playback_show_loading_status_sub | Says what the player is doing while it loads
+playback_pause_overlay | Pause screen
+playback_pause_overlay_sub | Shows the title\'s details when you pause for a while
+playback_osd_clock | Clock
+playback_show_clock_sub | Shows the time and when the title ends
+playback_parental_guide | Content warnings
+playback_parental_guide_sub | Shown for a moment when playback starts
+playback_exo_chapters_title | Chapters
+playback_exo_chapters_sub | Marks them on the progress bar so you can jump between them
+playback_chapter_title_title | Chapter names
+playback_chapter_title_sub | Shows the current chapter above the progress bar
+playback_player_internal_desc | The player built into the app
+playback_player_external_desc | Another player app on this TV
+playback_player_ask_desc | Asks which player to use each time
+playback_engine_exoplayer_desc | Works with everything in this app
+playback_engine_mvplayer_desc | Plays some files the other can\'t, still experimental
+playback_player_auto_desc | ExoPlayer for films and shows, mpv for anime
+autoplay_stream_selection | Choosing a source
+autoplay_mode_manual | I choose
+autoplay_mode_manual_desc | Shows the list of sources every time
+autoplay_mode_first | First source
+autoplay_mode_first_desc | Plays the first source in the list
+autoplay_mode_regex | First source that matches the name filter
+autoplay_mode_regex_desc | Plays the first source whose name matches your filter
+autoplay_regex_title | Name filter (regex)
+autoplay_regex_placeholder | No filter set, for example 4K|2160p|Remux
+autoplay_fallback_next_source | Try another source
+autoplay_fallback_next_source_sub | If one fails to start, the next match is tried
+autoplay_fallback_next_source_blocked_by_engine_switch | Turn off Try the other engine to use this
+autoplay_fallback_max_sources | Sources to try
+autoplay_fallback_max_sources_sub | How many more are tried before you see an error
+autoplay_fallback_startup_timeout | Time a source gets to start
+autoplay_fallback_startup_timeout_sub | After this the next one is tried
+autoplay_scope | Look for sources in
+autoplay_scope_addons | Add-ons only
+autoplay_scope_plugins | Plugins only
+autoplay_scope_all_desc | Uses add-ons and plugins
+autoplay_scope_addons_desc | Leaves plugins out
+autoplay_scope_plugins_desc | Leaves add-ons out
+autoplay_allowed_addons | Add-ons to use
+autoplay_all_addons | All add-ons
+autoplay_allowed_plugins | Plugins to use
+autoplay_all_plugins | All plugins
+autoplay_timeout_title | Wait for sources
+autoplay_timeout_sub | How long add-ons get to answer before one is picked
+autoplay_preload_next_episode | Prepare the next episode
+autoplay_preload_next_episode_sub | Finds its sources before the current one ends
+autoplay_reuse_last_link | Use the last source again
+autoplay_reuse_last_link_sub | Plays the source that worked last time for the same title
+autoplay_last_link_cache | Keep the last source for
+autoplay_next_episode | Play the next episode
+autoplay_next_episode_sub | Starts by itself when the current one ends
+autoplay_next_episode_fallback | If the same release isn\'t found
+autoplay_next_episode_fallback_sub | Plays the first source; turned off, it shows the list
+autoplay_threshold_mode | When the next episode is offered
+autoplay_threshold_pct_title | Offer it at
+autoplay_threshold_pct_sub | Used when the credits\' start isn\'t known
+autoplay_threshold_min_title | Offer it before the end
+autoplay_threshold_pct_desc | After this much of the episode, when the credits\' start isn\'t known
+autoplay_threshold_min_desc | This many minutes before the end, when the credits\' start isn\'t known
+still_watching_setting_title | Ask if you are still watching
+still_watching_setting_sub | After several episodes in a row without a key press
+still_watching_threshold_title | Episodes before it asks
+still_watching_threshold_sub | How many play by themselves first
+autoplay_prefer_binge_group | Keep the same release
+autoplay_prefer_binge_group_sub | Plays the next episode from the same source and quality
+autoplay_reuse_binge_group | Remember the release for next time
+autoplay_reuse_binge_group_sub | Also from Continue Watching and the details page
+autoplay_post_play_recommendations | Suggestions at the end
+autoplay_post_play_recommendations_sub | Shows what to watch next when a film or show ends
+autoplay_post_play_movie_threshold | When suggestions appear for films
+autoplay_post_play_movie_threshold_sub | Episodes follow the setting for the next episode
+audio_preferred_lang | Audio language
+sub_secondary_lang | Second choice
+audio_skip_silence | Skip silence
+audio_skip_silence_sub | Jumps over parts without sound
+audio_remember_delay_per_device | Remember the audio delay
+audio_remember_delay_per_device_sub | Kept for each speaker or soundbar
+audio_advanced_warning | Change these only if something doesn\'t sound right
+audio_decoder_priority | Audio decoder
+audio_enable_downmix_title | Mix down to fewer speakers
+audio_enable_downmix_subtitle | Works with the app\'s own decoders only
+audio_number_of_channels | Speakers to mix down to
+audio_maintain_original_audio_on_downmix_title | Keep the original loudness
+audio_maintain_original_audio_on_downmix_subtitle | Turned off, mixed-down sound can be quieter
+audio_downmix_lfe_level | Subwoofer sound in the mix
+audio_downmix_lfe_level_sub | Adds the subwoofer\'s part to the other speakers
+audio_tunneled | Tunneled playback
+audio_tunneled_sub | Lets the TV hardware keep sound and picture in sync
+audio_force_optical_passthrough | Convert to Dolby Digital for optical
+audio_force_optical_passthrough_sub | For soundbars connected by an optical cable
+playback_afr_mode | Match the frame rate
+playback_resolution_matching | Match the resolution
+playback_resolution_matching_sub | Switches the TV to the video\'s resolution
+playback_resolution_matching_unsupported_sub | This TV reports one resolution only, so it may do nothing
+dv7_handling_title | Dolby Vision profile 7
+audio_dv7_preserve_mapping_title | Keep the original Dolby Vision tones
+audio_dv7_preserve_mapping_sub | Takes a little more power for each frame
+audio_dv5_to_dv81_title | Convert Dolby Vision profile 5
+audio_dv5_to_dv81_sub | For TVs that show profile 5 in the wrong colours
+audio_zero_dovi_l5_title | Fix dark bands on the black bars
+audio_zero_dovi_l5_sub | Ignores wrong bar sizes in some Dolby Vision files
+audio_strip_hdr10plus_title | Remove HDR10+
+audio_strip_hdr10plus_sub | For TVs that have trouble with it
+playback_true_black_letterbox | True black bars
+playback_true_black_letterbox_sub | Turn off if a bright line appears on the bars
+audio_mpv_hwdec_title | mpv: hardware decoding
+audio_mpv_hi10p_gnext_sw_title | mpv: software decoding for Hi10P
+audio_mpv_hi10p_gnext_sw_subtitle | Turn on only if Hi10P anime freezes
+sub_preferred_lang | Subtitle language
+sub_use_forced_subtitles | Forced subtitles only
+sub_use_forced_subtitles_desc | For foreign parts, when the audio is already in your language
+sub_show_only_preferred_languages | Hide other languages
+sub_show_only_preferred_languages_desc | Lists subtitles in your languages only
+sub_show_only_preferred_languages_needs_language | Choose a subtitle language first
+sub_appearance | Look of the subtitles
+sub_appearance_desc | Font, colours, background and shadow
+sub_libass | Full styling for anime subtitles
+sub_libass_sub | Shows ASS and SSA subtitles with their own styles and positions
+sub_libass_render_mode | How styled subtitles are drawn
+sub_libass_render_mode_sub | On top of the video or as part of it
+sub_libass_render_mode_tunneled_sub | On top of the video, because tunneled playback is on
+sub_libass_render_scale | Sharpness of styled subtitles
+sub_libass_render_scale_sub | Lower runs smoother when there is a lot on screen
+autosync_setting_title | Sync add-on subtitles
+autosync_setting_description | Matches their timing to the subtitles inside the file
+autosync_tolerance_title | Ignore small differences
+autosync_tolerance_description | Keeps the original timing up to this much
+playback_net_nuvio_performance_mode | Save app memory
+playback_net_nuvio_performance_mode_sub | Keeps the video buffer outside the app\'s own memory
+playback_net_nuvio_performance_mode_not_supported | Not supported on this TV
+playback_buffer_custom | Set the buffer yourself
+playback_buffer_custom_sub | Uses the values below instead of the player\'s own
+playback_buffer_min | Least to load ahead
+playback_buffer_min_sub | The player always tries to have this much ready
+playback_buffer_max | Most to load ahead
+playback_buffer_max_sub | More is steadier on a weak connection but takes more memory
+playback_buffer_initial | Load before starting
+playback_buffer_initial_sub | Less starts faster but may stutter at first
+playback_buffer_after_rebuffer | Load after a stop
+playback_buffer_after_rebuffer_sub | More means fewer stops one after the other
+playback_buffer_back | Keep what was played
+playback_buffer_back_sub | Going back is instant for this long; 0 saves memory
+playback_buffer_managed | Safe memory limit
+playback_buffer_managed_sub | Keeps the buffer to a share this TV can handle
+playback_buffer_target | Memory for the buffer
+playback_buffer_target_sub | The most memory used to load ahead
+playback_buffer_target_managed_hint | Set by the safe memory limit
+playback_buffer_allow_large | Allow more than this TV\'s limit
+playback_buffer_allow_large_sub | Up to 2 GB, and the app may crash
+playback_cache_vod | Keep the video on storage
+playback_cache_vod_sub | Going back needs no new download
+playback_cache_auto_size | Size chosen for you
+playback_cache_auto_size_sub | Depends on the free space on this TV
+playback_cache_vod_size | Space to use
+playback_cache_vod_size_sub | The oldest parts are removed first
+playback_net_custom | Set the connection yourself
+playback_net_custom_sub | Uses the values below instead of one connection
+playback_net_parallel | Several connections at once
+playback_net_parallel_sub | Try this if videos stop although your internet is fast
+playback_net_connection_count | Number of connections
+playback_net_connection_count_sub | More is faster up to a point and takes more memory
+playback_net_chunk_size | Size of each part
+playback_net_chunk_size_sub | Larger parts take more memory
+settings_p2p_hide_stats_subtitle | Leaves out peers, buffer and speed while playing
+settings_p2p_cache_size_description | Space for torrent data, so replays start faster
+ambient_mode_subtitle | Shows artwork from your catalogs when the TV is idle
+ambient_mode_enabled_subtitle | Fills the screen with artwork when no key is pressed
+ambient_mode_timeout | Start after
+ambient_mode_timeout_subtitle | How long without a key press
+ambient_mode_catalogs_subtitle | Up to 3, for the artwork
+ambient_mode_catalogs_default | Same as the carousel
+appearance_color_theme | Accent colour
+appearance_color_theme_subtitle | Used for highlights all over the app
+appearance_amoled_mode | Black background
+appearance_amoled_mode_subtitle | Pure black behind every page
+appearance_amoled_surfaces_mode | Black cards and panels
+appearance_amoled_surfaces_mode_subtitle | Makes them pure black as well
+appearance_settings_style | Settings style
+appearance_settings_style_subtitle | How this Settings screen looks
+appearance_app_icon_and_banner | App icon and banner
+appearance_app_icon_and_banner_subtitle | What you see on the TV\'s home screen
+appearance_font | App font
+appearance_font_subtitle | Used on every page
+appearance_language | App language
+appearance_language_subtitle | Instead of the TV\'s own language
+trakt_library_source_title | Library comes from
+trakt_library_source_subtitle | The service your Library page shows
+trakt_watch_progress_title | Watch progress comes from
+trakt_watch_progress_subtitle | Used to resume and for Continue Watching
+trakt_more_like_this_source_title | More like this comes from
+trakt_more_like_this_source_subtitle | Suggestions on the details page and at the end
+trakt_continue_watching_window | How far back Trakt counts
+trakt_continue_watching_subtitle | Older titles leave Continue Watching
+tracking_trakt_progress_required | Needs Trakt as the source of your watch progress
+tracking_simkl_anime_id_title | Anime IDs (Simkl)
+tracking_simkl_anime_id_subtitle | MyAnimeList and Kitsu count every season as its own title
+settings_tracking_completion_title | Counts as watched at
+settings_tracking_completion_subtitle | How much of a title you need to see
+settings_tracking_rewatch_title | Log rewatches (Simkl)
+settings_tracking_rewatch_subtitle | Counts titles you watch again as a new viewing
+mdblist_library_lists | MDBList lists in the Library
+mdblist_library_lists_description | Choose which of them are shown
+experience_mode_switch_to_essential | Switch to simple settings
+experience_mode_switch_to_essential_subtitle | Shows the important ones only and keeps your values
+advanced_fast_horizontal_navigation | Faster scrolling in rows
+advanced_fast_horizontal_navigation_subtitle | Moves quicker while you hold Left or Right
+advanced_nuvio_focus_scroll | Smooth scrolling
+advanced_nuvio_focus_scroll_subtitle | Uses the app\'s own scrolling instead of Android\'s
+advanced_rgb565 | Lighter pictures
+advanced_rgb565_subtitle | Fewer colours, less memory; the app restarts
+advanced_hardware_bitmaps | Keep pictures in graphics memory
+advanced_hardware_bitmaps_subtitle | Uses less app memory but can stutter on slower TVs
+appearance_startup_splash | Start screen
+appearance_startup_splash_subtitle | Shows the logo after you pick a profile
+advanced_remember_last_profile | Open the last profile
+advanced_remember_last_profile_subtitle | Skips the profile screen when the app starts
+advanced_confirm_exit | Close the app completely
+advanced_confirm_exit_subtitle | Frees memory; press Back twice to leave
+advanced_sentry_reports | Crash reports
+advanced_sentry_reports_subtitle | Sends a report when the app crashes
+advanced_playback_issue_reports | Report buttons in the player
+advanced_playback_issue_reports_subtitle | Shown while playing, on long loading and on errors
+network_speed_test_run | Test your internet speed
+network_speed_test_subtitle | Measures download speed and delay
+stream_test_card_title | Test the last source\'s speed
+advanced_clear_cw_cache | Refresh Continue Watching
+advanced_clear_cw_cache_subtitle | Loads its pictures and titles again
+advanced_clear_cw_cache_done | Done
+dv7_libdovi_mode_row_title | Dolby Vision conversion mode
+tmdb_enable_title | Use TMDB
+tmdb_enable_subtitle | Fills in pictures and information your add-ons don\'t send
+tmdb_modern_home_title | On Home
+tmdb_modern_home_subtitle | For the large picture and focused posters
+tmdb_enrich_continue_watching_title | In Continue Watching
+tmdb_enrich_continue_watching_subtitle | For titles and pictures in the row
+tmdb_language_title | Language of titles and descriptions
+tmdb_language_subtitle | For names, logos and texts from TMDB
+tmdb_artwork_title | Pictures
+tmdb_artwork_subtitle | Logos and backgrounds
+tmdb_basic_info_title | Descriptions
+tmdb_basic_info_subtitle | Also genres and rating
+tmdb_details_subtitle | Length, status, country and language
+tmdb_credits_title | Cast and crew
+tmdb_credits_subtitle | With photos
+tmdb_productions_title | Studios
+tmdb_productions_subtitle | The companies behind a title
+tmdb_networks_title | Networks
+tmdb_networks_subtitle | Channels and streaming services, with logos
+tmdb_episodes_title | Episodes
+tmdb_episodes_subtitle | Names, descriptions, pictures and length
+tmdb_season_posters_title | Season posters from TMDB
+tmdb_season_posters_subtitle | For the seasons on the details page
+tmdb_trailers_title | Trailers from TMDB
+tmdb_trailers_subtitle | For the trailers on the details page
+tmdb_more_like_this_title | Similar titles
+tmdb_more_like_this_subtitle | On the details page and at the end
+tmdb_collections_subtitle | The other parts, in the order they came out
+about_privacy_policy | Privacy policy
+about_privacy_policy_subtitle | What Nuvio does with your data
+about_supporters_contributors_subtitle | The people behind the app and how to help
+about_licenses_attributions | Licences and credits
+about_licenses_attributions_subtitle | Data sources and software used in the app
+about_update_channel_subtitle | Finished versions or early ones
+about_update_banner_title | Tell me about updates
+about_update_banner_subtitle | Shows a banner when a new version is out
+about_update_optimize_install_title | Prepare the update while installing
+about_update_optimize_install_subtitle | Faster first start, but the app closes for about a minute
+about_update_auto_install_subtitle | Downloads and installs while the TV is idle
+about_update_auto_install_notice_title | Tell me after an update
+about_update_auto_install_notice_subtitle | Shows a banner the next time the app opens
+about_check_updates_subtitle | Looks for the latest version now
+profile_manage_button | Manage profiles

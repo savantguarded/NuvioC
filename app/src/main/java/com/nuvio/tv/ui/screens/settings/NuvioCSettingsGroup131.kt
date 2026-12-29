@@ -5,18 +5,17 @@ package com.nuvio.tv.ui.screens.settings
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -31,11 +30,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -67,10 +67,17 @@ internal class Nav131(private val saved: MutableState<String?>, private val trip
     var more by mutableStateOf(false); private set
 
     val left: String? get() = trip.value
+
+    /** Round 132 SETTINGS_HOLD_132: takes the focus while one page makes way for another. Without it the focus fell on the rail, which lit up for a moment. */
+    val hold = FocusRequester()
+    var holding = false
+    @Composable
+    fun Holder() = Box(Modifier.size(1.dp).focusRequester(hold).focusProperties { canFocus = holding }.focusable())
+    private fun keep() { if (com.nuvio.tv.NuvioCFeatures.SETTINGS_HOLD_132) { holding = true; runCatching { hold.requestFocus() } } }
     fun leaveBy(title: String) { trip.value = title }
 
-    fun open(id: String, target: String? = null, more: Boolean = false) { trip.value = null; from = null; this.target = target; this.more = more; saved.value = id; steps++ }
-    fun back() { val now = page ?: return; trip.value = null; from = now; target = null; saved.value = NuvioCSettingsMap131.page(now)?.parent; steps++ }
+    fun open(id: String, target: String? = null, more: Boolean = false) { keep(); trip.value = null; from = null; this.target = target; this.more = more; saved.value = id; steps++ }
+    fun back() { val now = page ?: return; keep(); trip.value = null; from = now; target = null; saved.value = NuvioCSettingsMap131.page(now)?.parent; steps++ }
     /** Another group was chosen on the rail. */
     fun leave() { trip.value = null; saved.value = null; from = null; target = null; steps = 0 }
     fun found() { target = null }
@@ -133,6 +140,7 @@ internal fun NuvioCSettingsGroup131(group: SettingsCategory, nav: Nav131, go: Go
             nav.found()
         }
         entry.requestFocusAfterFrames()
+        nav.holding = false
     }
     val qr = remember { Qr131() }
     CompositionLocalProvider(LocalOpen131 provides { id -> nav.open(id) }, LocalQr131 provides qr) {
@@ -160,8 +168,9 @@ private fun Pages(group: SettingsCategory, nav: Nav131, go: Go131, fresh: Set<An
             CompositionLocalProvider(LocalMarks131 provides Marks131(new = new)) {
                 pages.forEachIndexed { i, page ->
                     key(page.id) {
+                        val set = now[page.id].takeIf { nuvioCSmaller132() } // round 132: what is set stands on the right
                         SettingsActionRow(
-                            title = page.name, subtitle = now[page.id] ?: page.about, onClick = { nav.open(page.id) },
+                            title = page.name, subtitle = if (set != null) null else now[page.id] ?: page.about, value = set, onClick = { nav.open(page.id) },
                             modifier = if (i == focusOn) initial.on().focusRequester(entry) else Modifier
                         )
                     }
@@ -176,13 +185,14 @@ private fun Pages(group: SettingsCategory, nav: Nav131, go: Go131, fresh: Set<An
 private fun now131(group: SettingsCategory): Map<String, String> = when (group) {
     SettingsCategory.C_HOME, SettingsCategory.C_LOOK, SettingsCategory.C_PAGES -> {
         val s by hiltViewModel<LayoutSettingsViewModel>().uiState.collectAsStateWithLifecycle()
-        val layout = when (s.selectedLayout) { HomeLayout.MODERN -> "Modern"; HomeLayout.GRID -> "Grid"; HomeLayout.CLASSIC -> "Classic" }
+        val featured = com.nuvio.tv.ui.screens.home.rememberNuvioCFeaturedSetting().first // round 132: it is Modern with a carousel, so the layout alone doesn't say it
+        val layout = if (featured && s.selectedLayout == HomeLayout.MODERN) "Featured" else when (s.selectedLayout) { HomeLayout.MODERN -> "Modern"; HomeLayout.GRID -> "Grid"; HomeLayout.CLASSIC -> "Classic" }
         mapOf(
-            "home_layout" to layout + if (s.modernHeroFullScreenBackdropEnabled && s.selectedLayout == HomeLayout.MODERN) ", full-screen backdrop" else "",
+            "home_layout" to layout,
             "continue" to if (s.continueWatchingEnabled) "On" + (if (s.useEpisodeThumbnailsInCw) ", episode pictures" else "") else "Off",
             "focused" to if (s.focusedPosterBackdropExpandEnabled) "Expands after ${s.focusedPosterBackdropExpandDelaySeconds} s" else "Doesn't expand",
             "trailers" to if (!s.detailPageTrailerAutoplayEnabled) "Don't play by themselves" else if (s.detailPageTrailerPlayInBackground) "Play in the background after ${s.detailPageTrailerAutoplayDelaySeconds} s" else "Play after ${s.detailPageTrailerAutoplayDelaySeconds} s",
-            "search" to if (s.searchLayoutFollowHome) "Same as Home" else "Its own layout"
+            "spoilers" to listOf(s.blurContinueWatchingNextUp, s.blurUnwatchedEpisodes).count { it }.let { if (it == 0) "Not blurred" else "Blurred" }
         )
     }
     SettingsCategory.C_PLAYER, SettingsCategory.C_SOURCES -> {
@@ -215,12 +225,18 @@ private fun Page(group: SettingsCategory, page: Page131, nav: Nav131, go: Go131,
                 CompositionLocalProvider(LocalPick131 provides pick(context, part, flow = false)) {
                     // the pane puts the focus where it can stand (a row that waits for an account can't take it)
                     val first = initial ?: entry
-                    Box(Modifier.weight(1f).fillMaxWidth().then(if (initial != null) Modifier.focusRequester(entry).focusGroup() else Modifier)) { Pane(part.from, go, first) }
+                    val panels = rememberPanels132()
+                    CompositionLocalProvider(LocalPanels132 provides panels) {
+                        Box(
+                            Modifier.weight(1f).fillMaxWidth().then(if (initial != null) Modifier.focusRequester(entry).focusGroup() else Modifier)
+                                .then(if (panels != null) Modifier.clipToBounds().nuvioCPanelGround132(panels).padding(horizontal = 4.dp) else Modifier)
+                        ) { Pane(part.from, go, first) }
+                    }
                 }
             } else Scrolls131(Modifier.weight(1f), (if (nav.left == null) initial.on() else Modifier).focusRequester(entry)) {
                 page.parts.forEachIndexed { i, part -> key(i) { Part(context, part, go, nav) } }
                 if (page.more.isNotEmpty()) {
-                    SettingsActionRow(title = "Advanced", subtitle = null, value = if (more) "Hide" else "Show", onClick = { more = !more })
+                    SettingsActionRow(title = "Advanced", subtitle = null, value = if (more) "Hide" else "Show", onClick = { more = !more }, modifier = if (nuvioCSmaller132()) Modifier.padding(top = 14.dp) else Modifier)
                     if (more) page.more.forEachIndexed { i, part -> key("more", i) { Part(context, part, go, nav) } }
                 }
             }
@@ -315,7 +331,7 @@ internal fun NuvioCFindSettings131(go: Go131, initial: FocusRequester?, onGo: (N
     }
     val hits = remember(words, all) {
         val q = words.trim()
-        all.filter { (row, name) -> if (q.isEmpty()) row.title in fresh else com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.found(q, if (name.isEmpty()) row.page.name + " " + row.page.about else name) }
+        all.filter { (row, name) -> if (q.isEmpty()) row.title in fresh else com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.found(q, if (name.isEmpty()) row.page.name + " " + row.page.about else name + " " + NuvioCSettingsOld132.names[row.title].orEmpty()) }
             .distinctBy { (row, name) -> name to row.page.id }.take(40)
     }
     Column(Modifier.fillMaxSize()) {
@@ -342,14 +358,14 @@ internal fun NuvioCFindSettings131(go: Go131, initial: FocusRequester?, onGo: (N
 
 internal fun name131(group: SettingsCategory): String = when (group) {
     SettingsCategory.C_FIND -> "Find a setting"
-    SettingsCategory.C_YOU -> "You"
-    SettingsCategory.C_LOOK -> "Look"
-    SettingsCategory.C_HOME -> "Home and menu"
+    SettingsCategory.C_YOU -> "Profiles and account"
+    SettingsCategory.C_LOOK -> "Appearance"
+    SettingsCategory.C_HOME -> "Home and sidebar"
     SettingsCategory.C_PAGES -> "Pages"
     SettingsCategory.C_SOURCES -> "Sources"
     SettingsCategory.C_PLAYER -> "Player"
     SettingsCategory.C_LIVE -> "Live TV"
-    SettingsCategory.C_TRACKING -> "Tracking and ratings"
+    SettingsCategory.C_TRACKING -> "Tracking"
     SettingsCategory.C_SYSTEM -> "System"
     else -> ""
 }
@@ -361,7 +377,7 @@ private fun Head131(above: String?, title: String) = Text(
         if (above != null) withStyle(SpanStyle(color = NuvioTheme.colors.TextSecondary, fontWeight = FontWeight.Normal)) { append("$above / ") }
         append(title)
     },
-    Modifier.padding(start = 6.dp, bottom = 8.dp), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis
+    Modifier.padding(start = 6.dp, bottom = 8.dp), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold).let { if (nuvioCSmaller132()) it.copy(fontSize = 19.sp, lineHeight = 24.sp) else it }, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis
 )
 
 /** The page's rows: room for the ring on every side, and a fade where more follows, so nothing is ever cut. */
@@ -369,14 +385,13 @@ private fun Head131(above: String?, title: String) = Text(
 private fun Scrolls131(modifier: Modifier, inside: Modifier = Modifier, content: @Composable () -> Unit) {
     val scroll = rememberScrollState()
     Box(modifier.fillMaxWidth()) {
-        PickColumn131(Modifier.fillMaxSize().then(inside).focusGroup().verticalScroll(scroll).padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 26.dp)) { content() }
-        Fade131(scroll)
+        val panels = rememberPanels132()
+        CompositionLocalProvider(LocalPanels132 provides panels) {
+            PickColumn131(Modifier.fillMaxSize().then(inside).focusGroup().verticalScroll(scroll).nuvioCPanelGround132(panels).padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 26.dp)) { content() }
+        }
+        NuvioCFades132(scroll)
     }
 }
 
 @Composable
-private fun BoxScope.Fade131(scroll: ScrollState) {
-    val ground = NuvioTheme.colors.Background
-    if (scroll.canScrollBackward) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(20.dp).background(Brush.verticalGradient(listOf(ground, ground.copy(alpha = 0f)))))
-    if (scroll.canScrollForward) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(26.dp).background(Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground))))
-}
+private fun rememberPanels132(): Panels132? = if (nuvioCSmaller132()) remember { Panels132() } else null

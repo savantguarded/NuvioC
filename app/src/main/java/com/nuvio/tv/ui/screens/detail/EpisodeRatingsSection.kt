@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
+import com.nuvio.tv.ui.components.NuvioCGlideOn132
+import com.nuvio.tv.ui.components.nuvioCGlideCard108
+import com.nuvio.tv.ui.components.nuvioCGlideCards108
+import com.nuvio.tv.ui.components.nuvioCGlideExit132
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -165,9 +169,9 @@ fun EpisodeRatingsSection(
                 )
             }
             else -> {
-                LazyRow(
+                NuvioCGlideOn132(com.nuvio.tv.ui.components.nuvioCDetailMargin) { LazyRow(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .fillMaxWidth().nuvioCGlideExit132()
                         .focusRestorer { selectedSeasonRequester }
                         .focusGroup(),
                     contentPadding = PaddingValues(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin, vertical = 6.dp), // [fork] page margin
@@ -183,7 +187,7 @@ fun EpisodeRatingsSection(
 
                         Card(
                             onClick = { selectedSeason = season },
-                            modifier = Modifier
+                            modifier = Modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), RoundedCornerShape(14.dp)) // [fork] round 132
                                 .focusRequester(focusRequester)
                                 .focusProperties {
                                     val upRequester = currentUpFocusRequester
@@ -205,7 +209,7 @@ fun EpisodeRatingsSection(
                                 focusedContainerColor = NuvioTheme.colors.FocusBackground
                             ),
                             border = CardDefaults.border(
-                                focusedBorder = Border(
+                                focusedBorder = if (nuvioCGlideCards108) Border.None else Border( // [fork] round 132
                                     border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
                                     shape = RoundedCornerShape(14.dp)
                                 )
@@ -220,7 +224,7 @@ fun EpisodeRatingsSection(
                             )
                         }
                     }
-                }
+                } } // [fork] round 132
 
                 Text(
                     text = stringResource(R.string.ratings_season_summary, selectedSeason, episodesForSeason.size),
@@ -229,9 +233,9 @@ fun EpisodeRatingsSection(
                     modifier = Modifier.padding(horizontal = com.nuvio.tv.ui.components.nuvioCDetailMargin, vertical = NuvioTheme.spacing.xxs) // [fork] page margin
                 )
 
-                LazyRow(
+                NuvioCGlideOn132(com.nuvio.tv.ui.components.nuvioCDetailMargin) { LazyRow(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .fillMaxWidth().nuvioCGlideExit132()
                         .then(if (isLoading && nuvioCSteady) Modifier.graphicsLayer { alpha = 0.45f } else Modifier) // [fork] round 64c
                         .focusRequester(effectiveRatingsGridFocusRequester)
                         .focusRestorer(firstEpisodeRatingFocusRequester)
@@ -251,7 +255,7 @@ fun EpisodeRatingsSection(
 
                         Card(
                             onClick = { },
-                            modifier = Modifier
+                            modifier = Modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), RoundedCornerShape(14.dp)) // [fork] round 132
                                 .focusProperties {
                                     up = selectedSeasonRequester
                                     val downRequester = currentDownFocusRequester
@@ -270,12 +274,12 @@ fun EpisodeRatingsSection(
                                 focusedContainerColor = episodeRating.chipColor
                             ),
                             border = CardDefaults.border(
-                                focusedBorder = Border(
+                                focusedBorder = if (nuvioCGlideCards108) Border.None else Border( // [fork] round 132
                                     border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
                                     shape = RoundedCornerShape(14.dp)
                                 )
                             ),
-                            scale = CardDefaults.scale(focusedScale = 1.03f)
+                            scale = CardDefaults.scale(focusedScale = if (nuvioCGlideCards108) 1f else 1.03f)
                         ) {
                             Column(
                                 modifier = Modifier
@@ -297,7 +301,7 @@ fun EpisodeRatingsSection(
                             }
                         }
                     }
-                }
+                } } // [fork] round 132
             }
         }
     }

@@ -211,6 +211,7 @@ private fun Pages(calendar: CalendarSettingsViewModel = hiltViewModel(), explore
         Screen.Explore.route -> exploreConfig.menuVisible
         Screen.Concierge.route -> concierge.menu
         Screen.LiveTv.route -> live.menu
+        Screen.Sports.route -> live.sportsMenu
         Screen.Activity.route -> activity
         Screen.Taste.route -> insights
         else -> null
@@ -221,7 +222,8 @@ private fun Pages(calendar: CalendarSettingsViewModel = hiltViewModel(), explore
             Screen.Calendar.route -> calendar.setMenuVisible(to)
             Screen.Explore.route -> explore.setMenuVisible(to)
             Screen.Concierge.route -> NuvioCConciergePrefs.setMenu(context, to)
-            Screen.LiveTv.route -> NuvioCLivePrefs.flag(context, "menu", to)
+            Screen.LiveTv.route -> { NuvioCLivePrefs.flag(context, "sports_menu", live.sportsMenu); NuvioCLivePrefs.flag(context, "menu", to) } // Sports follows it until it has its own answer
+            Screen.Sports.route -> NuvioCLivePrefs.flag(context, "sports_menu", to)
             Screen.Activity.route -> NuvioCActivityPrefs.setMenu(context, to)
             Screen.Taste.route -> NuvioCInsightsMenu124.set(context, to)
         }

@@ -103,7 +103,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             }
         }
         SettingsGroupCard(title = "Watching", subtitle = "This profile only, except DNS.") {
-            SettingsActionRow("Open on", "What Live TV shows first.", if (config.openGuide) "Guide" else if (config.openSports) "Sports" else "Channels", onClick = { open = "first" })
+            SettingsActionRow("Open on", "What Live TV shows first.", if (config.openGuide) "Guide" else if (config.openSports && !com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.SPLIT) "Sports" else "Channels", onClick = { open = "first" })
             SettingsToggleRow("Start with the last channel", "Plays it full screen when you open Live TV.", config.startLast, onToggle = { NuvioCLivePrefs.flag(context, "last", !config.startLast) })
             SettingsActionRow("Preferred quality", "Which version of a channel plays first.", quality(config.prefer), onClick = { open = "quality" })
             SettingsActionRow("Buffer", "Large rides out a shaky stream, but channels start slower.", if (config.bigBuffer) "Large" else "Normal", onClick = { open = "buffer" })
@@ -159,7 +159,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             }
         }
         // round 112: a choice of two opens the same list every other setting does
-        "first" -> if (com.nuvio.tv.NuvioCFeatures.LIVE_SPORTS_FIRST_126) SettingsSingleChoiceDialog("Open on", com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.TABS.map { SettingsPickerOption(it, it) }, if (config.openGuide) "Guide" else if (config.openSports) "Sports" else "Channels",
+        "first" -> if (com.nuvio.tv.NuvioCFeatures.LIVE_SPORTS_FIRST_126 && !com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.SPLIT) SettingsSingleChoiceDialog("Open on", com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.TABS.map { SettingsPickerOption(it, it) }, if (config.openGuide) "Guide" else if (config.openSports && !com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.SPLIT) "Sports" else "Channels",
             { NuvioCLivePrefs.flag(context, "guide", it == "Guide"); NuvioCLivePrefs.flag(context, "opensports", it == "Sports"); close() }, close)
         else SettingsSingleChoiceDialog("Open on", listOf(SettingsPickerOption(false, "Channels"), SettingsPickerOption(true, "Guide")), config.openGuide, { NuvioCLivePrefs.flag(context, "guide", it); close() }, close)
         "buffer" -> SettingsSingleChoiceDialog("Buffer", listOf(SettingsPickerOption(false, "Normal", "Channels start fastest."), SettingsPickerOption(true, "Large", "Rides out a shaky stream, but channels start slower.")), config.bigBuffer, { NuvioCLivePrefs.flag(context, "buffer", it); close() }, close)
@@ -199,7 +199,7 @@ private fun format(v: String) = when (v) { "ts" -> "TS"; "hls" -> "HLS"; else ->
 private fun Whole(onDismiss: () -> Unit, content: @Composable (FocusRequester) -> Unit) {
     val first = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) { content(first) }
+        androidx.compose.runtime.CompositionLocalProvider(LocalPanels132 provides null) { Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) { content(first) } }
     }
 }
 

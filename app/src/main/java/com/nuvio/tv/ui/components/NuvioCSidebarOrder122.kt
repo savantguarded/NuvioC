@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 object NuvioCSidebarOrder122 {
     const val KEY = "sidebar_order"
     val STANDARD: List<String> = listOf(
-        Screen.Search, Screen.Concierge, Screen.Explore, Screen.Discover, Screen.LiveTv, Screen.Library, Screen.Calendar, Screen.Activity, Screen.Taste
+        Screen.Search, Screen.Concierge, Screen.Explore, Screen.Discover, Screen.LiveTv, Screen.Sports, Screen.Library, Screen.Calendar, Screen.Activity, Screen.Taste
     ).map { it.route }
 
     private val _order = MutableStateFlow(STANDARD)

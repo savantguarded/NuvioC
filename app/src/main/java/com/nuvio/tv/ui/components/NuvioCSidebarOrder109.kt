@@ -6,7 +6,7 @@ import com.nuvio.tv.ui.navigation.Screen
 // Concierge, Explore, Discover, Live TV), then your own things (Library, Calendar, Activity, Insights), Settings last.
 object NuvioCSidebarOrder109 {
     private val ORDER = listOf(
-        Screen.Home, Screen.Search, Screen.Concierge, Screen.Explore, Screen.Discover, Screen.LiveTv, Screen.Library, Screen.Calendar, Screen.Activity, Screen.Taste
+        Screen.Home, Screen.Search, Screen.Concierge, Screen.Explore, Screen.Discover, Screen.LiveTv, Screen.Sports, Screen.Library, Screen.Calendar, Screen.Activity, Screen.Taste
     ).map { it.route }
 
     /** Settings and anything unknown keep their place at the end. */

@@ -68,6 +68,7 @@ class NuvioCRound126Test {
     @Test
     fun `sports is the first tab and the rest follow`() {
         assertEquals(listOf("Sports", "Channels", "Guide"), NuvioCLiveNav.TABS)
+        if (NuvioCLiveNav.SPLIT) return // round 132: no tabs, see NuvioCRound132Test
         val page = Page(5, 30, 0, 6, 0, 1L) { emptyList() }
         var p = Pos(zone = Zone.HEAD)
         assertEquals(NuvioCLiveNav.CHANNELS, p.head)

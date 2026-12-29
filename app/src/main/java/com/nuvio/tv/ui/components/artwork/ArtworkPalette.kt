@@ -11,6 +11,9 @@ internal const val EDGE_HEIGHT = 48
 internal const val OPAQUE = 0xFF shl 24
 
 internal class ArtworkPalette(val solid: IntArray, val edge: IntArray, val glass: IntArray? = null) {
+    /** [fork] round 132 RATINGS_SHADE_132: how bright the picture is in its foot corner, 0 to 1. */
+    var nuvioCCorner: Float = 0f
+
     fun edgeFor(spec: ArtworkBackgroundSpec, openFraction: Float): IntArray =
         renderEdge(spec, ArtworkOpening(spec, openFraction)) { cell, channel ->
             (solid[cell] shr (16 - channel * 8) and 0xFF) / 255f

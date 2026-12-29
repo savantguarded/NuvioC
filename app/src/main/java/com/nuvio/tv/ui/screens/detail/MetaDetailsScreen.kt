@@ -4343,6 +4343,7 @@ private fun BackdropLayer(
             blendedArtworkAlpha = backdropAlphaState.takeIf { blendsWithArtwork },
             trailerAlpha = coveredTrailerAlpha
         ) { gradientAlphaState.value }
+        NuvioCRatingsShade132(background.painter, trailer = isBackgroundTrailerVisible && isTrailerShown) { gradientAlphaState.value } // [fork] round 132
         // [fork] round 123: the soft foot; the artwork backgrounds blend by themselves
         if (background.painter == null) Box(modifier = Modifier.fillMaxSize().nuvioCFootFade123(NuvioTheme.colors.Background) { gradientAlphaState.value })
     }

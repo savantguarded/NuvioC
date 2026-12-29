@@ -55,6 +55,7 @@ import com.nuvio.tv.ui.components.EmptyScreenState
 import com.nuvio.tv.ui.components.GridContentCard
 import com.nuvio.tv.ui.components.LoadingIndicator
 import com.nuvio.tv.ui.components.LocalCardDepthStyle
+import com.nuvio.tv.ui.components.nuvioCGlideExit132
 import com.nuvio.tv.ui.components.nuvioCardDepth
 import com.nuvio.tv.ui.components.PosterCardDefaults
 import com.nuvio.tv.ui.components.PosterCardStyle
@@ -241,12 +242,12 @@ fun CatalogSeeAllScreen(
                 catalogRow?.stableItemKeys().orEmpty()
             }
             Box(modifier = Modifier.fillMaxSize()) {
-                LazyVerticalGrid(
+                com.nuvio.tv.ui.components.NuvioCGlideGrid107(enabled = com.nuvio.tv.NuvioCFeatures.GLIDE_REST_132) { LazyVerticalGrid(
                     state = gridState,
                     columns = GridCells.Adaptive(
                         minSize = if (com.nuvio.tv.ui.components.LocalLandscapePosterMode.current) posterCardStyle.height else posterCardStyle.width
                     ),
-                    modifier = Modifier.nuvioCHeadFade124(gridState).dpadRepeatThrottle(), // [fork] round 124: the fade
+                    modifier = Modifier.nuvioCHeadFade124(gridState).nuvioCGlideExit132().dpadRepeatThrottle(), // [fork] round 124: the fade
                     contentPadding = PaddingValues(
                         start = NuvioTheme.spacing.xxxl,
                         end = NuvioTheme.spacing.xl,
@@ -353,7 +354,7 @@ fun CatalogSeeAllScreen(
                             }
                         }
                     }
-                }
+                } } // [fork] round 132
             }
         } else if (isCatalogLoading) {
             Box(

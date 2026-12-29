@@ -355,7 +355,8 @@ internal fun ModernHeroScene(
             source = artworkSource,
             spec = artworkSpec,
             startInset = artworkStartInset,
-            bgColor = bgColor
+            bgColor = bgColor,
+            nuvioCAlpha = if (com.nuvio.tv.NuvioCFeatures.FEATURED_GROUND_132 && trailerOwner == HOME_HERO_TRAILER_OWNER) LocalNuvioCFeaturedHeroAlpha.current else null
         )
     } else {
         ModernHeroGradientLayer(

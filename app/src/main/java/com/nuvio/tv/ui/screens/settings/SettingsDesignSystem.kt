@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -168,7 +169,8 @@ internal fun settingsRowColors(): CardColors = if (isFlatSettingsStyle()) {
         focusedContainerColor = settingsFocusFillColor()
     )
 } else if (nuvioCLook131()) { // [fork] round 131 SETTINGS_LOOK_131: a quiet card; focus is the ring and a lighter fill
-    CardDefaults.colors(containerColor = NuvioTheme.colors.BackgroundElevated, focusedContainerColor = nuvioCFocusFill131())
+    CardDefaults.colors(containerColor = if (nuvioCPanels132()) Color.Transparent else NuvioTheme.colors.BackgroundElevated, // round 132: the panel is drawn behind
+         focusedContainerColor = nuvioCFocusFill131())
 } else {
     CardDefaults.colors(
         containerColor = NuvioTheme.colors.Background,
@@ -433,7 +435,7 @@ internal fun SettingsRailButton(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = SettingsRailItemHeight),
+                .heightIn(min = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_PANELS_132 && slim131) 38.dp else SettingsRailItemHeight), // [fork] round 132: this one kept the rows tall
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
@@ -488,7 +490,7 @@ internal fun SettingsRailButton(
                         modifier = Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = if (isSelected || isFocused) FontWeight.SemiBold else FontWeight.Medium
-                        ),
+                        ).let { if (nuvioCSmaller132()) it.copy(fontSize = 14.sp, lineHeight = 18.sp) else it }, // [fork] round 132
                         color = if (isSelected || isFocused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
                     )
                 }
@@ -778,7 +780,7 @@ internal fun SettingsToggleRow(
         modifier = modifier
             .nuvioCTarget131(title)
             .fillMaxWidth()
-            .heightIn(min = if (nuvioCLook131()) 48.dp else 62.dp)
+            .heightIn(min = if (nuvioCSmaller132()) 40.dp else if (nuvioCLook131()) 48.dp else 62.dp)
             .focusProperties { canFocus = enabled }
             .semantics {
                 if (!enabled) disabled()
@@ -800,7 +802,7 @@ internal fun SettingsToggleRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = if (nuvioCLook131()) 9.dp else NuvioTheme.spacing.md),
+                .padding(horizontal = 18.dp, vertical = if (nuvioCSmaller132()) 6.dp else if (nuvioCLook131()) 9.dp else NuvioTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -808,7 +810,7 @@ internal fun SettingsToggleRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = nuvioCRowTitle132(),
                         color = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -829,7 +831,7 @@ internal fun SettingsToggleRow(
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
                     Text(
                         text = nuvioCStop106(subtitle),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = nuvioCRowText132(),
                         color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                         maxLines = if (expandSubtitleOnFocus && isFocused) 8 else 3,
                         overflow = TextOverflow.Ellipsis
@@ -893,8 +895,8 @@ internal fun SettingsActionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (nuvioCLook131()) 48.dp else 62.dp)
-                .padding(horizontal = 18.dp, vertical = if (nuvioCLook131()) 9.dp else NuvioTheme.spacing.md),
+                .heightIn(min = if (nuvioCSmaller132()) 40.dp else if (nuvioCLook131()) 48.dp else 62.dp)
+                .padding(horizontal = 18.dp, vertical = if (nuvioCSmaller132()) 6.dp else if (nuvioCLook131()) 9.dp else NuvioTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (leadingRawIconRes != null) {
@@ -915,7 +917,7 @@ internal fun SettingsActionRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = nuvioCRowTitle132(),
                         color = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -936,7 +938,7 @@ internal fun SettingsActionRow(
                     Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
                     Text(
                         text = nuvioCStop106(subtitle),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = nuvioCRowText132(),
                         color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
@@ -948,7 +950,7 @@ internal fun SettingsActionRow(
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = nuvioCRowValue132(),
                     color = valueColor.copy(alpha = contentAlpha),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1339,18 +1341,18 @@ internal fun SettingsTogglePill(
     val zen = isFlatSettingsStyle()
     val trackColor = when {
         zen && checked -> NuvioTheme.colors.Secondary.copy(alpha = 0.9f * alpha)
-        checked -> NuvioTheme.colors.Secondary.copy(alpha = 0.35f * alpha)
+        checked -> NuvioTheme.colors.Secondary.copy(alpha = (if (nuvioCSmaller132()) 1f else 0.35f) * alpha) // [fork] round 132: on is easy to see
         else -> NuvioTheme.colors.Border.copy(alpha = alpha)
     }
-    val knobColor = if (zen && checked) {
+    val knobColor = if ((zen || nuvioCSmaller132() && NuvioTheme.colors.Secondary.luminance() > 0.75f) && checked) {
         NuvioTheme.colors.OnSecondary.copy(alpha = alpha)
     } else {
         Color.White.copy(alpha = alpha)
     }
     Box(
         modifier = Modifier
-            .width(46.dp)
-            .height(NuvioTheme.spacing.xl)
+            .width(if (nuvioCSmaller132()) 38.dp else 46.dp)
+            .height(if (nuvioCSmaller132()) 21.dp else NuvioTheme.spacing.xl)
             .clip(RoundedCornerShape(SettingsPillRadius))
             .background(trackColor)
             .padding(NuvioTheme.spacing.xxs),
@@ -1358,7 +1360,7 @@ internal fun SettingsTogglePill(
     ) {
         Box(
             modifier = Modifier
-                .size(20.dp)
+                .size(if (nuvioCSmaller132()) 17.dp else 20.dp)
                 .clip(CircleShape)
                 .background(knobColor)
         )
@@ -1367,4 +1369,5 @@ internal fun SettingsTogglePill(
 
 /** [fork] round 106 SETTINGS_STOPS_106: descriptions end with a full stop, official's and ours alike, in every language. */
 internal fun nuvioCStop106(text: String): String =
-    if (com.nuvio.tv.NuvioCFeatures.SETTINGS_STOPS_106) com.nuvio.tv.core.nuvioc.NuvioCRound106Rules.fullStop(text) else text
+    if (com.nuvio.tv.NuvioCFeatures.SETTINGS_PLAIN_132) com.nuvio.tv.core.nuvioc.NuvioCRound132Rules.noStop(text) // [fork] round 132: none, the owner's words
+    else if (com.nuvio.tv.NuvioCFeatures.SETTINGS_STOPS_106) com.nuvio.tv.core.nuvioc.NuvioCRound106Rules.fullStop(text) else text

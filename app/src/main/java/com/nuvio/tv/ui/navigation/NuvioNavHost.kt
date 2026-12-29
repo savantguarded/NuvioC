@@ -1542,6 +1542,14 @@ private fun PlaybackNavHost(
                     com.nuvio.tv.ui.screens.livetv.NuvioCLiveScreen(onPlay = { navController.navigate(Screen.LivePlayer.route) { launchSingleTop = true } })
                 }
             }
+            composable(Screen.Sports.route) { // [fork] round 132 LIVE_SPLIT_132
+                com.nuvio.tv.ui.components.NuvioCSidebarSettleGate {
+                    com.nuvio.tv.ui.screens.livetv.NuvioCLiveScreen(
+                        sports = true, onGuide = { navController.navigate(Screen.LiveTv.route) { launchSingleTop = true } },
+                        onPlay = { navController.navigate(Screen.LivePlayer.route) { launchSingleTop = true } }
+                    )
+                }
+            }
             composable(Screen.LivePlayer.route) {
                 com.nuvio.tv.ui.screens.livetv.NuvioCLivePlayerScreen(onClose = { if (navController.currentDestination?.route == Screen.LivePlayer.route) navController.popBackStack() })
             }

@@ -826,6 +826,7 @@ fun PlayerScreen(
             .focusRequester(containerFocusRequester)
             .focusable(enabled = uiState.error == null)
             .onPreviewKeyEvent { keyEvent ->
+                if (NuvioCPlayerWindows132.open) return@onPreviewKeyEvent false // [fork] round 132: More, Info and Queue take every key
                 if (viewModel.controller.nuvioCLookKey117(keyEvent.nativeKeyEvent)) return@onPreviewKeyEvent true // [fork] round 117 SEEK_OK_117
                 // Consume the confirm KEY_UP that opened the subtitle timing dialog before
                 // the newly focused "Sync" button can treat it as a second click. Preview
@@ -1019,7 +1020,7 @@ fun PlayerScreen(
                         uiState.showMoreDialog ||
                         shouldConfirmNextEpisodeOnEnd ||
                         uiState.postPlayMode is PostPlayMode.StillWatching ||
-                        postPlayRecommendationState.isVisible || nuvioCQueue.card != null || // [fork] round 120
+                        postPlayRecommendationState.isVisible || nuvioCQueue.card != null || NuvioCPlayerWindows132.open || // [fork] round 120, 132
                         uiState.error != null
                 if (panelOrDialogOpen) return@onKeyEvent false
 
@@ -2198,6 +2199,7 @@ fun PlayerScreen(
                 }
             }
         }
+        Box(Modifier.fillMaxSize().zIndex(9f)) { NuvioCPlayerWindows132.Show() } // [fork] round 132 PLAYER_WINDOWS_132
         NuvioCQueuePanel120( // [fork] round 120 QUEUE_120: nothing of it exists until it opens
             viewModel = viewModel,
             hdrDim = nuvioCHdr,
@@ -4717,7 +4719,24 @@ private fun PlayerControlsProgressBarHost(
     timeAbove: (@Composable () -> Unit)? = null, // [fork] round 48 clean_time_top: the time on the right of the chapter line
     chapterJump: Boolean = false // [fork] round 48 chapter_jump
 ) {
-    val playbackTimeline by viewModel.playbackTimeline.collectAsState()
+    val nuvioCTimeline = viewModel.playbackTimeline.collectAsState()
+    if (com.nuvio.tv.NuvioCFeatures.SEEK_DRAW_132) { // [fork] round 132: the time is read while drawing, so the bar is not built again twice a second
+        val chapter by remember(chapters) { androidx.compose.runtime.derivedStateOf { PlayerChapters.indexAt(chapters, nuvioCTimeline.value.currentPosition) } }
+        val at = chapters.getOrNull(chapter)?.startMs ?: -1L
+        if (timeAbove != null) NuvioCChapterTimeLine(chapters, at, showChapterTitle, timeAbove)
+        else if (showChapterTitle) ChapterTitle(chapters = chapters, positionMs = at)
+        val duration by remember { androidx.compose.runtime.derivedStateOf { nuvioCTimeline.value.duration } }
+        ProgressBar(
+            chapters = chapters, currentPosition = 0L, duration = duration, nuvioCTimeline = nuvioCTimeline,
+            onSeekPreview = { delta -> viewModel.onEvent(PlayerEvent.OnPreviewSeekBy(delta)) },
+            onSeekCommit = { viewModel.onEvent(PlayerEvent.OnCommitPreviewSeek) },
+            focusRequester = focusRequester, upFocusRequester = upFocusRequester, downFocusRequester = downFocusRequester,
+            onUpKey = onUpKey, onFocused = onFocused, onClick = onClick,
+            onChapterJump = if (chapterJump && chapters.size > 1) { targetMs -> viewModel.onEvent(PlayerEvent.OnSeekTo(targetMs)) } else null
+        )
+        return
+    }
+    val playbackTimeline by nuvioCTimeline
 
     if (timeAbove != null) {
         NuvioCChapterTimeLine(chapters, playbackTimeline.currentPosition, showChapterTitle, timeAbove)
@@ -4828,7 +4847,13 @@ private fun NuvioCChapterTimeLine(
 
 @Composable
 private fun PlayerControlsTimeTextHost(viewModel: PlayerViewModel) {
-    val playbackTimeline by viewModel.playbackTimeline.collectAsState()
+    val nuvioCTimeline = viewModel.playbackTimeline.collectAsState()
+    val playbackTimeline by if (!com.nuvio.tv.NuvioCFeatures.SEEK_DRAW_132) nuvioCTimeline else remember { // [fork] round 132: only when a second has gone by
+        androidx.compose.runtime.derivedStateOf {
+            val t = nuvioCTimeline.value
+            PlaybackTimelineState(t.currentPosition / 1000 * 1000, t.duration / 1000 * 1000, 0L, t.isLive, t.watchedDurationMs / 1000 * 1000)
+        }
+    }
     val timeText = if (playbackTimeline.isLive) {
         stringResource(R.string.player_live_watched, formatTime(playbackTimeline.watchedDurationMs))
     } else {
@@ -5018,8 +5043,11 @@ private fun ProgressBar(
     /** Each chapter after the first gets a mark where it starts. */
     chapters: List<PlayerChapter> = emptyList(),
     /** [fork] round 48 chapter_jump: a quick second Left / Right seeks here instead (null = off). */
-    onChapterJump: ((Long) -> Unit)? = null
+    onChapterJump: ((Long) -> Unit)? = null,
+    /** [fork] round 132 SEEK_DRAW_132: where the time comes from, read while drawing; then [currentPosition] and [bufferedPosition] are not used. */
+    nuvioCTimeline: androidx.compose.runtime.State<PlaybackTimelineState>? = null
 ) {
+    val nuvioCAt: () -> Long = { nuvioCTimeline?.value?.currentPosition ?: currentPosition } // [fork] round 132
     val nuvioCTap = remember { NuvioCChapterTap() } // [fork] round 48
     val accentBrush = NuvioTheme.palette.accentBrush()
     val nuvioCShade = nuvioCOsdShade() // [fork] HDR dim for the opaque played part and thumb
@@ -5033,12 +5061,12 @@ private fun ProgressBar(
         (bufferedPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
-    val animatedProgress by animateFloatAsState(
+    val animatedProgress by if (nuvioCTimeline != null) rememberNuvioCFill132(100, nuvioCTimeline) { it.currentPosition } else animateFloatAsState( // [fork] round 132
         targetValue = progress,
         animationSpec = tween(100),
         label = "progress"
     )
-    val animatedBufferedProgress by animateFloatAsState(
+    val animatedBufferedProgress by if (nuvioCTimeline != null) rememberNuvioCFill132(200, nuvioCTimeline) { if (it.bufferedPosition > it.currentPosition) it.bufferedPosition else 0L } else animateFloatAsState(
         targetValue = bufferedProgress,
         animationSpec = tween(200),
         label = "bufferedProgress"
@@ -5071,7 +5099,7 @@ private fun ProgressBar(
             .focusable()
             .semantics {
                 contentDescription = seekBarLabel
-                progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                progressBarRangeInfo = ProgressBarRangeInfo(if (nuvioCTimeline != null) NuvioCSeekFill132.share(nuvioCTimeline.value.currentPosition, duration) else progress, 0f..1f)
             }
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_UP) {
@@ -5135,7 +5163,7 @@ private fun ProgressBar(
                                 forward = false,
                                 repeatCount = keyEvent.nativeKeyEvent.repeatCount,
                                 eventTimeMs = keyEvent.nativeKeyEvent.eventTime,
-                                positionMs = currentPosition,
+                                positionMs = nuvioCAt(),
                                 chapters = chapters
                             ) else NuvioCChapterTap.Result.Seek
                             when (tap) {
@@ -5156,7 +5184,7 @@ private fun ProgressBar(
                                 forward = true,
                                 repeatCount = keyEvent.nativeKeyEvent.repeatCount,
                                 eventTimeMs = keyEvent.nativeKeyEvent.eventTime,
-                                positionMs = currentPosition,
+                                positionMs = nuvioCAt(),
                                 chapters = chapters
                             ) else NuvioCChapterTap.Result.Seek
                             when (tap) {

@@ -104,7 +104,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     }
 
     /** Runs each time the page shows. Returns true when the last channel should start by itself. */
-    fun open(): Boolean {
+    fun open(sports: Boolean = false): Boolean { // [sports] round 132: this is the Sports page
         NuvioCLiveSession.forProfile(com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id())
         repo.start()
         now = System.currentTimeMillis()
@@ -112,13 +112,16 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
         val cfg = config.value
         val first = !greeted
         greeted = true
-        if (first && cfg.openGuide) pos = pos.copy(tab = NuvioCLiveNav.GUIDE, head = NuvioCLiveNav.GUIDE)
+        if (NuvioCLiveNav.SPLIT) {
+            if (sports && first) { pos = NuvioCLiveNav.settle(pos.copy(tab = NuvioCLiveNav.SPORTS, head = NuvioCLiveNav.MULTI, zone = Zone.DAYS)); toGame = com.nuvio.tv.NuvioCFeatures.LIVE_FIRST_GAME_129 }
+            else if (!sports && first) pos = pos.copy(tab = if (cfg.openGuide) NuvioCLiveNav.GUIDE else NuvioCLiveNav.CHANNELS, head = NuvioCLiveNav.VIEW)
+        } else if (first && cfg.openGuide) pos = pos.copy(tab = NuvioCLiveNav.GUIDE, head = NuvioCLiveNav.GUIDE)
         else if (first && cfg.openSports) pos = NuvioCLiveNav.settle(pos.copy(tab = NuvioCLiveNav.SPORTS, head = NuvioCLiveNav.SPORTS, zone = Zone.DAYS)).also { toGame = com.nuvio.tv.NuvioCFeatures.LIVE_FIRST_GAME_129 } // round 126, 129
-        if (NuvioCLiveSession.openGuide) pos = pos.copy(tab = NuvioCLiveNav.GUIDE, head = NuvioCLiveNav.GUIDE, zone = Zone.LIST)
+        if (NuvioCLiveSession.openGuide && !(sports && NuvioCLiveNav.SPLIT)) pos = pos.copy(tab = NuvioCLiveNav.GUIDE, head = NuvioCLiveNav.GUIDE, zone = Zone.LIST)
         if (pos.tab == NuvioCLiveNav.GUIDE) pos = pos.copy(time = now, from = NuvioCLiveRules.floor(now))
         reload(keep = !first)
         repo.freshen()
-        val last = first && cfg.startLast && cfg.recent.isNotEmpty() && NuvioCLivePrefs.providers.value.isNotEmpty()
+        val last = first && !sports && cfg.startLast && cfg.recent.isNotEmpty() && NuvioCLivePrefs.providers.value.isNotEmpty()
         if (!last && com.nuvio.tv.NuvioCFeatures.LIVE_ENDING_129) ending()
         return last
     }
@@ -199,7 +202,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     }
 
     /** Back: tabs first, then the sidebar. */
-    fun back(): Boolean = if (moving != null) { drop(keep = false); true } else when (pos.zone) {
+    fun back(): Boolean = if (moving != null) { drop(keep = false); true } else if (NuvioCLiveNav.SPLIT) NuvioCLiveNav.back(pos, page())?.let { pos = it; near(); true } ?: false else when (pos.zone) {
         Zone.HEAD -> false
         Zone.PANEL -> if (rows.isNotEmpty()) { pos = pos.copy(zone = Zone.LIST); true } else { pos = NuvioCLiveNav.settle(pos.copy(zone = Zone.HEAD, head = pos.tab)); true }
         else -> { pos = NuvioCLiveNav.settle(pos.copy(zone = Zone.HEAD, head = pos.tab)); true }
@@ -213,6 +216,15 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
         rows = emptyList()
         reload(keep = false)
     }
+
+    /** Round 132: the list or the guide, from the button that says so; the highlight stays on it. */
+    fun turn() {
+        val to = if (pos.tab == NuvioCLiveNav.GUIDE) NuvioCLiveNav.CHANNELS else NuvioCLiveNav.GUIDE
+        pos = NuvioCLiveNav.settle(NuvioCLiveNav.open(pos, to, page()).copy(zone = Zone.HEAD, head = NuvioCLiveNav.VIEW))
+        near()
+    }
+    /** Round 132: Back has something to do on this page. */
+    val canBack: Boolean get() = moving != null || (if (NuvioCLiveNav.SPLIT) NuvioCLiveNav.back(pos, page()) != null else pos.zone != Zone.HEAD)
 
     fun enterPage() { val before = pos; pos = NuvioCLiveNav.settle(NuvioCLiveNav.enter(pos, page())); toGame = waitsForGame(before, pos); near() }
 
@@ -354,13 +366,13 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
 
     fun toDay(i: Int) { if (day != i) { pos = pos.copy(later = 0); day = i; games = emptyList(); gameChannels = emptyMap(); gamesReady = false; readGames() } }
     /** False when no team is followed yet. */
-    fun onlyMine(on: Boolean): Boolean { if (on && config.value.teams.isEmpty()) { say("Hold OK on a game to follow a team, or add teams in Settings, Live TV."); return false }; mine = on; pos = NuvioCLiveNav.fit(pos, page()); return true }
+    fun onlyMine(on: Boolean): Boolean { if (on && config.value.teams.isEmpty()) { say((if (com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132) "Press OK" else "Hold OK") + " on a game to follow a team, or add teams in Settings, Live TV."); return false }; mine = on; pos = NuvioCLiveNav.fit(pos, page()); return true }
     fun hideScores(on: Boolean) = NuvioCLivePrefs.flag(context, "scores", on)
 
     fun pill(i: Int) {
         when (i) {
             in 0 until NuvioCLiveNav.DAY_PILLS -> if (day != i) { day = i; games = emptyList(); gameChannels = emptyMap(); gamesReady = false; readGames() }
-            NuvioCLiveNav.MINE -> if (config.value.teams.isEmpty() && !mine) say("Hold OK on a game to follow a team, or add teams in Settings, Live TV.") else mine = !mine
+            NuvioCLiveNav.MINE -> if (config.value.teams.isEmpty() && !mine) say((if (com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132) "Press OK" else "Hold OK") + " on a game to follow a team, or add teams in Settings, Live TV.") else mine = !mine
             else -> NuvioCLivePrefs.flag(context, "scores", !config.value.hideScores)
         }
     }

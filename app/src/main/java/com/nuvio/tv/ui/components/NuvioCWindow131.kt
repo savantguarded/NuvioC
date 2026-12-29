@@ -95,7 +95,9 @@ internal fun Modifier.windowEdge131(): Modifier =
 
 /** Marks what is inside as a pop-up. */
 @Composable
-internal fun InWindow131(content: @Composable () -> Unit) = CompositionLocalProvider(LocalWindow131 provides true, content = content)
+internal fun InWindow131(content: @Composable () -> Unit) = CompositionLocalProvider(
+    LocalWindow131 provides true, com.nuvio.tv.ui.screens.settings.LocalPanels132 provides null, content = content // round 132: the page behind draws no panels here
+)
 
 /** The TV library's Button; inside a pop-up it wears the one look, whatever colours it was given. */
 @Composable

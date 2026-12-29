@@ -32,6 +32,9 @@ internal class ArtworkBackgroundPainter(
 ) : TrailerSurround {
     var palette: ArtworkPalette = initialPalette
         private set
+    /** [fork] round 132: see [ArtworkPalette.nuvioCCorner]; the new picture's from the moment it starts to come in. */
+    var nuvioCCorner by mutableStateOf(initialPalette.nuvioCCorner)
+        private set
     private var textures by mutableStateOf(ArtworkTextures(initialPalette))
     private var smoothPalette: ArtworkPalette? = null
     private val matrix = Matrix()
@@ -40,6 +43,7 @@ internal class ArtworkBackgroundPainter(
     private val edgePaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
     suspend fun fadeTo(target: ArtworkPalette, animationSpec: AnimationSpec<Float>) {
+        nuvioCCorner = target.nuvioCCorner // [fork] round 132
         val from = palette
         if (from !== target) {
             animate(0f, 1f, animationSpec = animationSpec) { progress, _ ->
@@ -79,10 +83,27 @@ internal class ArtworkBackgroundPainter(
         val cover = createEdgeTexture(palette.coverFor(artworkAlpha, edgeAlpha))
         edgePaint.shader = cover.shaderOver(matrix, 0f, 0f, size.width, size.height)
         edgePaint.isFilterBitmap = true
+        edgePaint.alpha = 255 // [fork] round 132
         drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, edgePaint) }
     }
 
-    fun DrawScope.drawFrame(startInset: Float = 0f, openFraction: Float = 0f) = drawIntoCanvas {
+    /** [fork] round 132 FEATURED_GROUND_132: the ground alone, under a sidebar too. */
+    fun DrawScope.drawGround(startInset: Float) {
+        val left = if (spec.isRtl) 0f else -startInset
+        val right = left + size.width + startInset
+        prepareSolid(left, 0f, right, size.height)
+        drawIntoCanvas { it.nativeCanvas.drawRect(left, 0f, right, size.height, solidPaint) }
+    }
+
+    /** [fork] round 132: the fades over a picture that fills this box. */
+    fun DrawScope.drawEdge() {
+        edgePaint.shader = textures.edge.shaderOver(matrix, 0f, 0f, size.width, size.height)
+        edgePaint.isFilterBitmap = !textures.isSmooth
+        edgePaint.alpha = 255
+        drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, edgePaint) }
+    }
+
+    fun DrawScope.drawFrame(startInset: Float = 0f, openFraction: Float = 0f, alpha: Float = 1f) = drawIntoCanvas { // [fork] round 132: alpha
         val canvas = it.nativeCanvas
         val media = ArtworkOpening(spec, openFraction)
         val edge = if (openFraction > 0f) createEdgeTexture(palette.edgeFor(spec, openFraction)) else textures.edge
@@ -91,7 +112,8 @@ internal class ArtworkBackgroundPainter(
         val right = left + size.width + startInset
         val unitX = (right - left) / spec.screenWidth
         val mediaBottom = (media.height * height / spec.screenHeight).roundToInt().toFloat()
-        prepareSolid(left, 0f, right, height)
+        prepareSolid(left, 0f, right, height, alpha)
+        edgePaint.alpha = toByte(alpha)
         edgePaint.isFilterBitmap = openFraction > 0f || !textures.isSmooth
         canvas.drawRect(left, mediaBottom, right, height, solidPaint)
         if (spec.isRtl) {

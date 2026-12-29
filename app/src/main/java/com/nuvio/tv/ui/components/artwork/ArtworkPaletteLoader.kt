@@ -51,7 +51,8 @@ internal class ArtworkPaletteLoader(
             cachedBitmap(url) ?: loadBitmap(url)
         } ?: return empty
         return withContext(Dispatchers.Default) {
-            readPicture(bitmap)?.let(renderer::render)?.also { palettes.put(keyFor(url), it) } ?: empty
+            readPicture(bitmap)?.let { picture -> renderer.render(picture).also { it.nuvioCCorner = com.nuvio.tv.core.nuvioc.NuvioCRound132Rules.corner(picture.pixels, picture.width, picture.height, spec.isRtl) } }?.also { // [fork] round 132: the corner
+                 palettes.put(keyFor(url), it) } ?: empty
         }
     }
 
@@ -60,7 +61,7 @@ internal class ArtworkPaletteLoader(
     private fun fromOtherLayout(url: String): ArtworkPalette? =
         palettes.snapshot().entries
             .lastOrNull { (key) -> key.url == url && key.background == background }
-            ?.let { (_, palette) -> ArtworkPalette(palette.solid, palette.edgeFor(spec, 0f)) }
+            ?.let { (_, palette) -> ArtworkPalette(palette.solid, palette.edgeFor(spec, 0f)).also { it.nuvioCCorner = palette.nuvioCCorner } } // [fork] round 132
 
     private fun cachedBitmap(url: String): Bitmap? {
         val image = context.imageLoader.memoryCache?.get(MemoryCache.Key(url))?.image

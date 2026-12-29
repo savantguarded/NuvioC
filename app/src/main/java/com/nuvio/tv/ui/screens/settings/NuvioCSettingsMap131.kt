@@ -11,7 +11,7 @@ import com.nuvio.tv.ui.screens.settings.PlaybackSection as P
 internal class Part131(val from: Any, val only: Set<Any>? = null, val not: Set<Any> = emptySet(), val cards: Boolean = false, val label: String? = null) {
     fun takes(row: Row131): Boolean = when {
         only == null -> row.title !in not && (row.card == null || row.card !in not)
-        cards -> row.card in only
+        cards -> row.card in only && row.title !in not
         else -> row.title in only
     }
 }
@@ -26,7 +26,7 @@ internal object NuvioCSettingsMap131 {
         Page131(id, name, about, parts.toList(), more, pane, parent)
     private fun all(from: Any, vararg not: Any, label: String? = null) = Part131(from, not = not.toSet(), label = label)
     private fun some(from: Any, vararg only: Any) = Part131(from, only = only.toSet())
-    private fun cards(from: Any, vararg only: Any) = Part131(from, only = only.toSet(), cards = true)
+    private fun cards(from: Any, vararg only: Any, not: Set<Any> = emptySet()) = Part131(from, only = only.toSet(), not = not, cards = true)
 
     // what stands behind Advanced, named once so that a page's two halves always add up
     private val SOON = arrayOf<Any>(R.string.nuvio_c_soon_picky, R.string.nuvio_c_soon_genres, R.string.nuvio_c_soon_show)
@@ -45,6 +45,8 @@ internal object NuvioCSettingsMap131 {
         R.string.tmdb_artwork_title, R.string.tmdb_basic_info_title, R.string.tmdb_details_title, R.string.tmdb_credits_title, R.string.tmdb_productions_title, R.string.tmdb_networks_title,
         R.string.tmdb_episodes_title, R.string.tmdb_season_posters_title, R.string.tmdb_trailers_title, R.string.tmdb_more_like_this_title, R.string.tmdb_collections_title
     )
+    private val START = arrayOf<Any>(R.string.appearance_startup_splash, R.string.advanced_remember_last_profile, R.string.advanced_confirm_exit)
+    private val LIVE_MORE = arrayOf<Any>("Buffer", "DNS")
     private val SPEED = arrayOf<Any>(R.string.advanced_rgb565, R.string.advanced_hardware_bitmaps)
     private val MOVING = arrayOf<Any>(R.string.advanced_fast_horizontal_navigation, R.string.advanced_nuvio_focus_scroll)
     private val REPORTS = arrayOf<Any>(R.string.advanced_sentry_reports, R.string.advanced_playback_issue_reports)
@@ -52,40 +54,39 @@ internal object NuvioCSettingsMap131 {
     val groups: Map<SettingsCategory, List<Page131>> = linkedMapOf(
         SettingsCategory.C_YOU to listOf(
             page("account", "Account", "Sign in and sync", all(Src131.ACCOUNT), pane = true),
-            page("profiles", "Profiles", "Who is watching", all(Src131.PROFILES), some(Src131.ADVANCED, R.string.advanced_remember_last_profile)),
-            page("profile_screen", "Profile screen", "Background and weather", all(Src131.PROFILE_SCREEN)),
+            page("profiles", "Profiles", "Manage profiles, their background and the weather", all(Src131.PROFILES), all(Src131.PROFILE_SCREEN)),
             page("party", "Watch Party", "Watch together with someone else", all(Src131.PARTY))
         ),
         SettingsCategory.C_LOOK to listOf(
-            page("colours", "Colours", "Theme, pure black, Settings style", all(Src131.THEME, R.string.appearance_launcher_artwork, R.string.appearance_font_and_language, R.string.ambient_mode_title, "Profile background", "Weather")),
+            page("colours", "Theme", "Accent colour, black background, app icon", all(Src131.THEME, R.string.appearance_settings_style, R.string.appearance_font_and_language, R.string.ambient_mode_title, "Profile background", "Weather")),
             page("text", "Text and language", "App and title language, font", cards(Src131.THEME, R.string.appearance_font_and_language), some(Src131.TMDB, R.string.tmdb_language_title)),
             page(
                 "posters", "Posters", "Size, corners, labels, depth, custom posters",
                 all(L.POSTER_CARD, R.string.nuvio_c_focus_move),
-                all(L.HOME_CONTENT, R.string.calendar_setting_coming_up, R.string.calendar_coming_up_hidden, R.string.layout_overall_ratings, R.string.layout_hero_description_auto_scroll),
+                some(L.HOME_CONTENT, R.string.layout_poster_labels),
                 more = listOf(all(L.CARD_DEPTH, label = "Depth"), all(L.CUSTOM_POSTERS, label = "Custom posters"))
             ),
-            page("focused", "When a poster is focused", "Expanding and movement", all(L.FOCUSED_POSTER), some(L.POSTER_CARD, R.string.nuvio_c_focus_move), more = listOf(some(Src131.ADVANCED, *MOVING))),
-            page("screensaver", "Screensaver", "Ambient Mode", all(Src131.SCREENSAVER)),
-            page("icon", "App icon", "Launcher artwork and start screen", cards(Src131.THEME, R.string.appearance_launcher_artwork), some(Src131.ADVANCED, R.string.appearance_startup_splash))
+            page("focused", "Focus and movement", "Expanding posters, Fixed or Gliding", all(L.FOCUSED_POSTER), some(L.POSTER_CARD, R.string.nuvio_c_focus_move), more = listOf(some(Src131.ADVANCED, *MOVING))),
+            page("screensaver", "Screensaver", "Ambient Mode", all(Src131.SCREENSAVER))
         ),
         SettingsCategory.C_HOME to listOf(
             page("home_layout", "Home layout", "Layout, carousel, background", all(L.HOME_LAYOUT), some(L.HOME_CONTENT, R.string.layout_hero_description_auto_scroll)),
-            page("home_rows", "Home rows", "Order, hide, collections", all(Src131.HOME_ROWS), some(L.CONCIERGE, R.string.nuvio_c_concierge_set_home), some(L.HOME_CONTENT, R.string.calendar_setting_coming_up, R.string.calendar_coming_up_hidden)),
+            page("home_rows", "Home rows", "Order, hide, collections", all(Src131.HOME_ROWS), some(L.CONCIERGE, R.string.nuvio_c_concierge_set_home),
+                all(L.HOME_CONTENT, R.string.layout_poster_labels, R.string.layout_overall_ratings, R.string.layout_hero_description_auto_scroll)),
             page(
-                "continue", "Continue Watching", "Cards, order, what OK does", all(L.CONTINUE_WATCHING, R.string.layout_next_up_furthest_episode),
+                "continue", "Continue Watching", "Cards, order, what OK does", all(L.CONTINUE_WATCHING, R.string.layout_next_up_furthest_episode, R.string.layout_use_episode_thumbnails_calendar, R.string.layout_blur_cw_next_up, R.string.layout_blur_calendar),
                 more = listOf(some(L.CONTINUE_WATCHING, R.string.layout_next_up_furthest_episode), some(Src131.TRACKING, R.string.trakt_continue_watching_window), some(Src131.ADVANCED, R.string.advanced_clear_cw_cache))
             ),
-            page("menu", "Side menu", "Style, glass, pages", all(L.SIDEBAR)),
+            page("spoilers", "Spoilers", "Blur pictures of episodes you have not seen", some(L.CONTINUE_WATCHING, R.string.layout_blur_cw_next_up, R.string.layout_blur_calendar), some(L.DETAIL_PAGE, R.string.layout_blur_unwatched)),
+            page("menu", "Sidebar", "Style, glass, pages", all(L.SIDEBAR)),
             page("menu_order", NUVIO_C_MENU_PAGES_131, "", all(Src131.MENU_PAGES), parent = "menu")
         ),
         SettingsCategory.C_PAGES to listOf(
-            page("details", "Details page", "Background, episodes, release date", all(L.DETAIL_PAGE, R.string.layout_episode_ratings, R.string.layout_prefer_external_meta)),
+            page("details", "Details page", "Background, episodes, release date", all(L.DETAIL_PAGE, R.string.layout_blur_unwatched, R.string.layout_episode_ratings, R.string.layout_prefer_external_meta)),
             page("trailers", "Trailers", "When and where they play, 4K, subtitles", all(L.TRAILERS)),
-            page("search", "Search", "Layout of the results", all(L.SEARCH_LAYOUT)),
-            page("calendar", "Calendar", "Start view, days, what it follows", all(L.CALENDAR, *SOON), more = listOf(some(L.CALENDAR, *SOON))),
-            page("concierge", "Concierge", "How it picks for you", all(L.CONCIERGE, R.string.nuvio_c_concierge_set_home, R.string.nuvio_c_concierge_set_menu)),
-            page("explore", "Explore", "Region and hidden picks", all(L.EXPLORE))
+            page("search", "Search and Explore", "Layout, region, hidden picks", all(L.SEARCH_LAYOUT, label = "Search"), all(L.EXPLORE, label = "Explore")),
+            page("calendar", "Calendar", "Start view, days, what it follows", all(L.CALENDAR, *SOON), some(L.CONTINUE_WATCHING, R.string.layout_use_episode_thumbnails_calendar), more = listOf(some(L.CALENDAR, *SOON))),
+            page("concierge", "Concierge", "How it picks for you", all(L.CONCIERGE, R.string.nuvio_c_concierge_set_home, R.string.nuvio_c_concierge_set_menu))
         ),
         SettingsCategory.C_SOURCES to listOf(
             page("addons", "Add-ons", "Add-ons and plugins", all(Src131.ADDONS)),
@@ -93,12 +94,12 @@ internal object NuvioCSettingsMap131 {
             page("servers", "Media servers", "Plex, Jellyfin, Emby and others", all(Src131.SERVERS), pane = true),
             page("usenet", "Usenet", "Providers and sources", all(Src131.USENET), pane = true),
             page("torrents", "Torrents", "P2P and its cache", all(P.P2P)),
-            page("picking", "Which source plays", "Picking, trying the next one, last link", all(P.STREAM_SELECTION, *PICKING), more = listOf(some(P.STREAM_SELECTION, *PICKING))),
-            page("source_list", "Look of the source list", "Badges and add-on logo", all(L.STREAMS, R.string.settings_stream_badges_in_player_title, R.string.settings_stream_player_badges_title))
+            page("picking", "Source selection", "Choosing, trying another one, last source", all(P.STREAM_SELECTION, R.string.autoplay_preload_next_episode, *PICKING), more = listOf(some(P.STREAM_SELECTION, *PICKING))),
+            page("source_list", "Source list", "Badges and add-on logo", all(L.STREAMS, R.string.settings_stream_badges_in_player_title, R.string.settings_stream_player_badges_title))
         ),
         SettingsCategory.C_PLAYER to listOf(
             page("controls", "Controls", "Style, buttons, pause and loading pages", all(P.PLAYER_INTERFACE), some(L.STREAMS, R.string.settings_stream_badges_in_player_title, R.string.settings_stream_player_badges_title)),
-            page("next", "Next episode", "Auto-play, still watching, recommendations", all(P.UP_NEXT, *BINGE), more = listOf(some(P.UP_NEXT, *BINGE))),
+            page("next", "Next episode", "Playing on, still watching, suggestions", all(P.UP_NEXT, *BINGE), some(P.STREAM_SELECTION, R.string.autoplay_preload_next_episode), more = listOf(some(P.UP_NEXT, *BINGE))),
             page("skip", "Skip intro", "The button, skipping by itself, sources", all(P.SKIP_SEGMENTS)),
             page("audio", "Audio", "Language, night mode, soundbar", all(P.AUDIO, R.string.audio_advanced_section, *SOUND), more = listOf(some(P.AUDIO, *SOUND))),
             page("subtitles", "Subtitles", "Language, sync, look", all(P.SUBTITLES, R.string.sub_advanced_section, *SUBS), more = listOf(some(P.SUBTITLES, *SUBS))),
@@ -112,14 +113,14 @@ internal object NuvioCSettingsMap131 {
             )
         ),
         SettingsCategory.C_LIVE to listOf(
-            page("live_providers", "Providers", "Your subscriptions, groups, guide", all(Src131.LIVE, "Watching", "Sports", "Multiview")),
-            page("live_watching", "Watching", "Where it opens, quality, buffer", cards(Src131.LIVE, "Watching")),
+            page("live_providers", "Providers", "Your subscriptions, groups, guide", all(Src131.LIVE, "Watching", "Sports", "Multiview"), more = listOf(some(Src131.LIVE, *LIVE_MORE))),
+            page("live_watching", "Watching", "Where it opens, quality, keys", cards(Src131.LIVE, "Watching", not = LIVE_MORE.toSet())),
             page("live_sports", "Sports", "Leagues, teams, reminders", cards(Src131.LIVE, "Sports")),
             page("live_multi", "Multiview", "Pictures at once", cards(Src131.LIVE, "Multiview"))
         ),
         SettingsCategory.C_TRACKING to listOf(
             page("accounts", "Accounts", "Trakt, Simkl, MDBList, TheTVDB", cards(Src131.TRACKING, R.string.tracking_accounts_title), all(Src131.MDB_KEY), more = listOf(all(Src131.TVDB_KEY))),
-            page("roles", "Who does what", "Library, progress, reviews", all(Src131.TRACKING, R.string.tracking_accounts_title, R.string.tracking_trakt_features_title)),
+            page("roles", "Library and progress", "Which service each one comes from", all(Src131.TRACKING, R.string.tracking_accounts_title, R.string.tracking_trakt_features_title)),
             page("ratings", "Ratings", "Where they show and where they come from", some(L.HOME_CONTENT, R.string.layout_overall_ratings), some(L.DETAIL_PAGE, R.string.layout_episode_ratings), all(Src131.RATINGS_ROW)),
             page("ratings_order", NUVIO_C_RATINGS_131, "", all(Src131.RATINGS, R.string.mdblist_api_key_title), pane = true, parent = "ratings"),
             page(
@@ -132,16 +133,16 @@ internal object NuvioCSettingsMap131 {
                 "updates", "Updates", "Check, install, channel", all(Src131.UPDATES, R.string.about_update_channel_title, R.string.about_update_optimize_install_title),
                 more = listOf(some(Src131.UPDATES, R.string.about_update_channel_title, R.string.about_update_optimize_install_title))
             ),
-            page("speed", "Speed and exit", "Closing the app, images", some(Src131.ADVANCED, R.string.advanced_confirm_exit), more = listOf(some(Src131.ADVANCED, *SPEED))),
+            page("start", "Start and exit", "Start screen, last profile, closing the app", some(Src131.ADVANCED, *START)),
             page(
-                "wrong", "Something is wrong", "Speed test, last playback, reports",
+                "wrong", "Help and diagnostics", "Speed test, last playback, reports",
                 all(
                     Src131.ADVANCED, R.string.experience_mode_group_title, R.string.advanced_section_performance, R.string.advanced_section_startup, R.string.advanced_section_cache,
                     R.string.advanced_section_dv_diagnostics, R.string.advanced_section_diagnostics
                 ),
-                more = listOf(some(Src131.ADVANCED, *REPORTS))
+                more = listOf(some(Src131.ADVANCED, *SPEED), some(Src131.ADVANCED, *REPORTS))
             ),
-            page("mode", "Simple or full settings", "Full now", some(Src131.ADVANCED, R.string.experience_mode_switch_to_essential)),
+            page("mode", "This Settings screen", "Its style, simple or full", cards(Src131.THEME, R.string.appearance_settings_style), some(Src131.ADVANCED, R.string.experience_mode_switch_to_essential)),
             page("about", "About", "Version, licences, thanks", all(Src131.ABOUT))
         )
     )

@@ -38,6 +38,7 @@ internal fun BoxScope.SettingsVerticalScrollIndicators(
     forceForward: Boolean = false
 ) {
     if (nuvioCFlow131()) return // [fork] round 131: the page scrolls
+    if (nuvioCSmaller132()) { NuvioCFades132(state); return } // [fork] round 132: a fade, the arrows stood on the words
     AnimatedVisibility(
         visible = (state.canScrollBackward || forceBackward) && !suppressBackward,
         modifier = modifier

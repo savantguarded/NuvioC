@@ -445,13 +445,15 @@ private fun Quick(vm: NuvioCLivePlayerViewModel) {
         val shown by remember { derivedStateOf { over.value > 1.dp } }
         if (shown) {
             Line("Groups", live(19, FontWeight.Medium), Color.White, Modifier.graphicsLayer { alpha = over.value / 214.dp }.offset(x = 34.dp, y = 24.dp))
-            LiveList({ vm.group }, vm.groups.size, 41.dp, 11, Modifier.graphicsLayer { alpha = over.value / 214.dp }.offset(x = 22.dp, y = 59.dp).width(204.dp).height(481.dp).clipToBounds(), id = { vm.groups.getOrNull(it)?.name ?: it }) { i ->
-                vm.groups.getOrNull(i)?.let { LiveGroupRow(it, i == vm.group, vm.inGroups) }
+            LiveList({ vm.group }, vm.groups.size, 41.dp, 11, Modifier.graphicsLayer { alpha = over.value / 214.dp }.offset(x = 22.dp, y = 59.dp).width(204.dp).height(481.dp).then(if (com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) Modifier else Modifier.clipToBounds()), id = { vm.groups.getOrNull(it)?.name ?: it },
+                ring = if (com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) remember { LiveRing(10.dp) { if (vm.inGroups) LiveSpot(vm.group.toFloat(), 4.dp, 196.dp, 37.dp) else null } } else null, clip = com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) { i ->
+                vm.groups.getOrNull(i)?.let { LiveGroupRow(it, i == vm.group, vm.inGroups, ringed = com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) }
             }
         }
         Box(Modifier.fillMaxSize().offset { IntOffset(over.value.roundToPx(), 0) }) {
             Line(vm.quickName.ifEmpty { "Channels" }, live(19, FontWeight.Medium), Color.White, Modifier.offset(x = 30.dp, y = 24.dp).width(290.dp))
-            LiveList({ vm.quick }, vm.quickList.size, 49.dp, 9, Modifier.offset(x = 26.dp, y = 59.dp).width(300.dp).height(481.dp).clipToBounds(), id = { vm.quickList.getOrNull(it)?.key ?: it }) { i -> QuickRow(vm, i) }
+            LiveList({ vm.quick }, vm.quickList.size, 49.dp, 9, Modifier.offset(x = 26.dp, y = 59.dp).width(300.dp).height(481.dp).then(if (com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) Modifier else Modifier.clipToBounds()), id = { vm.quickList.getOrNull(it)?.key ?: it },
+                ring = if (com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) remember { LiveRing(6.dp) { if (!vm.inGroups && (vm.over == NuvioCLiveOver.QUICK || !com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131)) LiveSpot(vm.quick.toFloat(), 4.dp, 292.dp, 46.dp) else null } } else null, clip = com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) { i -> QuickRow(vm, i) }
         }
     }
 }
@@ -461,7 +463,7 @@ private fun QuickRow(vm: NuvioCLivePlayerViewModel, i: Int) {
     val ch = vm.quickList.getOrNull(i) ?: return
     val on by remember(i) { derivedStateOf { i == vm.quick && !vm.inGroups && (vm.over == NuvioCLiveOver.QUICK || !com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131) } }
     Row(
-        Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(46.dp).liveCard(on, 6.dp, when { on -> NuvioTheme.colors.FocusBackground; ch.key == vm.channel?.key -> Color(0xFF1B222D); else -> Color.Transparent }).padding(horizontal = 8.dp),
+        Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(46.dp).liveCard(on && !com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132, 6.dp, when { on -> NuvioTheme.colors.FocusBackground; ch.key == vm.channel?.key -> Color(0xFF1B222D); else -> Color.Transparent }).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ChannelTile(ch, 48.dp, 29.dp)

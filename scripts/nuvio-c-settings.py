@@ -34,6 +34,19 @@ def main():
             if re.fullmatch(r'\w+', r) and r not in known and r not in SKIP: missing.append(f'{f}: {r}')
     if missing:
         print('Settings rows that NuvioCSettingsTitles131.kt does not know:'); print('\n'.join('  - ' + m for m in missing)); sys.exit(1)
+    # round 132: a page finds its rows by their text, so two rows of one section must never read the same
+    texts = {}
+    for d in ('main', 'full'):
+        for x in sorted((ROOT / f'app/src/{d}/res/values').glob('*.xml')):
+            texts.update(re.findall(r'<string name="(\w+)"[^>]*>(.*?)</string>', x.read_text(), re.S))
+    twice = []
+    for part in re.split(r'\n        (?=[LP]\.|Src131\.)', (D / 'NuvioCSettingsTitles131.kt').read_text())[1:]:
+        seen = {}
+        for i in dict.fromkeys(re.findall(r'R\.string\.(\w+)', part)):
+            word = texts.get(i, i).strip().lower()
+            if word in seen and 'card(' not in part: twice.append(f'{part.split(" ")[0]}: {seen[word]} and {i} both read "{texts.get(i)}"')
+            seen[word] = i
+    if twice: print('Rows with the same text in one section:'); print('\n'.join('  - ' + m for m in twice)); sys.exit(1)
     print('Settings rows OK.')
 
 if __name__ == '__main__':

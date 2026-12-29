@@ -54,6 +54,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
@@ -960,6 +961,12 @@ private fun NuvioCFeaturedHome(
     val nuvioCRowsViewportPx = if (com.nuvio.tv.NuvioCFeatures.CARD_SIZE_XL) with(density) { // card_size_xl: same rows area as Modern
         com.nuvio.tv.ui.components.NuvioCCardSize.rowsViewport(screenH, uiState.modernLandscapePostersEnabled, uiState.posterCardWidthDp, uiState.posterCardHeightDp).toPx()
     } else screenHeightPx * NuvioCFeaturedRules.rowsViewportFraction(uiState.modernLandscapePostersEnabled)
+    // [fork] round 132 FEATURED_GROUND_132: with official's Cinematic or Main colour, the carousel and the rows under it share its colours
+    val nuvioCGround = rememberNuvioCGround132(
+        uiState.homeBackgroundMode.takeIf { available }, items.getOrNull(nuvioCShownIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)))?.backdropUrl,
+        items.getOrNull(NuvioCFeaturedRules.nextIndex(index, items.size))?.backdropUrl, carouselHeight, screenH
+    )
+    val nuvioCInset = com.nuvio.tv.LocalRootContentInset.current
     val rowsDropPx = (nuvioCRowsViewportPx - peekPx)
         .coerceAtLeast(0f)
 
@@ -1019,6 +1026,9 @@ private fun NuvioCFeaturedHome(
             }
             .focusGroup()
     ) {
+        if (nuvioCGround != null) Spacer(Modifier.fillMaxSize().graphicsLayer().drawBehind {
+            if (nuvioCCarouselSeen107.value) with(nuvioCGround.painter) { drawGround(nuvioCInset.toPx()) }
+        })
         // Modern home, as always. While the carousel is up it sits lower and is drawn only below the
         // carousel (the peek strip), and it can't take focus.
         Box(
@@ -1099,7 +1109,7 @@ private fun NuvioCFeaturedHome(
                         }
                     }
                     .drawWithContent { if (if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LIGHT_107) nuvioCCarouselSeen107.value else progress.value < 1f) drawContent() } // [fork] round 107
-                    .background(NuvioTheme.colors.Background)
+                    .then(if (nuvioCGround != null) Modifier else Modifier.background(NuvioTheme.colors.Background)) // [fork] round 132
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         if (sliding) return@onPreviewKeyEvent true // keys during the slide are dropped
@@ -1150,6 +1160,7 @@ private fun NuvioCFeaturedHome(
                     ratingOrder = uiState.mdbListRatingOrder,
                     ratingsPending = { id -> coldStart && wantRatings && id !in ratingsDone },
                     editions = nuvioCEditions,
+                    ground = nuvioCGround,
                     textAlpha = { if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B && !com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) (1f - progress.value / 0.4f).coerceIn(0f, 1f) else 1f }
                 ) else if (!com.nuvio.tv.NuvioCFeatures.FEATURED_ROWS_LIGHT || shown || sliding) NuvioCFeaturedSlide(
                     items = items,
@@ -2082,7 +2093,8 @@ private fun NuvioCFeaturedSlideV66(
     ratings: Map<String, MDBListRatings> = emptyMap(),
     ratingOrder: List<String> = emptyList(),
     ratingsPending: (String) -> Boolean = { false },
-    editions: Map<String, List<String>> = emptyMap()
+    editions: Map<String, List<String>> = emptyMap(),
+    ground: NuvioCGround132? = null // [fork] round 132
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -2106,8 +2118,9 @@ private fun NuvioCFeaturedSlideV66(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(bg)) {
+    Box(Modifier.fillMaxSize().then(if (ground != null) Modifier else Modifier.background(bg))) {
         Box(Modifier.align(Alignment.TopEnd).width(picW).fillMaxHeight().then(
+            if (ground != null) Modifier.drawWithContent { drawContent(); with(ground.painter) { drawEdge() } } else // [fork] round 132: the picture melts into its own colours
             // [fork] round 66b: the picture's own left edge fades in, so no hard bar where it starts
             if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) Modifier.drawWithCache {
                     // [fork] round 66c: the same edge fade as a page-colour overlay: no extra full-screen layer per frame
@@ -2122,11 +2135,11 @@ private fun NuvioCFeaturedSlideV66(
             // Keyed by the title itself: a reloaded list can't make the outgoing picture show another title.
             Crossfade(targetState = item, animationSpec = tween(420), label = "nuvioCFeaturedBackdrop66") { slide ->
                 val model = remember(slide.backdropUrl, pw, ph) { backdropRequest(context, slide.backdropUrl, pw, ph) }
-                AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+                AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize(), onSuccess = { ground?.loaded = slide.backdropUrl })
             }
         }
         // Left darkening close to round 64's, a little lighter and smooth; the old bottom fade into the rows.
-        Box(Modifier.fillMaxSize().drawWithCache {
+        if (ground == null) Box(Modifier.fillMaxSize().drawWithCache {
             val left = Brush.horizontalGradient(
                 0f to bg.copy(alpha = 0.92f), 0.30f to bg.copy(alpha = 0.74f), 0.52f to bg.copy(alpha = 0.28f), 0.70f to Color.Transparent,
                 endX = size.width

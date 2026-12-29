@@ -802,7 +802,7 @@ fun SettingsScreen(
                             key = { _, section -> section.category }
                         ) { index, section ->
                             Column {
-                                if (visibleCategories.startsNewGroup(index)) {
+                                if (visibleCategories.startsNewGroup(index) || index == 1 && section.category == SettingsCategory.C_YOU && nuvioCSmaller132()) { // [fork] round 132: a line under Find a setting
                                     SettingsRailDivider()
                                 }
                                 SettingsRailButton(
@@ -838,6 +838,7 @@ fun SettingsScreen(
                     }
                     SettingsVerticalScrollIndicators(state = railListState)
                 }
+                if (nuvioCSmaller132()) Box(Modifier.width(NuvioTheme.spacing.hairline).fillMaxHeight().background(NuvioTheme.colors.Border)) // [fork] round 132
 
                 Box(
                     modifier = Modifier
@@ -948,8 +949,11 @@ private fun SettingsDetailPane(
             supporters = onNavigateToSupportersContributors, licences = onNavigateToLicensesAttributions
         )
         val initial = if (allowDetailAutofocus) contentFocusRequesters[selectedCategory] else null
-        if (selectedCategory == SettingsCategory.C_FIND) NuvioCFindSettings131(go, initial, onFound131)
-        else androidx.compose.runtime.key(selectedCategory) { NuvioCSettingsGroup131(selectedCategory, nav131, go, initial) }
+        Box(Modifier.fillMaxSize()) {
+            nav131.Holder() // [fork] round 132: keeps the focus in here while a page changes
+            if (selectedCategory == SettingsCategory.C_FIND) NuvioCFindSettings131(go, initial, onFound131)
+            else androidx.compose.runtime.key(selectedCategory) { NuvioCSettingsGroup131(selectedCategory, nav131, go, initial) }
+        }
         return
     }
     when (selectedCategory) {

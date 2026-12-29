@@ -63,6 +63,7 @@ internal fun UsenetSettingsContent(
     // Opens what still has to be set up; everything else starts closed.
     var expandedNames by rememberSaveable(sources.profileId, sources.loaded) {
         mutableStateOf(buildList {
+            if (com.nuvio.tv.NuvioCFeatures.USENET_CLOSED_132) return@buildList // [fork] round 132: all closed, also with nothing set up
             if (sources.loaded && sources.configuration.providers.isEmpty()) add(UsenetSettingsSection.PROVIDERS.name)
             if (sources.loaded && sources.configuration.indexers.isEmpty()) add(UsenetSettingsSection.INDEXERS.name)
         })

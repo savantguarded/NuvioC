@@ -6,6 +6,9 @@ import com.nuvio.tv.core.nuvioc.NuvioCRound125Rules
 // (unit-tested). One place holds the whole page's focus, so it can't get lost, and a held key stops at every edge.
 
 object NuvioCLiveNav {
+    /** Read by [SPLIT], so it stands first. */
+    private val GRID0 = com.nuvio.tv.NuvioCFeatures.SPORTS_GRID_118 && com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114 &&
+        com.nuvio.tv.NuvioCFeatures.SPORTS_MATCH_131 && com.nuvio.tv.NuvioCFeatures.SPORTS_PARTS_125
     enum class Zone { HEAD, PICK, GROUPS, LIST, PANEL, DAYS, LIVE, LATER }
 
     /** The tabs, by their place from the left (round 126 LIVE_SPORTS_FIRST_126: Sports first). */
@@ -15,6 +18,12 @@ object NuvioCLiveNav {
     val SPORTS = if (FIRST == 1) 0 else 2
     /** Their names, in that order. */
     val TABS = listOf(CHANNELS to "Channels", GUIDE to "Guide", SPORTS to "Sports").sortedBy { it.first }.map { it.second }
+    /**
+     * Round 132 LIVE_SPLIT_132: no tabs. Sports is a page of its own in the sidebar; Channels and Guide are one page, and [VIEW],
+     * the first button of its top line, changes from one to the other with OK. Passing over the line changes nothing.
+     */
+    val SPLIT = GRID0 && com.nuvio.tv.NuvioCFeatures.LIVE_SPLIT_132
+    const val VIEW = 2
     const val MULTI = 3 // round 116: a button beside Search, no longer a tab; opens on OK only
     const val SEARCH = 4
     const val HEADS = 5 // three tabs, Multiview, Search
@@ -61,8 +70,9 @@ object NuvioCLiveNav {
 
     private fun step(p: Pos, page: Page, dx: Int, dy: Int, held: Boolean): Pos? = when (p.zone) {
         Zone.HEAD -> when {
-            dx < 0 && p.head == 0 -> if (held) p else null
+            dx < 0 && (p.head == 0 || SPLIT && p.tab != SPORTS && p.head <= VIEW) -> if (held) p else null
             MATCH && p.tab == SPORTS && dx < 0 && p.head == MULTI -> p.copy(zone = Zone.DAYS, pill = FILTER) // round 131
+            SPLIT && dx != 0 -> p.copy(head = (p.head + dx).coerceIn(if (p.tab == SPORTS) MULTI else VIEW, HEADS - 1))
             dx != 0 -> (p.head + dx).coerceIn(0, HEADS - 1).let { h -> if (h < MULTI && h != p.tab) open(p.copy(head = h), h, page).copy(zone = Zone.HEAD, head = h) else p.copy(head = h) }
             dy > 0 -> enter(p, page)
             else -> p
@@ -99,7 +109,7 @@ object NuvioCLiveNav {
             else -> if (page.rows > 0) p.copy(zone = Zone.LIST) else p
         } else when {
             // round 131: one line with the tabs: Left goes to Sports, Right to Multiview, and nothing is above
-            MATCH && dx < 0 && p.pill == 0 -> if (held) p else up(p)
+            MATCH && dx < 0 && p.pill == 0 -> if (held) p else if (SPLIT) null else up(p)
             MATCH && dx > 0 && p.pill == FILTER -> if (held) p else p.copy(zone = Zone.HEAD, head = MULTI)
             MATCH && dy < 0 -> p
             dx < 0 && p.pill == 0 -> if (held) p else null
@@ -139,7 +149,7 @@ object NuvioCLiveNav {
         }
     }
 
-    private fun up(p: Pos) = p.copy(zone = Zone.HEAD, head = p.tab)
+    private fun up(p: Pos) = p.copy(zone = Zone.HEAD, head = if (!SPLIT) p.tab else if (p.tab == SPORTS) MULTI else VIEW)
     private fun toGroup(p: Pos, dy: Int, page: Page): Pos = (p.group + dy).coerceIn(0, maxOf(0, page.groups - 1)).let { if (it == p.group) p else p.copy(group = it, row = 0) }
 
     private fun below(p: Pos, page: Page) = when { page.live > 0 -> p.copy(zone = Zone.LIVE); page.later > 0 -> p.copy(zone = Zone.LATER); else -> p }
@@ -165,6 +175,14 @@ object NuvioCLiveNav {
         val t = NuvioCLiveRules.step(page.programs(p.row), p.time, dx > 0, page.now, floor)
             ?: return if (dx > 0 || held) p else p.copy(zone = Zone.PANEL)
         return p.copy(time = t, from = NuvioCLiveRules.window(p.from, t, floor, page.span))
+    }
+
+    /** Round 132: what Back does before it leaves the page: the top of the list, or the first game. Null = nothing left to go back to. */
+    fun back(p: Pos, page: Page): Pos? = when (p.zone) {
+        Zone.LIST -> if (p.row > 0) settle(p.copy(row = 0)) else null
+        Zone.PANEL -> if (page.rows > 0) settle(p.copy(zone = Zone.LIST)) else null
+        Zone.LATER -> if (p.later > 0) p.copy(later = 0) else null
+        else -> null
     }
 
     /** Keeps the place valid when lists shrink or grow under it. */

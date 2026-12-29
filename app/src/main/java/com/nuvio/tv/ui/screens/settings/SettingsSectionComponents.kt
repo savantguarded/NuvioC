@@ -87,6 +87,7 @@ internal fun SettingsSectionLabel(
     if (!nuvioCShows131(text)) return // [fork] round 131
     Column(
         modifier = modifier
+            .then(if (nuvioCPanels132()) Joins132(true, true) else Modifier) // [fork] round 132
             .fillMaxWidth()
             .padding(
                 start = SettingsRowContentInset,
@@ -97,10 +98,10 @@ internal fun SettingsSectionLabel(
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xxs)
     ) {
         Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            letterSpacing = 1.2.sp,
-            color = NuvioTheme.colors.TextTertiary
+            text = if (nuvioCSmaller132()) text else text.uppercase(), // [fork] round 132: a plain heading
+            style = MaterialTheme.typography.labelMedium.let { if (nuvioCSmaller132()) it.copy(fontSize = 12.sp, lineHeight = 16.sp) else it },
+            letterSpacing = if (nuvioCSmaller132()) 0.sp else 1.2.sp,
+            color = if (nuvioCSmaller132()) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextTertiary
         )
         if (!description.isNullOrBlank()) {
             Text(
@@ -143,7 +144,7 @@ internal fun SettingsRailDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = SettingsRowContentInset, end = SettingsRowContentInset, bottom = 10.dp)
+            .padding(start = SettingsRowContentInset, end = SettingsRowContentInset, top = if (nuvioCSmaller132()) 3.dp else 0.dp, bottom = if (nuvioCSmaller132()) 6.dp else 10.dp)
             .height(NuvioTheme.spacing.hairline)
             .background(NuvioTheme.colors.Border)
     )

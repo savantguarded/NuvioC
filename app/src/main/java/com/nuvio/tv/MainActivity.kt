@@ -1313,7 +1313,8 @@ open class MainActivity : ComponentActivity() {
                     LaunchedEffect(nuvioCActivityProfile) { if (com.nuvio.tv.NuvioCFeatures.LIVE_TV_111) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs.load(this@MainActivity, nuvioCActivityProfile) } }
                     val liveConfig by com.nuvio.tv.data.nuvioc.live.NuvioCLivePrefs.config.collectAsState()
                     val liveInMenu = com.nuvio.tv.NuvioCFeatures.LIVE_TV_111 && liveConfig.menu
-                    val rootRoutes = remember(discoverLocation, calendarInMenu, shuffleInMenu, activityInMenu, conciergeInMenu, liveInMenu, tasteInMenu) {
+                    val sportsInMenu = com.nuvio.tv.NuvioCFeatures.LIVE_TV_111 && com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.SPLIT && liveConfig.sportsMenu // [fork] round 132
+                    val rootRoutes = remember(discoverLocation, calendarInMenu, shuffleInMenu, activityInMenu, conciergeInMenu, liveInMenu, sportsInMenu, tasteInMenu) {
                         buildSet {
                             add(Screen.Home.route)
                             add(Screen.Search.route)
@@ -1321,6 +1322,7 @@ open class MainActivity : ComponentActivity() {
                             if (activityInMenu) add(Screen.Activity.route) // [fork] round 84
                             if (conciergeInMenu) add(Screen.Concierge.route) // [fork] round 109
                             if (liveInMenu) add(Screen.LiveTv.route) // [fork] round 111
+                            if (sportsInMenu) add(Screen.Sports.route) // [fork] round 132
                             if (calendarInMenu) add(Screen.Calendar.route)
                             if (tasteInMenu) add(Screen.Taste.route) // [fork] round 39 taste_page
                             if (shuffleInMenu) add(Screen.Explore.route) // [fork] round 85 EXPLORE
@@ -1342,6 +1344,7 @@ open class MainActivity : ComponentActivity() {
                     val strNavActivity = stringResource(R.string.nuvio_c_activity) // [fork] round 84
                     val strNavConcierge = stringResource(R.string.nuvio_c_concierge) // [fork] round 109
                     val strNavLive = stringResource(R.string.nuvio_c_live_tv) // [fork] round 111
+                    val strNavSports = stringResource(R.string.nuvio_c_sports132) // [fork] round 132
                     val nuvioCPageOrder by com.nuvio.tv.ui.components.NuvioCSidebarOrder122.order.collectAsState() // [fork] round 122 PAGE_ORDER_122
                     val drawerItems = remember(
                         strNavLive,
@@ -1443,6 +1446,7 @@ open class MainActivity : ComponentActivity() {
                             if (liveInMenu) { // [fork] round 111
                                 add(size - 1, DrawerItem(route = Screen.LiveTv.route, label = strNavLive, icon = com.nuvio.tv.ui.screens.livetv.NuvioCLiveIcons.tv))
                             }
+                            if (sportsInMenu) add(size - 1, DrawerItem(route = Screen.Sports.route, label = strNavSports, icon = com.nuvio.tv.ui.screens.livetv.NuvioCLiveIcons.ball)) // [fork] round 132
                         }.let { items ->
                             if (!com.nuvio.tv.NuvioCFeatures.SIDEBAR_ORDER_109) items
                             else com.nuvio.tv.ui.components.NuvioCSidebarOrder109.sort(items, nuvioCPageOrder) { it.route }
