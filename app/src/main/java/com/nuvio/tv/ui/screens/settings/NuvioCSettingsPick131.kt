@@ -55,7 +55,7 @@ internal class Marks131(val new: Set<String> = emptySet(), val local: Set<String
 internal val LocalMarks131 = compositionLocalOf { Marks131() }
 
 /** The row a search result points at: it takes the focus once. */
-internal class Target131(val title: String, val done: () -> Unit)
+internal class Target131(val title: String, val done: () -> Unit) { /** Round 133: the row is there. */ var reached = false }
 internal val LocalTarget131 = compositionLocalOf<Target131?> { null }
 
 /** The row that led out of Settings and what asks for the focus on the way back. */
@@ -90,7 +90,7 @@ internal fun Modifier.nuvioCTarget131(title: String): Modifier {
     val target = LocalTarget131.current
     if (target == null || target.title != title) return row
     val here = remember { FocusRequester() }
-    LaunchedEffect(target) { here.requestFocusAfterFrames(); target.done() }
+    LaunchedEffect(target) { target.reached = true; here.requestFocusAfterFrames(); target.done() }
     return row.focusRequester(here)
 }
 
@@ -161,8 +161,15 @@ internal fun NuvioCPane131(
 ) {
     val parts = PaneScope131().apply(content).parts
     if (nuvioCFlow131()) PickColumn131 { parts.forEach { (_, part) -> part() } }
-    else LazyColumn(state = state, modifier = modifier, contentPadding = contentPadding, verticalArrangement = verticalArrangement) {
+    else {
+        // [fork] round 133: the row a search result points at may be further down, not drawn yet
+        val target = LocalTarget131.current
+        if (NuvioCFeatures.SETTINGS_ORIGINAL_133) LaunchedEffect(target) {
+            if (target != null) for (i in parts.indices) { if (i > 0) state.scrollToItem(i); kotlinx.coroutines.delay(60); if (target.reached) break }
+        }
+        LazyColumn(state = state, modifier = modifier, contentPadding = contentPadding, verticalArrangement = verticalArrangement) {
         parts.forEach { (key, part) -> item(key = key) { part() } }
+        }
     }
 }
 

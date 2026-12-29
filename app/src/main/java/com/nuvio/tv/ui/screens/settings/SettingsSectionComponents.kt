@@ -53,8 +53,10 @@ internal fun SettingsCollapsibleSection(
     icon: ImageVector? = null,
     focusRequester: FocusRequester? = null,
     onFocused: () -> Unit = {},
+    nuvioCValue: String? = null, // [fork] round 133: what is set, on the right
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val look133 = com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133 && nuvioCPanels132()
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
@@ -62,15 +64,16 @@ internal fun SettingsCollapsibleSection(
         SettingsActionRow(
             title = title,
             subtitle = description,
-            value = stringResource(if (expanded) R.string.layout_open else R.string.layout_closed),
+            value = if (look133) nuvioCValue else stringResource(if (expanded) R.string.layout_open else R.string.layout_closed),
             onClick = onToggle,
-            leadingIcon = icon,
+            leadingIcon = icon.takeIf { !look133 },
             trailingIcon = if (expanded) Icons.Default.ExpandMore else Icons.AutoMirrored.Filled.KeyboardArrowRight,
             modifier = if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier,
             onFocused = onFocused
         )
 
-        if (expanded) {
+        if (expanded && look133) NuvioCOpenSection133(content) // [fork] round 133
+        else if (expanded) {
             SettingsGroupCard(modifier = Modifier.padding(start = NuvioTheme.spacing.lg)) {
                 content()
             }

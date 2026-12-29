@@ -38,10 +38,10 @@ class NuvioCRound120Test {
 
     @Test
     fun `a skipped source in plain words`() {
-        assertEquals("First source took too long. Opening the next one.", r.skipped(1, "The source did not start within 30 seconds."))
-        assertEquals("Second source is no longer there. Opening the next one.", r.skipped(2, "HTTP 404 for the link"))
-        assertEquals("Third source was refused. Opening the next one.", r.skipped(3, "Source error: 403 Forbidden"))
-        assertEquals("Source 4 didn\u2019t open. Opening the next one.", r.skipped(4, "The link may have expired or the server returned an error page"))
+        assertEquals("Source timed out. Trying the next one.", r.skipped("The source did not start within 30 seconds."))
+        assertEquals("Source unavailable. Trying the next one.", r.skipped("HTTP 404 for the link"))
+        assertEquals("Source unavailable. Trying the next one.", r.skipped("Source error: 403 Forbidden"))
+        assertEquals("Source unavailable. Trying the next one.", r.skipped("The link may have expired or the server returned an error page"))
     }
 
     @Test

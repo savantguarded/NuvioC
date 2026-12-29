@@ -70,9 +70,9 @@ private val ROW_JOINS = Joins132(true, true)
 
 /** On what holds the rows, inside its scrolling: draws the panels and the lines. */
 @Composable
-internal fun Modifier.nuvioCPanelGround132(panels: Panels132?): Modifier {
+internal fun Modifier.nuvioCPanelGround132(panels: Panels132?, own: androidx.compose.ui.graphics.Color? = null): Modifier { // [own] round 133: an open section's
     if (panels == null) return this
-    val fill = NuvioTheme.colors.BackgroundElevated
+    val fill = own ?: NuvioTheme.colors.BackgroundElevated
     val edge = NuvioTheme.colors.Border
     return this.onGloballyPositioned { panels.page = it }.drawBehind {
         val room = 3.dp.toPx()

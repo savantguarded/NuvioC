@@ -1972,8 +1972,6 @@ object NuvioCFeatures {
     const val LATE_ROWS_119 = true
     /** Details: what arrives late redraws its own part of the page, not all of it. */
     const val DETAILS_PARTS_119 = true
-    /** Settings, Diagnostics: "Last details page", its slowest frame and what arrived in it. */
-    const val DETAILS_TRACE_119 = true
     /** Live TV, Sports: larger cards, three across, in both teams' colours. */
     const val SPORTS_CARDS_119 = true
     /** Live TV, Sports: the Day button opens a list under itself. */
@@ -2052,8 +2050,6 @@ object NuvioCFeatures {
     const val SKIP_BUTTON_122 = true
     /** Modern player: the Default row's icons aren't loaded and More's lines aren't made until they are needed. */
     const val CONTROLS_LIGHT_122 = true
-    /** Settings, Diagnostics: "Last player opening", the slowest frame as the controls and each panel opened. */
-    const val OSD_TRACE_122 = true
 
     // ---- Round 123 (2026-12-26) ----
     /** Details: logo, tagline, facts and badges on one line, genre pills, a wider synopsis, then smaller buttons with the ratings on their right. */
@@ -2252,4 +2248,20 @@ object NuvioCFeatures {
     const val PLAYER_WINDOWS_132 = true
     /** Player: the seek bar and the time are read while drawing, not built again twice a second. */
     const val SEEK_DRAW_132 = true
+
+    // ---- round 133 (canvas "Nuvio C: Round 133") ----
+    /** Featured with a background colour: the carousel stands on its own colours and fades as one finished picture, so nothing tears on the way to Continue Watching. */
+    const val FEATURED_SMOOTH_133 = true
+    /** Live TV: list and highlight on one clock. Fixed = the ring stands and the list moves; Gliding = the ring travels. Also with a held key. */
+    const val LIVE_MOTION_133 = true
+    /** Live TV is one page again with the tabs Sports, Channels, Guide; passing over them changes nothing, OK does. Off = Sports in the sidebar (LIVE_SPLIT_132). */
+    const val LIVE_TABS_133 = true
+    /** Sports opens with the games as last seen; new ones come in one go, never while the highlight moves. */
+    const val SPORTS_BOARD_133 = true
+    /** Sports: women's football, cricket, rugby, tennis, golf and darts; Filter also chooses the leagues. */
+    const val SPORTS_MORE_133 = true
+    /** Settings: official's categories and sections again in our look, with Find a setting on top; five rows moved. Off = the groups of round 131. */
+    const val SETTINGS_ORIGINAL_133 = true
+    /** Hold OK on an episode: the actions in one panel with small pictures, like the other pop-ups. */
+    const val EPISODE_MENU_133 = true
 }

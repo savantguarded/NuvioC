@@ -1897,8 +1897,6 @@ open class MainActivity : ComponentActivity() {
         }
 
         jankStats = JankStats.createAndTrack(window) { frameData ->
-            com.nuvio.tv.ui.screens.detail.NuvioCDetailsTrace119.frame(frameData.frameDurationUiNanos) // [fork] round 119
-            com.nuvio.tv.ui.screens.player.NuvioCOsdTrace122.frame(frameData.frameDurationUiNanos) // [fork] round 122
             if (frameData.isJank) {
                 Log.w(
                     "JankStats",

@@ -229,13 +229,13 @@ fun SettingsScreen(
     val isEssentialMode = loadedExperienceMode == ExperienceMode.ESSENTIAL
 
     val visibleCategories = remember(isPrimaryProfileActive, isEssentialMode, isWatchPartyAvailable) {
-        if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131 && !isEssentialMode) nuvioCSettingsGroups131(BuildConfig.IS_DEBUG_BUILD) // [fork] round 131
+        if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131 && !com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133 && !isEssentialMode) nuvioCSettingsGroups131(BuildConfig.IS_DEBUG_BUILD) // [fork] round 131
         else visibleSettingsCategories(
             isPrimaryProfile = isPrimaryProfileActive,
             isEssentialMode = isEssentialMode,
             isDebugBuild = BuildConfig.IS_DEBUG_BUILD,
             isWatchPartyAvailable = isWatchPartyAvailable
-        )
+        ).let { if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133 && !isEssentialMode) nuvioCSettingsCategories133(it) else it } // [fork] round 133
     }
     val visibleSections = visibleCategories.map { category -> settingsSectionSpec(category) }
 
@@ -250,7 +250,9 @@ fun SettingsScreen(
     val savedPage131 = rememberSaveable { mutableStateOf<String?>(null) }
     val savedTrip131 = rememberSaveable { mutableStateOf<String?>(null) }
     val nav131 = remember { Nav131(savedPage131, savedTrip131) }
-    val new131 = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131) rememberNewGroups131() else emptySet()
+    var find133 by remember { mutableStateOf<Find133?>(null) } // [fork] round 133 SETTINGS_ORIGINAL_133: what a search result asked for
+    val names133 = visibleSections.filter { it.category != SettingsCategory.C_FIND }.associate { it.category to it.title }
+    val new131 = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133) rememberNew133() else if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131) rememberNewGroups131() else emptySet()
     val railFocusRequesters = remember(visibleSections) {
         visibleSections.associate { it.category to FocusRequester() }
     }
@@ -418,6 +420,35 @@ fun SettingsScreen(
         }
     }
 
+    // [fork] round 133 SETTINGS_ORIGINAL_133: a search result opens the category, the section and goes to the row
+    val onFind133: (Place133, String?) -> Unit = { place, title ->
+        nav131.hold133()
+        allowDetailAutofocus = true
+        integrationHubReturnSection = IntegrationSettingsSection.Hub
+        integrationSection = when (place.section) {
+            Src131.CLOUD -> IntegrationSettingsSection.Debrid
+            Src131.USENET -> IntegrationSettingsSection.Usenet
+            Src131.TMDB -> IntegrationSettingsSection.Tmdb
+            Src131.RATINGS, Src131.RATINGS_ROW, Src131.MDB_KEY -> IntegrationSettingsSection.MdbList
+            Src131.TVDB_KEY -> IntegrationSettingsSection.Tvdb
+            else -> IntegrationSettingsSection.Hub
+        }
+        if (integrationSection != IntegrationSettingsSection.Hub) integrationHubReturnSection = integrationSection
+        find133 = Find133(place.category, place.section, title?.let { Target131(it) { nav131.holding = false } })
+        railFocusCategoryName = place.category.name
+        selectedCategory = place.category
+    }
+    LaunchedEffect(find133) {
+        val find = find133 ?: return@LaunchedEffect
+        // a row that another setting hides can't take the focus: the first one there does
+        val since = android.os.SystemClock.uptimeMillis()
+        while (find.target?.reached == false && android.os.SystemClock.uptimeMillis() - since < 1_600) delay(50)
+        if (find.target?.reached != true && integrationSection == IntegrationSettingsSection.Hub) { pendingContentFocusCategory = find.category; pendingContentFocusRequestId += 1L }
+        delay(400)
+        nav131.holding = false
+        find133 = null
+    }
+
     LaunchedEffect(pendingContentFocusRequestId) {
         val category = pendingContentFocusCategory ?: return@LaunchedEffect
         delay(SETTINGS_DETAIL_FOCUS_DELAY_MS)
@@ -491,6 +522,7 @@ fun SettingsScreen(
                     }
                     allowDetailAutofocus = true
                     if (selectedCategory != section.category) nav131.leave() // [fork] round 131
+                    find133 = null // [fork] round 133
                     selectedCategory = section.category
                     pendingContentFocusCategory = section.category
                     pendingContentFocusRequestId += 1L
@@ -507,6 +539,7 @@ fun SettingsScreen(
                     }
                     allowDetailAutofocus = false
                     nav131.leave() // [fork] round 131
+                    find133 = null // [fork] round 133
                     selectedCategory = category
                 }
             }
@@ -689,7 +722,8 @@ fun SettingsScreen(
                             },
                             label = "settingsDetailTransition"
                         ) { animatedCategory ->
-                            SettingsDetailPane(
+                            NuvioCSettingsGround133(find133) { SettingsDetailPane(
+                        names133 = names133, onFind133 = onFind133,
                         nav131 = nav131, // [fork] round 131
                         party131 = isWatchPartyAvailable,
                         onFound131 = { found, title ->
@@ -727,7 +761,7 @@ fun SettingsScreen(
                                 onNavigateToSupportersContributors = onNavigateToSupportersContributors,
                                 onNavigateToLicensesAttributions = onNavigateToLicensesAttributions,
                                 onNavigateToWatchParty = onNavigateToWatchParty
-                            )
+                            ) }
                         }
                     }
                 }
@@ -795,14 +829,14 @@ fun SettingsScreen(
                                 }
                             },
                         contentPadding = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131) PaddingValues(NuvioTheme.spacing.xxs) else PaddingValues(0.dp), // [fork] round 131: room for the ring
-                        verticalArrangement = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131) Arrangement.spacedBy(3.dp) else Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
+                        verticalArrangement = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131) Arrangement.spacedBy(if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133) 2.dp else 3.dp) else Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
                     ) {
                         itemsIndexed(
                             items = visibleSections,
                             key = { _, section -> section.category }
                         ) { index, section ->
                             Column {
-                                if (visibleCategories.startsNewGroup(index) || index == 1 && section.category == SettingsCategory.C_YOU && nuvioCSmaller132()) { // [fork] round 132: a line under Find a setting
+                                if (if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133 && !isEssentialMode && nuvioCSmaller132()) index == 1 else visibleCategories.startsNewGroup(index) || index == 1 && section.category == SettingsCategory.C_YOU && nuvioCSmaller132()) { // [fork] round 132: a line under Find a setting
                                     SettingsRailDivider()
                                 }
                                 SettingsRailButton(
@@ -864,7 +898,9 @@ fun SettingsScreen(
                             }
                         }
                 ) {
-                    SettingsDetailPane(
+                    if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133) nav131.Holder() // [fork] round 133: keeps the focus in here while a result opens
+                    NuvioCSettingsGround133(find133) { SettingsDetailPane(
+                        names133 = names133, onFind133 = onFind133,
                         nav131 = nav131, // [fork] round 131
                         party131 = isWatchPartyAvailable,
                         onFound131 = { found, title ->
@@ -902,7 +938,7 @@ fun SettingsScreen(
                         onNavigateToSupportersContributors = onNavigateToSupportersContributors,
                         onNavigateToLicensesAttributions = onNavigateToLicensesAttributions,
                         onNavigateToWatchParty = onNavigateToWatchParty
-                    )
+                    ) }
                 }
             }
             }
@@ -939,6 +975,7 @@ private fun SettingsDetailPane(
     onNavigateToWatchParty: () -> Unit,
     nav131: Nav131, // [fork] round 131 SETTINGS_MAP_131
     party131: Boolean,
+    names133: Map<SettingsCategory, String>, onFind133: (Place133, String?) -> Unit, // [fork] round 133
     onFound131: (NuvioCSettingsMap131.Found, String?) -> Unit
 ) {
     if (selectedCategory.group == SettingsRailGroup.NUVIO_C) {
@@ -950,8 +987,9 @@ private fun SettingsDetailPane(
         )
         val initial = if (allowDetailAutofocus) contentFocusRequesters[selectedCategory] else null
         Box(Modifier.fillMaxSize()) {
-            nav131.Holder() // [fork] round 132: keeps the focus in here while a page changes
-            if (selectedCategory == SettingsCategory.C_FIND) NuvioCFindSettings131(go, initial, onFound131)
+            if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133) nav131.Holder() // [fork] round 132: keeps the focus in here while a page changes
+            if (selectedCategory == SettingsCategory.C_FIND && com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133) NuvioCFindSettings133(names133, initial, onFind133)
+            else if (selectedCategory == SettingsCategory.C_FIND) NuvioCFindSettings131(go, initial, onFound131)
             else androidx.compose.runtime.key(selectedCategory) { NuvioCSettingsGroup131(selectedCategory, nav131, go, initial) }
         }
         return

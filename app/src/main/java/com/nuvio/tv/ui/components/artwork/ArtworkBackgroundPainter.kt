@@ -88,11 +88,11 @@ internal class ArtworkBackgroundPainter(
     }
 
     /** [fork] round 132 FEATURED_GROUND_132: the ground alone, under a sidebar too. */
-    fun DrawScope.drawGround(startInset: Float) {
+    fun DrawScope.drawGround(startInset: Float, top: Float = 0f, over: Boolean = false, tall: Float = size.height) { // [fork] round 133: [top] = only from there down; [over] = in a fading layer
         val left = if (spec.isRtl) 0f else -startInset
         val right = left + size.width + startInset
-        prepareSolid(left, 0f, right, size.height)
-        drawIntoCanvas { it.nativeCanvas.drawRect(left, 0f, right, size.height, solidPaint) }
+        prepareSolid(left, 0f, right, tall, over = over)
+        drawIntoCanvas { it.nativeCanvas.drawRect(left, top, right, size.height, solidPaint) }
     }
 
     /** [fork] round 132: the fades over a picture that fills this box. */
@@ -103,7 +103,7 @@ internal class ArtworkBackgroundPainter(
         drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, edgePaint) }
     }
 
-    fun DrawScope.drawFrame(startInset: Float = 0f, openFraction: Float = 0f, alpha: Float = 1f) = drawIntoCanvas { // [fork] round 132: alpha
+    fun DrawScope.drawFrame(startInset: Float = 0f, openFraction: Float = 0f, alpha: Float = 1f, over: Boolean = false) = drawIntoCanvas { // [fork] round 132: alpha; round 133: over
         val canvas = it.nativeCanvas
         val media = ArtworkOpening(spec, openFraction)
         val edge = if (openFraction > 0f) createEdgeTexture(palette.edgeFor(spec, openFraction)) else textures.edge
@@ -112,7 +112,7 @@ internal class ArtworkBackgroundPainter(
         val right = left + size.width + startInset
         val unitX = (right - left) / spec.screenWidth
         val mediaBottom = (media.height * height / spec.screenHeight).roundToInt().toFloat()
-        prepareSolid(left, 0f, right, height, alpha)
+        prepareSolid(left, 0f, right, height, alpha, over)
         edgePaint.alpha = toByte(alpha)
         edgePaint.isFilterBitmap = openFraction > 0f || !textures.isSmooth
         canvas.drawRect(left, mediaBottom, right, height, solidPaint)
@@ -129,13 +129,13 @@ internal class ArtworkBackgroundPainter(
         }
     }
 
-    private fun prepareSolid(left: Float, top: Float, right: Float, bottom: Float, alpha: Float = 1f) {
+    private fun prepareSolid(left: Float, top: Float, right: Float, bottom: Float, alpha: Float = 1f, over: Boolean = false) {
         val flatColor = textures.flatColor
         solidPaint.shader = if (flatColor == null) textures.solid.shaderOver(matrix, left, top, right, bottom) else null
         solidPaint.color = flatColor ?: OPAQUE
         solidPaint.isFilterBitmap = !textures.isSmooth
         solidPaint.alpha = toByte(alpha)
-        solidPaint.xfermode = replaceMode.takeIf { alpha >= 1f }
+        solidPaint.xfermode = replaceMode.takeIf { alpha >= 1f && !over } // [fork] round 133: replacing inside a fading layer cuts a hole
     }
 }
 
@@ -174,5 +174,6 @@ private fun Bitmap.smoothed(): Bitmap {
     paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC)
     Canvas(smooth).drawRect(0f, 0f, right, bottom, paint)
     smooth.setHasAlpha(hasAlpha())
+    if (com.nuvio.tv.NuvioCFeatures.FEATURED_SMOOTH_133) smooth.prepareToDraw() // [fork] round 133: handed to the graphics chip now, not in the first frame that shows it
     return smooth
 }

@@ -380,6 +380,7 @@ internal fun SettingsRailButton(
     val zen = isFlatSettingsStyle()
     val look131 = nuvioCLook131()
     val slim131 = com.nuvio.tv.NuvioCFeatures.SETTINGS_MAP_131 // ten rows fit without scrolling
+    val low133 = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133) 32.dp else 38.dp // [fork] round 133: official's twelve and the search
     val railShape = if (zen || look131) SettingsZenRowShape else RoundedCornerShape(SettingsPillRadius)
     val appliedModifier = if (focusRequester != null) {
         modifier.focusRequester(focusRequester)
@@ -393,7 +394,7 @@ internal fun SettingsRailButton(
         modifier = appliedModifier
             .padding(top = if (slim131) 0.dp else NuvioTheme.spacing.xxs, bottom = if (slim131) 0.dp else NuvioTheme.spacing.xxs)
             .fillMaxWidth()
-            .heightIn(min = if (slim131) 38.dp else SettingsRailItemHeight)
+            .heightIn(min = if (slim131) low133 else SettingsRailItemHeight)
             .onFocusChanged { state ->
                 val nowFocused = state.isFocused
                 if (isFocused != nowFocused) {
@@ -435,7 +436,7 @@ internal fun SettingsRailButton(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_PANELS_132 && slim131) 38.dp else SettingsRailItemHeight), // [fork] round 132: this one kept the rows tall
+                .heightIn(min = if (com.nuvio.tv.NuvioCFeatures.SETTINGS_PANELS_132 && slim131) low133 else SettingsRailItemHeight), // [fork] round 132: this one kept the rows tall
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
@@ -620,6 +621,7 @@ internal fun SettingsDetailHeader(
     modifier: Modifier = Modifier
 ) {
     if (LocalPick131.current != null) return // [fork] round 131: the page has its own heading
+    if (com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133 && nuvioCPanels132()) { Head131(null, title); return } // [fork] round 133
     when (NuvioTheme.settingsUiStyle) {
         SettingsUiStyle.ZEN -> Column(
             modifier = modifier

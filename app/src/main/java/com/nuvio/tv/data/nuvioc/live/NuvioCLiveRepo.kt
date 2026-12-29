@@ -187,7 +187,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
         val m = NuvioCLiveSports.Matcher(games)
         val shift = NuvioCLivePrefs.providers.value.associate { it.id to it.shiftMin * 60_000L }
         val slack = shift.values.maxOfOrNull { kotlin.math.abs(it) } ?: 0L
-        NuvioCLiveSports.windows(games.map { it.start }, slack).forEach { w ->
+        NuvioCLiveSports.windows(games.flatMap(NuvioCLiveMore133::starts), slack).forEach { w ->
             db.eachStarting(w) { gid, s, e, t, d -> (shift[gid.substringBefore('|')] ?: 0L).let { x -> m.guide(gid, s + x, e + x, t, d) } }
         }
         db.eachKept(m::channel)
@@ -206,6 +206,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
         val zone = java.time.ZoneId.systemDefault()
         for (d in if (tomorrow) 0L..1L else 0L..0L) {
             val games = leagues.flatMap { l -> scoreboard(l, java.time.LocalDate.now().plusDays(d), zone).orEmpty() }.filter { it.state != "post" }
+            if (d == 0L && com.nuvio.tv.NuvioCFeatures.SPORTS_BOARD_133) io { if (NuvioCLiveMore133.saved(context, java.time.LocalDate.now()).isEmpty()) NuvioCLiveMore133.save(context, java.time.LocalDate.now(), games) }
             if (games.isNotEmpty()) ringTeams(games, findGames(games))
         }
     }
@@ -220,10 +221,15 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
 
     /** One league's games on a day here; null when it did not answer. */
     suspend fun scoreboard(league: NuvioCLiveSports.League, day: java.time.LocalDate, zone: java.time.ZoneId): List<LiveGame>? = io {
-        NuvioCLiveSports.urls(league.id, day, zone).mapNotNull { u -> runCatching { NuvioCLiveNet.open(context, u, "") { NuvioCLiveSports.parse(it.reader().readText(), league) } }.onFailure { Log.w(TAG, "scoreboard ${league.id}: ${(it as? LiveFailure)?.why}") }.getOrNull() }
+        val own = NuvioCLiveMore133.has(league) // round 133: laid out differently
+        (if (own) NuvioCLiveMore133.urls(league, day, zone) else NuvioCLiveSports.urls(league.id, day, zone)).mapNotNull { u -> runCatching { NuvioCLiveNet.open(context, u, "") { it.reader().readText().let { text -> if (own) NuvioCLiveMore133.parse(text, league, day, zone) else NuvioCLiveSports.parse(text, league) } } }.onFailure { Log.w(TAG, "scoreboard ${league.id}: ${(it as? LiveFailure)?.why}") }.getOrNull() }
             .takeIf { it.isNotEmpty() }?.flatten()?.distinctBy { it.id }
-            ?.filter { java.time.Instant.ofEpochMilli(it.start).atZone(zone).toLocalDate() == day || it.live }
+            ?.filter { java.time.Instant.ofEpochMilli(it.start).atZone(zone).toLocalDate() == day || it.live || it.allDay }
     }
+
+    /** Round 133: today's games as they were last seen, and a new set to keep. */
+    suspend fun savedGames(day: java.time.LocalDate): List<LiveGame> = io { NuvioCLiveMore133.saved(context, day) }
+    suspend fun saveGames(day: java.time.LocalDate, games: List<LiveGame>) = io { NuvioCLiveMore133.save(context, day, games) }
 
     /** Team names of a league, for choosing whom to follow. */
     suspend fun teams(leagueId: String): List<String> = io {

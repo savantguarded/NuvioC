@@ -140,14 +140,17 @@ internal fun rememberLiveSpot(ring: LiveRing): LiveSpotState {
 
 /** The glow under the lines and the ring over them, both just outside the card. [top] = where a line stands now, in px. */
 @Composable
-internal fun Modifier.liveHighlight(state: LiveSpotState, radius: Dp, top: (Float) -> Float): Modifier {
+internal fun Modifier.liveHighlight(state: LiveSpotState, radius: Dp, top: (Float) -> Float): Modifier = liveHighlight({ state.now() }, radius, top)
+
+@Composable
+internal fun Modifier.liveHighlight(ring: () -> LiveSpot?, radius: Dp, top: (Float) -> Float): Modifier {
     val brush = NuvioTheme.focusRing.brush()
     val accent = NuvioTheme.colors.FocusRing
     return drawWithCache {
         val glow = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = accent.copy(alpha = 0.42f).toArgb(); maskFilter = BlurMaskFilter(12.dp.toPx(), BlurMaskFilter.Blur.OUTER) }
         val line = 2.5.dp.toPx(); val r = radius.toPx()
         onDrawWithContent {
-            val s = state.now()
+            val s = ring()
             // round 131 LIVE_RING_131: a held key outruns the scroll; the ring waits at the edge instead of running over the page
             fun place(s: LiveSpot) = if (NuvioCFeatures.LIVE_RING_131) com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.ringTop(top(s.line), s.h.toPx(), size.height) else top(s.line)
             if (s != null && NuvioCFeatures.POSTER_GLOW) drawIntoCanvas { c ->

@@ -338,8 +338,8 @@ private fun CueRow(
     onClick: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val focusedContainer = MaterialTheme.colorScheme.secondary.copy(alpha = 0.9f)
-    val focusedTextColor = MaterialTheme.colorScheme.onSecondary
+    val focusedContainer = com.nuvio.tv.ui.components.windowFocus131(MaterialTheme.colorScheme.secondary.copy(alpha = 0.9f)) // [fork] round 133: like every other window
+    val focusedTextColor = com.nuvio.tv.ui.components.windowInk131(MaterialTheme.colorScheme.onSecondary)
 
     Card(
         onClick = onClick,
@@ -362,11 +362,11 @@ private fun CueRow(
                 shape = RoundedCornerShape(NuvioTheme.radii.md)
             ),
             focusedBorder = Border(
-                border = BorderStroke(NuvioTheme.spacing.hairline, Color.Transparent),
+                border = if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs) else BorderStroke(NuvioTheme.spacing.hairline, Color.Transparent),
                 shape = RoundedCornerShape(NuvioTheme.radii.md)
             )
         ),
-        scale = CardDefaults.scale(focusedScale = 1.015f, pressedScale = 1f)
+        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.015f), pressedScale = 1f)
     ) {
         Row(
             modifier = Modifier

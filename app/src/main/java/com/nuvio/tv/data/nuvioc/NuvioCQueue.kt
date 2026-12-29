@@ -29,9 +29,6 @@ object NuvioCQueue {
     @Volatile private var inPlayer = false
     /** Profile, queues, choices. */
     private var waiting: Triple<Int, List<NuvioCQueueSaved>, List<NuvioCIntroSaved>>? = null
-    /** For Diagnostics: the last queue that was emptied, and why. */
-    @Volatile var lastCleared: String? = null
-        private set
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun queueKey(p: Int) = "p$p:queues"
@@ -119,14 +116,9 @@ object NuvioCQueue {
         val now = System.currentTimeMillis()
         Q.find(queues(context), setOf(id))?.takeIf { it.live }?.let {
             keepQueues(context, Q.put(queues(context), it.copy(at = now, items = emptyList())))
-            lastCleared = "$id: removed from Continue Watching"
         }
         I.find(intros(context), setOf(id))?.takeIf { it.live }?.let { keepIntros(context, I.put(intros(context), it.copy(at = now, on = null))) }
     }
-
-    /** For Diagnostics. */
-    fun report(context: Context): String =
-        listOfNotNull("${queues(context).count { it.live }} kept", lastCleared?.let { "last cleared $it" }).joinToString("; ")
 
     // ---- the profile's synced settings ----
 

@@ -827,7 +827,7 @@ private fun StreamRegexDialog(
                                 )
                             ),
                             shape = CardDefaults.shape(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)),
-                            scale = CardDefaults.scale(focusedScale = 1.02f)
+                            scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.02f))
                         ) {
                             Text(
                                 text = label,

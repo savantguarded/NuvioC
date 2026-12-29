@@ -90,7 +90,7 @@ private val SOFT = Color(0xFFC3C8D0)
 private val RED = Color(0xFFFF8080)
 
 /** What OK does on [g]; the page's key and the button on top both ask here. */
-internal fun gameKey131(vm: NuvioCLiveViewModel, g: LiveGame): GameKey = NuvioCRound131Rules.gameKey(g.state, g.start > vm.now, vm.gameChannels[g.id]?.size)
+internal fun gameKey131(vm: NuvioCLiveViewModel, g: LiveGame): GameKey = if (g.allDay && vm.day > 0) GameKey.NOTHING else NuvioCRound131Rules.gameKey(g.state, !g.allDay && g.start > vm.now, vm.gameChannels[g.id]?.size)
 
 @Composable
 internal fun BoxScope.SportsMatch131(vm: NuvioCLiveViewModel, focused: Boolean, hide: Boolean) {
@@ -112,6 +112,11 @@ internal fun BoxScope.SportsMatch131(vm: NuvioCLiveViewModel, focused: Boolean, 
     val foot = NuvioTheme.colors.Background
     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(34.dp).background(Brush.verticalGradient(listOf(foot.copy(alpha = 0f), foot))))
 }
+
+/** A game without a time: only its day. */
+internal fun nuvioCLiveWhen133(g: LiveGame): String = nuvioCLiveDay(g.start).trim().ifEmpty { "Today" }
+
+private fun over133(g: LiveGame) = if (g.away == null || g.leagueId.startsWith("tennis") || g.leagueId.startsWith("cricket")) "Finished" else "Full time"
 
 /** The Day button's words, short enough for the line of the tabs; the list under it has the whole date. */
 internal fun nuvioCLiveDayShort131(i: Int): String = when (i) { 0 -> "Today"; 1 -> "Tomorrow"; else -> java.time.LocalDate.now().plusDays(i.toLong()).format(SHORT_DAY) }
@@ -154,18 +159,18 @@ private fun BoxScope.Words(vm: NuvioCLiveViewModel, g: LiveGame, hide: Boolean) 
     val pre = g.state == "pre"
     val over = g.state == "post"
     val time = nuvioCLiveClock(g.start).split(' ')
-    val under = when { g.live -> if (hide) "Live" else g.clock; over -> "Full time"; else -> listOf(nuvioCLiveDay(g.start).trim(), time.getOrNull(1).orEmpty()).filter { it.isNotEmpty() }.joinToString(", ") }
+    val under = when { g.live -> if (hide) "Live" else g.clock; over -> over133(g); else -> listOf(nuvioCLiveDay(g.start).trim(), time.getOrNull(1).orEmpty()).filter { it.isNotEmpty() }.joinToString(", ") }
     val away = g.second
     if (away == null) Column(Modifier.align(Alignment.TopCenter).padding(top = 84.dp).width(700.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Line(g.league, live(14, FontWeight.Medium, 18), Color.White)
         Text(g.home.name, style = MaterialTheme.typography.bodyMedium.merge(live(34, FontWeight.SemiBold, 40)), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-        Under(g.live, if (pre) (nuvioCLiveDay(g.start) + nuvioCLiveClock(g.start)) else under)
+        Under(g.live, if (pre && g.allDay) nuvioCLiveWhen133(g) else if (pre) (nuvioCLiveDay(g.start) + nuvioCLiveClock(g.start)) else under)
     } else Row(Modifier.padding(horizontal = SIDE).padding(top = 74.dp).fillMaxWidth().height(136.dp), verticalAlignment = Alignment.CenterVertically) {
         Side(g.first, first = true, Modifier.weight(1f))
         Column(Modifier.width(240.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Line(g.league, live(14, FontWeight.Medium, 18), Color.White)
             val big = when { pre -> time[0]; hide -> "v"; else -> "${g.first.score} \u2013 ${away.score}" }
-            Line(big, live(NuvioCRound131Rules.scoreSize(big), FontWeight.Bold, 80), Color.White)
+            Line(big, live(com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.scoreSize(big), FontWeight.Bold, 80), Color.White)
             Under(g.live, under)
         }
         Side(away, first = false, Modifier.weight(1f))
@@ -249,8 +254,25 @@ private fun Cards(vm: NuvioCLiveViewModel, games: List<LiveGame>, focused: Boole
     }
     val now by rememberUpdatedState(all)
     val on by rememberUpdatedState(focused)
-    val at = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
+    val density = LocalDensity.current.density
+    val ring = remember {
+        LiveRing(10.dp) {
+            val l = now; val i = l.of(vm.pos.later)
+            if (!on || vm.pos.zone != Zone.LATER || i < 0) null
+            else LiveSpot(l.tops[i].toFloat(), (4 + (W + GAP) * (vm.pos.later - l.lines[i].first)).dp, W.dp, H.dp)
+        }
+    }
+    val one = com.nuvio.tv.NuvioCFeatures.LIVE_MOTION_133
+    // [fork] round 133 LIVE_MOTION_133: list and ring on one clock, by Focus movement
+    val motion = if (one) rememberLiveMotion133({ 0f }, { VIEW * 2f }, ring.spot) { gliding, was ->
+        val l = now; val i = l.of(vm.pos.later)
+        if (vm.pos.zone != Zone.LATER || i < 0) 0f
+        else com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.aim(
+            gliding, was, (if (l.lines.getOrNull(i - 1)?.heading != null) l.tops[i - 1] else l.tops[i] - 10).toFloat(), (l.tops[i] + H + FOOT).toFloat(), (l.height + FOOT - GAP).toFloat(), VIEW.toFloat()
+        )
+    } else null
+    val spring131 = remember { Animatable(0f) }
+    if (!one) LaunchedEffect(Unit) {
         var aim = 0f
         snapshotFlow { Triple(now, vm.pos.zone == Zone.LATER, vm.pos.later) }.collectLatest { (l, inside, game) ->
             val i = l.of(game)
@@ -261,29 +283,22 @@ private fun Cards(vm: NuvioCLiveViewModel, games: List<LiveGame>, focused: Boole
                 if (top < aim) aim = top.toFloat() else if (foot > aim + VIEW) aim = (foot - VIEW).toFloat()
             }
             aim = aim.coerceIn(0f, maxOf(0, l.height + FOOT - GAP - VIEW).toFloat())
-            at.animateTo(aim, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.2f))
+            spring131.animateTo(aim, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.2f))
         }
     }
-    val density = LocalDensity.current.density
-    val ring = remember {
-        LiveRing(10.dp) {
-            val l = now; val i = l.of(vm.pos.later)
-            if (!on || vm.pos.zone != Zone.LATER || i < 0) null
-            else LiveSpot(l.tops[i].toFloat(), (4 + (W + GAP) * (vm.pos.later - l.lines[i].first)).dp, W.dp, H.dp)
-        }
-    }
-    val spot = rememberLiveSpot(ring)
-    val seen by remember { derivedStateOf { val l = now; val y = at.value; l.lines.indices.filter { l.tops[it] < y + VIEW + 50 && l.tops[it] + H > y - 50 } } }
+    val at = remember { { motion?.at ?: spring131.value } }
+    val spot = if (one) null else rememberLiveSpot(ring)
+    val seen by remember { derivedStateOf { val l = now; val y = at(); l.lines.indices.filter { l.tops[it] < y + VIEW + 50 && l.tops[it] + H > y - 50 } } }
     val inGrid by remember { derivedStateOf { vm.pos.zone == Zone.LATER } }
     Box(
         Modifier.offset(x = SIDE - 4.dp, y = (TOP - 4).dp).width(888.dp).height((VIEW + 4).dp)
-            .liveHighlight(spot, ring.radius) { y -> (y - at.value + 4) * density }.clipToBounds()
+            .liveHighlight({ if (motion != null) motion.ring() else spot?.now() }, ring.radius) { y -> (if (motion != null) y + 4 else y - at() + 4) * density }.clipToBounds()
     ) {
         seen.forEach { i ->
             val line = all.lines.getOrNull(i) ?: return@forEach
             val y = all.tops[i]
             key(line.heading ?: games.getOrNull(line.first)?.id ?: i) {
-                Box(Modifier.offset { IntOffset(4.dp.roundToPx(), ((y - at.value + 4) * density).roundToInt()) }) {
+                Box(Modifier.offset { IntOffset(4.dp.roundToPx(), ((y - at() + 4) * density).roundToInt()) }) {
                     if (line.heading != null) Row(Modifier.height(19.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Line(line.heading, live(14, FontWeight.SemiBold, 19), NuvioTheme.colors.TextPrimary, Modifier.alignByBaseline())
                         Line(line.count.toString(), live(12, line = 19), Color(0xFFAEB3BC), Modifier.alignByBaseline())
@@ -308,7 +323,7 @@ private fun Card(vm: NuvioCLiveViewModel, g: LiveGame, on: Boolean, hide: Boolea
             .then(if (over && !on) Modifier.graphicsLayer { alpha = 0.72f } else Modifier)
     ) {
         Row(Modifier.fillMaxWidth().height(16.dp)) {
-            val word = when { g.live -> if (hide) "Live" else g.clock; over -> "Full time"; g.start > vm.now -> nuvioCLiveClock(g.start); else -> NuvioCLiveSports.safeClock(g).ifEmpty { nuvioCLiveClock(g.start) } }
+            val word = when { g.live -> if (hide) "Live" else g.clock; over -> over133(g); g.allDay -> nuvioCLiveWhen133(g); g.start > vm.now -> nuvioCLiveClock(g.start); else -> NuvioCLiveSports.safeClock(g).ifEmpty { nuvioCLiveClock(g.start) } }
             Line(word, live(12, FontWeight.SemiBold, 16), if (g.live) RED else Color.White, Modifier.alignByBaseline())
             if (g.state == "pre" && vm.hasBell(g.start, g.title)) Icon(NuvioCLiveIcons.bell, null, Modifier.padding(start = 5.dp).align(Alignment.CenterVertically).size(11.dp), tint = Color.White)
             Spacer(Modifier.width(8.dp))

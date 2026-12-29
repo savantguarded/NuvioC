@@ -1027,7 +1027,10 @@ private fun NuvioCFeaturedHome(
             .focusGroup()
     ) {
         if (nuvioCGround != null) Spacer(Modifier.fillMaxSize().graphicsLayer().drawBehind {
-            if (nuvioCCarouselSeen107.value) with(nuvioCGround.painter) { drawGround(nuvioCInset.toPx()) }
+            if (nuvioCCarouselSeen107.value) with(nuvioCGround.painter) {
+                // round 133: at rest only the strip under the carousel, which has its own ground
+                drawGround(nuvioCInset.toPx(), top = if (com.nuvio.tv.NuvioCFeatures.FEATURED_SMOOTH_133 && !nuvioCRowsWhole107.value) carouselHeightPx else 0f)
+            }
         })
         // Modern home, as always. While the carousel is up it sits lower and is drawn only below the
         // carousel (the peek strip), and it can't take focus.
@@ -1109,7 +1112,12 @@ private fun NuvioCFeaturedHome(
                         }
                     }
                     .drawWithContent { if (if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LIGHT_107) nuvioCCarouselSeen107.value else progress.value < 1f) drawContent() } // [fork] round 107
-                    .then(if (nuvioCGround != null) Modifier else Modifier.background(NuvioTheme.colors.Background)) // [fork] round 132
+                    .then(
+                        if (nuvioCGround == null) Modifier.background(NuvioTheme.colors.Background) // [fork] round 132
+                        // [fork] round 133 FEATURED_SMOOTH_133: the carousel stands on its own colours, so nothing under it shows through while it fades
+                        else if (com.nuvio.tv.NuvioCFeatures.FEATURED_SMOOTH_133) Modifier.drawBehind { with(nuvioCGround.painter) { drawGround(nuvioCInset.toPx(), over = true, tall = screenHeightPx) } }
+                        else Modifier
+                    )
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         if (sliding) return@onPreviewKeyEvent true // keys during the slide are dropped

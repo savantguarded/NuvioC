@@ -659,7 +659,7 @@ private fun SupporterCard(
             )
         ),
         shape = CardDefaults.shape(RoundedCornerShape(22.dp)),
-        scale = CardDefaults.scale(focusedScale = 1.02f, pressedScale = 1f)
+        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.02f), pressedScale = 1f)
     ) {
         Row(
             modifier = Modifier
@@ -747,7 +747,7 @@ private fun SponsorCard(
             )
         ),
         shape = CardDefaults.shape(RoundedCornerShape(22.dp)),
-        scale = CardDefaults.scale(focusedScale = 1.02f, pressedScale = 1f)
+        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.02f), pressedScale = 1f)
     ) {
         Row(
             modifier = Modifier
@@ -816,7 +816,7 @@ private fun ContributorCard(
             )
         ),
         shape = CardDefaults.shape(RoundedCornerShape(22.dp)),
-        scale = CardDefaults.scale(focusedScale = 1.02f, pressedScale = 1f)
+        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.02f), pressedScale = 1f)
     ) {
         Row(
             modifier = Modifier

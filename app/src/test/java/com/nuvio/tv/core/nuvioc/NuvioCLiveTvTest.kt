@@ -241,7 +241,7 @@ http://s/stray""".reader().buffered()) { got += it }
     fun `passing over multiview does not leave the open tab`() {
         var p = Pos(tab = NuvioCLiveNav.GUIDE, zone = Zone.HEAD)
         p = NuvioCLiveNav.move(p, page(), 1, 0, false)!!
-        assertEquals(NuvioCLiveNav.MULTI, p.head); assertEquals(NuvioCLiveNav.GUIDE, p.tab)
+        assertEquals(NuvioCLiveNav.MULTI, p.head); assertEquals(NuvioCLiveNav.GUIDE, p.tab) // the Guide is the last tab
     }
 
     // ---- sports ----

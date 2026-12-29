@@ -134,6 +134,11 @@ internal fun ModernHeroArtworkBackground(
                 val requestedAt = SystemClock.uptimeMillis()
                 val palette = loader.load(url) { snapshotFlow { source.loadedUrl }.first { it == url } }
                 source.readyUrl = url
+                // [fork] round 133 FEATURED_SMOOTH_133: no colour change while the carousel is on the move; none to see while it is up
+                if (nuvioCAlpha != null && com.nuvio.tv.NuvioCFeatures.FEATURED_SMOOTH_133) {
+                    val at = snapshotFlow { nuvioCAlpha() }.first { it <= 0f || it >= 1f }
+                    if (at <= 0f && painter.palette !== palette) { painter.fadeTo(palette, androidx.compose.animation.core.snap()); return@collectLatest }
+                }
                 if (painter.palette === palette) {
                     painter.smoothTextures()
                 } else {
@@ -150,7 +155,13 @@ internal fun ModernHeroArtworkBackground(
         }
     }
 
-    Spacer(
+    // [fork] round 133 FEATURED_SMOOTH_133: drawn once and faded as a finished picture, not drawn again for every frame of the move
+    if (nuvioCAlpha != null && com.nuvio.tv.NuvioCFeatures.FEATURED_SMOOTH_133) Spacer(
+        Modifier.fillMaxSize().graphicsLayer {
+            alpha = (nuvioCAlpha() / 0.35f).coerceIn(0f, 1f)
+            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+        }.drawBehind { if (trailerController?.isDrawing(painter) != true) with(painter) { drawFrame(startInset = startInset.toPx(), over = true) } }
+    ) else Spacer(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer()

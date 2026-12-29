@@ -541,7 +541,6 @@ fun MetaDetailsScreen(
     val nuvioCUi = viewModel.uiState.collectAsStateWithLifecycle()
     val uiState by nuvioCUi
     val nuvioCLate = remember(nuvioCUi) { NuvioCLate119(nuvioCUi) } // [fork] round 119 DETAILS_PARTS_119
-    NuvioCDetailsWatch119(viewModel.uiState) // [fork] round 119 DETAILS_TRACE_119
     // [fork] round 31 detail_info_block / detail_next_ep_badge: release info and next-episode time (NuvioCDetailInfo.kt)
     val nuvioCInfoViewModel: NuvioCDetailInfoViewModel = hiltViewModel()
     // [fork] round 105 DETAIL_SCROLL_RELEASE_105: again when a page opened from here closes (the info shown is one shared slot)

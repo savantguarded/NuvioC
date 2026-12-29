@@ -191,6 +191,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
         toGame = false
         if (moving != null) { shift(dy); return true }
         val before = pos
+        movedAt = android.os.SystemClock.uptimeMillis()
         val after = NuvioCLiveNav.move(before, page(), dx, dy, held) ?: return false
         if (after == before) return true
         pos = after
@@ -221,6 +222,13 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     fun turn() {
         val to = if (pos.tab == NuvioCLiveNav.GUIDE) NuvioCLiveNav.CHANNELS else NuvioCLiveNav.GUIDE
         pos = NuvioCLiveNav.settle(NuvioCLiveNav.open(pos, to, page()).copy(zone = Zone.HEAD, head = NuvioCLiveNav.VIEW))
+        near()
+    }
+    /** Round 133 LIVE_TABS_133: OK on a tab opens it; the highlight stays there, so the next one is a press away. On the tab already open it goes into the page. */
+    fun toTab(tab: Int) {
+        if (tab == pos.tab) { enterPage(); return }
+        pos = NuvioCLiveNav.settle(NuvioCLiveNav.open(pos, tab, page()).copy(zone = Zone.HEAD, head = tab))
+        if (tab == NuvioCLiveNav.SPORTS) readGames()
         near()
     }
     /** Round 132: Back has something to do on this page. */
@@ -384,8 +392,11 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
         say("Remembered for ${g.home.short}")
     }
 
+    private var movedAt = 0L // round 133: when a key last moved the highlight
+
     private fun readGames() {
         loadGames?.cancel()
+        if (com.nuvio.tv.NuvioCFeatures.SPORTS_BOARD_133) { readGames133(); return }
         val leagues = NuvioCLiveSports.LEAGUES.filter { it.id in config.value.leagues }
         val date = day(); val zone = ZoneId.systemDefault()
         loadGames = viewModelScope.launch {
@@ -444,6 +455,84 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
             }
         }
     }
+
+    /**
+     * Round 133 SPORTS_BOARD_133: the games as last seen stand there at once, the new ones take their place in one go instead of league by
+     * league, and nothing changes its place while the highlight is on the move.
+     */
+    private fun readGames133() {
+        val leagues = NuvioCLiveSports.LEAGUES.filter { it.id in config.value.leagues }
+        val date = day(); val zone = ZoneId.systemDefault(); val today = day == 0
+        loadGames = viewModelScope.launch {
+            val more = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+            launch {
+                var last = emptySet<String>()
+                for (u in more) {
+                    val ask = games.filter { it.state != "post" }
+                    val ids = ask.map { "${it.id}@${it.start}" }.toSet()
+                    if (ids == last) continue
+                    last = ids
+                    finding = ask.count { it.id !in gameChannels }
+                    try {
+                        com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.soonest(ask, System.currentTimeMillis(), { it.live }, { it.start }).chunked(12).forEach { part ->
+                            val got = repo.findGames(part)
+                            if (got.any { (k, v) -> gameChannels[k] != v }) gameChannels = gameChannels + got
+                            finding = ask.count { it.id !in gameChannels }
+                        }
+                        repo.ringTeams(ask, gameChannels)
+                        bells = NuvioCLivePrefs.reminders(context).toSet()
+                    } finally { finding = 0 }
+                }
+            }
+            suspend fun put(got: Map<NuvioCLiveSports.League, List<LiveGame>?>) {
+                val gone = got.filterValues { it != null }.keys.map { it.id }.toSet() // no answer keeps what was there
+                val all = games.filter { it.leagueId !in gone } + got.values.filterNotNull().flatten()
+                val next = all.sortedWith(compareBy({ g -> leagues.indexOfFirst { it.id == g.leagueId }.takeIf { g.live } ?: 0 }, { it.start }))
+                if (next == games) return
+                val quiet = com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.QUIET_MS
+                if (games.isNotEmpty()) while (android.os.SystemClock.uptimeMillis() - movedAt < quiet) delay(150)
+                val under = if (toGame) null else if (pos.zone == Zone.LATER) laterGames().getOrNull(pos.later)?.id else null
+                games = next
+                if (under != null) laterGames().indexOfFirst { it.id == under }.takeIf { it >= 0 }?.let { pos = pos.copy(later = it) }
+                pos = NuvioCLiveNav.fit(pos, page())
+                if (toGame && pos.tab == NuvioCLiveNav.SPORTS) pos = NuvioCLiveNav.settle(NuvioCLiveNav.enter(pos.copy(zone = Zone.HEAD), page()))
+                more.trySend(Unit)
+            }
+            suspend fun read(list: List<NuvioCLiveSports.League>, first: Boolean = false) = kotlinx.coroutines.coroutineScope {
+                val got = LinkedHashMap<NuvioCLiveSports.League, List<LiveGame>?>()
+                val gate = kotlinx.coroutines.sync.Semaphore(4)
+                val asks = list.map { l -> launch { gate.acquire(); try { got[l] = repo.scoreboard(l, date, zone) } finally { gate.release() } } }
+                // the very first time there is nothing to show yet: after a moment, what has come so far
+                if (first && games.isEmpty() && kotlinx.coroutines.withTimeoutOrNull(2_500) { asks.forEach { it.join() } } == null && got.values.any { !it.isNullOrEmpty() }) put(LinkedHashMap(got))
+                asks.forEach { it.join() }
+                put(got)
+                if (list.size == leagues.size) gamesFailed = got.values.all { it == null } && leagues.isNotEmpty()
+                if (today && got.values.any { it != null }) repo.saveGames(date, games)
+            }
+            if (today && games.isEmpty()) {
+                val ids = leagues.map { it.id }.toSet()
+                repo.savedGames(date).filter { it.leagueId in ids }.takeIf { it.isNotEmpty() }?.let { old -> put(old.groupBy { g -> leagues.first { it.id == g.leagueId } }) }
+            }
+            if (games.isNotEmpty()) more.trySend(Unit)
+            gamesFailed = false
+            read(leagues, first = true)
+            gamesReady = true
+            toGame = false
+            var tick = 0
+            while (isActive) {
+                delay(30_000)
+                tick++
+                if (pos.tab != NuvioCLiveNav.SPORTS || repo.playing) continue
+                val t = System.currentTimeMillis()
+                val busy = games.filter { it.live || (it.state == "pre" && !it.allDay && it.start < t) }.map { it.leagueId }
+                    .filter { com.nuvio.tv.data.nuvioc.live.NuvioCLiveMore133.let { m -> !m.once(it) && (!m.slow(it) || tick % 4 == 0) } }.toSet()
+                if (gamesFailed) read(leagues) else if (busy.isNotEmpty()) read(leagues.filter { it.id in busy })
+            }
+        }
+    }
+
+    /** Round 133: other leagues were ticked in Filter. */
+    fun leagues(ids: List<String>) { NuvioCLivePrefs.list(context, "leagues", ids); games = games.filter { it.leagueId in ids }; pos = NuvioCLiveNav.fit(pos, page()); gamesReady = false; readGames() }
 
     fun leave() { loadGames?.cancel(); loadGames = null }
     fun resumeGames() { if (pos.tab == NuvioCLiveNav.SPORTS && loadGames == null) readGames() }

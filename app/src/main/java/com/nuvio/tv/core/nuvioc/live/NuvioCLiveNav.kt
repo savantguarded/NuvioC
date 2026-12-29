@@ -22,7 +22,10 @@ object NuvioCLiveNav {
      * Round 132 LIVE_SPLIT_132: no tabs. Sports is a page of its own in the sidebar; Channels and Guide are one page, and [VIEW],
      * the first button of its top line, changes from one to the other with OK. Passing over the line changes nothing.
      */
-    val SPLIT = GRID0 && com.nuvio.tv.NuvioCFeatures.LIVE_SPLIT_132
+    val SPLIT = GRID0 && com.nuvio.tv.NuvioCFeatures.LIVE_SPLIT_132 && !com.nuvio.tv.NuvioCFeatures.LIVE_TABS_133
+    /** Round 133 LIVE_TABS_133: one page with the tabs Sports, Channels, Guide again; passing over them changes nothing, OK does. */
+    val OK_TABS = GRID0 && com.nuvio.tv.NuvioCFeatures.LIVE_TABS_133
+    private const val LAST_TAB = 2
     const val VIEW = 2
     const val MULTI = 3 // round 116: a button beside Search, no longer a tab; opens on OK only
     const val SEARCH = 4
@@ -72,6 +75,8 @@ object NuvioCLiveNav {
         Zone.HEAD -> when {
             dx < 0 && (p.head == 0 || SPLIT && p.tab != SPORTS && p.head <= VIEW) -> if (held) p else null
             MATCH && p.tab == SPORTS && dx < 0 && p.head == MULTI -> p.copy(zone = Zone.DAYS, pill = FILTER) // round 131
+            OK_TABS && MATCH && p.tab == SPORTS && dx > 0 && p.head == LAST_TAB -> p.copy(zone = Zone.DAYS, pill = DAY)
+            OK_TABS && dx != 0 -> p.copy(head = (p.head + dx).coerceIn(0, HEADS - 1))
             SPLIT && dx != 0 -> p.copy(head = (p.head + dx).coerceIn(if (p.tab == SPORTS) MULTI else VIEW, HEADS - 1))
             dx != 0 -> (p.head + dx).coerceIn(0, HEADS - 1).let { h -> if (h < MULTI && h != p.tab) open(p.copy(head = h), h, page).copy(zone = Zone.HEAD, head = h) else p.copy(head = h) }
             dy > 0 -> enter(p, page)
@@ -109,7 +114,7 @@ object NuvioCLiveNav {
             else -> if (page.rows > 0) p.copy(zone = Zone.LIST) else p
         } else when {
             // round 131: one line with the tabs: Left goes to Sports, Right to Multiview, and nothing is above
-            MATCH && dx < 0 && p.pill == 0 -> if (held) p else if (SPLIT) null else up(p)
+            MATCH && dx < 0 && p.pill == 0 -> if (held) p else if (SPLIT) null else if (OK_TABS) p.copy(zone = Zone.HEAD, head = LAST_TAB) else up(p)
             MATCH && dx > 0 && p.pill == FILTER -> if (held) p else p.copy(zone = Zone.HEAD, head = MULTI)
             MATCH && dy < 0 -> p
             dx < 0 && p.pill == 0 -> if (held) p else null

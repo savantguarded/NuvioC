@@ -74,6 +74,8 @@ internal class Nav131(private val saved: MutableState<String?>, private val trip
     @Composable
     fun Holder() = Box(Modifier.size(1.dp).focusRequester(hold).focusProperties { canFocus = holding }.focusable())
     private fun keep() { if (com.nuvio.tv.NuvioCFeatures.SETTINGS_HOLD_132) { holding = true; runCatching { hold.requestFocus() } } }
+    /** Round 133: a search result is about to open another category. */
+    fun hold133() = keep()
     fun leaveBy(title: String) { trip.value = title }
 
     fun open(id: String, target: String? = null, more: Boolean = false) { keep(); trip.value = null; from = null; this.target = target; this.more = more; saved.value = id; steps++ }
@@ -372,7 +374,7 @@ internal fun name131(group: SettingsCategory): String = when (group) {
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun Head131(above: String?, title: String) = Text(
+internal fun Head131(above: String?, title: String) = Text(
     buildAnnotatedString {
         if (above != null) withStyle(SpanStyle(color = NuvioTheme.colors.TextSecondary, fontWeight = FontWeight.Normal)) { append("$above / ") }
         append(title)
@@ -382,7 +384,7 @@ private fun Head131(above: String?, title: String) = Text(
 
 /** The page's rows: room for the ring on every side, and a fade where more follows, so nothing is ever cut. */
 @Composable
-private fun Scrolls131(modifier: Modifier, inside: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun Scrolls131(modifier: Modifier, inside: Modifier = Modifier, content: @Composable () -> Unit) {
     val scroll = rememberScrollState()
     Box(modifier.fillMaxWidth()) {
         val panels = rememberPanels132()
@@ -394,4 +396,4 @@ private fun Scrolls131(modifier: Modifier, inside: Modifier = Modifier, content:
 }
 
 @Composable
-private fun rememberPanels132(): Panels132? = if (nuvioCSmaller132()) remember { Panels132() } else null
+internal fun rememberPanels132(): Panels132? = if (nuvioCSmaller132()) remember { Panels132() } else null

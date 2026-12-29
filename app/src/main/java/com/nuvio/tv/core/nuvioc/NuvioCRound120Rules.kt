@@ -38,16 +38,14 @@ object NuvioCRound120Rules {
     private val REFUSED = Regex("""\b(401|402|403|429|451|forbidden|unauthori[sz]ed)\b""", RegexOption.IGNORE_CASE)
     private val SLOW = Regex("""timed? ?out|timeout|took too long|not start within""", RegexOption.IGNORE_CASE)
 
-    /** [number]: which source it was, from 1. "First source took too long. Opening the next one." */
-    fun skipped(number: Int, message: String): String {
-        val which = when (number) { 1 -> "First source"; 2 -> "Second source"; 3 -> "Third source"; else -> "Source $number" }
+    /** Round 133: "Source timed out. Trying the next one." It may be any of them, so it isn't numbered. */
+    fun skipped(message: String): String {
         val why = when {
-            GONE.containsMatchIn(message) -> "is no longer there"
-            REFUSED.containsMatchIn(message) -> "was refused"
-            SLOW.containsMatchIn(message) -> "took too long"
-            else -> "didn\u2019t open"
+            GONE.containsMatchIn(message) || REFUSED.containsMatchIn(message) -> "unavailable"
+            SLOW.containsMatchIn(message) -> "timed out"
+            else -> "unavailable"
         }
-        return "$which $why. Opening the next one."
+        return "Source $why. Trying the next one."
     }
 
     // ---- Concierge ----

@@ -91,12 +91,17 @@ fun LayoutSettingsContent(
         ) {
             SettingsGroupCard(modifier = Modifier.fillMaxSize()) {
                 val listState = rememberLazyListState()
+                val find133 = LocalFind133.current // [fork] round 133: a search result opens its section
+                LaunchedEffect(find133) {
+                    val at = sections.indexOf(find133?.section as? LayoutSection ?: return@LaunchedEffect)
+                    if (at >= 0) { if (sections[at].name !in expandedSections) expandedSections = expandedSections + sections[at].name; listState.scrollToItem(at) }
+                }
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
+                        verticalArrangement = Arrangement.spacedBy(if (nuvioCPanels132()) 5.dp else NuvioTheme.spacing.md) // [fork] round 133
                     ) {
                         items(items = sections, key = { it.name }) { section ->
                             val expanded = section.name in expandedSections
@@ -113,6 +118,7 @@ fun LayoutSettingsContent(
                                     }
                                 },
                                 focusRequester = if (section == sections.first()) initialFocusRequester else null,
+                                nuvioCValue = if (section == LayoutSection.HOME_LAYOUT) nuvioCLayoutName133(uiState) else null,
                                 modifier = Modifier.testTag(LayoutSettingsTestTags.section(section))
                             ) {
                                 LayoutSectionContent(
@@ -161,8 +167,45 @@ fun LayoutSettingsContent(
     }
 }
 
+/** [fork] round 133: Featured is Modern with the carousel, so the layout alone doesn't say it. */
+@Composable
+private fun nuvioCLayoutName133(uiState: LayoutSettingsUiState): String {
+    val featured = com.nuvio.tv.ui.screens.home.rememberNuvioCFeaturedSetting().first
+    return when (uiState.selectedLayout) {
+        com.nuvio.tv.domain.model.HomeLayout.MODERN -> if (featured) "Featured" else "Modern"
+        com.nuvio.tv.domain.model.HomeLayout.GRID -> "Grid"
+        com.nuvio.tv.domain.model.HomeLayout.CLASSIC -> "Classic"
+    }
+}
+
+/** [fork] round 133 SETTINGS_ORIGINAL_133: the Calendar's two rows stand with the Calendar, the player's badges with the player. */
 @Composable
 private fun LayoutSectionContent(
+    section: LayoutSection,
+    uiState: LayoutSettingsUiState,
+    streamBadgeUiState: StreamBadgeSettingsUiState,
+    viewModel: LayoutSettingsViewModel,
+    customPosterQrFocusRequester: FocusRequester,
+    streamBadgeQrFocusRequester: FocusRequester
+) {
+    val context = LocalContext.current
+    @Composable
+    fun rows(of: LayoutSection) = LayoutSectionRows(of, uiState, streamBadgeUiState, viewModel, customPosterQrFocusRequester, streamBadgeQrFocusRequester)
+    if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133 || LocalPick131.current != null) { rows(section); return }
+    if (section == LayoutSection.CONTINUE_WATCHING || section == LayoutSection.STREAMS) {
+        val out = remember(section) { NuvioCSettingsFind133.out(context, section) }
+        androidx.compose.runtime.CompositionLocalProvider(LocalPick131 provides out) { rows(section) }
+        return
+    }
+    rows(section)
+    if (section == LayoutSection.CALENDAR) {
+        val only = remember { NuvioCSettingsFind133.only(context, section) }
+        androidx.compose.runtime.CompositionLocalProvider(LocalPick131 provides only) { rows(LayoutSection.CONTINUE_WATCHING) }
+    }
+}
+
+@Composable
+private fun LayoutSectionRows(
     section: LayoutSection,
     uiState: LayoutSettingsUiState,
     streamBadgeUiState: StreamBadgeSettingsUiState,

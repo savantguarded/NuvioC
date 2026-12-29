@@ -26,16 +26,14 @@ internal fun PlayerRuntimeController.nuvioCLength120(season: Int?, episode: Int?
 /** One line above the file name while the next source opens; gone with the loading page. */
 internal object NuvioCSkippedNote120 {
     private var text by mutableStateOf<String?>(null)
-    private var count = 0
 
     fun skipped(message: String) {
-        count++
-        text = NuvioCRound120Rules.skipped(count, message)
+        text = NuvioCRound120Rules.skipped(message)
     }
 
     @Composable
     fun shown(): String? {
-        DisposableEffect(Unit) { onDispose { text = null; count = 0 } }
+        DisposableEffect(Unit) { onDispose { text = null } }
         return text
     }
 }

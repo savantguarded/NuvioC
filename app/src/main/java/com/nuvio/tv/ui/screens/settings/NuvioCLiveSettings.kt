@@ -147,7 +147,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
         "dns" -> SettingsSingleChoiceDialog("DNS", listOf("system", "cloudflare", "google").map { SettingsPickerOption(it, dns(it)) }, NuvioCLivePrefs.dns(context), { NuvioCLivePrefs.setDns(context, it); small++; close() }, close)
         "leagues" -> SettingsMultiChoiceDialog("Leagues", NuvioCLiveSports.LEAGUES.map { SettingsPickerOption(it.id, it.name, it.sport) }, config.leagues.toList(), { NuvioCLivePrefs.list(context, "leagues", it); saved("Leagues saved") }, close)
         "teams" -> SettingsSingleChoiceDialog(
-            "Teams", config.teams.sorted().map { SettingsPickerOption("-$it", it, "OK to stop following") } + NuvioCLiveSports.LEAGUES.filter { it.sport !in setOf("Racing", "Fighting") }.map { SettingsPickerOption(it.id, "Add from ${it.name}", it.sport) }, "",
+            "Teams", config.teams.sorted().map { SettingsPickerOption("-$it", it, "OK to stop following") } + NuvioCLiveSports.LEAGUES.filter { it.sport !in com.nuvio.tv.data.nuvioc.live.NuvioCLiveMore133.NO_TEAMS }.map { SettingsPickerOption(it.id, "Add from ${it.name}", it.sport) }, "",
             { id -> if (id.startsWith("-")) NuvioCLivePrefs.toggleTeam(context, id.drop(1)) else { league = id; open = "league" } }, close
         )
         "league" -> {

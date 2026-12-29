@@ -154,6 +154,20 @@ internal fun LiveBar(done: Float, modifier: Modifier = Modifier, thick: Dp = 3.d
  */
 @Composable
 internal fun LiveList(index: () -> Int, count: Int, pitch: Dp, visible: Int, modifier: Modifier = Modifier, across: Boolean = false, top: Dp = 4.dp, id: (Int) -> Any = { it }, ring: LiveRing? = null, clip: Boolean = false, row: @Composable BoxScope.(Int) -> Unit) {
+    if (com.nuvio.tv.NuvioCFeatures.LIVE_MOTION_133) { // [fork] round 133
+        val total by rememberUpdatedState(count)
+        val fits by rememberUpdatedState(visible)
+        val motion = rememberLiveMotion133({ com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.aim(false, 0f, index(), count, visible) }, { fits.toFloat() }, { ring?.spot?.invoke() }) { gliding, now -> com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.aim(gliding, now, index(), total, fits) }
+        val first by remember { derivedStateOf { floor(motion.at).toInt() } }
+        val density = androidx.compose.ui.platform.LocalDensity.current.density
+        val lit = if (ring == null) modifier else modifier.liveHighlight({ motion.ring() }, ring.radius) { line -> (line * pitch.value + top.value) * density }
+        Box(if (clip) lit.clipToBounds() else lit) {
+            for (i in maxOf(0, first - 1)..minOf(count - 1, first + visible + 1)) key(id(i)) {
+                Box(Modifier.offset { ((i - motion.at) * pitch.toPx() + top.toPx()).roundToInt().let { if (across) IntOffset(it, 0) else IntOffset(0, it) } }) { row(i) }
+            }
+        }
+        return
+    }
     val where by rememberUpdatedState(index)
     val total by rememberUpdatedState(count)
     val fits by rememberUpdatedState(visible)
@@ -220,11 +234,11 @@ internal fun <T> rested(ms: Long = 170L, value: () -> T): T {
 }
 
 /** Tells a press of OK from a hold, and ignores a key let go here that was pressed on the page before. */
-internal class LiveKeys {
+internal class LiveKeys(private val tall: () -> Boolean = { false }) { // [tall] round 133: rows as high as posters, at Home's pace
     private var steppedAt = 0L
     /** Round 112: a held key moves at one steady pace, whatever the remote sends. */
     private fun step(e: KeyEvent, held: Boolean, go: () -> Boolean): Boolean {
-        if (held && e.eventTime - steppedAt < HELD_STEP_MS) return true
+        if (held && e.eventTime - steppedAt < if (tall()) (if (e.keyCode == KeyEvent.KEYCODE_DPAD_UP || e.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) 112L else 80L) else HELD_STEP_MS.toLong()) return true
         steppedAt = e.eventTime
         return go()
     }

@@ -59,7 +59,8 @@ class NuvioCRound131Test {
         if (NuvioCLiveNav.SPLIT) assertNull(go(top.copy(pill = 0), -1, 0)) // round 132: no tabs, so the sidebar
         else {
             val tab = go(top.copy(pill = 0), -1, 0)!!
-            assertEquals(Zone.HEAD, tab.zone); assertEquals(NuvioCLiveNav.SPORTS, tab.head); assertNull(go(tab, -1, 0))
+            assertEquals(Zone.HEAD, tab.zone); assertEquals(NuvioCLiveNav.SPORTS, tab.tab)
+            assertEquals(if (NuvioCLiveNav.OK_TABS) NuvioCLiveNav.GUIDE else NuvioCLiveNav.SPORTS, tab.head) // round 133: the tab beside it
         }
         val multi = go(top.copy(pill = NuvioCLiveNav.FILTER), 1, 0)!!
         assertEquals(Zone.HEAD, multi.zone); assertEquals(NuvioCLiveNav.MULTI, multi.head); assertEquals(NuvioCLiveNav.SPORTS, multi.tab)

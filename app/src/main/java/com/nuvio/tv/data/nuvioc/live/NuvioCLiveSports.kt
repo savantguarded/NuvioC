@@ -20,7 +20,9 @@ data class LiveTeam(val name: String, val short: String, val abbr: String, val c
 data class LiveGame(
     val id: String, val league: String, val leagueId: String, val start: Long, val home: LiveTeam, val away: LiveTeam?,
     /** "pre", "in" or "post". */
-    val state: String, val clock: String, val networks: List<String>, val words: List<String> = emptyList()
+    val state: String, val clock: String, val networks: List<String>, val words: List<String> = emptyList(),
+    /** Round 133: no time is known, or it lasts all day; [start] is then noon and is never shown. */
+    val allDay: Boolean = false
 ) {
     val title: String get() = if (away == null) home.name else if (first == home) "${home.short} v ${away.short}" else "${away.short} at ${home.short}"
     /** American sports name the visitors first. */
@@ -42,7 +44,7 @@ object NuvioCLiveSports {
         League("soccer/ksa.1", "Saudi Pro League", "Football"), League("soccer/usa.1", "MLS", "Football"),
         League("basketball/nba", "NBA", "Basketball"), League("basketball/wnba", "WNBA", "Basketball"), League("football/nfl", "NFL", "American football"),
         League("baseball/mlb", "MLB", "Baseball"), League("hockey/nhl", "NHL", "Ice hockey"), League("racing/f1", "Formula 1", "Racing"), League("mma/ufc", "UFC", "Fighting")
-    )
+    ) + if (com.nuvio.tv.NuvioCFeatures.SPORTS_MORE_133) NuvioCLiveMore133.LEAGUES else emptyList()
     val DEFAULT = setOf("soccer/eng.1", "soccer/uefa.champions", "soccer/esp.1", "soccer/ita.1", "soccer/caf.nations", "soccer/caf.champions", "soccer/fifa.friendly", "basketball/nba", "racing/f1", "mma/ufc")
 
     /**
@@ -68,7 +70,7 @@ object NuvioCLiveSports {
     fun teams(body: String): List<String> = (runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject)?.a("sports").orEmpty()
         .flatMap { it.a("leagues") }.flatMap { it.a("teams") }.mapNotNull { it.o("team")?.s("displayName")?.ifEmpty { null } }.distinct().sorted()
 
-    private fun game(e: JsonObject, league: League): LiveGame? {
+    internal fun game(e: JsonObject, league: League): LiveGame? {
         val comp = e.a("competitions").lastOrNull() ?: return null
         val start = runCatching { OffsetDateTime.parse(e.s("date")).toInstant().toEpochMilli() }.getOrNull() ?: return null
         val status = (comp.o("status") ?: e.o("status"))?.takeIf { it.isNotEmpty() }
@@ -158,7 +160,9 @@ object NuvioCLiveSports {
             return false
         }
 
-        private val kickOffs = games.map { it.start }.distinct()
+        private val kickOffs = games.flatMap(NuvioCLiveMore133::starts).distinct() // round 133: a game without a time has the whole day
+        /** Round 133: tennis; a guide names the tournament far more often than the players. */
+        private val loose = games.filter { it.away != null && "tennis" in it.words }
 
         /** Games whose two sides are both in [text]. */
         private fun both(text: String): Set<LiveGame> {
@@ -181,11 +185,12 @@ object NuvioCLiveSports {
 
         fun guide(gid: String, start: Long, end: Long, title: String, text: String) {
             if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125 && kickOffs.none { start <= it + AFTER && start >= it - BEFORE && end > it + 20 * 60_000L }) return
-            fun fits(g: LiveGame) = start <= g.start + 45 * 60_000L && start >= g.start - 150 * 60_000L && end > g.start + 20 * 60_000L
+            fun fits(g: LiveGame) = if (g.allDay) kotlin.math.abs(start - g.start) <= 12 * 3_600_000L && end > start + 20 * 60_000L else start <= g.start + 45 * 60_000L && start >= g.start - 150 * 60_000L && end > g.start + 20 * 60_000L
             val inTitle = both(title).filter(::fits)
             val old = listOf("highlights", "replay", "classic", "review", "repeat").any { it in title.lowercase() }
             if (old) return
-            inTitle.forEach { g -> keep(g, Hit(true, gid, 100 - (kotlin.math.abs(start - g.start) / 600_000L).toInt())) }
+            if (loose.isNotEmpty() && title.contains("tennis", ignoreCase = true) && !title.contains("table tennis", ignoreCase = true)) loose.filter { fits(it) && it !in inTitle }.forEach { g -> keep(g, Hit(true, gid, 50)) }
+            inTitle.forEach { g -> keep(g, Hit(true, gid, if (g.allDay) (if (title.contains("live", ignoreCase = true)) 90 else 70) else 100 - (kotlin.math.abs(start - g.start) / 600_000L).toInt())) }
             if (inTitle.isEmpty() && text.isNotEmpty()) both(text.take(220)).filter(::fits).forEach { g -> keep(g, Hit(true, gid, 60)) }
         }
 
