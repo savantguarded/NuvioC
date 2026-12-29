@@ -50,7 +50,7 @@ internal object NuvioCPlayerWindows132 {
 
 /** [content] over the whole player until it leaves the composition. [isOpen] turns false before the focus goes back to the controls. */
 @Composable
-internal fun NuvioCPlayerWindow132(name: String, isOpen: () -> Boolean, onBack: () -> Unit, content: @Composable () -> Unit) {
+internal fun NuvioCPlayerWindow132(name: String, isOpen: () -> Boolean, onBack: () -> Unit, keyboard: Boolean = false, content: @Composable () -> Unit) {
     if (!NuvioCFeatures.PLAYER_WINDOWS_132) {
         Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -64,20 +64,20 @@ internal fun NuvioCPlayerWindow132(name: String, isOpen: () -> Boolean, onBack: 
     val still by rememberUpdatedState(isOpen)
     val body by rememberUpdatedState(content)
     DisposableEffect(name) {
-        val mine: @Composable () -> Unit = { CompositionLocalProvider(locals) { Inside({ still() }, { back() }) { body() } } }
+        val mine: @Composable () -> Unit = { CompositionLocalProvider(locals) { Inside({ still() }, { back() }, keyboard) { body() } } }
         NuvioCPlayerWindows132.slots[name] = mine
         onDispose { if (NuvioCPlayerWindows132.slots[name] === mine) NuvioCPlayerWindows132.slots.remove(name) }
     }
 }
 
 @Composable
-private fun Inside(isOpen: () -> Boolean, onBack: () -> Unit, content: @Composable () -> Unit) {
+private fun Inside(isOpen: () -> Boolean, onBack: () -> Unit, keyboard: Boolean, content: @Composable () -> Unit) {
     val home = remember { FocusRequester() }
     var has by remember { mutableStateOf(false) }
     val activity = LocalContext.current.activity()
     BackHandler { onBack() }
     // the keyboard of Queue's Search never pushes the picture aside
-    DisposableEffect(activity) {
+    if (keyboard) DisposableEffect(activity) {
         val window = activity?.window
         val before = window?.attributes?.softInputMode
         window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)

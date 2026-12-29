@@ -167,7 +167,7 @@ internal fun NuvioCQueuePanel120(viewModel: PlayerViewModel, hdrDim: Boolean, on
     DisposableEffect(Unit) { NuvioCQueueOpen120.open = false; onDispose { NuvioCQueueOpen120.open = false } }
     if (!NuvioCQueueOpen120.open) return
     val close = { NuvioCQueueOpen120.open = false; onClosed() }
-    NuvioCPlayerWindow132("queue", { NuvioCQueueOpen120.open }, close) { // [fork] round 132: was a Dialog
+    NuvioCPlayerWindow132("queue", { NuvioCQueueOpen120.open }, close, keyboard = true) { // [fork] round 132: was a Dialog
         val shown = remember { MutableTransitionState(false).apply { targetState = true } }
         Box(Modifier.fillMaxSize()) {
             AnimatedVisibility(visibleState = shown, enter = NuvioCPanelMotion74.enter(false), modifier = Modifier.align(Alignment.BottomEnd)) {
