@@ -99,7 +99,7 @@ class NuvioCOsdBadgesTest {
         assertEquals("WEB-DL", b.sourceFromName("Show.S01E01.2160p.WEB-DL.DDP5.1"))
         assertEquals("WEB-DL", b.sourceFromName("Show S01E01 1080p WEBDL"))
         assertEquals("WEBRIP", b.sourceFromName("Movie.1080p.WEBRip.x265"))
-        assertEquals("WEB", b.sourceFromName("Show.S02E03.1080p.WEB.h264"))
+        assertEquals("WEB-DL", b.sourceFromName("Show.S02E03.1080p.WEB.h264"))
         assertEquals("HDTV", b.sourceFromName("Show.S01E01.720p.HDTV"))
         assertEquals("DVD", b.sourceFromName("Movie.DVDRip.XviD"))
         assertEquals("CAM", b.sourceFromName("Movie 2024 HDCAM"))

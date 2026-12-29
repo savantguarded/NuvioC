@@ -550,7 +550,7 @@ internal object NuvioCOsdBadges {
             has("""\bhdtv(rip)?\b""") -> "HDTV"
             has("""\bdvd(rip|r|5|9)?\b""") -> "DVD"
             has("""\bhdcam\b|\bcamrip\b|\btelesync\b|\bhdts\b""") -> "CAM" // not bare "cam": film titles use it
-            has("""(\b|[._ ])web(\b|[._ ])""") -> "WEB"
+            has("""(\b|[._ ])web(\b|[._ ])""") -> if (NuvioCFeatures.WEB_DL_131) "WEB-DL" else "WEB" // [fork] round 131: scene releases say only WEB for an untouched download
             else -> null
         }
     }

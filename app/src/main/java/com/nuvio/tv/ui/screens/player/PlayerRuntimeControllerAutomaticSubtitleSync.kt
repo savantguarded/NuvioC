@@ -342,7 +342,7 @@ internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
             val initialResolved = if (forceAudio) {
                 null
             } else {
-                search(withAlternatives = candidateScope == AutoSyncCandidateScope.STARTUP_SEARCH)
+                search(withAlternatives = candidateScope == AutoSyncCandidateScope.STARTUP_SEARCH && !com.nuvio.tv.NuvioCFeatures.SUB_FIRST_131)
             }
             if (
                 initialResolved == null &&
@@ -408,6 +408,7 @@ internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
             }
         } finally {
             NuvioCStart116.matching = false // [fork] round 116
+            NuvioCStart131.mark("subtitle matched") // [fork] round 131
             if (!audioTookOver && isActive) audioFallback?.disarm()
         }
     }.also { job ->
@@ -557,7 +558,7 @@ private fun PlayerRuntimeController.runMpvAutomaticSubtitleSync(
             val initialResolved = if (forceAudio) {
                 null
             } else {
-                search(withAlternatives = candidateScope == AutoSyncCandidateScope.STARTUP_SEARCH)
+                search(withAlternatives = candidateScope == AutoSyncCandidateScope.STARTUP_SEARCH && !com.nuvio.tv.NuvioCFeatures.SUB_FIRST_131)
             }
             if (
                 initialResolved == null &&
@@ -930,7 +931,7 @@ private fun PlayerRuntimeController.runLibassAutomaticSubtitleSync(
                     "lang=${selectedSubtitle.lang} candidates=${candidatesAtStart.size}",
             )
             var analysisOutcome: AutoSyncAnalysisOutcome? = null
-            var startupSearch = candidateScope == AutoSyncCandidateScope.STARTUP_SEARCH
+            var startupSearch = candidateScope == AutoSyncCandidateScope.STARTUP_SEARCH && !com.nuvio.tv.NuvioCFeatures.SUB_FIRST_131 // [fork] round 131
             suspend fun search(ass: Boolean) = AutomaticSubtitleSync.findTimelineRetime(
                 sourceKey = sourceUrlAtStart,
                 episode = playingSubtitleEpisode(),

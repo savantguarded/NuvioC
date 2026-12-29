@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -59,6 +60,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.layout.layout
@@ -315,7 +317,8 @@ private fun BoxScope.Full(vm: NuvioCLivePlayerViewModel, favourites: List<String
     val provider = remember(ch.pid) { NuvioCLivePrefs.providers.value.firstOrNull { it.id == ch.pid }?.name.orEmpty() }
     AnimatedVisibility(vm.over == NuvioCLiveOver.INFO && engine != null, Modifier.align(Alignment.BottomEnd), enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) { if (engine != null) LiveInfo129(engine, provider, Modifier) }
     AnimatedVisibility((vm.over == NuvioCLiveOver.BANNER && !broken) || vm.over == NuvioCLiveOver.CONTROLS, Modifier.align(Alignment.BottomStart), enter = fadeIn(tween(160)), exit = fadeOut(tween(220))) { Banner(vm, ch, state, favourites) }
-    AnimatedVisibility(vm.over == NuvioCLiveOver.QUICK, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) { Quick(vm) }
+    if (com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131) QuickSlide131(vm, ready = state?.playing == true && !moving)
+    else AnimatedVisibility(vm.over == NuvioCLiveOver.QUICK, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) { Quick(vm) }
 }
 
 /** Round 116: what happened, what it means, what you can do, and the details small underneath. */
@@ -408,11 +411,34 @@ private fun Modifier.under(x: Dp): Modifier = layout { m, c ->
 /** A shade that thins out along a curve, so no edge or band shows where it ends. */
 private val SHADE_112 = Array(21) { i -> val f = i / 20f; val e = f * f * f * (f * (f * 6f - 15f) + 10f); f to Color(0xFF06090E).copy(alpha = 0.96f * (1f - e)) }
 
+/**
+ * Round 131 LIVE_QUICK_131: the list is built once the channel has played for a moment, off screen and not drawn, so Left only has
+ * to move a finished layer. It slides as it is: no see-through full-screen layer, which is what cost the frames over a video.
+ */
+@Composable
+private fun QuickSlide131(vm: NuvioCLivePlayerViewModel, ready: Boolean) {
+    val open = vm.over == NuvioCLiveOver.QUICK
+    var warm by remember { mutableStateOf(false) }
+    LaunchedEffect(ready, vm.channel?.key, open) { if (ready && !open) { delay(1_800); vm.quickWarm(); warm = true } }
+    val out = androidx.compose.animation.core.animateFloatAsState(if (open) 0f else 1f, tween(if (open) 230 else 180, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "quick131")
+    val moving by remember { derivedStateOf { out.value < 1f } }
+    if (warm || open || moving) Box(Modifier.fillMaxSize().graphicsLayer { translationX = -out.value * 560.dp.toPx(); alpha = if (out.value >= 1f) 0f else 1f }) { Quick(vm) }
+}
+
 @Composable
 private fun Quick(vm: NuvioCLivePlayerViewModel) {
     val over = animateDpAsState(if (vm.inGroups) 214.dp else 0.dp, tween(220), label = "groups")
     Box(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxSize()) {
+        // round 131: the ground is drawn, not laid out again for every step as the groups come in
+        if (com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131) Box(Modifier.fillMaxSize().drawWithCache {
+            val shade = Brush.horizontalGradient(*SHADE_112, startX = 0f, endX = 240.dp.toPx())
+            val tall = Size(240.dp.toPx(), size.height)
+            onDrawBehind {
+                val w = (300.dp + over.value).toPx()
+                drawRect(Color(0xF506090E), size = Size(w, size.height))
+                translate(left = w) { drawRect(shade, size = tall) }
+            }
+        }) else Row(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxHeight().layout { m, c -> val w = (300.dp + over.value).roundToPx(); val p = m.measure(c.copy(minWidth = w, maxWidth = w)); layout(w, p.height) { p.place(0, 0) } }.background(Color(0xF506090E)))
             Box(Modifier.fillMaxHeight().width(240.dp).background(Brush.horizontalGradient(*SHADE_112)))
         }
@@ -433,7 +459,7 @@ private fun Quick(vm: NuvioCLivePlayerViewModel) {
 @Composable
 private fun QuickRow(vm: NuvioCLivePlayerViewModel, i: Int) {
     val ch = vm.quickList.getOrNull(i) ?: return
-    val on by remember(i) { derivedStateOf { i == vm.quick && !vm.inGroups } }
+    val on by remember(i) { derivedStateOf { i == vm.quick && !vm.inGroups && (vm.over == NuvioCLiveOver.QUICK || !com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131) } }
     Row(
         Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(46.dp).liveCard(on, 6.dp, when { on -> NuvioTheme.colors.FocusBackground; ch.key == vm.channel?.key -> Color(0xFF1B222D); else -> Color.Transparent }).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically

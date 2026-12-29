@@ -209,8 +209,8 @@ private fun PanelCard(modifier: Modifier, title: String, dot: Color, aside: Stri
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(7.dp).background(dot, RoundedCornerShape(4.dp)))
             Text(title.uppercase(Locale.US), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp, color = P_MUTE, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f))
-            if (aside != null) Text(aside, fontSize = 10.sp, color = P_MUTE, maxLines = 1)
+                modifier = Modifier.weight(1f).then(if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier))
+            if (aside != null) Text(aside, fontSize = 10.sp, color = P_MUTE, maxLines = 1, modifier = if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
         }
         content()
     }

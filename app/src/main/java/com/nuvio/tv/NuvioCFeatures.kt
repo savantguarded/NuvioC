@@ -2198,4 +2198,24 @@ object NuvioCFeatures {
     const val CONCIERGE_MIX_130 = true
     /** Details, first opening: the round buttons come in together once they are known, a later one slides in, and the Play and Trailer icons are there in the first frame. */
     const val BUTTONS_CALM_130 = true
+
+    // ---- Round 131 (2026-12-29) ----
+    /** Small words beside a title stand on its line of writing (Explore's See all, Concierge, Insights, Service health). */
+    const val SUBHEADS_131 = true
+    /** Details: the library button is marked when the title is in any of your connected libraries, not only the one in use. */
+    const val LIBRARY_ANY_131 = true
+    /** Live TV: the highlight never leaves its list, however fast a held key runs. */
+    const val LIVE_RING_131 = true
+    /** Live TV, Sports: the highlighted game fills the top, small score cards four across below; Day and Filter stand beside the tabs. */
+    const val SPORTS_MATCH_131 = true
+    /** Live TV, while watching: the channel list is made ready beforehand and slides in; nothing is built or read during the slide. */
+    const val LIVE_QUICK_131 = true
+    /** Start of a film: one thing after the other: the film, the subtitle's matching, then the index for the seek pictures. */
+    const val START_ORDER_131 = true
+    /** Default source Add-on: the first subtitle of the first add-on in your order, others only when it doesn't fit or can't load. */
+    const val SUB_FIRST_131 = true
+    /** HDR dim: colours written inside a subtitle file are dimmed too, and official's own HDR style never adds to it. */
+    const val HDR_FILE_COLORS_131 = true
+    /** Player badge: releases that only say "WEB" are WEB-DL, as on the details page. */
+    const val WEB_DL_131 = true
 }

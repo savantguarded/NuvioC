@@ -184,8 +184,8 @@ private fun Counter68(number: Int, label: String, tone: HealthTone, status: andr
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("$number", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = status, fontWeight = FontWeight.Bold),
-            color = if (lit) NuvioCHealthColors.text(tone) else NuvioTheme.colors.TextTertiary)
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = if (lit) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextTertiary)
+            color = if (lit) NuvioCHealthColors.text(tone) else NuvioTheme.colors.TextTertiary, modifier = if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = if (lit) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextTertiary, modifier = if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
     }
 }
 

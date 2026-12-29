@@ -240,10 +240,10 @@ internal fun NuvioCConciergePage112(
         items(lines, key = { it.key }, contentType = { "row" }) { line ->
             Column(Modifier.fillMaxWidth().padding(top = LINE_TOP)) {
                 Row(Modifier.height(LINE_TITLE).padding(horizontal = margin), verticalAlignment = Alignment.CenterVertically) {
-                    Text(line.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(line.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
                     if (line.why.isNotEmpty()) Text(
                         line.why, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 12.dp, top = 2.dp)
+                        modifier = if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.padding(start = 12.dp).alignByBaseline() else Modifier.padding(start = 12.dp, top = 2.dp)
                     )
                 }
                 Spacer(Modifier.height(LINE_GAP))

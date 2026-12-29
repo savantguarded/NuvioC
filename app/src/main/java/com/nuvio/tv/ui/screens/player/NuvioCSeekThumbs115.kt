@@ -159,7 +159,9 @@ internal fun NuvioCSeekThumbHost(
         if (fast) withTimeoutOrNull(START_AT_MOST_MS) { // round 118: as soon as the film has some seconds in hand
             while (viewModel.playbackTimeline.value.let { it.bufferedPosition - it.currentPosition } < START_AHEAD_MS) delay(200)
         } else delay(INDEX_AFTER_MS) // late enough that reading the index never slows the start
+        if (NuvioCFeatures.START_ORDER_131) nuvioCAfterSubtitles131(viewModel.controller) // round 131: never beside the film's own loading or the subtitle's
         thumbs.prepare()
+        NuvioCStart131.mark("seek index asked")
     }
 
     if (NuvioCFeatures.SEEK_KEEP_130) LaunchedEffect(thumbs, playing) {

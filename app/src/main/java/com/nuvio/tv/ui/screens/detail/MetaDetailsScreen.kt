@@ -1083,7 +1083,7 @@ fun MetaDetailsScreen(
                     seasons = uiState.seasons,
                     selectedSeason = uiState.selectedSeason,
                     episodesForSeason = uiState.episodesForSeason,
-                    isInLibrary = uiState.isInLibrary,
+                    isInLibrary = uiState.isInLibrary || uiState.nuvioCElsewhere, // [fork] round 131: in any connected library
                     librarySourceMode = uiState.librarySourceMode,
                     nextToWatch = uiState.nextToWatch,
                     episodeProgressMap = uiState.episodeProgressMap,

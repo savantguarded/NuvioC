@@ -26,6 +26,8 @@ interface LibraryRepository {
 
     fun isInLibrary(itemId: String, itemType: String): Flow<Boolean>
     fun isInWatchlist(itemId: String, itemType: String): Flow<Boolean>
+    /** [fork] round 131 LIBRARY_ANY_131: in a connected library other than the one in use. */
+    fun nuvioCElsewhere131(itemId: String, itemType: String): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
 
     suspend fun toggleDefault(
         item: LibraryEntryInput,

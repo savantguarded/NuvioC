@@ -3023,6 +3023,7 @@ private fun PlayerRuntimeController.recordFirstFrameDiagnostics(
     val clickToFirstFrameMs = launchStartedAtElapsedMs
         ?.let { (SystemClock.elapsedRealtime() - it).coerceAtLeast(0L) }
         ?: -1L
+    NuvioCStart131.picture(clickToFirstFrameMs) // [fork] round 131
     val playbackSnapshot = playbackAnalyticsDiagnostics.snapshot(
         player = player,
         hasRenderedFirstFrame = true,

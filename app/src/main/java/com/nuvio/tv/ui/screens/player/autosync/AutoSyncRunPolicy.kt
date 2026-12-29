@@ -15,7 +15,8 @@ internal enum class AutoSyncCandidateScope {
 internal fun AutoSyncCandidateScope.searchAfterSelectedFailed(
     outcome: AutoSyncAnalysisOutcome?,
 ): Boolean =
-    this == AutoSyncCandidateScope.SELECTED_THEN_SEARCH &&
+    // [fork] round 131 SUB_FIRST_131: a film's first run checks the chosen subtitle alone too, and the others only when it doesn't fit
+    (this == AutoSyncCandidateScope.SELECTED_THEN_SEARCH || (this == AutoSyncCandidateScope.STARTUP_SEARCH && com.nuvio.tv.NuvioCFeatures.SUB_FIRST_131)) &&
         // Nothing in the video to compare with: other subtitles cannot fit either.
         outcome != AutoSyncAnalysisOutcome.NO_SUBTITLE_TRACKS &&
         outcome != AutoSyncAnalysisOutcome.NO_USABLE_REFERENCE

@@ -214,6 +214,20 @@ class LibraryRepositoryImpl @Inject constructor(
         }.distinctUntilChanged()
     }
 
+    // [fork] round 131 LIBRARY_ANY_131: MDBList, Trakt or Simkl while Nuvio is in use, and the other way round
+    override fun nuvioCElsewhere131(itemId: String, itemType: String): Flow<Boolean> = sourceMode.flatMapLatest { mode ->
+        val others = trackingProviders.providers().filter { it.providerId != mode.providerId }.map { provider ->
+            provider.isAuthenticated.flatMapLatest { signedIn ->
+                if (!signedIn) flowOf(false)
+                // Simkl keeps everything you ever watched as "completed": that is history, not a list you made
+                else if (provider.providerId == TrackingProviderId.SIMKL) provider.observeMembership(itemId, itemType).map { keys -> keys.any { !it.endsWith("completed") && !it.endsWith("dropped") } }
+                else provider.observeMembershipLookup().map { it.contains(itemId, itemType) }
+            }.onStart { emit(false) } // a service that is slow to answer never holds the others back
+        }
+        val local = if (mode.providerId == null) flowOf(false) else libraryPreferences.isInLibrary(itemId = itemId, itemType = itemType)
+        combine(others + local) { found -> found.any { it } }
+    }.distinctUntilChanged()
+
     override suspend fun toggleDefault(
         item: LibraryEntryInput,
         confirmedRemovalProviders: Set<TrackingProviderId>

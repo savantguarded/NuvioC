@@ -599,6 +599,13 @@ class MetaDetailsViewModel @Inject constructor(
                 }
         }
 
+        if (com.nuvio.tv.NuvioCFeatures.LIBRARY_ANY_131) viewModelScope.launch { // [fork] round 131
+            canonicalKey
+                .flatMapLatest { (id, type) -> runCatching { libraryRepository.nuvioCElsewhere131(itemId = id, itemType = type) }.getOrElse { kotlinx.coroutines.flow.flowOf(false) } }
+                .distinctUntilChanged()
+                .collectLatest { found -> _uiState.update { state -> if (state.nuvioCElsewhere == found) state else state.copy(nuvioCElsewhere = found) } }
+        }
+
         viewModelScope.launch {
             canonicalKey
                 .flatMapLatest { (id, type) -> libraryRepository.isInWatchlist(itemId = id, itemType = type) }

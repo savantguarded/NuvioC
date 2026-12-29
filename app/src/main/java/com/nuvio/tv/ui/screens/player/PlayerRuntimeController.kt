@@ -625,6 +625,8 @@ class PlayerRuntimeController(
     internal var lastActiveSkipType: String? = null
     internal var autoSubtitleSelected: Boolean = false
     internal var nuvioCAutoInternalUrl: String? = null // [fork] round 105 SUB_SOURCE_105: the stream whose built-in subtitle was picked by itself
+    @Volatile internal var nuvioCFileDim131 = 1f // [fork] round 131 HDR_FILE_COLORS_131: what a subtitle file's own colours are drawn at
+    internal var nuvioCAddonWait131: Pair<String, Long>? = null // [fork] round 131 SUB_FIRST_131: this stream's first add-on subtitles came in then
     internal var nuvioCSubHold106: NuvioCSubHold106? = null // [fork] round 106 SUB_HOLD_106: the built-in subtitle on screen while the add-on one gets ready
     internal var nuvioCSubHoldArming106: Boolean = false
     internal var nuvioCLook117: Boolean = false // [fork] round 117 SEEK_OK_117: a held seek is waiting for OK or Back

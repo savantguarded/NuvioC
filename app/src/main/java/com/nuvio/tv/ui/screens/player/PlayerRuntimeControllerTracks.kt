@@ -1773,7 +1773,11 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
             val variant = PlayerSubtitleUtils.detectTrackLanguageVariant(language = track.language, name = track.name, trackId = track.trackId)
             targets.indexOfFirst { t -> variant == PlayerSubtitleUtils.normalizeLanguageCode(t) || PlayerSubtitleUtils.matchesLanguageCode(variant, t) }
         }
-        fun addonFor(target: String) = state.addonSubtitles.firstOrNull { s ->
+        // [fork] round 131 SUB_FIRST_131: in the order of your add-ons, not of who answers first
+        val first131 = com.nuvio.tv.NuvioCFeatures.SUB_FIRST_131
+        val order131 = if (first131) state.installedSubtitleAddonOrder else emptyList()
+        val offered131 = com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.inOrder(state.addonSubtitles, order131) { it.addonName }
+        fun addonFor(target: String) = offered131.firstOrNull { s ->
             (!useForcedSubtitles || !addonSubtitleIsForced(s)) && PlayerSubtitleUtils.matchesLanguageCode(s.lang, target)
         }
         val addonAt = targets.indexOfFirst { addonFor(it) != null }
@@ -1781,6 +1785,18 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
         val inTime = !com.nuvio.tv.NuvioCFeatures.SUB_HOLD_106 || !state.isLoadingAddonSubtitles || addonAt == 0
         if (ready && inTime && com.nuvio.tv.core.nuvioc.NuvioCRound105Rules.addonWins(addonAt, builtInAt)) {
             val pick = addonFor(targets[addonAt]) ?: return
+            if (first131) {
+                val now131 = android.os.SystemClock.elapsedRealtime()
+                val since131 = nuvioCAddonWait131?.takeIf { it.first == currentStreamUrl }?.second ?: now131.also { nuvioCAddonWait131 = currentStreamUrl to it }
+                if (!com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.mayTake(pick.addonName, order131, state.isLoadingAddonSubtitles, now131 - since131)) {
+                    val url131 = currentStreamUrl
+                    if (now131 == since131) scope.launch {
+                        kotlinx.coroutines.delay(com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.FIRST_ADDON_WAIT_MS + 50)
+                        if (currentStreamUrl == url131 && _uiState.value.selectedAddonSubtitle == null) tryAutoSelectPreferredSubtitleFromAvailableTracks()
+                    }
+                    return // the first add-on gets its moment; the film plays on meanwhile
+                }
+            }
             nuvioCAutoInternalUrl = null
             autoSubtitleSelected = true
             Log.d(PlayerRuntimeController.TAG, "AUTO_SUB pick addon first lang=${pick.lang} id=${pick.id}")

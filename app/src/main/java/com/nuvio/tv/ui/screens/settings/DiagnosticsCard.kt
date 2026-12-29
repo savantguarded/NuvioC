@@ -219,6 +219,7 @@ internal fun LazyListScope.diagnosticsCardItems(
                     "${diagnostics.rebufferCount} (${diagnostics.rebufferTotalMs} ms)"
                 else "0"
             )
+            com.nuvio.tv.ui.screens.player.NuvioCStart131.last?.let { DiagnosticRow("Last film start", it) } // [fork] round 131
             com.nuvio.tv.ui.screens.player.NuvioCPlaybackStats.lastRebuffer?.let { DiagnosticRow("Last rebuffer", it) } // [fork] round 107
             com.nuvio.tv.core.nuvioc.NuvioCSeekThumbs.lastMade?.let { DiagnosticRow("Last seek picture", it) } // [fork] round 117
             com.nuvio.tv.data.repository.NuvioCSkip120.last?.let { DiagnosticRow("Last skip", it) } // [fork] round 120

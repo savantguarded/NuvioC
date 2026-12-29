@@ -30,7 +30,9 @@ object NuvioCLiveNav {
     const val FILTER = 1
     val DAYS = if (GRID) 2 else DAY_PILLS + 2
     /** Games side by side. */
-    val ACROSS = if (!GRID) 2 else if (com.nuvio.tv.NuvioCFeatures.SPORTS_CARDS_119) 3 else 4
+    /** Round 131 SPORTS_MATCH_131: Day and Filter stand in the line of the tabs, between them and Multiview. */
+    val MATCH = GRID && com.nuvio.tv.NuvioCFeatures.SPORTS_MATCH_131 && com.nuvio.tv.NuvioCFeatures.SPORTS_PARTS_125
+    val ACROSS = if (!GRID) 2 else if (MATCH) 4 else if (com.nuvio.tv.NuvioCFeatures.SPORTS_CARDS_119) 3 else 4
 
     data class Pos(
         val tab: Int = CHANNELS, val zone: Zone = Zone.LIST, val head: Int = tab, val group: Int = 0, val row: Int = 0,
@@ -60,6 +62,7 @@ object NuvioCLiveNav {
     private fun step(p: Pos, page: Page, dx: Int, dy: Int, held: Boolean): Pos? = when (p.zone) {
         Zone.HEAD -> when {
             dx < 0 && p.head == 0 -> if (held) p else null
+            MATCH && p.tab == SPORTS && dx < 0 && p.head == MULTI -> p.copy(zone = Zone.DAYS, pill = FILTER) // round 131
             dx != 0 -> (p.head + dx).coerceIn(0, HEADS - 1).let { h -> if (h < MULTI && h != p.tab) open(p.copy(head = h), h, page).copy(zone = Zone.HEAD, head = h) else p.copy(head = h) }
             dy > 0 -> enter(p, page)
             else -> p
@@ -95,6 +98,10 @@ object NuvioCLiveNav {
             dy < 0 -> if (held) p else up(p)
             else -> if (page.rows > 0) p.copy(zone = Zone.LIST) else p
         } else when {
+            // round 131: one line with the tabs: Left goes to Sports, Right to Multiview, and nothing is above
+            MATCH && dx < 0 && p.pill == 0 -> if (held) p else up(p)
+            MATCH && dx > 0 && p.pill == FILTER -> if (held) p else p.copy(zone = Zone.HEAD, head = MULTI)
+            MATCH && dy < 0 -> p
             dx < 0 && p.pill == 0 -> if (held) p else null
             dx != 0 -> p.copy(pill = (p.pill + dx).coerceIn(0, DAYS - 1))
             dy < 0 -> if (held) p else up(p)

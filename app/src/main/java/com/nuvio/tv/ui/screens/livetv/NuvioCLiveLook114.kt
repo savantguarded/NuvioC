@@ -362,6 +362,7 @@ private fun Days114(vm: NuvioCLiveViewModel, focused: Boolean, hide: Boolean) {
 
 @Composable
 internal fun BoxScope.Sports114(vm: NuvioCLiveViewModel, focused: Boolean, hide: Boolean) {
+    if (NuvioCLiveNav.MATCH) { SportsMatch131(vm, focused, hide); return }
     if (NuvioCLiveNav.GRID && com.nuvio.tv.NuvioCFeatures.SPORTS_CARDS_119) { SportsGrid119(vm, focused, hide); return }
     if (NuvioCLiveNav.GRID) { SportsGrid118(vm, focused, hide); return }
     val pos = vm.pos

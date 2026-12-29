@@ -57,6 +57,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -145,12 +148,14 @@ internal fun Modifier.liveHighlight(state: LiveSpotState, radius: Dp, top: (Floa
         val line = 2.5.dp.toPx(); val r = radius.toPx()
         onDrawWithContent {
             val s = state.now()
+            // round 131 LIVE_RING_131: a held key outruns the scroll; the ring waits at the edge instead of running over the page
+            fun place(s: LiveSpot) = if (NuvioCFeatures.LIVE_RING_131) com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.ringTop(top(s.line), s.h.toPx(), size.height) else top(s.line)
             if (s != null && NuvioCFeatures.POSTER_GLOW) drawIntoCanvas { c ->
-                val y = top(s.line); val x = s.x.toPx()
+                val y = place(s); val x = s.x.toPx()
                 c.nativeCanvas.drawRoundRect(x, y, x + s.w.toPx(), y + s.h.toPx(), r, r, glow)
             }
             drawContent()
-            if (s != null) drawRoundRect(brush, Offset(s.x.toPx() - line / 2, top(s.line) - line / 2), Size(s.w.toPx() + line, s.h.toPx() + line), CornerRadius(r + line / 2, r + line / 2), style = Stroke(line))
+            if (s != null) drawRoundRect(brush, Offset(s.x.toPx() - line / 2, place(s) - line / 2), Size(s.w.toPx() + line, s.h.toPx() + line), CornerRadius(r + line / 2, r + line / 2), style = Stroke(line))
         }
     }
 }
@@ -161,7 +166,7 @@ internal fun Modifier.liveHighlight(state: LiveSpotState, radius: Dp, top: (Floa
 @Composable
 internal fun LiveBackdrop119(vm: NuvioCLiveViewModel) {
     val sports by remember { derivedStateOf { vm.pos.tab == NuvioCLiveNav.SPORTS } }
-    if (sports) SportsLight(vm) else {
+    if (sports) { if (!NuvioCLiveNav.MATCH) SportsLight(vm) } else {
         val picture = rested(450L) { val p = vm.here(); vm.art?.takeIf { it.first == p?.title }?.second?.backdrop?.ifEmpty { null } ?: p?.icon?.ifEmpty { null } }
         val context = LocalContext.current
         Crossfade(picture, animationSpec = tween(600), label = "liveBackdrop") { url ->
@@ -202,7 +207,7 @@ private fun SportsLight(vm: NuvioCLiveViewModel) {
     })
 }
 
-private fun ground(t: LiveTeam) = Color(NuvioCRound119Rules.ground(t.colour, t.second))
+internal fun ground(t: LiveTeam) = Color(NuvioCRound119Rules.ground(t.colour, t.second))
 
 // ---- the message ----
 
@@ -233,16 +238,20 @@ internal fun BoxScope.LiveNotice119(vm: NuvioCLiveViewModel) {
 
 // ---- the list of days ----
 
+/** Round 131: where the Day button stands (px, from the left of the window) and where the page begins. */
+internal object LiveDayPlace131 { var x by mutableStateOf(0f); var page by mutableStateOf(0f) }
+
 private val DAY_H = 36.dp
 private const val DAYS_IN_VIEW = 8
 
 /** Under the Day button; the page itself steps back. [at] = the highlighted day. */
 @Composable
 internal fun BoxScope.LiveDays119(vm: NuvioCLiveViewModel, at: () -> Int) {
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.52f)))
-    Box(Modifier.offset(x = SIDE, y = 69.dp)) { LivePill(nuvioCLiveDayName(vm.day), on = true, focused = true, icon = NuvioCLiveIcons.down) }
+    val beside = NuvioCLiveNav.MATCH // round 131: the button stands beside the tabs
+    Box(Modifier.fillMaxSize().onGloballyPositioned { LiveDayPlace131.page = it.positionInRoot().x }.background(Color.Black.copy(alpha = 0.52f)))
+    if (!beside) Box(Modifier.offset(x = SIDE, y = 69.dp)) { LivePill(nuvioCLiveDayName(vm.day), on = true, focused = true, icon = NuvioCLiveIcons.down) }
     val shape = RoundedCornerShape(13.dp)
-    Column(Modifier.offset(x = SIDE, y = 104.dp).width(250.dp).clip(shape).background(Color(0xFF14181F)).border(1.dp, Color.White.copy(alpha = 0.16f), shape).padding(top = 6.dp)) {
+    Column((if (beside) Modifier.offset { IntOffset((LiveDayPlace131.x - LiveDayPlace131.page).toInt(), 57.dp.roundToPx()) } else Modifier.offset(x = SIDE, y = 104.dp)).width(250.dp).clip(shape).background(Color(0xFF14181F)).border(1.dp, Color.White.copy(alpha = 0.16f), shape).padding(top = 6.dp)) {
         LiveList(at, NuvioCLiveNav.DAY_PILLS, DAY_H, DAYS_IN_VIEW, Modifier.fillMaxWidth().height(DAY_H * DAYS_IN_VIEW), top = 0.dp,
             ring = LiveRing(9.dp) { LiveSpot(at().toFloat(), 6.dp, 238.dp, DAY_H) }, clip = true) { i ->
             val here by remember(i) { derivedStateOf { at() == i } }

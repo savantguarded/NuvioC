@@ -129,6 +129,10 @@ private fun nuvioCIsHdrNow(controller: PlayerRuntimeController, uiState: PlayerU
 
 private fun nuvioCApplySubtitleDim(controller: PlayerRuntimeController, uiState: PlayerUiState, factor: Float) {
     controller.exoPlayerView?.nuvioCSetSubtitleDim(factor)
+    if (controller.nuvioCFileDim131 != factor) { // [fork] round 131: the line on screen changes with it
+        controller.nuvioCFileDim131 = factor
+        if (NuvioCFeatures.HDR_FILE_COLORS_131 && !controller.isUsingMpvEngine()) controller.refreshStyledSubtitles()
+    }
     controller.mpvView?.nuvioCSetSubtitleDim(factor, uiState.subtitleStyle)
 }
 
@@ -230,8 +234,11 @@ internal fun nuvioCHdrSubtitleStyle(
     hdr: Boolean
 ): com.nuvio.tv.data.local.SubtitleStyleSettings {
     if (!hdr || !NuvioCFeatures.HDR_DIM) return style
-    val f = NuvioCHdrDim.FACTOR
+    // [fork] round 131 HDR_FILE_COLORS_131: colours written in the file too; official's own HDR style, when on, counts towards the 60%
+    val files = NuvioCFeatures.HDR_FILE_COLORS_131
+    val f = if (files) com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.dimLeft(NuvioCHdrDim.FACTOR, style.fileColorBrightness) else NuvioCHdrDim.FACTOR
     return style.copy(
+        fileColorBrightness = if (files) style.fileColorBrightness * f else style.fileColorBrightness,
         textColor = NuvioCHdrDim.dimArgb(style.textColor, f),
         backgroundColor = NuvioCHdrDim.dimArgb(style.backgroundColor, f),
         outlineColor = NuvioCHdrDim.dimArgb(style.outlineColor, f)

@@ -35,6 +35,7 @@ data class MetaDetailsUiState(
     val seasons: List<Int> = emptyList(),
     val episodesForSeason: List<Video> = emptyList(),
     val isInLibrary: Boolean = false,
+    val nuvioCElsewhere: Boolean = false, // [fork] round 131 LIBRARY_ANY_131: in another connected library
     val nextToWatch: NextToWatch? = null,
     val episodeProgressMap: Map<Pair<Int, Int>, WatchProgress> = emptyMap(),
     val trailerUrl: String? = null,

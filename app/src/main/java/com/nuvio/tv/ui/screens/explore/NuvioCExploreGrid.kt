@@ -146,7 +146,7 @@ internal fun ExploreGrid(
                 Icon(Icons.Default.Explore, contentDescription = null, tint = NuvioTheme.colors.TextPrimary, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(10.dp))
             }
-            Text(stringResource(R.string.nuvio_c_explore_title), style = if (same106) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary)
+            Text(stringResource(R.string.nuvio_c_explore_title), style = if (same106) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, modifier = if (NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
             Spacer(Modifier.width(14.dp))
             val total = ui.gridTotal
             Text(
@@ -157,7 +157,7 @@ internal fun ExploreGrid(
                     else -> stringResource(R.string.nuvio_c_explore_grid_count, exploreNumber(total), noun)
                 },
                 style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).then(if (NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
             )
             if (!same106) buttons()
         }

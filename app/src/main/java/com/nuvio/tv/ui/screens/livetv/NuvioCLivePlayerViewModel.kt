@@ -134,9 +134,19 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
         show(p)
     }
 
-    private fun listings() {
+    /** Round 131 LIVE_QUICK_131: the list as Left will show it, with its listings, before anyone presses Left. */
+    fun quickWarm() {
+        if (over == NuvioCLiveOver.QUICK) return
+        val at = list.indexOfFirst { it.key == channel?.key }.coerceAtLeast(0)
+        if (quickList !== list) quickList = list
+        quickName = listName; inGroups = false; quick = at
+        listings()
+    }
+
+    private fun listings(wait: Long = 0) {
         near?.cancel()
         near = viewModelScope.launch {
+            if (wait > 0) delay(wait) // round 131: not during the slide
             val i = if (over == NuvioCLiveOver.QUICK) quick else list.indexOfFirst { it.key == channel?.key }.coerceAtLeast(0)
             val from = if (over == NuvioCLiveOver.QUICK) quickList else list
             val want = (from.drop(maxOf(0, i - 12)).take(30) + listOfNotNull(channel)).filter { it.key !in programs }
@@ -152,7 +162,7 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
 
     fun controls() { over = NuvioCLiveOver.CONTROLS; button = 0; now = System.currentTimeMillis(); hideLater(8_000) }
     fun button(d: Int) { button = (button + d).coerceIn(0, BUTTONS - 1); hideLater(8_000) }
-    fun quickOpen() { hiding?.cancel(); quickList = list; quickName = listName; inGroups = false; quick = list.indexOfFirst { it.key == channel?.key }.coerceAtLeast(0); over = NuvioCLiveOver.QUICK; now = System.currentTimeMillis(); listings() }
+    fun quickOpen() { hiding?.cancel(); quickList = list; quickName = listName; inGroups = false; quick = list.indexOfFirst { it.key == channel?.key }.coerceAtLeast(0); over = NuvioCLiveOver.QUICK; now = System.currentTimeMillis(); listings(if (com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131) 260 else 0) }
     fun quick(d: Int) {
         if (!inGroups) { quick = (quick + d).coerceIn(0, maxOf(0, quickList.size - 1)); listings(); return }
         val to = (group + d).coerceIn(0, maxOf(0, groups.size - 1))

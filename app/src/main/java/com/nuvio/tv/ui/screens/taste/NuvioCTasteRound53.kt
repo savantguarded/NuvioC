@@ -542,8 +542,8 @@ private fun FitColumn53(modifier: Modifier = Modifier, gap: androidx.compose.ui.
 
 /** Card heading: colour dot and a bold title. */
 @Composable
-private fun Heading53(text: String, color: Color) {
-    if (V106) { Text(text, style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 17.sp), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, softWrap = false); return } // [fork] round 106
+private fun Heading53(text: String, color: Color, modifier: Modifier = Modifier) {
+    if (V106) { Text(text, modifier = modifier, style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 17.sp), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, softWrap = false); return } // [fork] round 106
     if (com.nuvio.tv.NuvioCFeatures.TASTE_V57) { Label53(text, color); return } // [fork] round 57 taste_v3: one quiet caps label style on every card
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
@@ -891,9 +891,9 @@ private fun RowScope.Fact59(label: String, main: String, sub: String?, color: Co
 private fun List53(modifier: Modifier, title: String, sub: String, lines: List<NuvioCTasteLine>, emptyText: String, color: Color) {
     Card53(modifier) {
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Heading53(title, color)
+            Heading53(title, color, if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
             Spacer(Modifier.weight(1f))
-            Text(sub, style = MaterialTheme.typography.labelSmall, color = C_MUTE, maxLines = 1, softWrap = false)
+            Text(sub, style = MaterialTheme.typography.labelSmall, color = C_MUTE, maxLines = 1, softWrap = false, modifier = if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
         }
         if (lines.isEmpty()) Text(emptyText, style = MaterialTheme.typography.bodySmall, color = C_MUTE)
         // whole titles (two lines when needed); only the rows that fit are shown
@@ -1446,9 +1446,9 @@ private fun Rows57(
 ) {
     Column(modifier.background(C_CARD, RoundedCornerShape(16.dp)).border(1.dp, C_EDGE, RoundedCornerShape(16.dp)).padding(horizontal = 8.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Heading53(title, color)
+            Heading53(title, color, if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
             Spacer(Modifier.weight(1f))
-            if (!sub.isNullOrBlank()) Text(sub, style = MaterialTheme.typography.labelSmall, color = C_MUTE, maxLines = 1, softWrap = false)
+            if (!sub.isNullOrBlank()) Text(sub, style = MaterialTheme.typography.labelSmall, color = C_MUTE, maxLines = 1, softWrap = false, modifier = if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
         }
         if (lines.isEmpty()) {
             Text(emptyText, style = MaterialTheme.typography.bodySmall, color = C_MUTE, modifier = Modifier.padding(horizontal = 8.dp))

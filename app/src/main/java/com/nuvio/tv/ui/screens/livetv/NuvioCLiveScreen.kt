@@ -46,6 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -154,7 +156,13 @@ private fun Page(vm: NuvioCLiveViewModel, holder: FocusRequester, onPlay: () -> 
             }
             Zone.DAYS -> if (pos.tab == NuvioCLiveNav.GUIDE) open = Open.Jump else if (!NuvioCLiveNav.GRID) vm.pill(pos.pill) else open = if (pos.pill == NuvioCLiveNav.DAY) Open.Day else Open.Filter
             Zone.LIVE -> vm.liveGames().getOrNull(pos.live)?.let { open = Open.Game(it) }
-            Zone.LATER -> vm.laterGames().getOrNull(pos.later)?.let { g -> if (g.state == "pre" && g.start > vm.now) vm.bell(g.start, g.title, vm.gameChannels[g.id]?.firstOrNull()?.key.orEmpty()) else open = Open.Game(g) }
+            Zone.LATER -> vm.laterGames().getOrNull(pos.later)?.let { g ->
+                val channels = vm.gameChannels[g.id].orEmpty()
+                if (g.state == "pre" && g.start > vm.now) vm.bell(g.start, g.title, channels.firstOrNull()?.key.orEmpty())
+                // round 131: the button on top says "Watch on": OK does just that, hold OK has the rest
+                else if (NuvioCLiveNav.MATCH && gameKey131(vm, g) == com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.GameKey.WATCH) { vm.play(channels.first(), null, channels, "Sports"); onPlay() }
+                else open = Open.Game(g)
+            }
         }
     }
     fun hold() {
@@ -278,27 +286,37 @@ private fun BoxScope.Head(vm: NuvioCLiveViewModel, focused: Boolean) {
         Text("Live TV", style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary, fontWeight = FontWeight.SemiBold, letterSpacing = nuvioCPageTitleSpacing107, maxLines = 1)
         Spacer(Modifier.width(17.dp))
         NuvioCLiveNav.TABS.forEachIndexed { i, t ->
-            LivePill(t, on = tab == i, focused = focused && at == i, plain = true)
+            LivePill(t, on = tab == i, focused = focused && at == i, plain = true, veil = NuvioCLiveNav.MATCH && tab == NuvioCLiveNav.SPORTS)
             Spacer(Modifier.width(3.dp))
         }
         Line(if (com.nuvio.tv.NuvioCFeatures.LIVE_NOTICE_119 && vm.guideBare) "" else busy.orEmpty(), live(12), NuvioTheme.colors.TextTertiary, Modifier.weight(1f).padding(horizontal = 14.dp), TextAlign.End)
+        // round 131: Sports' two buttons, in the same line
+        val veil = NuvioCLiveNav.MATCH && tab == NuvioCLiveNav.SPORTS
+        if (veil) {
+            val pill by remember { derivedStateOf { if (vm.pos.zone == Zone.DAYS) vm.pos.pill else -1 } }
+            val config by vm.config.collectAsState()
+            Box(Modifier.onGloballyPositioned { LiveDayPlace131.x = it.positionInRoot().x }) { LivePill(nuvioCLiveDayShort131(vm.day), on = false, focused = focused && pill == NuvioCLiveNav.DAY, icon = NuvioCLiveIcons.down, veil = true) }
+            Spacer(Modifier.width(8.dp))
+            LivePill(listOf(vm.mine, config.hideScores).count { it }.let { n -> if (n == 0) "Filter" else "Filter \u00B7 $n on" }, on = false, focused = focused && pill == NuvioCLiveNav.FILTER, veil = true)
+            Spacer(Modifier.width(8.dp))
+        }
         // round 116: Multiview is something you open, not a page, so it stands with Search
-        LivePill("Multiview", on = false, focused = focused && at == NuvioCLiveNav.MULTI, icon = NuvioCLiveIcons.multi)
+        LivePill("Multiview", on = false, focused = focused && at == NuvioCLiveNav.MULTI, icon = NuvioCLiveIcons.multi, veil = veil)
         Spacer(Modifier.width(8.dp))
-        LivePill("Search", on = false, focused = focused && at == NuvioCLiveNav.SEARCH, icon = NuvioCLiveIcons.search)
+        LivePill("Search", on = false, focused = focused && at == NuvioCLiveNav.SEARCH, icon = NuvioCLiveIcons.search, veil = veil)
         Spacer(Modifier.width(14.dp))
-        Line(nuvioCLiveClock(vm.now), live(14), NuvioTheme.colors.TextSecondary)
+        Line(nuvioCLiveClock(vm.now), live(14), if (veil) Color.White else NuvioTheme.colors.TextSecondary)
     }
 }
 
 /** Round 112: focused = white with dark words, like every other pill in the app. */
 @Composable
-internal fun LivePill(text: String, on: Boolean, focused: Boolean, plain: Boolean = false, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) = Row(
-    Modifier.height(29.dp).clip(RoundedCornerShape(50)).background(when { focused -> Color.White; on -> Color(0xFF2B2F36); plain -> Color.Transparent; else -> NuvioTheme.colors.BackgroundCard }).padding(horizontal = if (icon != null) 12.dp else 14.dp),
+internal fun LivePill(text: String, on: Boolean, focused: Boolean, plain: Boolean = false, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, veil: Boolean = false) = Row( // [veil] round 131: over a picture
+    Modifier.height(29.dp).clip(RoundedCornerShape(50)).background(when { focused -> Color.White; veil && on -> Color(0x33FFFFFF); veil && !plain -> Color(0x6105070A); on -> Color(0xFF2B2F36); plain -> Color.Transparent; else -> NuvioTheme.colors.BackgroundCard }).padding(horizontal = if (icon != null) 12.dp else 14.dp),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    if (icon != null) Icon(icon, null, Modifier.padding(end = 6.dp).size(15.dp), tint = if (focused) Color(0xFF111215) else NuvioTheme.colors.TextSecondary)
-    Line(text, live(13, if (on || focused) FontWeight.Medium else FontWeight.Normal), if (focused) Color(0xFF111215) else if (on) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary)
+    if (icon != null) Icon(icon, null, Modifier.padding(end = 6.dp).size(15.dp), tint = if (focused) Color(0xFF111215) else if (veil) Color.White else NuvioTheme.colors.TextSecondary)
+    Line(text, live(13, if (on || focused) FontWeight.Medium else FontWeight.Normal), if (focused) Color(0xFF111215) else if (on || veil) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary)
 }
 
 /** Round 116: the playlist shown, over the groups. */
