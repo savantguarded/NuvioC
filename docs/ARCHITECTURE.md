@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 130, on official `1.2.0-beta.10`), 2026-12-28.
+Last verified against: branch `nuvio-c` (rounds 114 to 131, on official `1.2.0-beta.11`), 2026-12-29.
 
 ## 1. What this is
 
@@ -44,7 +44,7 @@ Root (skip anything marked "ignore"):
 | `app/libs/` | Prebuilt AARs (Media3, libass, QuickJS, Nuvio engine). Ignore unless changing a decoder. |
 | `.github/workflows/nuvio-c.yml` | The Nuvio C build robot. See section 7. |
 | `docs/` | These docs, approved plans not yet built, plus upstream's `essential-mode.md`, `USENET_SORTING.md`, `architecture/`. Root `*.md` other than README are upstream's; leave them for clean merges. |
-| `DV7/`, `org/`, `libmpv-android/`, `baselineprofile/`, `.idea/`, `.kotlin/` | Ignore: native/vendored/tooling. |
+| `DV7/`, `org/`, `baselineprofile/`, `.idea/`, `.kotlin/` | Ignore: native/vendored/tooling. |
 
 Inside `src/`:
 
@@ -167,7 +167,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Calendar, Upcoming row | `core/calendar/`, `ui/screens/calendar/`, `ui/screens/home/HomeComingUp.kt`, settings `CalendarSettingsSection.kt`, `NuvioCCalendarSettings78.kt` |
 | Activity | `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`, `NuvioCActivityStore.kt` |
 | Live TV, watching | player and Multiview `ui/screens/livetv/NuvioCLivePlayerScreen.kt` + `NuvioCLiveEngine.kt`, Stream info / clock `NuvioCLiveInfo129.kt`, reminders `NuvioCLiveReminders.kt`, OK on one `NuvioCLiveBell129.kt` |
-| Live TV, page and data | page `ui/screens/livetv/NuvioCLiveScreen.kt`, looks `NuvioCLiveLook119.kt`, Sports `NuvioCLiveSports125.kt`, highlight rules `core/nuvioc/live/NuvioCLiveNav.kt` (pure: one focus holder per page, no per-row focus), names / retries `NuvioCLiveRules.kt`, readers `NuvioCLiveParsers.kt`, storage `data/nuvioc/live/NuvioCLiveDb.kt`, updates `NuvioCLiveRepo.kt`, games `NuvioCLiveSports.kt`, phone page `core/server/NuvioCLiveSetupServer.kt`; text is in the Kotlin files, not strings.xml |
+| Live TV, page and data | page `ui/screens/livetv/NuvioCLiveScreen.kt`, looks `NuvioCLiveLook119.kt`, Sports `NuvioCLiveMatch131.kt` (older `NuvioCLiveSports125.kt`), highlight rules `core/nuvioc/live/NuvioCLiveNav.kt` (pure: one focus holder per page, no per-row focus), names / retries `NuvioCLiveRules.kt`, readers `NuvioCLiveParsers.kt`, storage `data/nuvioc/live/NuvioCLiveDb.kt`, updates `NuvioCLiveRepo.kt`, games `NuvioCLiveSports.kt`, phone page `core/server/NuvioCLiveSetupServer.kt`; text is in the Kotlin files, not strings.xml |
 | Concierge | page `ui/screens/concierge/NuvioCConciergePage112.kt`, its rows and doors `data/nuvioc/NuvioCConciergeLines.kt`, all its wording `core/nuvioc/NuvioCConciergeWords112.kt`, Home bar `ui/screens/home/NuvioCConciergeHome109.kt`, choosing `core/nuvioc/NuvioCConciergeEngine.kt` (pure) and `NuvioCConciergeThemes.kt`, daily subjects `NuvioCConciergeRows119.kt`, how a row is mixed `NuvioCConciergeRows124.kt`, data `data/nuvioc/NuvioCConcierge.kt` (`Shelf` = one side's rows being made, `ahead` / `adopt` = tomorrow's page), settings `NuvioCConciergeSettings.kt` |
 | Where focus goes when the sidebar closes | `ui/components/NuvioCReturn125.kt` (the focused node at opening), hooks in `NuvioCPrismScaffold.kt` and `MainActivity.kt` |
 | Sidebar settings | `ui/screens/settings/NuvioCSidebarSettings124.kt`, page names and rules `NuvioCPageOrder122.kt`, `ui/components/NuvioCInsightsMenu124.kt` |
