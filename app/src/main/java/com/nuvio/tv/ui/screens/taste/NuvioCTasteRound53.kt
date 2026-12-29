@@ -322,7 +322,7 @@ internal fun NuvioCTasteTabsV2(
                     Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_insights), style = LocalTasteTitle108.current ?: MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = if (V107) NuvioTheme.colors.TextPrimary else Color.White, maxLines = 1, modifier = Modifier.alignByBaseline())
                     if (V107 && !empty) Text(nuvioCRangeName, style = MaterialTheme.typography.bodyLarge, color = NuvioTheme.colors.TextSecondary, maxLines = 1, modifier = Modifier.padding(start = 16.dp).alignByBaseline())
                     Spacer(Modifier.weight(1f))
-                    if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_LINE_132) Box(Modifier.alignByBaseline()) { scopePills() } else scopePills()
+                    if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_LINE_132) Box(Modifier.alignByBaseline()) { scopePills(this@Row) } else scopePills()
                 } }
                 Row(
                     Modifier.fillMaxWidth().height(32.dp)
