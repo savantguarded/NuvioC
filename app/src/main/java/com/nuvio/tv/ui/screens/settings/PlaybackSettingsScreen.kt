@@ -46,7 +46,7 @@ fun PlaybackSettingsScreen(
 }
 
 @Composable
-fun PlaybackSettingsContent(
+internal fun PlaybackSettingsContent(
     viewModel: PlaybackSettingsViewModel = hiltViewModel(),
     initialFocusRequester: FocusRequester? = null,
     nuvioCSection: PlaybackSection? = null // [fork] round 131: this section's rows alone, for a page of the new Settings
