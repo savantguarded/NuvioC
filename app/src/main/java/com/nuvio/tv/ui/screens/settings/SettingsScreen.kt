@@ -40,7 +40,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PhotoLibrary // [fork] round 136
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.filled.BugReport
@@ -1261,7 +1260,7 @@ private fun IntegrationSettingsContent(
                                 SettingsActionRow(
                                     title = stringResource(R.string.nuvio_c_seekr_title),
                                     subtitle = stringResource(R.string.nuvio_c_seekr_hub_subtitle),
-                                    leadingIcon = Icons.Default.PhotoLibrary,
+                                    leadingRawIconRes = R.raw.nuvio_c_seekr_logo,
                                     onClick = { onSelectSection(IntegrationSettingsSection.Seekr) },
                                     modifier = if (hubEntryTargetSection == IntegrationSettingsSection.Seekr) Modifier.focusRequester(hubEntryFocusRequester) else Modifier
                                 )
