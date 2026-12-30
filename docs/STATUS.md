@@ -2,11 +2,11 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-30. Round 134 (Settings and pop-ups back to how they were before round 131, pop-up highlight width, Sports on Fixed) is the newest build. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-30. Round 135 (Featured and Continue Watching texts take turns, poster ring without its dark line) is the newest build. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
 - Round 134: the owner did not like the Settings and pop-up overhaul of rounds 131 to 133. Settings files, wording and reorder lists are those of commit `5b50bf4`, the code of the overhaul is gone (in git before this round). Don't bring it back unasked. Kept on purpose: the Background mode row, Diagnostics without our lines, Sign Out not growing, player windows (`PLAYER_WINDOWS_132`). Pop-ups: nothing highlighted grows (`POPUP_WIDTH_134`). Sports, Fixed: cause found by reading (`SPORTS_FIXED_134`), not seen on a TV.
-- Round 134, Featured to Continue Watching with a background colour: the owner's photo showed an upright edge at 9% of the width, where the picture begins, because layers were faded one by one (`FEATURED_WHOLE_134`, `ui/screens/home/NuvioCWhole134.kt`). Normal is untouched. Poster highlight: ring 3 with a dark line inside (`POSTER_RING_134`); 2.5 if the owner finds it heavy.
+- Round 134, Featured to Continue Watching with a background colour: the owner's photo showed an upright edge at 9% of the width, where the picture begins, because layers were faded one by one (`FEATURED_WHOLE_134`, `ui/screens/home/NuvioCWhole134.kt`). Normal is untouched. Poster ring 3 wide (`POSTER_RING_134`); a dark line inside it was tried and disliked.
 - Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): switches ending in `_133`, tests `NuvioCRound133Test.kt`. Owner disliked the Sports page of its own: off behind `LIVE_TABS_133`. Owner's rule: Diagnostics shows official's lines only, add none. Featured's torn logo: round 132 had taken the carousel's own ground away; cause read in code, not measured. Darts comes from TheSportsDB's free key: the day's session, no time or scores. Tennis scores not seen live.
 - Round 132: `_132` switches. More, Info and Queue are drawn in the player, no windows.
 - Round 131: beta.11 merged. Official's Background Mode and sidebar glass are in, defaults keep our look. The library mark looks at every connected list on the details page only.
@@ -18,7 +18,7 @@ Updated: 2026-12-30. Round 134 (Settings and pop-ups back to how they were befor
 - Keep `NOTICE.md` (credits the licences need).
 - Largest screen function 9,493 of Android's 10,000 (details package): new code there goes in its own part.
 - Round 116, causes NOT PROVEN: the skipped first source, the pause after a few seconds.
-- Branch `nuvio-c` = official `1.2.0-beta.11` (merged 2026-12-29) + every fork round through 134.
+- Branch `nuvio-c` = official `1.2.0-beta.11` (merged 2026-12-29) + every fork round through 135.
 - Older rounds: switches end in the round's number, each with what it does in `NuvioCFeatures.kt`; rules and tests `NuvioCRound<number>*`.
 - Prism is called Modern on screen; official's Modern sidebar code stays, unreachable.
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Rerun.
@@ -31,7 +31,7 @@ Updated: 2026-12-30. Round 134 (Settings and pop-ups back to how they were befor
 - Search lacks upstream's in-memory MDBList ratings shortcut.
 
 ## Still to check on the TV (rounds 133 and 134)
-- Featured, Cinematic and Dominant Color: Down and Up again, no upright edge near the left and none at the foot, still smooth.
+- Featured, Cinematic and Dominant Color: Down and Up again, no edge at the left or foot, never two logos at once (`FEATURED_TURNS_135`), smooth.
 - Poster ring on Home, See all, Library, Search, Continue Watching, episodes, Fixed and Gliding: clear, not cut at the first card or top row.
 - Settings looks and reads as before round 131. Pop-ups: hold OK on Continue Watching, a poster, an episode; Live TV menus; confirmations: the highlight is as wide as the other buttons.
 - Sports on Fixed: the highlighted row stands still down to the last one, also with a held key, nothing cut above it; on Gliding the ring travels.

@@ -1176,7 +1176,7 @@ private fun NuvioCFeaturedHome(
                     ground = nuvioCGround,
                     footGone = if (nuvioCWhole134) ({ (progress.value / 0.15f).coerceIn(0f, 1f) }) else null,
                     footInset = nuvioCInset,
-                    textAlpha = { if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B && !com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) (1f - progress.value / 0.4f).coerceIn(0f, 1f) else 1f }
+                    textAlpha = { if (com.nuvio.tv.NuvioCFeatures.FEATURED_TURNS_135) com.nuvio.tv.core.nuvioc.NuvioCRound135Rules.leaving(progress.value) else if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B && !com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) (1f - progress.value / 0.4f).coerceIn(0f, 1f) else 1f }
                 ) else if (!com.nuvio.tv.NuvioCFeatures.FEATURED_ROWS_LIGHT || shown || sliding) NuvioCFeaturedSlide(
                     items = items,
                     index = index.coerceIn(0, items.size - 1),
@@ -2171,7 +2171,10 @@ private fun NuvioCFeaturedSlideV66(
         Column(
             modifier = Modifier.align(Alignment.BottomStart).padding(start = margin, bottom = 18.dp)
                 .then(if (new123) Modifier.fillMaxWidth().padding(end = margin) else Modifier.fillMaxWidth(0.46f))
-                .graphicsLayer { alpha = textAlpha() },
+                .graphicsLayer {
+                    alpha = textAlpha()
+                    if (com.nuvio.tv.NuvioCFeatures.FEATURED_TURNS_135) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                },
             verticalArrangement = Arrangement.Bottom
         ) {
             NuvioCFadeThrough(target = item, key = { it.id }, contentAlignment = Alignment.BottomStart) { slide ->

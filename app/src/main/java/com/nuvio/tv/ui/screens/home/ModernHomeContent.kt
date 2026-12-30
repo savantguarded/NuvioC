@@ -1198,7 +1198,11 @@ fun ModernHomeContent(
                 mdbListRatingOrder = uiState.mdbListRatingOrder,
                 nuvioCTextWidths = nuvioCTextWidths,
                 descriptionAutoScrollEnabled = uiState.heroDescriptionAutoScrollEnabled,
-                modifier = heroMetadataModifier
+                modifier = if (nuvioCFeaturedHeroAlpha == null || !com.nuvio.tv.NuvioCFeatures.FEATURED_TURNS_135) heroMetadataModifier else heroMetadataModifier.graphicsLayer {
+                    // [fork] round 135 FEATURED_TURNS_135: comes in once the carousel's own text has gone
+                    alpha = com.nuvio.tv.core.nuvioc.NuvioCRound135Rules.coming(nuvioCFeaturedHeroAlpha())
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                }
             )
 
             val latestOnFocusedRowKeyChanged by rememberUpdatedState(onFocusedRowKeyChanged)
