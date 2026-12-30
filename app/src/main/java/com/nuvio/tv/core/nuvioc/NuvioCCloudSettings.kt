@@ -152,6 +152,7 @@ class NuvioCCloudSettings @Inject constructor(
         if (values != null) {
             apply(values)
             applyLocalOnly(values)
+            if (values["seekr_key"] == null) NuvioCApiKeys.setSeekr(context, "") // [fork] round 136: a copy from before it: never the previous profile's key
         }
         if (!migrated) prefs.edit { putBoolean(MIGRATED, true) }
         loadedFor = profile
@@ -216,7 +217,8 @@ class NuvioCCloudSettings @Inject constructor(
         "clean_order" to JsonPrimitive(osdPrefs.getString("clean_order", "") ?: ""),
         "night_enabled" to JsonPrimitive(audioPrefs.getBoolean("night_enabled", true)),
         "night_persist" to JsonPrimitive(audioPrefs.getBoolean("night_persist", false)),
-        "tvdb_key" to JsonPrimitive(keyPrefs.getString("tvdb", "") ?: "")
+        "tvdb_key" to JsonPrimitive(keyPrefs.getString("tvdb", "") ?: ""),
+        "seekr_key" to JsonPrimitive(keyPrefs.getString("seekr", "") ?: "") // [fork] round 136
     ) + (if (NuvioCFeatures.CLOUD_SETTINGS_MORE) moreLocal() else emptyMap())
 
     // [fork] round 52 cloud_settings_more: the night mode schedule and this profile's Explore choices travel too (Roulette's until round 85)
@@ -368,6 +370,7 @@ class NuvioCCloudSettings @Inject constructor(
                 v["night_persist"]?.booleanOrNull?.let { putBoolean("night_persist", it) }
             }
             v["tvdb_key"]?.contentOrNull?.let { com.nuvio.tv.core.nuvioc.NuvioCApiKeys.setTvdb(context, it) }
+            v["seekr_key"]?.contentOrNull?.let { NuvioCApiKeys.setSeekr(context, it) } // [fork] round 136: a TV with an older build doesn't send it: this one stays
         }
         if (NuvioCFeatures.CLOUD_SETTINGS_MORE) { // [fork] round 52: a key the entry doesn't have keeps this TV's value
             audioPrefs.edit {
@@ -451,7 +454,8 @@ class NuvioCCloudSettings @Inject constructor(
                 "clean_order" to JsonPrimitive(""),
                 "night_enabled" to JsonPrimitive(true),
                 "night_persist" to JsonPrimitive(false),
-                "tvdb_key" to JsonPrimitive("")
+                "tvdb_key" to JsonPrimitive(""),
+                "seekr_key" to JsonPrimitive("") // [fork] round 136
             ) else emptyMap()) + (if (NuvioCFeatures.CLOUD_SETTINGS_MORE) mapOf(
                 "night_auto" to JsonPrimitive(false),
                 "night_from_min" to JsonPrimitive(18 * 60),

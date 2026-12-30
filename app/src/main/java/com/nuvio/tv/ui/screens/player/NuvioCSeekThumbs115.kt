@@ -51,12 +51,15 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
+import com.nuvio.tv.core.nuvioc.NuvioCApiKeys
 import com.nuvio.tv.core.nuvioc.NuvioCPrefs
 import com.nuvio.tv.core.nuvioc.NuvioCRound118Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound130Rules
+import com.nuvio.tv.core.nuvioc.NuvioCRound136Rules
 import com.nuvio.tv.core.nuvioc.NuvioCSeekThumbRules
 import com.nuvio.tv.core.nuvioc.NuvioCSeekThumbs
 import com.nuvio.tv.core.nuvioc.NuvioCSeekThumbsNative
+import com.nuvio.tv.core.nuvioc.NuvioCSeekr136
 import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -128,9 +131,12 @@ internal fun NuvioCSeekThumbHost(
     val url = uiState.currentStreamUrl
     val usable = NuvioCSeekThumbRules.canUse(url, uiState.isLive, uiState.isTorrentStream)
     val plays = rememberUpdatedState(uiState.isPlaying) // a Watch Party plays on while you look
+    // round 136: with a Seekr key there can be pictures where the TV can't make any (torrents, Usenet, playlists)
+    val seekrKey = remember(url) { if (NuvioCFeatures.SEEKR_136 && url != null && !uiState.isLive) NuvioCApiKeys.seekr(context) else "" }
     val thumbs = remember(url, usable) {
-        if (usable && url != null && NuvioCPrefs.seekThumbs(context) && NuvioCSeekThumbsNative.loaded)
-            NuvioCSeekThumbs(context, url, viewModel.getCurrentHeaders()) { plays.value } else null
+        val makes = usable && NuvioCSeekThumbsNative.loaded
+        if (url != null && NuvioCPrefs.seekThumbs(context) && (makes || seekrKey.isNotEmpty()))
+            NuvioCSeekThumbs(context, url, viewModel.getCurrentHeaders(), makes, if (seekrKey.isEmpty()) null else nuvioCSeekr136(seekrKey, viewModel)) { plays.value } else null
     }
     val seen = remember(thumbs) { longArrayOf(0L, 0L) } // round 130: how far this film got, and its length
     DisposableEffect(thumbs) {
@@ -287,6 +293,22 @@ internal fun NuvioCSeekThumbHost(
             }
         }
     }
+}
+
+/** Round 136: Seekr for the film on screen: its names, length, place and shape are read when they are needed. */
+private fun nuvioCSeekr136(key: String, viewModel: PlayerViewModel): NuvioCSeekr136 {
+    val c = viewModel.controller
+    return NuvioCSeekr136(
+        key = key,
+        title = {
+            val series = resolvePostPlayContentType(c.contentType) == com.nuvio.tv.domain.model.ContentType.SERIES || (c.currentSeason != null && c.currentEpisode != null)
+            if (c.contentType.equals("cloud", true)) null
+            else NuvioCRound136Rules.title(c.currentVideoId, c.nuvioCTitleIds120(), series, c.currentSeason, c.currentEpisode)
+        },
+        lengthMs = { viewModel.playbackTimeline.value.duration },
+        atMs = { viewModel.playbackTimeline.value.currentPosition },
+        ratio = { NuvioCRound118Rules.ratio(c.currentVideoWidth, c.currentVideoHeight) }
+    )
 }
 
 private const val INDEX_AFTER_MS = 5_000L

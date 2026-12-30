@@ -3,7 +3,7 @@ package com.nuvio.tv.ui.screens.settings
 // [fork] Nuvio C round 37 `api_keys`: TheTVDB and OMDb pages under Settings > Integrations, built like official's
 // Anime-Skip page (header, one card, a key row showing "Not set" or the last four characters, and the same key
 // dialog with Cancel / Clear / Save). Save checks the key first; a key the service refuses isn't kept.
-// Keys stay on this TV (NuvioCApiKeys).
+// Keys are kept with the profile (NuvioCApiKeys). Round 136: + Seekr, whose window also shows a code to paste the key from a phone.
 
 import android.content.Context
 import android.view.KeyEvent
@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -30,10 +31,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -65,7 +68,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class NuvioCKeyService { TVDB } // [fork] round 47: OMDb removed
+enum class NuvioCKeyService(val title: Int, val page: Int, val hint: Int, val dialog: Int, val dialogHint: Int) { // [fork] round 47: OMDb removed
+    TVDB(R.string.nuvio_c_tvdb_title, R.string.nuvio_c_tvdb_page_subtitle, R.string.nuvio_c_tvdb_key_subtitle, R.string.nuvio_c_tvdb_dialog_title, R.string.nuvio_c_tvdb_dialog_subtitle),
+    SEEKR(R.string.nuvio_c_seekr_title, R.string.nuvio_c_seekr_page_subtitle, R.string.nuvio_c_seekr_key_subtitle, R.string.nuvio_c_seekr_dialog_title, R.string.nuvio_c_seekr_dialog_subtitle)
+}
 
 @HiltViewModel
 class NuvioCApiKeysViewModel @Inject constructor(
@@ -91,6 +97,7 @@ class NuvioCApiKeysViewModel @Inject constructor(
             _saving.value = true
             val works = when (service) {
                 NuvioCKeyService.TVDB -> tvdbKeyWorks(tvdbApi, value)
+                NuvioCKeyService.SEEKR -> if (com.nuvio.tv.core.server.NuvioCKeyServer136.looksLikeKey(value)) com.nuvio.tv.core.nuvioc.NuvioCSeekr136.keyWorks(value) else false
             }
             _saving.value = false
             when (works) {
@@ -103,6 +110,7 @@ class NuvioCApiKeysViewModel @Inject constructor(
 
     private fun store(service: NuvioCKeyService, value: String) = when (service) {
         NuvioCKeyService.TVDB -> NuvioCApiKeys.setTvdb(context, value)
+        NuvioCKeyService.SEEKR -> NuvioCApiKeys.setSeekr(context, value)
     }
 }
 
@@ -115,14 +123,14 @@ internal fun NuvioCApiKeyContent(
     val keys by viewModel.keys.collectAsState()
     val current = when (service) {
         NuvioCKeyService.TVDB -> keys?.tvdb
+        NuvioCKeyService.SEEKR -> keys?.seekr
     }.orEmpty()
     var showDialog by remember { mutableStateOf(false) }
-    val tvdb = service == NuvioCKeyService.TVDB
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SettingsDetailHeader(
-            title = stringResource(if (tvdb) R.string.nuvio_c_tvdb_title else R.string.nuvio_c_tvdb_title),
-            subtitle = stringResource(if (tvdb) R.string.nuvio_c_tvdb_page_subtitle else R.string.nuvio_c_tvdb_page_subtitle)
+            title = stringResource(service.title),
+            subtitle = stringResource(service.page)
         )
         SettingsGroupCard(modifier = Modifier.fillMaxWidth().weight(1f)) {
             val listState = rememberLazyListState()
@@ -136,7 +144,7 @@ internal fun NuvioCApiKeyContent(
                     item(key = "nuvio_c_key_${service.name}") {
                         SettingsActionRow(
                             title = stringResource(R.string.nuvio_c_key_row_title),
-                            subtitle = stringResource(if (tvdb) R.string.nuvio_c_tvdb_key_subtitle else R.string.nuvio_c_tvdb_key_subtitle),
+                            subtitle = stringResource(service.hint),
                             value = NuvioCApiKeys.masked(current, stringResource(R.string.mdblist_not_set)),
                             onClick = { showDialog = true },
                             modifier = Modifier
@@ -175,17 +183,20 @@ private fun NuvioCApiKeyDialog(
     val keyboardController = LocalSoftwareKeyboardController.current
     val saving by viewModel.saving.collectAsState()
     val context = LocalContext.current
-    val tvdb = service == NuvioCKeyService.TVDB
     val onResult: (Int?) -> Unit = { error ->
         if (error == null) onDone() else com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, context.getString(error), Toast.LENGTH_SHORT).show()
     }
 
     NuvioDialog(
         onDismiss = onDismiss,
-        title = stringResource(if (tvdb) R.string.nuvio_c_tvdb_dialog_title else R.string.nuvio_c_tvdb_dialog_title),
-        subtitle = stringResource(if (tvdb) R.string.nuvio_c_tvdb_dialog_subtitle else R.string.nuvio_c_tvdb_dialog_subtitle),
+        title = stringResource(service.dialog),
+        subtitle = stringResource(service.dialogHint),
         width = 700.dp
     ) {
+        if (service == NuvioCKeyService.SEEKR) NuvioCPhoneKey136(stringResource(service.title)) { key -> // [fork] round 136
+            value = key
+            viewModel.save(service, key, onResult)
+        }
         Card(
             onClick = { inputFocusRequester.requestFocus() },
             modifier = Modifier.fillMaxWidth().onFocusChanged { isInputFocused = it.isFocused || it.hasFocus },
@@ -268,6 +279,30 @@ private fun NuvioCApiKeyDialog(
             ) {
                 Text(if (saving) stringResource(R.string.action_saving) else stringResource(R.string.action_save))
             }
+        }
+    }
+}
+
+/** [fork] round 136: a code to scan; the page behind it runs only while this window is open. The key is checked and saved as it arrives. */
+@Composable
+private fun NuvioCPhoneKey136(service: String, onKey: (String) -> Unit) {
+    val context = LocalContext.current
+    val main = androidx.compose.runtime.rememberCoroutineScope()
+    val arrived by androidx.compose.runtime.rememberUpdatedState(onKey)
+    var address by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val server = com.nuvio.tv.core.server.NuvioCKeyServer136.start(service) { key -> main.launch { arrived(key) } }
+        val ip = com.nuvio.tv.core.server.DeviceIpAddress.get(context)
+        address = if (server != null && ip != null) "$ip:${server.path}" else null
+        onDispose { server?.stop() }
+    }
+    val to = address ?: return // no network: only the box to type in
+    val code = remember(to) { runCatching { com.nuvio.tv.core.qr.QrCodeGenerator.generate("http://$to", 380, 2).asImageBitmap() }.getOrNull() } ?: return
+    Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.Image(code, contentDescription = null, modifier = Modifier.size(132.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)))
+        Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xs)) {
+            Text(stringResource(R.string.nuvio_c_seekr_phone), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextPrimary)
+            Text(to, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary)
         }
     }
 }

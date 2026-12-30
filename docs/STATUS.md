@@ -2,23 +2,21 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-30. Round 135 (Featured texts take turns, poster highlight) is the newest build. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-30. Round 136 (seek pictures from Seekr) is the newest build. The full suite has 12 failures in official's own tests; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- Round 136 (`SEEKR_136`, project doc `seek-pictures-ahead-plan`): seek pictures from Seekr, own key under Integrations, per profile. Used within 2 s of the film's length; where the TV can make none, up to 10 s. Its library `tv.seekr:seekr-core` does the lookup on purpose: it signs requests. Not yet tried with a real key. Limit: nothing made while a film plays, playback never slowed.
 - Round 134: the owner did not like the Settings and pop-up overhaul of rounds 131 to 133. Settings files, wording and reorder lists are those of commit `5b50bf4`, the code of the overhaul is gone (in git before this round). Don't bring it back unasked. Kept on purpose: the Background mode row, Diagnostics without our lines, Sign Out not growing, player windows (`PLAYER_WINDOWS_132`). Pop-ups: nothing highlighted grows (`POPUP_WIDTH_134`). Sports, Fixed: cause found by reading (`SPORTS_FIXED_134`), not seen on a TV.
 - Round 134, Featured to Continue Watching with a background colour: the owner's photo showed an upright edge at 9% of the width, where the picture begins, because layers were faded one by one (`FEATURED_WHOLE_134`, `ui/screens/home/NuvioCWhole134.kt`). Normal is untouched. Poster ring 3 wide (`POSTER_RING_134`); a dark line inside it was tried and disliked.
 - Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): switches ending in `_133`, tests `NuvioCRound133Test.kt`. Owner disliked the Sports page of its own: off behind `LIVE_TABS_133`. Owner's rule: Diagnostics shows official's lines only, add none. Featured's torn logo: round 132 had taken the carousel's own ground away; cause read in code, not measured. Darts comes from TheSportsDB's free key: the day's session, no time or scores. Tennis scores not seen live.
-- Round 132: `_132` switches. More, Info and Queue are drawn in the player, no windows.
 - Round 131: beta.11 merged. Official's Background Mode and sidebar glass are in, defaults keep our look. The library mark looks at every connected list on the details page only.
-- Round 130 (project doc `seek-pictures-ahead-plan`): owner's limit for seek pictures: nothing made while a film plays, playback never slowed.
-- Round 129 (canvas "Nuvio C: Round 129"): 13 switches ending in `_129`, tests `NuvioCRound129Test.kt`. Handpicked with three titles: two faults found by reading (watched picks not replaced; facts of one profile's picks thrown out by another's build), which one hit the owner not known. Live TV's last picture: the decoder is kept over a stall (`setForegroundMode`); after an error it goes, so the TCL may still turn black. NEVER copy the video picture (PixelCopy): it froze this TV in round 82.
-- Audio dropouts in films: left out for now (`round129-plan`).
+- Rounds 129 to 132: `_129`, `_131`, `_132`. Live TV's decoder is kept over a stall (`setForegroundMode`). NEVER copy the video picture (PixelCopy): it froze this TV in round 82. Film audio dropouts: left out (`round129-plan`).
 - Round 128 (canvas "Nuvio C: Round 128"): 6 switches ending in `_128`, tests `NuvioCRound128Test.kt`. Owner's rule for the queue, new: playing something else never clears it; every title keeps its own (ten at most), synced under `queues_128` / `auto_intros_128` (the old single copies are still read). A title is found under any of its ids, IMDb and TMDB looked up once in the player: that a changed id lost queues after a restart is reasoned, not seen. Carousel: only the synopsis comes from the add-on; logo, pictures, facts and context line as before.
 - Round 125 (canvas "Nuvio C: Round 125"): 15 switches ending in `_125`, tests `NuvioCRound125Test.kt`. The thicker " · " has no switch: it is drawn in the font files (`res/font`), so a font added or updated later needs it again. IntroHater passes on other sources' times too: only `community` rows count, or a source would agree with itself.
 - Keep `NOTICE.md` (credits the licences need).
 - Largest screen function 9,493 of Android's 10,000 (details package): new code there goes in its own part.
 - Round 116, causes NOT PROVEN: the skipped first source, the pause after a few seconds.
-- Branch `nuvio-c` = official `1.2.0-beta.11` (merged 2026-12-29) + every fork round through 135.
+- Branch `nuvio-c` = official `1.2.0-beta.11` (merged 2026-12-29) + every fork round through 136.
 - Older rounds: switches end in the round's number, each with what it does in `NuvioCFeatures.kt`; rules and tests `NuvioCRound<number>*`.
 - Prism is called Modern on screen; official's Modern sidebar code stays, unreachable.
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Rerun.
@@ -29,6 +27,9 @@ Updated: 2026-12-30. Round 135 (Featured texts take turns, poster highlight) is 
 - Home Upcoming cards use the Continue Watching placeholder for missing art; collection covers reload on a slow cold start.
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut.
+
+## Still to check on the TV (round 136)
+- Integrations, Seekr: key by phone and typed, a wrong key refused, another profile without it. Hold Left / Right: first picture, sharpness, no bars, the right scene after OK; a film Seekr doesn't have; a torrent; network off.
 
 ## Still to check on the TV (rounds 133 and 134)
 - Featured, Cinematic and Dominant Color: Down and Up again, no edge at the left or foot, never two logos at once (`FEATURED_TURNS_135`), smooth.

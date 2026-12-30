@@ -31,6 +31,6 @@ class NuvioCCloudSettingsTest {
         val keys = NuvioCCloudSettings.decode(NuvioCCloudSettings.DEFAULTS)!!.keys
         // 14 settings + version (round 30: calendar_tmdb_soon), + 6 (round 51 cloud_settings_all), + 8 (round 52 cloud_settings_more)
         // round 85: Roulette's 4 keys became Explore's 3 (explore_type, explore_watch, explore_filters)
-        assertEquals(35 + (if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE) 1 else 0) + (if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) 1 else 0) + (if (com.nuvio.tv.NuvioCFeatures.SYNC_PILL_CLOUD_74) 1 else 0), keys.size) // round 69: + sidebar_fade; 69b: + comment_sources; 74: + sub_sync_pill; 105: + addon_subs_first, trailer_idle_full; 106: + focus_glide; 113: + skip_sources; 115: + seek_thumbs; 122: + sidebar_order; 124: + insights_menu
+        assertEquals(36 + (if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_FADE) 1 else 0) + (if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) 1 else 0) + (if (com.nuvio.tv.NuvioCFeatures.SYNC_PILL_CLOUD_74) 1 else 0), keys.size) // round 69: + sidebar_fade; 69b: + comment_sources; 74: + sub_sync_pill; 105: + addon_subs_first, trailer_idle_full; 106: + focus_glide; 113: + skip_sources; 115: + seek_thumbs; 122: + sidebar_order; 124: + insights_menu; 136: + seekr_key
     }
 }

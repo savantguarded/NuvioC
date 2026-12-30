@@ -40,6 +40,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhotoLibrary // [fork] round 136
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.filled.BugReport
@@ -114,7 +115,8 @@ private enum class IntegrationSettingsSection {
     Tmdb,
     MdbList,
     AnimeSkip,
-    Tvdb // [fork] round 37 api_keys (round 47: OMDb removed)
+    Tvdb, // [fork] round 37 api_keys (round 47: OMDb removed)
+    Seekr // [fork] round 136
 }
 
 internal enum class SettingsSectionDestination {
@@ -1121,6 +1123,7 @@ private fun IntegrationSettingsContent(
         onSelectSection(IntegrationSettingsSection.Hub)
     }
     val nuvioCTvdbFocusRequester = remember { FocusRequester() } // [fork] round 37 api_keys
+    val nuvioCSeekrFocusRequester = remember { FocusRequester() } // [fork] round 136
     val hubEntryFocusRequester = when (hubReturnSection) {
         IntegrationSettingsSection.Hub ->
             initialFocusRequester ?: hubFocusRequester
@@ -1130,6 +1133,7 @@ private fun IntegrationSettingsContent(
         IntegrationSettingsSection.MdbList -> mdbListFocusRequester
         IntegrationSettingsSection.AnimeSkip -> animeSkipFocusRequester
         IntegrationSettingsSection.Tvdb -> nuvioCTvdbFocusRequester
+        IntegrationSettingsSection.Seekr -> nuvioCSeekrFocusRequester // [fork] round 136
     }
     val hubEntryTargetSection = hubReturnSection.takeIf {
         it != IntegrationSettingsSection.Hub
@@ -1145,6 +1149,7 @@ private fun IntegrationSettingsContent(
             IntegrationSettingsSection.MdbList -> mdbListFocusRequester
             IntegrationSettingsSection.AnimeSkip -> animeSkipFocusRequester
             IntegrationSettingsSection.Tvdb -> nuvioCTvdbFocusRequester
+            IntegrationSettingsSection.Seekr -> nuvioCSeekrFocusRequester // [fork] round 136
             }
         runCatching { requester.requestFocus() }
     }
@@ -1252,6 +1257,15 @@ private fun IntegrationSettingsContent(
                                     )
                                 }
                             }
+                            if (com.nuvio.tv.NuvioCFeatures.SEEKR_136) item(key = "integration_hub_nuvio_c_seekr") { // [fork] round 136
+                                SettingsActionRow(
+                                    title = stringResource(R.string.nuvio_c_seekr_title),
+                                    subtitle = stringResource(R.string.nuvio_c_seekr_hub_subtitle),
+                                    leadingIcon = Icons.Default.PhotoLibrary,
+                                    onClick = { onSelectSection(IntegrationSettingsSection.Seekr) },
+                                    modifier = if (hubEntryTargetSection == IntegrationSettingsSection.Seekr) Modifier.focusRequester(hubEntryFocusRequester) else Modifier
+                                )
+                            }
                         }
                         SettingsVerticalScrollIndicators(state = integrationHubState)
                     }
@@ -1288,6 +1302,7 @@ private fun IntegrationSettingsContent(
         }
 
         IntegrationSettingsSection.Tvdb -> NuvioCApiKeyContent(NuvioCKeyService.TVDB, nuvioCTvdbFocusRequester) // [fork] round 37
+        IntegrationSettingsSection.Seekr -> NuvioCApiKeyContent(NuvioCKeyService.SEEKR, nuvioCSeekrFocusRequester) // [fork] round 136
     }
 }
 

@@ -2262,4 +2262,8 @@ object NuvioCFeatures {
     const val FEATURED_TURNS_135 = true
     /** The highlighted poster grows by 2 percent on Home, Continue Watching, Concierge and episodes too, as in More like this. */
     const val POSTER_GROW_135 = true
+
+    // ---- round 136 (canvas "Nuvio C: Seek thumbnails", Seekr 1 to 3) ----
+    /** Seek thumbnails from Seekr with your own key (Integrations): kept on the TV, else Seekr's, else made on the TV; also for torrents, Usenet and playlists. */
+    const val SEEKR_136 = true
 }

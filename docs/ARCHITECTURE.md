@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 135, on official `1.2.0-beta.11`), 2026-12-30.
+Last verified against: branch `nuvio-c` (rounds 114 to 136, on official `1.2.0-beta.11`), 2026-12-30.
 
 ## 1. What this is
 
@@ -146,7 +146,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | First seconds: retry, skipped source, calm start | `ui/screens/player/NuvioCStart116.kt`, rules `core/nuvioc/NuvioCRound116Rules.kt` |
 | Queue in the player | panel `ui/screens/player/NuvioCQueuePanel120.kt`, tabs' sources `NuvioCQueueViewModel120.kt`, end of the film and the card `NuvioCQueueEnd120.kt`, kept per title and synced `data/nuvioc/NuvioCQueue.kt`, rules `core/nuvioc/NuvioCQueueRules.kt` (`NuvioCShelf`: one per title, found under any of its ids) |
 | Skip times, auto skip | `data/repository/SkipIntroRepository.kt`, `data/nuvioc/NuvioCSkipSources113.kt`, `ui/screens/player/NuvioCSkip120.kt` |
-| Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, keys while looking `NuvioCSeekLook117.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, kept on the TV `core/nuvioc/NuvioCSeekStore130.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, `NuvioCRound130Rules.kt`, engine `native/seekthumbs/` |
+| Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, keys while looking `NuvioCSeekLook117.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, kept on the TV `core/nuvioc/NuvioCSeekStore130.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, `NuvioCRound130Rules.kt`, engine `native/seekthumbs/`; from Seekr `core/nuvioc/NuvioCSeekr136.kt`, rules `NuvioCRound136Rules.kt` |
 | Playback start, sources | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
 | Stream info, HUD, message spot | `player/NuvioCStreamInfo121.kt` (panel), `NuvioCStatsPanel.kt` (numbers), `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
 | Home rows, hero | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`), `ui/components/HeroCarousel.kt` |
@@ -193,7 +193,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Sidebar | `ui/components/SidebarNavigation.kt`, `src/NuvioCFadeSidebar.kt`, `ui/components/NuvioCSidebarStyle.kt`, `src/ModernSidebarBlurPanel.kt`; Prism: `src/NuvioCPrismScaffold.kt` (morph, keys), `src/NuvioCPrismPanel.kt` (look, picker), `src/NuvioCPrismProfiles.kt` (switch, PIN, Add Profile), `sidebar-renderer/` |
 | Held keys stopping at edges | `ui/components/NuvioCHoldStops.kt` |
 | Fork settings, prefs | `ui/screens/settings/NuvioC*Settings.kt`, `core/nuvioc/NuvioCPrefs.kt`, `NuvioCCloudSettings.kt`, `NuvioCActiveProfile.kt` |
-| Trakt / Simkl / MDBList, API keys | `data/repository/Trakt*.kt`, `data/simkl/`, `data/mdblist/`, `core/nuvioc/NuvioCApiKeys.kt` |
+| Trakt / Simkl / MDBList, API keys | `data/repository/Trakt*.kt`, `data/simkl/`, `data/mdblist/`, `core/nuvioc/NuvioCApiKeys.kt`, page `ui/screens/settings/NuvioCApiKeySettings.kt`, key from a phone `core/server/NuvioCKeyServer136.kt` |
 | Fonts | `ui/theme/Type.kt`, `res/font/nuvio_c_*`, `player/NuvioCSubtitleFont.kt` |
 | Updater, build robot | `app/src/full/java/com/nuvio/tv/updater/`, `.github/workflows/nuvio-c.yml` |
 | Pure rules with tests | `core/nuvioc/NuvioCRound*Rules.kt`, tests `NuvioCRound*Test` |

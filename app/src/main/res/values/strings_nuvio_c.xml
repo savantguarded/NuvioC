@@ -159,7 +159,7 @@
     <!-- [fork] round 37 API keys (Settings > Integrations) -->
     <string name="nuvio_c_tvdb_title">TheTVDB</string>
     <string name="nuvio_c_tvdb_hub_subtitle">Exact Calendar air times</string>
-    <string name="nuvio_c_tvdb_page_subtitle">Fills in Calendar air times TVmaze doesn\'t have. Your key stays on this TV.</string>
+    <string name="nuvio_c_tvdb_page_subtitle">Fills in Calendar air times TVmaze doesn\'t have. Your key is kept with this profile.</string>
     <string name="nuvio_c_tvdb_key_subtitle">Free personal key from thetvdb.com (API Information)</string>
     <string name="nuvio_c_tvdb_dialog_title">TheTVDB API key</string>
     <string name="nuvio_c_tvdb_dialog_subtitle">Type your key. Save checks it with TheTVDB first.</string>
@@ -575,6 +575,15 @@
     <string name="nuvio_c_skip113_move">Move</string>
     <string name="nuvio_c_seek115_title">Seek thumbnails</string>
     <string name="nuvio_c_seek115_sub">Hold Left or Right to look through the film: OK plays from the picture, Back returns. Uses a little extra data. Not for live TV, torrents or Usenet.</string>
+    <string name="nuvio_c_seek136_sub">Hold Left or Right to look through the film: OK plays from the picture, Back returns. Uses a little extra data. Not for live TV.</string>
+    <string name="nuvio_c_seekr_title">Seekr</string>
+    <string name="nuvio_c_seekr_hub_subtitle">Ready-made seek thumbnails</string>
+    <string name="nuvio_c_seekr_page_subtitle">Ready-made seek thumbnails. When Seekr has none for a title, this TV makes its own. Your key is kept with this profile.</string>
+    <string name="nuvio_c_seekr_key_subtitle">Free personal key from seekr.tv</string>
+    <string name="nuvio_c_seekr_dialog_title">Seekr API key</string>
+    <string name="nuvio_c_seekr_dialog_subtitle">Type your key, or send it from your phone. It is checked with Seekr first.</string>
+    <string name="nuvio_c_seekr_phone">Scan with your phone to paste the key</string>
+    <string name="nuvio_c_seekr_credit">With your own key, pictures shown while seeking come from Seekr (seekr.tv). They are looked up with its library seekr-core, used under the Apache License 2.0.</string>
     <string name="nuvio_c_seek115_credit">The pictures shown while seeking are made by the AIOStreams media engine by Viren070, used under the GNU Affero General Public License v3.0. Nuvio C\'s wrapper around it is in native/seekthumbs in its source code.</string>
     <!-- round 120 -->
     <string name="nuvio_c_queue">Queue</string>

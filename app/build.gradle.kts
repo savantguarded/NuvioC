@@ -526,6 +526,7 @@ dependencies {
     implementation(libs.retrofit.moshi)
     implementation(libs.okhttp)
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0") // [fork] round 111: Live TV's DNS choice; same version as okhttp
+    implementation("tv.seekr:seekr-core:0.6.0") // [fork] round 136: the lookup of ready-made seek pictures
     // Bounded-time matching for native stream profile rules.
     implementation(libs.re2j)
     implementation(libs.okhttp.logging)

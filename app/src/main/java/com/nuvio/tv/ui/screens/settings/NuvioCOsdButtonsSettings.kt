@@ -376,7 +376,7 @@ internal fun NuvioCSeekThumbsRow115(enabled: Boolean) {
     var on by remember { mutableStateOf(com.nuvio.tv.core.nuvioc.NuvioCPrefs.seekThumbs(context)) }
     SettingsToggleRow(
         title = stringResource(R.string.nuvio_c_seek115_title),
-        subtitle = stringResource(R.string.nuvio_c_seek115_sub),
+        subtitle = stringResource(if (NuvioCFeatures.SEEKR_136 && com.nuvio.tv.core.nuvioc.NuvioCApiKeys.seekr(context).isNotEmpty()) R.string.nuvio_c_seek136_sub else R.string.nuvio_c_seek115_sub), // round 136: Seekr covers the rest
         checked = on,
         onToggle = { on = !on; com.nuvio.tv.core.nuvioc.NuvioCPrefs.setSeekThumbs(context, on) },
         enabled = enabled

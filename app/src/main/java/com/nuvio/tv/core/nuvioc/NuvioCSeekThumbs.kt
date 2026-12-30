@@ -22,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -61,7 +62,12 @@ internal object NuvioCSeekThumbsNative {
  * The pictures of one file; the newest place asked for always wins. Round 117: up to two downloads at once, and the next
  * one runs while a picture is being made (it was one step after the other, too slow for 4K on a TV).
  */
-internal class NuvioCSeekThumbs(context: Context, private val url: String, private val headers: Map<String, String>, private val playing: () -> Boolean) {
+internal class NuvioCSeekThumbs(
+    context: Context, private val url: String, private val headers: Map<String, String>,
+    private val maker: Boolean = true, // round 136: this TV can make pictures of this file
+    private val seekr: NuvioCSeekr136? = null, // round 136 SEEKR_136
+    private val playing: () -> Boolean
+) {
     class Picture(val image: ImageBitmap, val timeMs: Long)
 
     var picture by mutableStateOf<Picture?>(null)
@@ -74,7 +80,7 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         private set
 
     /** Round 118: no pictures for this file, for good. */
-    var gaveUp by mutableStateOf(false)
+    var gaveUp by mutableStateOf(!maker)
         private set
     /** Round 118: width over height of this file's pictures, known as soon as the index is read. */
     var shape by mutableStateOf<Float?>(null)
@@ -109,17 +115,57 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
     private val events = Channel<Event>(Channel.UNLIMITED)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
-    fun start() { scope.launch { work() } }
+    fun start() { if (maker) scope.launch { work() } }
+
+    private val makes: Boolean get() = maker && !over
+    /** Round 136: the place Seekr's picture is up for; the TV's own, begun because Seekr was slow, no longer takes its place. */
+    @Volatile private var served = -1L
+    private var seeking: Job? = null
+
+    /** The newest place: Seekr's picture where there is one, else the TV's own. */
+    private fun send(ms: Long) {
+        val from = seekr ?: run { events.trySend(Event.Want); return }
+        served = -1L
+        seeking?.cancel()
+        seeking = scope.launch(Dispatchers.IO) {
+            fun open() = latest == ms && loading
+            fun serve(image: ImageBitmap, timeMs: Long) = synchronized(lock) {
+                if (!open()) return@synchronized false
+                picture = Picture(image, timeMs)
+                loading = false
+                served = ms
+                true
+            }
+            store?.let { s -> // kept from before and close enough: nobody is asked
+                val time = s.closest(ms)?.takeIf { abs(it - ms) <= NuvioCRound136Rules.KEPT_NEAR_MS } ?: return@let null
+                s.read(time)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.let { it to time }
+            }?.let { (image, time) -> serve(image.asImageBitmap(), time); return@launch }
+            val coming = scope.async(Dispatchers.IO) { if (from.ready(makes)) from.picture(ms) { latest == ms } else null }
+            val quick = withTimeoutOrNull(NuvioCRound136Rules.SLOW_MS) { coming.await() }
+            if (quick == null && open() && makes) events.trySend(Event.Want)
+            val shot = quick ?: coming.await()
+            if (shot == null) { if (latest == ms && !makes) loading = false; return@launch }
+            if (!serve(shot.bitmap.asImageBitmap(), shot.timeMs)) return@launch
+            gaveUp = false
+            // a stand-in from a slightly different cut is not kept: a file the TV can read may come later
+            if (from.fits(tvCanMake = true)) NuvioCSeekr136.jpeg(shot.bitmap)?.let { store?.save(shot.timeMs, it) }
+        }
+    }
 
     /** Reads the file's index, so the first picture only waits for itself. */
-    fun prepare() { events.trySend(Event.Prepare) }
+    fun prepare() {
+        val from = seekr ?: run { events.trySend(Event.Prepare); return }
+        scope.launch(Dispatchers.IO) { // round 136: with Seekr's pictures the file's index isn't read at all
+            if (from.ready(makes)) gaveUp = false else if (makes) events.trySend(Event.Prepare)
+        }
+    }
 
     fun want(ms: Long) {
-        if (over) return
+        if (over && seekr == null) return
         if (NuvioCFeatures.SEEK_FAST_118) { settle(ms.coerceAtLeast(0L)); return }
         latest = ms.coerceAtLeast(0L)
         loading = true
-        events.trySend(Event.Want)
+        send(latest)
         near(latest)
     }
 
@@ -134,7 +180,8 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
     }
 
     /** Round 130 SEEK_PAUSED_130: a few pictures while the film is paused; an empty list stops it. */
-    fun whilePaused(places: List<Long>) {
+    fun whilePaused(wanted: List<Long>) {
+        val places = if (seekr?.fits(makes) == true) emptyList() else wanted // round 136: Seekr has them
         resting = places.isNotEmpty()
         if (!over) events.trySend(Event.Idle(places))
     }
@@ -169,14 +216,14 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         exact = !moving
         latest = if (moving) NuvioCRound118Rules.stop(ms) else ms
         loading = true
-        events.trySend(Event.Want)
+        send(latest)
         near(latest)
         if (moving) settling = scope.launch(Dispatchers.Default) {
             delay(NuvioCRound118Rules.MOVING_MS)
             exact = true
             latest = ms
             loading = true
-            events.trySend(Event.Want)
+            send(ms)
             near(ms)
         }
     }
@@ -185,6 +232,8 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
     fun clear() {
         settling?.cancel()
         nearing?.cancel()
+        seeking?.cancel()
+        served = -1L
         asked = -1L
         synchronized(lock) {
             latest = -1L
@@ -200,6 +249,7 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
             picture = null
         }
         scope.cancel()
+        seekr?.close()
         store?.close(finished)
         usable = false
     }
@@ -227,12 +277,12 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
         var idling = -1 // the one of them being made
 
         fun show(index: Int, jpeg: ByteArray, newest: Boolean) {
-            if (latest < 0) return
+            if (latest < 0 || served == latest) return
             // round 130: a place passed on the way never replaces a picture that is nearer
             if (NuvioCFeatures.SEEK_NEAR_130 && !newest && picture.let { p -> p != null && latest.let { w -> w < 0 || abs(p.timeMs - w) < abs(times[index] - w) } }) return
             val image = if (picture?.timeMs != times[index]) BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap() else null
             synchronized(lock) {
-                if (latest < 0) return
+                if (latest < 0 || served == latest) return
                 if (image != null) picture = Picture(image, times[index])
                 if (newest) loading = false
             }
@@ -248,7 +298,7 @@ internal class NuvioCSeekThumbs(context: Context, private val url: String, priva
             val message = e.message.orEmpty()
             val stop = NuvioCSeekThumbRules.givesUp(message, opened = handle != 0L, failures)
             Log.i(TAG, if (stop) "no more pictures for this file: $message" else "picture failed ($failures): $message")
-            if (stop) gaveUp = true
+            if (stop) gaveUp = seekr?.fits(tvCanMake = false) != true
             if (stop) lastMade = "None: ${message.substringBefore("http").trim().trimEnd(':').take(60)}"
             return stop
         }

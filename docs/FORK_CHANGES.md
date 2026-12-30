@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail: the comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History: git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 987 switches, 0 off. Check: `git diff --stat 1.2.0-beta.11 HEAD`.
+Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 988 switches, 0 off. Check: `git diff --stat 1.2.0-beta.11 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, beside official. Branding: CI (`.github/workflows/nuvio-c.yml`).
@@ -20,7 +20,7 @@ Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Cale
 - Info panel: About / Cast / Crew (`OSD_ABOUT*`). Skip button with its own ring that fills up as the countdown (`SKIP_FILL_129`, `player/NuvioCSkipFill129.kt`).
 - Start: a failing first source is opened twice, a skip is one line on the loading page (`SOURCE_RETRY_116`, `SOURCE_SKIPPED_120`); subtitle matching waits for 15 s loaded, the seek index for the matching (`START_CALM_116`, `START_ORDER_131`, `player/NuvioCStart131.kt`).
 - Holding Left / Right shows pictures: OK plays, Back returns, Up / Down change chapter (`SEEK_THUMBS_115`, `SEEK_OK_117`, `SEEK_FAST_118`, `player/NuvioCSeekThumbs115.kt`, `native/seekthumbs/`).
-- Seek pictures kept on the TV by title and length (250 MB); the nearest stands in, no spinner; up to six made while paused (`SEEK_*_130`, `core/nuvioc/NuvioCSeekStore130.kt`).
+- Seek pictures: kept on the TV (250 MB), else from Seekr with your own key (Integrations, per profile; also torrents, Usenet), else made on the TV (`SEEK_*_130`, `SEEKR_136`).
 - Watch Party: panel in the card look and a top pill with up to two full names (+N) (`PARTY_*`, slim panel `ui/screens/party/NuvioCParty125.kt`).
 - Stream info: one panel, every number, no settings; Back returns to the controls (`STREAM_INFO_121`, `INFO_BACK_129`, `player/NuvioCStreamInfo121.kt`). Messages top-centre (`player/NuvioCMessageSpot.kt`).
 

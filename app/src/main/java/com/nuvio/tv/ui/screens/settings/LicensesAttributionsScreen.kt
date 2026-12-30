@@ -413,6 +413,7 @@ private fun dataAttributionItems() = listOf(
     LicenseAttributionItem(title = "TheIntroDB", body = stringResource(R.string.nuvio_c_skip113_credit_theintrodb), url = "https://theintrodb.org/"),
     LicenseAttributionItem(title = "IntroHater", body = stringResource(R.string.nuvio_c_skip125_credit_introhater), url = "https://introhater.com/"), // [fork] round 125
     LicenseAttributionItem(title = "AIOStreams media", body = stringResource(R.string.nuvio_c_seek115_credit), url = "https://github.com/AIOStreams/media"), // [fork] round 115
+    LicenseAttributionItem(title = "Seekr", body = stringResource(R.string.nuvio_c_seekr_credit), url = "https://seekr.tv/"), // [fork] round 136
     LicenseAttributionItem(
         title = stringResource(R.string.licenses_attributions_imdb_title),
         body = stringResource(R.string.licenses_attributions_imdb_body),
