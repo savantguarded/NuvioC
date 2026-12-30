@@ -1089,10 +1089,13 @@ private fun NuvioCFeaturedHome(
         }
 
         if (available) {
+            // [fork] round 134 FEATURED_WHOLE_134: on a background colour the moving carousel is one finished picture that fades as a whole
+            val nuvioCWhole134 = nuvioCGround != null && com.nuvio.tv.NuvioCFeatures.FEATURED_WHOLE_134
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(carouselHeight)
+                    .then(if (nuvioCWhole134) Modifier.nuvioCWiden134(nuvioCInset) else Modifier)
                     .graphicsLayer {
                         if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_CW_FADE) {
                             // [fork] round 52 carousel_cw_fade: a short lift and a fade instead of sliding the whole
@@ -1110,7 +1113,9 @@ private fun NuvioCFeaturedHome(
                             translationY = -progress.value * carouselHeightPx
                             alpha = reveal.value // [fork] featured_cold_start: 1 except during the one first fade-in
                         }
+                        if (nuvioCWhole134 && (progress.value > 0f || reveal.value < 1f)) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                     }
+                    .then(if (nuvioCWhole134) Modifier.padding(start = nuvioCInset) else Modifier)
                     .drawWithContent { if (if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LIGHT_107) nuvioCCarouselSeen107.value else progress.value < 1f) drawContent() } // [fork] round 107
                     .then(
                         if (nuvioCGround == null) Modifier.background(NuvioTheme.colors.Background) // [fork] round 132
@@ -1169,6 +1174,8 @@ private fun NuvioCFeaturedHome(
                     ratingsPending = { id -> coldStart && wantRatings && id !in ratingsDone },
                     editions = nuvioCEditions,
                     ground = nuvioCGround,
+                    footGone = if (nuvioCWhole134) ({ (progress.value / 0.15f).coerceIn(0f, 1f) }) else null,
+                    footInset = nuvioCInset,
                     textAlpha = { if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B && !com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) (1f - progress.value / 0.4f).coerceIn(0f, 1f) else 1f }
                 ) else if (!com.nuvio.tv.NuvioCFeatures.FEATURED_ROWS_LIGHT || shown || sliding) NuvioCFeaturedSlide(
                     items = items,
@@ -2102,7 +2109,9 @@ private fun NuvioCFeaturedSlideV66(
     ratingOrder: List<String> = emptyList(),
     ratingsPending: (String) -> Boolean = { false },
     editions: Map<String, List<String>> = emptyMap(),
-    ground: NuvioCGround132? = null // [fork] round 132
+    ground: NuvioCGround132? = null, // [fork] round 132
+    footGone: (() -> Float)? = null, // [fork] round 134: how far the foot of the picture has faded away, 0 at rest
+    footInset: androidx.compose.ui.unit.Dp = 0.dp
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -2146,6 +2155,7 @@ private fun NuvioCFeaturedSlideV66(
                 AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize(), onSuccess = { ground?.loaded = slide.backdropUrl })
             }
         }
+        if (footGone != null) androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().nuvioCFoot134(footGone, footInset)) // [fork] round 134
         // Left darkening close to round 64's, a little lighter and smooth; the old bottom fade into the rows.
         if (ground == null) Box(Modifier.fillMaxSize().drawWithCache {
             val left = Brush.horizontalGradient(

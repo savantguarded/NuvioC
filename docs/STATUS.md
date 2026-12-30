@@ -6,12 +6,13 @@ Updated: 2026-12-30. Round 134 (Settings and pop-ups back to how they were befor
 
 ## Where things stand
 - Round 134: the owner did not like the Settings and pop-up overhaul of rounds 131 to 133. Settings files, wording and reorder lists are those of commit `5b50bf4`, the code of the overhaul is gone (in git before this round). Don't bring it back unasked. Kept on purpose: the Background mode row, Diagnostics without our lines, Sign Out not growing, player windows (`PLAYER_WINDOWS_132`). Pop-ups: nothing highlighted grows (`POPUP_WIDTH_134`). Sports, Fixed: cause found by reading (`SPORTS_FIXED_134`), not seen on a TV.
+- Round 134, Featured to Continue Watching with a background colour: the owner's photo showed an upright edge at 9% of the width, where the picture begins, because layers were faded one by one (`FEATURED_WHOLE_134`, `ui/screens/home/NuvioCWhole134.kt`). Normal is untouched. Poster highlight (thicker ring with a dark line inside): proposed, waiting for the owner.
 - Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): switches ending in `_133`, tests `NuvioCRound133Test.kt`. Owner disliked the Sports page of its own: off behind `LIVE_TABS_133`. Owner's rule: Diagnostics shows official's lines only, add none. Featured's torn logo: round 132 had taken the carousel's own ground away; cause read in code, not measured. Darts comes from TheSportsDB's free key: the day's session, no time or scores. Tennis scores not seen live.
 - Round 132: `_132` switches. More, Info and Queue are drawn in the player, no windows.
 - Round 131: beta.11 merged. Official's Background Mode and sidebar glass are in, defaults keep our look. The library mark looks at every connected list on the details page only.
-- Round 130 (no canvas; project doc `seek-pictures-ahead-plan`): 5 switches ending in `_130`, tests `NuvioCRound130Test.kt`. Owner's limit for seek pictures: nothing made while a film plays, playback never slowed. Details buttons: causes found by reading (late buttons pushing each other, icons read after the first frame), not seen on a TV.
+- Round 130 (project doc `seek-pictures-ahead-plan`): owner's limit for seek pictures: nothing made while a film plays, playback never slowed.
 - Round 129 (canvas "Nuvio C: Round 129"): 13 switches ending in `_129`, tests `NuvioCRound129Test.kt`. Handpicked with three titles: two faults found by reading (watched picks not replaced; facts of one profile's picks thrown out by another's build), which one hit the owner not known. Live TV's last picture: the decoder is kept over a stall (`setForegroundMode`); after an error it goes, so the TCL may still turn black. NEVER copy the video picture (PixelCopy): it froze this TV in round 82.
-- Audio dropouts in films: left out for now (owner), see project doc `round129-plan`.
+- Audio dropouts in films: left out for now (`round129-plan`).
 - Round 128 (canvas "Nuvio C: Round 128"): 6 switches ending in `_128`, tests `NuvioCRound128Test.kt`. Owner's rule for the queue, new: playing something else never clears it; every title keeps its own (ten at most), synced under `queues_128` / `auto_intros_128` (the old single copies are still read). A title is found under any of its ids, IMDb and TMDB looked up once in the player: that a changed id lost queues after a restart is reasoned, not seen. Carousel: only the synopsis comes from the add-on; logo, pictures, facts and context line as before.
 - Round 125 (canvas "Nuvio C: Round 125"): 15 switches ending in `_125`, tests `NuvioCRound125Test.kt`. The thicker " · " has no switch: it is drawn in the font files (`res/font`), so a font added or updated later needs it again. IntroHater passes on other sources' times too: only `community` rows count, or a source would agree with itself.
 - Keep `NOTICE.md` (credits the licences need).
@@ -30,6 +31,7 @@ Updated: 2026-12-30. Round 134 (Settings and pop-ups back to how they were befor
 - Search lacks upstream's in-memory MDBList ratings shortcut.
 
 ## Still to check on the TV (rounds 133 and 134)
+- Featured, Cinematic and Dominant Color: Down and Up again, no upright edge near the left and none at the foot, still smooth.
 - Settings looks and reads as before round 131. Pop-ups: hold OK on Continue Watching, a poster, an episode; Live TV menus; confirmations: the highlight is as wide as the other buttons.
 - Sports on Fixed: the highlighted row stands still down to the last one, also with a held key, nothing cut above it; on Gliding the ring travels.
 - Featured with Cinematic and Dominant Color: Down to Continue Watching and back, no tear or show-through; Normal as before.

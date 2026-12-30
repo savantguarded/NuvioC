@@ -2252,4 +2252,6 @@ object NuvioCFeatures {
     const val POPUP_WIDTH_134 = true
     /** Sports, Focus movement Fixed: the highlighted row always stands at the same height, down to the last one, also with a held key. */
     const val SPORTS_FIXED_134 = true
+    /** Featured to Continue Watching with a background colour: the carousel fades as one finished picture and its foot melts away, so no hard edge shows on the way. */
+    const val FEATURED_WHOLE_134 = true
 }
