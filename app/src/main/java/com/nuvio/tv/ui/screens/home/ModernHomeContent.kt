@@ -1088,18 +1088,28 @@ fun ModernHomeContent(
             }
 
             val nuvioCFeaturedHeroAlpha = LocalNuvioCFeaturedHeroAlpha.current // [fork] home_featured: hidden under the carousel
-            val heroMediaModifier = remember(heroBackdropHeight, screenHeight, fullScreenBackdrop, nuvioCFeaturedHeroAlpha) {
+            val nuvioCStill137 = LocalNuvioCStill137.current // [fork] round 137 FEATURED_STILL_137
+            val nuvioCHeroBox137 = remember(heroBackdropHeight, screenHeight, fullScreenBackdrop) {
                 if (fullScreenBackdrop) {
                     Modifier.align(Alignment.TopStart).fillMaxWidth().height(screenHeight)
                 } else {
                     Modifier.align(Alignment.TopEnd).offset(x = NuvioTheme.spacing.huge).fillMaxWidth(MODERN_HERO_MEDIA_WIDTH_FRACTION).height(heroBackdropHeight)
-                }.then(
+                }
+            }
+            val heroMediaModifier = remember(nuvioCHeroBox137, nuvioCFeaturedHeroAlpha, nuvioCStill137) {
+                nuvioCHeroBox137.then(
                     if (nuvioCFeaturedHeroAlpha != null) Modifier.graphicsLayer {
                         alpha = nuvioCFeaturedHeroAlpha()
+                        if (nuvioCStill137 != null) translationY = nuvioCStill137() // [fork] round 137
                         // [fork] round 66e cw_transition_v66e: one picture, so the fade is applied per draw (no full-screen copy per frame)
                         if (com.nuvio.tv.NuvioCFeatures.CW_TRANSITION_V66E) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                     } else Modifier
                 )
+            }
+
+            val nuvioCFades137 = remember(heroMediaModifier) { // [fork] round 137
+                if (nuvioCFeaturedHeroAlpha == null || nuvioCStill137 == null) heroMediaModifier
+                else nuvioCHeroBox137.nuvioCHeroFades137(nuvioCFeaturedHeroAlpha, nuvioCStill137)
             }
 
             val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -1152,6 +1162,7 @@ fun ModernHomeContent(
                 heroMediaWidthPx = heroMediaWidthPx,
                 heroMediaHeightPx = heroMediaHeightPx,
                 modifier = heroMediaModifier,
+                nuvioCFades = nuvioCFades137, // [fork] round 137
                 onTrailerEnded = onTrailerEndedLambda,
                 onFirstFrameRendered = onFirstFrameRenderedLambda,
                 artworkSpec = artworkSpec,
@@ -1397,6 +1408,7 @@ private fun ModernHeroSection(
     heroMediaWidthPx: Int,
     heroMediaHeightPx: Int,
     modifier: Modifier,
+    nuvioCFades: Modifier,
     onTrailerEnded: () -> Unit,
     onFirstFrameRendered: () -> Unit,
     artworkSpec: ArtworkBackgroundSpec?,
@@ -1409,6 +1421,7 @@ private fun ModernHeroSection(
         isFullScreen = isFullScreen,
         bgColor = bgColor,
         modifier = modifier.then(if (highlighterEnabled) Modifier.recompositionHighlighter() else Modifier),
+        nuvioCFades = nuvioCFades,
         requestWidthPx = heroMediaWidthPx,
         requestHeightPx = heroMediaHeightPx,
         onTrailerEnded = onTrailerEnded,

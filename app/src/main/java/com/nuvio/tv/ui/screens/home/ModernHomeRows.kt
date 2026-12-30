@@ -214,6 +214,7 @@ private fun ModernContinueWatchingRowItem(
     onFocused: () -> Unit,
     onContinueWatchingClick: (ContinueWatchingItem) -> Unit,
     onShowOptions: (ContinueWatchingItem) -> Unit,
+    nuvioCRow: LazyListState, // [fork] round 137
     modifier: Modifier = Modifier
 ) {
     val item = payload.item
@@ -230,6 +231,7 @@ private fun ModernContinueWatchingRowItem(
         requester = requester,
         isCardFocusedRef = isCardFocusedRef
     )
+    NuvioCFirstCard137(nuvioCRow, focused = isCardFocused && itemIndex == 0) // [fork] round 137 CW_FIRST_137
 
     ContinueWatchingCard(
         item = item,
@@ -1080,7 +1082,8 @@ internal fun ModernRowSection(
                                 continueWatchingCornerRadius = continueWatchingCornerRadius,
                                 onFocused = onFocused,
                                 onContinueWatchingClick = if (comingUp) openComingUp else onContinueWatchingClick,
-                                onShowOptions = onContinueWatchingOptions
+                                onShowOptions = onContinueWatchingOptions,
+                                nuvioCRow = rowListState // [fork] round 137
                             )
                         }
 

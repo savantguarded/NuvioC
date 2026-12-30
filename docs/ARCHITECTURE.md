@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 136, on official `1.2.0-beta.11`), 2026-12-30.
+Last verified against: branch `nuvio-c` (rounds 114 to 137, on official `1.2.0-beta.11`), 2026-12-31.
 
 ## 1. What this is
 
@@ -150,7 +150,7 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Playback start, sources | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
 | Stream info, HUD, message spot | `player/NuvioCStreamInfo121.kt` (panel), `NuvioCStatsPanel.kt` (numbers), `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
 | Home rows, hero | `ui/screens/home/` (`ModernHome*`, `ClassicHomeContent.kt`, `NuvioCHome*`), `ui/components/HeroCarousel.kt` |
-| Featured carousel | `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`, rules `core/nuvioc/NuvioCRound88Rules.kt`, `NuvioCRound90Rules.kt`, `NuvioCRound91Rules.kt` |
+| Featured carousel | `ui/screens/home/NuvioCHomeFeatured.kt`, to the rows `NuvioCStill137.kt`, `NuvioCFeaturedLastSet.kt`, rules `core/nuvioc/NuvioCRound88Rules.kt`, `NuvioCRound90Rules.kt`, `NuvioCRound91Rules.kt` |
 | Card sizes, posters | `ui/components/NuvioCCardSize.kt`, `ContentCard.kt`, `PosterCardDefaults.kt` |
 | Details hero look, shared with the carousel | `ui/screens/detail/NuvioCHero123.kt`, `HeroSection.kt`, `NuvioCQualityLine.kt`, `ui/screens/home/NuvioCFeatured123.kt`, rules `core/nuvioc/NuvioCRound123Rules.kt` |
 | Details page, opening speed | `ui/screens/detail/MetaDetailsScreen.kt`, `HeroSection.kt`, `NuvioCDetail*.kt`, `NuvioCDetailOpen.kt`, `MetaDetailsViewModel.kt` |
@@ -203,4 +203,4 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 
 ## 10. Keeping this file true
 
-Update it in the same commit as any change that adds, moves or removes a folder, screen, entry point, build step or convention. Bump "Last verified against" at the end of every build session, then run `python3 scripts/check-docs.py` (fails on dead paths, unknown switches, a wrong "Switched off" list, or a doc over its line, line-length or size limit). Describe the code as it is; no round-by-round history.
+Update it in the same commit as any change that adds, moves or removes a folder, screen, entry point, build step or convention. Bump "Last verified against" at the end of every build session, then run `python3 scripts/check-docs.py` (fails on dead paths, unknown switches, a wrong "Switched off" list, or a doc over its line, line-length or size limit). Describe the code as it is.

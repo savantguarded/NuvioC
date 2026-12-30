@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail: the comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History: git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 988 switches, 0 off. Check: `git diff --stat 1.2.0-beta.11 HEAD`.
+Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 991 switches, 0 off. Check: `git diff --stat 1.2.0-beta.11 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, beside official. Branding: CI (`.github/workflows/nuvio-c.yml`).
@@ -33,7 +33,7 @@ Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Cale
 - Add-on subtitle by default: the built-in one stays on screen until it is loaded and synced, for good if it doesn't fit (`SUB_HOLD_106`, `player/NuvioCSubHold106.kt`; ExoPlayer only).
 
 ## Audio and HDR
-- Per-format passthrough switches per profile (off = decoded to PCM), night mode with schedule (`PASSTHROUGH_*`, `NIGHT_*`, `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`).
+- Per-format passthrough switches per profile (off = decoded to PCM), night mode with schedule (`PASSTHROUGH_*`, `NIGHT_*`).
 - 60% dim of subtitles and controls during HDR / HLG / DV, detected read-only (`HDR_*`, `player/NuvioCHdrDim.kt`).
 
 ## Loading, pause, playback flow
@@ -64,11 +64,13 @@ Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Cale
 
 ## Home
 - Featured layout: full-screen carousel in the details page's order, no badges, 3-line synopsis from the meta add-on (`FEATURED_LOOK_123`, `FEATURED_ADDON_TEXT_128`, `ui/screens/home/NuvioCFeatured123.kt`); late lines slide in (`FEATURED_FIRST_108`); Play pill names the episode.
-- Featured start: opens on the last set saved on the TV per profile; the fresh set takes over at the next slide change (`FEATURED_*`, `TAGS_*`, `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`). Background mode colours it and the rows as one (`FEATURED_GROUND_132`, `FEATURED_SMOOTH_133`, `FEATURED_WHOLE_134`), the texts take turns (`FEATURED_TURNS_135`).
+- Featured start: opens on the last set saved on the TV per profile; the fresh set takes over at the next slide change (`FEATURED_*`, `TAGS_*`, `ui/screens/home/NuvioCHomeFeatured.kt`, `NuvioCFeaturedLastSet.kt`). Coloured with the rows (`FEATURED_GROUND_132`).
+- Featured to the rows: the pictures cross-fade in place, only text and rows rise (`FEATURED_WHOLE_134`, `FEATURED_TURNS_135`, `FEATURED_STILL_137`).
 - Modern rows: Starring line, logos that grow into free height, rows fade under the hero, sidebar Home returns to the top without clipping Continue Watching (`STARRING_*`, `LOGO_*`, `HOME_*`, `ModernHomeContent.kt`, `ModernHomeHero.kt`).
 - Highlighted poster: ring 3 wide, grows 2% (`POSTER_RING_134`, `POSTER_GROW_135`, `ui/components/NuvioCPosterRing134.kt`).
 - Focus movement, Fixed or Gliding (per profile, synced): the focused card draws its ring and glow travelling from the last card (`FOCUS_GLIDE_106`, `ui/components/NuvioCFocusGlide106.kt`, hook in `LightweightCard.kt`).
 - Also Search, Concierge, filmography, details rows, grids, Insights (`GLIDE_MORE_119`, `FOCUS_GLIDE_MORE_107`, `GLIDE_REST_132`). Back on Home lands where you left (`HOME_RETURN_*`, `CONCIERGE_WAY_122`, `home/NuvioCHomeReturn107.kt`).
+- Continue Watching: first card focused = row at its start (`CW_FIRST_137`).
 - Continue Watching / Upcoming cards scroll cut text, a "+3" top left for unwatched new episodes (`NEW_COUNT_124`, `home/NuvioCNewCount113.kt`, `ui/components/NuvioCCorner124.kt`), premieres only for followed shows, with a synopsis (`PREMIERE_SYNOPSIS_126`); Extra large cards, clock, offline card (`CW_*`, `CARD_SIZE_XL`).
 
 ## Search
@@ -116,7 +118,7 @@ Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Cale
 ## Sidebar, profiles, start-up, look
 - Sidebar styles Classic / Modern / Fade (`SIDEBAR_*`, `src/NuvioCFadeSidebar.kt`); one settings page for style, pages and their order (`SIDEBAR_SETTINGS_124`, `settings/NuvioCSidebarSettings124.kt`). Modern is Prism in the code; official's Modern is hidden (`SIDEBAR_MODERN_IS_PRISM_105`). Prism: glass pill morphs into the menu, in-sidebar profile picker, grey or GPU blur (`:sidebar-renderer` module), no header clock (`SIDEBAR_PRISM`, `src/NuvioCPrism*.kt`).
 - Closing the sidebar returns to the item left (`SIDEBAR_RETURN_125`, `ui/components/NuvioCReturn125.kt`). Prism at rest is a 27 dp see-through icon in the side margin, no label; Left grows it into the menu (`PILL_MARGIN_106`, `PILL_HIGHER_107`).
-- Settings as before round 131; Diagnostics: official's lines only.
+- Diagnostics: official's lines only.
 - Pop-ups: the highlighted button keeps the width of the others (`POPUP_WIDTH_134`, `ui/components/NuvioCPopup134.kt`).
 - "Add-on" / "show" wording: `app/src/full/res/values/nuvio_c_wording.xml`, written by `scripts/nuvio-c-wording.py`.
 - Profile screen: one background per profile per start (`PROFILE_BG_LOCK_105`); a gliding pill (`PROFILE_PILL_112`, `ui/screens/profile/NuvioCProfileColumn112.kt`), greeting, day and weather (Open-Meteo) above large pills (`PROFILE_BIG_114`) (`PROFILE_*`, `ui/screens/profile/NuvioCProfile*.kt`).
@@ -133,4 +135,4 @@ Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Cale
 None.
 
 ## Keeping this file true
-Change the matching bullet with the feature. One line each, 400 characters max. Update Base after a merge.
+Change the matching bullet with the feature. One line each, 400 characters max.

@@ -321,7 +321,8 @@ internal fun ModernHeroScene(
     trailerOwner: String = HOME_HERO_TRAILER_OWNER,
     seedBackdropFromSharedState: Boolean = true,
     artworkSpec: ArtworkBackgroundSpec? = null,
-    artworkStartInset: Dp = 0.dp
+    artworkStartInset: Dp = 0.dp,
+    nuvioCFades: Modifier = modifier // [fork] round 137: the fades over the picture, on their own
 ) {
     val artworkSource = remember { HeroArtworkSource() }
     val backgroundTrailerController = LocalBackgroundTrailerController.current
@@ -362,7 +363,7 @@ internal fun ModernHeroScene(
         ModernHeroGradientLayer(
             bgColor = bgColor,
             isFullScreen = isFullScreen,
-            modifier = modifier
+            modifier = nuvioCFades
         )
     }
 }

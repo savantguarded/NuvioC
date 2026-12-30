@@ -969,6 +969,9 @@ private fun NuvioCFeaturedHome(
     val nuvioCInset = com.nuvio.tv.LocalRootContentInset.current
     val rowsDropPx = (nuvioCRowsViewportPx - peekPx)
         .coerceAtLeast(0f)
+    // [fork] round 137 FEATURED_STILL_137: the rows' picture and colours don't rise with the rows
+    val nuvioCDrop137 = androidx.compose.runtime.rememberUpdatedState(rowsDropPx)
+    val nuvioCStill137 = remember(progress) { { com.nuvio.tv.core.nuvioc.NuvioCRound137Rules.still(progress.value, nuvioCDrop137.value) } }
 
     // [fork] featured_cold_start: the first time the carousel appears it fades in once, after its first
     // backdrop is decoded (same request as the slide's, so the slide finds it in memory), max 1.2 s.
@@ -1082,6 +1085,7 @@ private fun NuvioCFeaturedHome(
             CompositionLocalProvider(
                 LocalContentFocusRequester provides rowsRequester,
                 LocalNuvioCHomeDetailText provides true,
+                LocalNuvioCStill137 provides (if (available && com.nuvio.tv.NuvioCFeatures.FEATURED_STILL_137) nuvioCStill137 else null),
                 LocalNuvioCFeaturedHeroAlpha provides (if (available) heroAlpha else null)
             ) {
                 content()
@@ -1090,7 +1094,7 @@ private fun NuvioCFeaturedHome(
 
         if (available) {
             // [fork] round 134 FEATURED_WHOLE_134: on a background colour the moving carousel is one finished picture that fades as a whole
-            val nuvioCWhole134 = nuvioCGround != null && com.nuvio.tv.NuvioCFeatures.FEATURED_WHOLE_134
+            val nuvioCWhole134 = (nuvioCGround != null || com.nuvio.tv.NuvioCFeatures.FEATURED_STILL_137) && com.nuvio.tv.NuvioCFeatures.FEATURED_WHOLE_134 // round 137: Normal too
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2155,7 +2159,6 @@ private fun NuvioCFeaturedSlideV66(
                 AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize(), onSuccess = { ground?.loaded = slide.backdropUrl })
             }
         }
-        if (footGone != null) androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().nuvioCFoot134(footGone, footInset)) // [fork] round 134
         // Left darkening close to round 64's, a little lighter and smooth; the old bottom fade into the rows.
         if (ground == null) Box(Modifier.fillMaxSize().drawWithCache {
             val left = Brush.horizontalGradient(
@@ -2165,6 +2168,7 @@ private fun NuvioCFeaturedSlideV66(
             val bottom = Brush.verticalGradient(0.55f to Color.Transparent, 0.86f to bg.copy(alpha = 0.75f), 1f to bg, endY = size.height)
             onDrawBehind { drawRect(left); drawRect(bottom) }
         })
+        if (footGone != null) androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().nuvioCFoot134(footGone, footInset)) // [fork] round 134; round 137: after Normal's fades, so it takes them away too
 
         val new123 = com.nuvio.tv.NuvioCFeatures.FEATURED_LOOK_123 // [fork] round 123: the details page's order and buttons
         com.nuvio.tv.ui.screens.detail.NuvioCHeroScope123(new123) {

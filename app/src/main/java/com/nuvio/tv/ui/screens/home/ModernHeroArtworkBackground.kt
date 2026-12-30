@@ -156,9 +156,11 @@ internal fun ModernHeroArtworkBackground(
     }
 
     // [fork] round 133 FEATURED_SMOOTH_133: drawn once and faded as a finished picture, not drawn again for every frame of the move
+    val nuvioCStill137 = LocalNuvioCStill137.current // [fork] round 137 FEATURED_STILL_137: stands still and is whole sooner
     if (nuvioCAlpha != null && com.nuvio.tv.NuvioCFeatures.FEATURED_SMOOTH_133) Spacer(
         Modifier.fillMaxSize().graphicsLayer {
-            alpha = (nuvioCAlpha() / 0.35f).coerceIn(0f, 1f)
+            alpha = if (nuvioCStill137 != null) com.nuvio.tv.core.nuvioc.NuvioCRound137Rules.colours(nuvioCAlpha()) else (nuvioCAlpha() / 0.35f).coerceIn(0f, 1f)
+            if (nuvioCStill137 != null) translationY = nuvioCStill137()
             compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
         }.drawBehind { if (trailerController?.isDrawing(painter) != true) with(painter) { drawFrame(startInset = startInset.toPx(), over = true) } }
     ) else Spacer(
