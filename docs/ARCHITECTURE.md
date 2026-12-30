@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 133, on official `1.2.0-beta.11`), 2026-12-30.
+Last verified against: branch `nuvio-c` (rounds 114 to 134, on official `1.2.0-beta.11`), 2026-12-30.
 
 ## 1. What this is
 
@@ -170,8 +170,8 @@ Paths are under `src/` unless they start with `app/` or `.github/`.
 | Live TV, page and data | page `ui/screens/livetv/NuvioCLiveScreen.kt`, looks `NuvioCLiveLook119.kt`, top line `NuvioCLiveHead132.kt`, motion `NuvioCLiveMotion133.kt`, Sports `NuvioCLiveMatch131.kt`, highlight rules `core/nuvioc/live/NuvioCLiveNav.kt` (one focus holder per page), names / retries `NuvioCLiveRules.kt`, readers `NuvioCLiveParsers.kt`, storage `data/nuvioc/live/NuvioCLiveDb.kt`, updates `NuvioCLiveRepo.kt`, games `NuvioCLiveSports.kt`, setup page `core/server/NuvioCLiveSetupServer.kt`; text in the Kotlin files |
 | Concierge | page `ui/screens/concierge/NuvioCConciergePage112.kt`, its rows and doors `data/nuvioc/NuvioCConciergeLines.kt`, all its wording `core/nuvioc/NuvioCConciergeWords112.kt`, Home bar `ui/screens/home/NuvioCConciergeHome109.kt`, choosing `core/nuvioc/NuvioCConciergeEngine.kt` (pure) and `NuvioCConciergeThemes.kt`, daily subjects `NuvioCConciergeRows119.kt`, how a row is mixed `NuvioCConciergeRows124.kt`, data `data/nuvioc/NuvioCConcierge.kt` (`Shelf` = one side's rows being made, `ahead` / `adopt` = tomorrow's page), settings `NuvioCConciergeSettings.kt` |
 | Where focus goes when the sidebar closes | `ui/components/NuvioCReturn125.kt` (the focused node at opening), hooks in `NuvioCPrismScaffold.kt` and `MainActivity.kt` |
-| Settings | search, moved rows, open sections `ui/screens/settings/NuvioCSettingsOriginal133.kt`, row titles `NuvioCSettingsTitles131.kt`, shared parts `NuvioCSettingsGroup131.kt`, some rows only `NuvioCSettingsPick131.kt`, panels `NuvioCSettingsPanels132.kt`. Wording: `scripts/nuvio-c-settings-words.txt`, then `scripts/nuvio-c-wording.py`. After an official merge run `scripts/nuvio-c-settings.py` (rows with no page); new rows go in `NEW` |
-| Pop-ups, reorder lists | `ui/components/NuvioCWindow131.kt` (`WindowButton131`, `ReorderRow131`), frame `ui/components/NuvioDialog.kt` |
+| Settings | `ui/screens/settings/SettingsScreen.kt`, rows and dialogs `SettingsDesignSystem.kt`, sections `LayoutSettingsScreen.kt`, `PlaybackSettingsSections.kt`; official's texts in our words `scripts/nuvio-c-wording.py` |
+| Pop-ups | frame `ui/components/NuvioDialog.kt`, buttons that keep their width `ui/components/NuvioCPopup134.kt` (import `PopupButton134` as `Button` in a new dialog) |
 | Sidebar settings | `ui/screens/settings/NuvioCSidebarSettings124.kt`, page names and rules `NuvioCPageOrder122.kt`, `ui/components/NuvioCInsightsMenu124.kt` |
 | Insights (Taste in the code) | `ui/screens/taste/`, `data/nuvioc/NuvioCTaste*.kt` |
 | Focus ring on Home rows (Fixed / Gliding) | `ui/components/LightweightCard.kt`, `ui/components/NuvioCFocusGlide106.kt`, row scroll in `ui/screens/home/ModernHomeRows.kt`; other rows and grids: `NuvioCGlideRow107` / `NuvioCGlideGrid107` in the same file |

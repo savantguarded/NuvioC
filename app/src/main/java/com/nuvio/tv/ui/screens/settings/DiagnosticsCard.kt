@@ -51,7 +51,7 @@ import java.util.Locale
  * Goal: minimize scrolling by packing related fields tightly per section.
  * Each section groups 6-10 rows of related info and is one D-pad stop.
  */
-internal fun PaneScope131.diagnosticsCardItems( // [fork] round 131: was LazyListScope
+internal fun LazyListScope.diagnosticsCardItems(
     diagnostics: LastPlaybackDiagnostics,
     dvCurrentlyEnabled: Boolean = true
 ) {

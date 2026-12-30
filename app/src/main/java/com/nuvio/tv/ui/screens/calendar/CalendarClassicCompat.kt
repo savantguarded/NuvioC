@@ -113,7 +113,7 @@ internal fun PanelActionRow(
 ) {
     val contentAlpha = if (enabled) 1f else 0.45f
     var focused by remember { mutableStateOf(false) }
-    val actionShape = if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) com.nuvio.tv.ui.components.WindowShape131 else RoundedCornerShape(999.dp) // round 131
+    val actionShape = RoundedCornerShape(999.dp)
     Card(
         onClick = { if (enabled) onClick() },
         modifier = modifier
@@ -121,8 +121,8 @@ internal fun PanelActionRow(
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused?.invoke() },
         colors = CardDefaults.colors(
-            containerColor = com.nuvio.tv.ui.components.windowRow131(Color.White.copy(alpha = 0.08f)),
-            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(Color.White.copy(alpha = 0.08f))
+            containerColor = Color.White.copy(alpha = 0.08f),
+            focusedContainerColor = Color.White.copy(alpha = 0.08f)
         ),
         shape = CardDefaults.shape(actionShape),
         border = CardDefaults.border(

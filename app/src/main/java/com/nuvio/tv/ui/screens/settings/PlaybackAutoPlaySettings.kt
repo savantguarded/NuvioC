@@ -54,7 +54,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.TextStyle
 import com.nuvio.tv.R
 import androidx.tv.material3.Border
-import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
+import com.nuvio.tv.ui.components.PopupButton134 as Button // [fork] round 134: keeps its width in pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
@@ -827,7 +827,7 @@ private fun StreamRegexDialog(
                                 )
                             ),
                             shape = CardDefaults.shape(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)),
-                            scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.02f))
+                            scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.02f))
                         ) {
                             Text(
                                 text = label,

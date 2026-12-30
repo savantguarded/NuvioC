@@ -519,20 +519,18 @@ internal fun ExploreChoiceChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    val window = com.nuvio.tv.NuvioCFeatures.WINDOWS_131 && com.nuvio.tv.ui.components.LocalWindow131.current // round 131: the pop-ups' one focus look
     Surface(
         onClick = { if (enabled) onClick() },
         modifier = modifier.height(36.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f },
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = if (window) 1f else 1.05f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = if (com.nuvio.tv.ui.components.inPopup134()) 1f else 1.05f),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (picked) NuvioTheme.colors.Secondary else Color.White.copy(alpha = 0.08f),
             contentColor = if (picked) NuvioTheme.colors.OnSecondary else NuvioTheme.colors.TextPrimary,
-            focusedContainerColor = if (!window) Color.White else if (picked) NuvioTheme.colors.Secondary else com.nuvio.tv.ui.components.windowFill131(),
-            focusedContentColor = if (!window) Color.Black else if (picked) NuvioTheme.colors.OnSecondary else NuvioTheme.colors.TextPrimary
+            focusedContainerColor = Color.White,
+            focusedContentColor = Color.Black
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = if (window) androidx.tv.material3.Border(NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(50)) else androidx.tv.material3.Border.None,
             border = androidx.tv.material3.Border(BorderStroke(NuvioTheme.spacing.hairline, if (picked) Color.Transparent else NuvioTheme.colors.Border), shape = RoundedCornerShape(50))
         )
     ) {

@@ -23,6 +23,12 @@ object NuvioCRound133Rules {
         return wanted.coerceIn(0f, maxOf(0f, height - view))
     }
 
+    /**
+     * SPORTS_FIXED_134, Fixed in Sports: how far the list moves so that the row at [top] stands where the [first] one does. Without a
+     * stop at the list's end: there the list stood still and the highlight went on by itself, which with a few rows is most of the way.
+     */
+    fun standing(top: Float, first: Float): Float = maxOf(0f, top - first)
+
     /** How long one step takes: a held key's step fills the time to the next one and a little more, so the movement never stands still in between. */
     fun stepMs(gap: Long): Float = if (gap >= STEP_MS) STEP_MS.toFloat() else (gap * 1.15f).coerceIn(34f, STEP_MS.toFloat())
     const val STEP_MS = 180L

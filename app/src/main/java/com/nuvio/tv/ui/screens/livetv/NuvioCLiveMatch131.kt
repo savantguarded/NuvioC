@@ -267,6 +267,7 @@ private fun Cards(vm: NuvioCLiveViewModel, games: List<LiveGame>, focused: Boole
     val motion = if (one) rememberLiveMotion133({ 0f }, { VIEW * 2f }, ring.spot) { gliding, was ->
         val l = now; val i = l.of(vm.pos.later)
         if (vm.pos.zone != Zone.LATER || i < 0) 0f
+        else if (!gliding && com.nuvio.tv.NuvioCFeatures.SPORTS_FIXED_134) com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.standing(l.tops[i].toFloat(), l.tops[l.of(0)].toFloat())
         else com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.aim(
             gliding, was, (if (l.lines.getOrNull(i - 1)?.heading != null) l.tops[i - 1] else l.tops[i] - 10).toFloat(), (l.tops[i] + H + FOOT).toFloat(), (l.height + FOOT - GAP).toFloat(), VIEW.toFloat()
         )
@@ -298,7 +299,12 @@ private fun Cards(vm: NuvioCLiveViewModel, games: List<LiveGame>, focused: Boole
             val line = all.lines.getOrNull(i) ?: return@forEach
             val y = all.tops[i]
             key(line.heading ?: games.getOrNull(line.first)?.id ?: i) {
-                Box(Modifier.offset { IntOffset(4.dp.roundToPx(), ((y - at() + 4) * density).roundToInt()) }) {
+                // round 134: on Fixed the row above the highlighted one fades out, or its foot would stand there cut off
+                val fades = if (one && com.nuvio.tv.NuvioCFeatures.SPORTS_FIXED_134) Modifier.graphicsLayer {
+                    val top = y - at()
+                    if (top < 0f && !com.nuvio.tv.ui.components.NuvioCFocusMove106.gliding.value) alpha = (1f + top / 60f).coerceIn(0f, 1f)
+                } else Modifier
+                Box(Modifier.offset { IntOffset(4.dp.roundToPx(), ((y - at() + 4) * density).roundToInt()) }.then(fades)) {
                     if (line.heading != null) Row(Modifier.height(19.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Line(line.heading, live(14, FontWeight.SemiBold, 19), NuvioTheme.colors.TextPrimary, Modifier.alignByBaseline())
                         Line(line.count.toString(), live(12, line = 19), Color(0xFFAEB3BC), Modifier.alignByBaseline())

@@ -2,22 +2,6 @@ package com.nuvio.tv.core.nuvioc
 
 // [fork] Nuvio C round 132: small rules kept apart from the screens so they can be tested.
 object NuvioCRound132Rules {
-    /** SETTINGS_PANELS_132: [rows] as top and foot; rows no further than [gap] apart stand in one panel. */
-    fun panels(rows: List<Pair<Float, Float>>, gap: Float): List<List<Pair<Float, Float>>> {
-        val out = ArrayList<MutableList<Pair<Float, Float>>>()
-        rows.filter { it.second > it.first }.sortedBy { it.first }.forEach { row ->
-            val last = out.lastOrNull()
-            if (last != null && row.first - last.last().second <= gap) last += row else out += mutableListOf(row)
-        }
-        return out
-    }
-
-    /** SETTINGS_PLAIN_132: the line under a setting ends without a full stop; dots that mean "more" stay. */
-    fun noStop(text: String): String {
-        val t = text.trimEnd()
-        return if (t.endsWith("。")) t.dropLast(1) else if (t.endsWith('.') && !t.endsWith("..")) t.dropLast(1) else text
-    }
-
     /** RATINGS_SHADE_132: how dark the corner behind the ratings gets, 0 to 1, by how bright the picture is there (0 to 1). */
     fun shade(brightness: Float): Float = ((brightness - 0.12f) / 0.38f).coerceIn(0f, 1f) * 0.78f
 

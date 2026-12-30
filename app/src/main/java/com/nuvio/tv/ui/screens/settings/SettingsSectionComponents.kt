@@ -53,10 +53,8 @@ internal fun SettingsCollapsibleSection(
     icon: ImageVector? = null,
     focusRequester: FocusRequester? = null,
     onFocused: () -> Unit = {},
-    nuvioCValue: String? = null, // [fork] round 133: what is set, on the right
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val look133 = com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133 && nuvioCPanels132()
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
@@ -64,16 +62,15 @@ internal fun SettingsCollapsibleSection(
         SettingsActionRow(
             title = title,
             subtitle = description,
-            value = if (look133) nuvioCValue else stringResource(if (expanded) R.string.layout_open else R.string.layout_closed),
+            value = stringResource(if (expanded) R.string.layout_open else R.string.layout_closed),
             onClick = onToggle,
-            leadingIcon = icon.takeIf { !look133 },
+            leadingIcon = icon,
             trailingIcon = if (expanded) Icons.Default.ExpandMore else Icons.AutoMirrored.Filled.KeyboardArrowRight,
             modifier = if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier,
             onFocused = onFocused
         )
 
-        if (expanded && look133) NuvioCOpenSection133(content) // [fork] round 133
-        else if (expanded) {
+        if (expanded) {
             SettingsGroupCard(modifier = Modifier.padding(start = NuvioTheme.spacing.lg)) {
                 content()
             }
@@ -87,10 +84,8 @@ internal fun SettingsSectionLabel(
     modifier: Modifier = Modifier,
     description: String? = null
 ) {
-    if (!nuvioCShows131(text)) return // [fork] round 131
     Column(
         modifier = modifier
-            .then(if (nuvioCPanels132()) Joins132(true, true) else Modifier) // [fork] round 132
             .fillMaxWidth()
             .padding(
                 start = SettingsRowContentInset,
@@ -101,10 +96,10 @@ internal fun SettingsSectionLabel(
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xxs)
     ) {
         Text(
-            text = if (nuvioCSmaller132()) text else text.uppercase(), // [fork] round 132: a plain heading
-            style = MaterialTheme.typography.labelMedium.let { if (nuvioCSmaller132()) it.copy(fontSize = 12.sp, lineHeight = 16.sp) else it },
-            letterSpacing = if (nuvioCSmaller132()) 0.sp else 1.2.sp,
-            color = if (nuvioCSmaller132()) NuvioTheme.colors.TextSecondary else NuvioTheme.colors.TextTertiary
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            letterSpacing = 1.2.sp,
+            color = NuvioTheme.colors.TextTertiary
         )
         if (!description.isNullOrBlank()) {
             Text(
@@ -122,7 +117,6 @@ internal fun SettingsNote(
     modifier: Modifier = Modifier,
     tone: SettingsNoteTone = SettingsNoteTone.Info
 ) {
-    if (!nuvioCShows131(text)) return // [fork] round 131
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
@@ -147,7 +141,7 @@ internal fun SettingsRailDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = SettingsRowContentInset, end = SettingsRowContentInset, top = if (nuvioCSmaller132()) 3.dp else 0.dp, bottom = if (nuvioCSmaller132()) 6.dp else 10.dp)
+            .padding(start = SettingsRowContentInset, end = SettingsRowContentInset, bottom = 10.dp)
             .height(NuvioTheme.spacing.hairline)
             .background(NuvioTheme.colors.Border)
     )
@@ -171,17 +165,15 @@ internal fun SettingsResetButton(
     modifier: Modifier = Modifier,
     onFocused: () -> Unit = {}
 ) {
-    if (!nuvioCShows131(text)) return // [fork] round 131
     val flat = isFlatSettingsStyle()
-    val look131 = nuvioCLook131()
-    val shape = if (flat || look131) settingsRowShape() else RoundedCornerShape(SettingsPillRadius)
+    val shape = if (flat) settingsRowShape() else RoundedCornerShape(SettingsPillRadius)
     Button(
         onClick = onClick,
         modifier = modifier.onFocusChanged { if (it.isFocused) onFocused() },
         shape = ButtonDefaults.shape(shape = shape),
         colors = ButtonDefaults.colors(
-            containerColor = if (look131) NuvioTheme.colors.BackgroundElevated else NuvioTheme.colors.Background,
-            focusedContainerColor = if (flat) settingsFocusFillColor() else if (look131) nuvioCFocusFill131() else NuvioTheme.colors.Background
+            containerColor = NuvioTheme.colors.Background,
+            focusedContainerColor = if (flat) settingsFocusFillColor() else NuvioTheme.colors.Background
         ),
         border = if (flat) {
             ButtonDefaults.border(border = Border.None, focusedBorder = Border.None)

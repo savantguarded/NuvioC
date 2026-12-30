@@ -163,7 +163,6 @@ private fun SliderSettingsItemLayout(
     modifier: Modifier,
     showStepper: Boolean = true
 ) {
-    if (!nuvioCShows131(title)) return // [fork] round 131
     var isFocused by remember { mutableStateOf(false) }
     val contentAlpha = if (enabled) 1f else 0.4f
     val isRtl = isRtlLayout()
@@ -172,7 +171,6 @@ private fun SliderSettingsItemLayout(
     Card(
         onClick = { },
         modifier = modifier
-            .nuvioCTarget131(title)
             .fillMaxWidth()
             .onFocusChanged { state ->
                 val nowFocused = state.isFocused
@@ -211,7 +209,7 @@ private fun SliderSettingsItemLayout(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = SettingsRowContentInset, vertical = if (nuvioCSmaller132()) 9.dp else NuvioTheme.spacing.md)
+                .padding(horizontal = SettingsRowContentInset, vertical = NuvioTheme.spacing.md)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +218,7 @@ private fun SliderSettingsItemLayout(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
-                        style = nuvioCRowTitle132(),
+                        style = MaterialTheme.typography.bodyLarge,
                         color = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -229,7 +227,7 @@ private fun SliderSettingsItemLayout(
                         Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxs))
                         Text(
                             text = nuvioCStop106(subtitle),
-                            style = nuvioCRowText132(),
+                            style = MaterialTheme.typography.bodySmall,
                             color = NuvioTheme.colors.TextSecondary.copy(alpha = contentAlpha),
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis
@@ -241,7 +239,7 @@ private fun SliderSettingsItemLayout(
 
                 Text(
                     text = valueText.keepLtr(),
-                    style = nuvioCRowTitle132(),
+                    style = MaterialTheme.typography.bodyLarge,
                     color = NuvioTheme.colors.Primary.copy(alpha = contentAlpha)
                 )
             }
@@ -273,7 +271,7 @@ private fun SliderSettingsItemLayout(
                         .weight(1f)
                         .height(NuvioTheme.spacing.sm)
                         .clip(RoundedCornerShape(NuvioTheme.radii.xs))
-                        .background(if (nuvioCPanels132()) NuvioTheme.colors.Border else NuvioTheme.colors.BackgroundElevated) // [fork] round 132: seen on the panel
+                        .background(NuvioTheme.colors.BackgroundElevated)
                 ) {
                     Box(
                         modifier = Modifier
@@ -360,14 +358,12 @@ internal fun ColorSettingsItem(
     onFocused: () -> Unit = {},
     enabled: Boolean = true
 ) {
-    if (!nuvioCShows131(title)) return // [fork] round 131
     var isFocused by remember { mutableStateOf(false) }
     val contentAlpha = if (enabled) 1f else 0.4f
 
     Card(
         onClick = { if (enabled) onClick() },
         modifier = Modifier
-            .nuvioCTarget131(title)
             .fillMaxWidth()
             .onFocusChanged { state ->
                 val nowFocused = state.isFocused
@@ -384,13 +380,13 @@ internal fun ColorSettingsItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (nuvioCSmaller132()) 40.dp else 62.dp)
-                .padding(horizontal = SettingsRowContentInset, vertical = if (nuvioCSmaller132()) 6.dp else NuvioTheme.spacing.md),
+                .heightIn(min = 62.dp)
+                .padding(horizontal = SettingsRowContentInset, vertical = NuvioTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = title,
-                style = nuvioCRowTitle132(),
+                style = MaterialTheme.typography.bodyLarge,
                 color = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

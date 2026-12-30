@@ -321,16 +321,6 @@ private fun CatalogOrderCard(
     onToggleEnabled: () -> Unit,
     actionsEnabled: Boolean,
 ) {
-    if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) { // [fork] round 131: every list you put in order has this row
-        com.nuvio.tv.ui.components.ReorderRow131(
-            name = "${item.catalogName} - ${item.typeLabel.toDisplayTypeLabel()}",
-            note = item.addonName + if (item.isPinnedToTop) " · " + stringResource(R.string.catalog_order_pinned_to_top) else "",
-            lifted = isMoving, on = !item.isDisabled, dim = !actionsEnabled && !isMoving, locked = item.isPinnedToTop, canMove = item.canMove && actionsEnabled,
-            switchLabel = stringResource(if (item.isDisabled) R.string.catalog_order_enable else R.string.catalog_order_disable), moveLabel = stringResource(if (item.isPinnedToTop) R.string.catalog_order_pinned else R.string.cd_reorder),
-            onTurn = { if (actionsEnabled && !isMoving) onToggleEnabled() }, onMove = { if (item.isPinnedToTop) onPinnedMoveAttempt() else if (isMoving) onConfirmMove() else onStartMove() }
-        )
-        return
-    }
     val cardColor by animateColorAsState(
         targetValue = if (isMoving) {
             NuvioTheme.colors.FocusBackground

@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.nuvio.tv.ui.components.PopupButton134 as Button // [fork] round 134: keeps its width in pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
@@ -100,7 +101,6 @@ private data class EpisodeOverlayAction(
     val label: String,
     val enabled: Boolean = true,
     val isRating: Boolean = false,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, // [fork] round 133
     val onClick: () -> Unit
 )
 
@@ -236,8 +236,7 @@ internal fun EpisodeOptionsOverlay(
                             if (isRewatched) R.string.episodes_mark_not_rewatched
                             else R.string.episodes_mark_rewatched
                         ),
-                        icon = Icons133.check,
-                    enabled = !isPending,
+                        enabled = !isPending,
                         onClick = if (isRewatched) onUnmarkRewatched else onMarkRewatched
                     )
                 )
@@ -252,8 +251,7 @@ internal fun EpisodeOptionsOverlay(
                         } else {
                             stringResource(R.string.episodes_mark_watched)
                         },
-                        icon = Icons133.check,
-                    enabled = !isPending,
+                        enabled = !isPending,
                         onClick = onToggleWatched
                     )
                 )
@@ -265,7 +263,6 @@ internal fun EpisodeOptionsOverlay(
                     } else {
                         stringResource(R.string.episodes_mark_season_watched)
                     },
-                    icon = Icons133.all,
                     onClick = if (isSeasonFullyWatched) onMarkSeasonUnwatched else onMarkSeasonWatched
                 )
             )
@@ -274,7 +271,6 @@ internal fun EpisodeOptionsOverlay(
             add(
                 EpisodeOverlayAction(
                     label = stringResource(R.string.episodes_mark_previous_watched),
-                    icon = Icons133.before,
                     onClick = onMarkPreviousEpisodesWatched
                 )
             )
@@ -288,7 +284,6 @@ internal fun EpisodeOptionsOverlay(
                     } else {
                         stringResource(R.string.rating_rate_episode)
                     },
-                    icon = Icons133.star,
                     isRating = true,
                     onClick = {
                         ratingVisited = true
@@ -307,17 +302,15 @@ internal fun EpisodeOptionsOverlay(
                         else -> R.string.playback_unavailable
                     }
                 ),
-                icon = Icons133.play,
-                    enabled = isPlayEnabled && !isCurrentlyPlaying,
+                enabled = isPlayEnabled && !isCurrentlyPlaying,
                 onClick = onPlay
             )
         )
-        if (nuvioCQueueLabel != null) add(EpisodeOverlayAction(label = nuvioCQueueLabel, icon = Icons133.add, onClick = nuvioCOnQueue)) // [fork] round 121
+        if (nuvioCQueueLabel != null) add(EpisodeOverlayAction(label = nuvioCQueueLabel, onClick = nuvioCOnQueue)) // [fork] round 121
         if (showOpenEpisodeComments) {
             add(
                 EpisodeOverlayAction(
                     label = stringResource(R.string.episodes_open_comments),
-                    icon = Icons133.talk,
                     onClick = onOpenEpisodeComments
                 )
             )
@@ -326,7 +319,6 @@ internal fun EpisodeOptionsOverlay(
             add(
                 EpisodeOverlayAction(
                     label = stringResource(R.string.play_manually),
-                    icon = Icons133.list,
                     onClick = onPlayManually
                 )
             )
@@ -335,7 +327,6 @@ internal fun EpisodeOptionsOverlay(
             add(
                 EpisodeOverlayAction(
                     label = stringResource(R.string.cw_action_start_from_beginning),
-                    icon = Icons133.again,
                     onClick = onStartFromBeginning
                 )
             )
@@ -594,7 +585,6 @@ internal fun EpisodeOptionsOverlay(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .episodePanel133() // [fork] round 133 EPISODE_MENU_133
                                 .onPreviewKeyEvent { event ->
                                     if (event.type != KeyEventType.KeyDown || onNavigateEpisode == null) {
                                         return@onPreviewKeyEvent false
@@ -608,11 +598,10 @@ internal fun EpisodeOptionsOverlay(
                                     }
                                 }
                                 .focusGroup(),
-                            verticalArrangement = Arrangement.spacedBy(if (com.nuvio.tv.NuvioCFeatures.EPISODE_MENU_133) 2.dp else NuvioTheme.spacing.md)
+                            verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
                         ) {
                             actions.forEachIndexed { index, action ->
-                                EpisodeRow133(
-                                    icon = action.icon,
+                                Button(
                                     onClick = action.onClick,
                                     enabled = action.enabled,
                                     modifier = Modifier

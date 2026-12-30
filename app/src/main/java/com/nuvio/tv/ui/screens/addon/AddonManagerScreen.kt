@@ -87,7 +87,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.tv.material3.Border
-import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
+import com.nuvio.tv.ui.components.PopupButton134 as Button // [fork] round 134: keeps its width in pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -910,6 +910,7 @@ internal fun AddonMessageOverlay(
         ) {
             val visibleMessage = message ?: return@AnimatedVisibility
             Surface(
+                scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
                 onClick = { },
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = if (isError) {
@@ -1215,6 +1216,7 @@ internal fun ConfirmAddonChangesDialog(
         contentAlignment = Alignment.Center
     ) {
         Surface(
+            scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
             onClick = { },
             modifier = Modifier
                 .width(560.dp)
@@ -1419,6 +1421,7 @@ internal fun ConfirmAddonChangesDialog(
                         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
                     ) {
                         Surface(
+                            scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
                             onClick = onReject,
                             modifier = Modifier.semantics { role = Role.Button },
                             colors = ClickableSurfaceDefaults.colors(
@@ -1453,6 +1456,7 @@ internal fun ConfirmAddonChangesDialog(
                         }
 
                         Surface(
+                            scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
                             onClick = onConfirm,
                             modifier = Modifier
                                 .focusRequester(focusRequester)

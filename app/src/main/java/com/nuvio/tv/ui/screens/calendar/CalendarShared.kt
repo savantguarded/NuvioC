@@ -111,7 +111,7 @@ internal fun CalendarFocusCard(
             border = Border.None,
             focusedBorder = if (v2) Border.None else Border(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = shape)
         ),
-        scale = CardDefaults.scale(focusedScale = if (v2 || performance) 1f else focusedScale)
+        scale = CardDefaults.scale(focusedScale = if (v2 || performance || com.nuvio.tv.ui.components.inPopup134()) 1f else focusedScale)
     ) { content(focused) }
 }
 

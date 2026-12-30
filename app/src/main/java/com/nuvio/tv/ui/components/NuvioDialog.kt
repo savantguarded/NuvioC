@@ -63,7 +63,6 @@ fun NuvioDialog(
     var isReady by remember { mutableStateOf(!suppressFirstKeyUp) }
     val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp - NuvioTheme.spacing.xxxl).coerceAtLeast(320.dp)
     val containerShape = RoundedCornerShape(containerCornerRadius)
-    val spacing131 = if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131 && contentSpacing == NuvioTheme.spacing.lg) 8.dp else contentSpacing // [fork] round 131: rows stand together
     val backgroundModifier = if (containerBrush == null) {
         Modifier.background(NuvioTheme.colors.BackgroundElevated, containerShape)
     } else {
@@ -101,18 +100,16 @@ fun NuvioDialog(
                 }
         ) {
             backgroundContent()
-            InWindow131 { // [fork] round 131 WINDOWS_131
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(contentPadding),
-                verticalArrangement = Arrangement.spacedBy(spacing131)
+                verticalArrangement = Arrangement.spacedBy(contentSpacing)
             ) {
                 if (title.isNotBlank()) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) androidx.compose.ui.text.font.FontWeight.SemiBold else MaterialTheme.typography.titleLarge.fontWeight, // [fork] round 131
                             textDirection = title.contentTextDirection()
                         ),
                         color = NuvioTheme.colors.TextPrimary,
@@ -127,13 +124,11 @@ fun NuvioDialog(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = NuvioTheme.colors.TextSecondary,
-                        modifier = Modifier.padding(bottom = if (spacing131 != contentSpacing) 6.dp else 0.dp) // [fork] round 131
+                        color = NuvioTheme.colors.TextSecondary
                     )
                 }
 
                 content()
-            }
             }
         }
     }

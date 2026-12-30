@@ -12,7 +12,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
+import com.nuvio.tv.ui.components.PopupButton134 as Button // [fork] round 134: keeps its width in pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
@@ -58,7 +58,7 @@ fun PosterOptionsDialog(
                 contentColor = NuvioTheme.colors.TextPrimary
             )
         ) {
-            com.nuvio.tv.ui.components.MenuIcon131(com.nuvio.tv.ui.components.MenuIcons131.info); Text(stringResource(R.string.cw_action_go_to_details))
+            Text(stringResource(R.string.cw_action_go_to_details))
         }
 
         Button(
@@ -70,7 +70,6 @@ fun PosterOptionsDialog(
                 contentColor = NuvioTheme.colors.TextPrimary
             )
         ) {
-            com.nuvio.tv.ui.components.MenuIcon131(if (isInLibrary) com.nuvio.tv.ui.components.MenuIcons131.remove else com.nuvio.tv.ui.components.MenuIcons131.add)
             Text(
                 if (isInLibrary) {
                     stringResource(R.string.hero_remove_from_library)
@@ -88,7 +87,7 @@ fun PosterOptionsDialog(
                 contentColor = NuvioTheme.colors.TextPrimary
             )
         ) {
-            com.nuvio.tv.ui.components.MenuIcon131(com.nuvio.tv.ui.components.MenuIcons131.list); Text(stringResource(R.string.library_manage_lists))
+            Text(stringResource(R.string.library_manage_lists))
         }
 
         Button(
@@ -100,7 +99,6 @@ fun PosterOptionsDialog(
                 contentColor = NuvioTheme.colors.TextPrimary
             )
         ) {
-            com.nuvio.tv.ui.components.MenuIcon131(com.nuvio.tv.ui.components.MenuIcons131.check)
             Text(
                 if (isWatched) {
                     stringResource(R.string.hero_mark_unwatched)

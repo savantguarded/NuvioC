@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import com.nuvio.tv.ui.components.windowEdge131
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,8 +76,7 @@ fun P2pConsentDialog(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(NuvioTheme.radii.xl))
-                    .background(com.nuvio.tv.ui.components.windowGround131(NuvioTheme.colors.BackgroundCard))
-                .then(Modifier.windowEdge131())
+                    .background(NuvioTheme.colors.BackgroundCard)
             ) {
                 Column(
                     modifier = Modifier
@@ -152,8 +150,8 @@ fun P2pConsentDialog(
                                 .weight(1f)
                                 .focusRequester(focusRequester),
                             colors = CardDefaults.colors(
-                                containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
-                                focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.BackgroundElevated)
+                                containerColor = NuvioTheme.colors.BackgroundElevated,
+                                focusedContainerColor = NuvioTheme.colors.BackgroundElevated
                             ),
                             border = CardDefaults.border(
                                 focusedBorder = Border(
@@ -162,7 +160,7 @@ fun P2pConsentDialog(
                                 )
                             ),
                             shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md)),
-                            scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.05f))
+                            scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.05f))
                         ) {
                             Text(
                                 text = stringResource(R.string.p2p_consent_cancel),
@@ -182,8 +180,8 @@ fun P2pConsentDialog(
                                 .weight(1f)
                                 .onFocusChanged { enableFocused = it.isFocused },
                             colors = CardDefaults.colors(
-                                containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
-                                focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Secondary)
+                                containerColor = NuvioTheme.colors.BackgroundElevated,
+                                focusedContainerColor = NuvioTheme.colors.Secondary
                             ),
                             border = CardDefaults.border(
                                 focusedBorder = Border(
@@ -192,12 +190,12 @@ fun P2pConsentDialog(
                                 )
                             ),
                             shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md)),
-                            scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.05f))
+                            scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.05f))
                         ) {
                             Text(
                                 text = stringResource(R.string.p2p_consent_enable),
                                 style = MaterialTheme.typography.titleMedium,
-                                color = if (enableFocused) com.nuvio.tv.ui.components.windowInk131(NuvioTheme.colors.OnSecondary) else NuvioTheme.colors.TextPrimary,
+                                color = if (enableFocused) NuvioTheme.colors.OnSecondary else NuvioTheme.colors.TextPrimary,
                                 modifier = Modifier
                                     .padding(horizontal = NuvioTheme.spacing.lg, vertical = 14.dp)
                                     .fillMaxWidth(),

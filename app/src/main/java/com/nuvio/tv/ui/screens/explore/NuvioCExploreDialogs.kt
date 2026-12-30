@@ -144,7 +144,7 @@ internal fun ExploreSwitch(on: Boolean) {
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 internal fun ExploreDialogButton(label: String, primary: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    com.nuvio.tv.ui.components.WindowButton131( // round 131
+    com.nuvio.tv.ui.components.PopupButton134(
         onClick = onClick,
         modifier = modifier,
         colors = androidx.tv.material3.ButtonDefaults.colors(

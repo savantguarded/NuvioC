@@ -85,7 +85,7 @@ import com.nuvio.tv.ui.navigation.Screen
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
 
-private val ROW_H = 46.dp
+private val ROW_H = 42.dp
 private val ROW_GAP = 4.dp
 private const val STEP_MS = 140L
 
@@ -117,11 +117,6 @@ internal fun NuvioCSidebarSettings124(uiState: LayoutSettingsUiState, onEvent: (
         glass = uiState.modernSidebarGlass, onGlassSelected = { onEvent(LayoutSettingsEvent.SetModernSidebarGlass(it)) }
     )
 
-    if (LocalPick131.current != null) { // round 131: a page of its own, like every list you put in order
-        val open = LocalOpen131.current
-        SettingsActionRow(title = NUVIO_C_MENU_PAGES_131, subtitle = "Which pages the menu shows, in your order", onClick = { open("menu_order") })
-        return
-    }
     SettingsSectionLabel(text = stringResource(R.string.nuvio_c_sidebar124_pages), description = stringResource(R.string.nuvio_c_sidebar124_pages_sub))
     Pages()
 }
@@ -190,12 +185,6 @@ private fun StylePicture(style: NuvioCSidebarStyleChoice) {
 
 // ---- pages --------------------------------------------------------------------------------------------------
 
-internal const val NUVIO_C_MENU_PAGES_131 = "Pages and their order"
-
-/** Round 131: the pages alone, as the page "Pages and their order". */
-@Composable
-internal fun NuvioCMenuPages131() = Pages()
-
 @Composable
 private fun Pages(calendar: CalendarSettingsViewModel = hiltViewModel(), explore: NuvioCExploreSettingsViewModel = hiltViewModel()) {
     val context = LocalContext.current
@@ -211,7 +200,6 @@ private fun Pages(calendar: CalendarSettingsViewModel = hiltViewModel(), explore
         Screen.Explore.route -> exploreConfig.menuVisible
         Screen.Concierge.route -> concierge.menu
         Screen.LiveTv.route -> live.menu
-        Screen.Sports.route -> live.sportsMenu
         Screen.Activity.route -> activity
         Screen.Taste.route -> insights
         else -> null
@@ -222,8 +210,7 @@ private fun Pages(calendar: CalendarSettingsViewModel = hiltViewModel(), explore
             Screen.Calendar.route -> calendar.setMenuVisible(to)
             Screen.Explore.route -> explore.setMenuVisible(to)
             Screen.Concierge.route -> NuvioCConciergePrefs.setMenu(context, to)
-            Screen.LiveTv.route -> { NuvioCLivePrefs.flag(context, "sports_menu", live.sportsMenu); NuvioCLivePrefs.flag(context, "menu", to) } // Sports follows it until it has its own answer
-            Screen.Sports.route -> NuvioCLivePrefs.flag(context, "sports_menu", to)
+            Screen.LiveTv.route -> NuvioCLivePrefs.flag(context, "menu", to)
             Screen.Activity.route -> NuvioCActivityPrefs.setMenu(context, to)
             Screen.Taste.route -> NuvioCInsightsMenu124.set(context, to)
         }
@@ -264,7 +251,7 @@ private fun Pages(calendar: CalendarSettingsViewModel = hiltViewModel(), explore
                 val bring = remember { BringIntoViewRequester() }
                 if (lifted) LaunchedEffect(order) { delay(150); bring.bringIntoView() } // the list follows the page being moved
                 PageRow(
-                    name = nuvioCPageName(route), on = shown(route), lifted = lifted, dim = moving != null && !lifted,
+                    name = nuvioCPageName(route), on = shown(route), lifted = lifted,
                     onTurn = { turn(route) },
                     onMove = { if (lifted) { moving = null; NuvioCSidebarOrder122.save(context, order) } else moving = route },
                     modifier = Modifier.fillMaxWidth().height(ROW_H).offset { IntOffset(0, y.roundToPx()) }.zIndex(if (lifted) 1f else 0f).bringIntoViewRequester(bring)
@@ -278,14 +265,8 @@ private fun Pages(calendar: CalendarSettingsViewModel = hiltViewModel(), explore
 }
 
 @Composable
-private fun PageRow(name: String, on: Boolean?, lifted: Boolean, onTurn: () -> Unit, onMove: () -> Unit, modifier: Modifier, dim: Boolean = false) {
+private fun PageRow(name: String, on: Boolean?, lifted: Boolean, onTurn: () -> Unit, onMove: () -> Unit, modifier: Modifier) {
     val move = stringResource(R.string.nuvio_c_sidebar124_move, name)
-    if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) { // [fork] round 131: every list you put in order has this row
-        com.nuvio.tv.ui.components.ReorderRow131(
-            name = name, lifted = lifted, onMove = onMove, moveLabel = move, modifier = modifier, on = on, always = if (on == null) stringResource(R.string.nuvio_c_sidebar124_always) else null, onTurn = onTurn, dim = dim
-        )
-        return
-    }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(ROW_GAP)) {
         Card(
             onClick = onTurn,

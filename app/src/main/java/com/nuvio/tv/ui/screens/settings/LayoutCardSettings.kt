@@ -49,7 +49,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
-import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
+import com.nuvio.tv.ui.components.PopupButton134 as Button // [fork] round 134: keeps its width in pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
@@ -93,7 +93,7 @@ internal fun LayoutContinueWatchingSection(
 
     if (uiState.continueWatchingEnabled) {
         val firstStyleFocusRequester = remember { FocusRequester() }
-        if (nuvioCWhole131()) Row( // [fork] round 131
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .settingsOptionRow(firstStyleFocusRequester),
@@ -896,7 +896,6 @@ private fun OptionRow(
     options: List<PresetOption>,
     onSelected: (Int) -> Unit
 ) {
-    if (!nuvioCShows131(title)) return // [fork] round 131
     val selectedLabel = options.firstOrNull { it.value == selectedValue }?.label ?: stringResource(R.string.layout_custom)
 
     Text(

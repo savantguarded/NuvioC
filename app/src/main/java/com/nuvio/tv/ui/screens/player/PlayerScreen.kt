@@ -150,7 +150,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Border
-import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
+import com.nuvio.tv.ui.components.PopupButton134 as Button // [fork] round 134: keeps its width in pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
@@ -6163,11 +6163,10 @@ private fun DiscTitleItem(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.colors(
             containerColor = if (isSelected) NuvioTheme.colors.Secondary.copy(alpha = 0.2f) else NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.FocusBackground)
+            focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
-        border = androidx.tv.material3.CardDefaults.border(focusedBorder = androidx.tv.material3.Border(NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(NuvioTheme.radii.sm))), // [fork] round 131
-        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.1f)),
-        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm))
+        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm)),
+        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)) // [fork] round 134
     ) {
         Row(
             modifier = Modifier
@@ -6273,11 +6272,10 @@ private fun MoreActionItem(
             .onFocusChanged { isFocused = it.isFocused },
         colors = CardDefaults.colors(
             containerColor = NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.FocusBackground)
+            focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
-        border = androidx.tv.material3.CardDefaults.border(focusedBorder = androidx.tv.material3.Border(NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(NuvioTheme.radii.sm))), // [fork] round 131
-        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.1f)),
-        shape = CardDefaults.shape(shape = RoundedCornerShape(10.dp))
+        shape = CardDefaults.shape(shape = RoundedCornerShape(10.dp)),
+        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)) // [fork] round 134
     ) {
         Text(
             text = text,
@@ -6304,11 +6302,10 @@ private fun SpeedItem(
             .onFocusChanged { isFocused = it.isFocused },
         colors = CardDefaults.colors(
             containerColor = if (isSelected) NuvioTheme.colors.Secondary.copy(alpha = 0.2f) else NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.FocusBackground)
+            focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
-        border = androidx.tv.material3.CardDefaults.border(focusedBorder = androidx.tv.material3.Border(NuvioTheme.focusRing.border(2.dp), shape = RoundedCornerShape(NuvioTheme.radii.sm))), // [fork] round 131
-        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.1f)),
-        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm))
+        shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm)),
+        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)) // [fork] round 134
     ) {
         Row(
             modifier = Modifier

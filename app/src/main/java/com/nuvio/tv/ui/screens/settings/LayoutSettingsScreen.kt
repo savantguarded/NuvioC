@@ -91,17 +91,12 @@ fun LayoutSettingsContent(
         ) {
             SettingsGroupCard(modifier = Modifier.fillMaxSize()) {
                 val listState = rememberLazyListState()
-                val find133 = LocalFind133.current // [fork] round 133: a search result opens its section
-                LaunchedEffect(find133) {
-                    val at = sections.indexOf(find133?.section as? LayoutSection ?: return@LaunchedEffect)
-                    if (at >= 0) { if (sections[at].name !in expandedSections) expandedSections = expandedSections + sections[at].name; listState.scrollToItem(at) }
-                }
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (nuvioCPanels132()) 5.dp else NuvioTheme.spacing.md) // [fork] round 133
+                        verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
                     ) {
                         items(items = sections, key = { it.name }) { section ->
                             val expanded = section.name in expandedSections
@@ -118,7 +113,6 @@ fun LayoutSettingsContent(
                                     }
                                 },
                                 focusRequester = if (section == sections.first()) initialFocusRequester else null,
-                                nuvioCValue = if (section == LayoutSection.HOME_LAYOUT) nuvioCLayoutName133(uiState) else null,
                                 modifier = Modifier.testTag(LayoutSettingsTestTags.section(section))
                             ) {
                                 LayoutSectionContent(
@@ -167,45 +161,8 @@ fun LayoutSettingsContent(
     }
 }
 
-/** [fork] round 133: Featured is Modern with the carousel, so the layout alone doesn't say it. */
-@Composable
-private fun nuvioCLayoutName133(uiState: LayoutSettingsUiState): String {
-    val featured = com.nuvio.tv.ui.screens.home.rememberNuvioCFeaturedSetting().first
-    return when (uiState.selectedLayout) {
-        com.nuvio.tv.domain.model.HomeLayout.MODERN -> if (featured) "Featured" else "Modern"
-        com.nuvio.tv.domain.model.HomeLayout.GRID -> "Grid"
-        com.nuvio.tv.domain.model.HomeLayout.CLASSIC -> "Classic"
-    }
-}
-
-/** [fork] round 133 SETTINGS_ORIGINAL_133: the Calendar's two rows stand with the Calendar, the player's badges with the player. */
 @Composable
 private fun LayoutSectionContent(
-    section: LayoutSection,
-    uiState: LayoutSettingsUiState,
-    streamBadgeUiState: StreamBadgeSettingsUiState,
-    viewModel: LayoutSettingsViewModel,
-    customPosterQrFocusRequester: FocusRequester,
-    streamBadgeQrFocusRequester: FocusRequester
-) {
-    val context = LocalContext.current
-    @Composable
-    fun rows(of: LayoutSection) = LayoutSectionRows(of, uiState, streamBadgeUiState, viewModel, customPosterQrFocusRequester, streamBadgeQrFocusRequester)
-    if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_ORIGINAL_133 || LocalPick131.current != null) { rows(section); return }
-    if (section == LayoutSection.CONTINUE_WATCHING || section == LayoutSection.STREAMS) {
-        val out = remember(section) { NuvioCSettingsFind133.out(context, section) }
-        androidx.compose.runtime.CompositionLocalProvider(LocalPick131 provides out) { rows(section) }
-        return
-    }
-    rows(section)
-    if (section == LayoutSection.CALENDAR) {
-        val only = remember { NuvioCSettingsFind133.only(context, section) }
-        androidx.compose.runtime.CompositionLocalProvider(LocalPick131 provides only) { rows(LayoutSection.CONTINUE_WATCHING) }
-    }
-}
-
-@Composable
-private fun LayoutSectionRows(
     section: LayoutSection,
     uiState: LayoutSettingsUiState,
     streamBadgeUiState: StreamBadgeSettingsUiState,
@@ -246,39 +203,4 @@ private fun LayoutSectionRows(
             configureBadgesFocusRequester = streamBadgeQrFocusRequester
         )
     }
-}
-
-/** [fork] round 131: where a phone code's row is, so the focus finds it again when the code closes. */
-internal class Qr131 { val poster = FocusRequester(); val badge = FocusRequester() }
-internal val LocalQr131 = androidx.compose.runtime.compositionLocalOf { Qr131() }
-
-/** [fork] round 131 SETTINGS_MAP_131: one section's rows, for a page of the new Settings. */
-@Composable
-internal fun NuvioCLayoutPart131(section: LayoutSection, viewModel: LayoutSettingsViewModel = hiltViewModel()) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val streamBadgeUiState by viewModel.streamBadgeUiState.collectAsStateWithLifecycle()
-    val qr = LocalQr131.current
-    if (section in visibleLayoutSections(essentialMode = false, focusedPosterHasOptions = uiState.focusedPosterHasOptions())) {
-        LayoutSectionContent(section, uiState, streamBadgeUiState, viewModel, qr.poster, qr.badge)
-    }
-}
-
-/** [fork] round 131: the two phone codes, over the whole page. */
-@Composable
-internal fun NuvioCLayoutCodes131(qr: Qr131, viewModel: LayoutSettingsViewModel = hiltViewModel()) {
-    val badges by viewModel.streamBadgeUiState.collectAsStateWithLifecycle()
-    val poster by viewModel.customPosterQrState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    LaunchedEffect(badges.serverError) {
-        val error = badges.serverError ?: return@LaunchedEffect
-        com.nuvio.tv.ui.components.NuvioCMessage112.makeText(context, error, Toast.LENGTH_SHORT).show()
-    }
-    if (badges.isQrModeActive) QrCodeOverlay(
-        qrBitmap = badges.qrCodeBitmap, serverUrl = badges.serverUrl, instruction = stringResource(R.string.stream_badge_qr_instruction),
-        onClose = { runCatching { qr.badge.requestFocus() }; viewModel.stopStreamBadgeQrMode() }, qrSize = 168.dp, modifier = Modifier.clip(settingsGroupShape())
-    )
-    if (poster.isActive) QrCodeOverlay(
-        qrBitmap = poster.qrCodeBitmap, serverUrl = poster.serverUrl, instruction = stringResource(R.string.custom_poster_qr_instruction),
-        onClose = { runCatching { qr.poster.requestFocus() }; viewModel.stopCustomPosterQrMode() }, qrSize = 168.dp, modifier = Modifier.clip(settingsGroupShape())
-    )
 }

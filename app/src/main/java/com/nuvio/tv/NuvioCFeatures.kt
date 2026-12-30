@@ -2214,22 +2214,8 @@ object NuvioCFeatures {
     const val HDR_FILE_COLORS_131 = true
     /** Player badge: releases that only say "WEB" are WEB-DL, as on the details page. */
     const val WEB_DL_131 = true
-    /** The new Settings: ten groups, pages, Advanced, Find a setting, New tags (NuvioCSettingsMap131.kt). Off = official's list. */
-    const val SETTINGS_MAP_131 = true
-    /** One look for settings rows: a quiet card, focus = accent ring and a lighter fill (Classic style only). */
-    const val SETTINGS_LOOK_131 = true
-    /** Every pop-up in one look: the same window, rows and focus, nothing grows past its edges. */
-    const val WINDOWS_131 = true
 
     // ---- round 132 (canvas "Nuvio C: Round 132") ----
-    /** Settings: the rows of a part stand in one panel with lines between them, text one step smaller (Classic style only). */
-    const val SETTINGS_PANELS_132 = true
-    /** Settings: no full stop after the line under a setting. */
-    const val SETTINGS_PLAIN_132 = true
-    /** Settings: the list on the left keeps its light while a section opens, so it no longer flashes. */
-    const val SETTINGS_HOLD_132 = true
-    /** Settings, Usenet: its groups start closed. */
-    const val USENET_CLOSED_132 = true
     /** Home with Featured follows Background mode (Cinematic, Dominant Color): the colours run under the rows and fade into the picture. */
     const val FEATURED_GROUND_132 = true
     /** Details with a background colour: a soft shade behind the ratings, as dark as the picture there needs. */
@@ -2260,8 +2246,10 @@ object NuvioCFeatures {
     const val SPORTS_BOARD_133 = true
     /** Sports: women's football, cricket, rugby, tennis, golf and darts; Filter also chooses the leagues. */
     const val SPORTS_MORE_133 = true
-    /** Settings: official's categories and sections again in our look, with Find a setting on top; five rows moved. Off = the groups of round 131. */
-    const val SETTINGS_ORIGINAL_133 = true
-    /** Hold OK on an episode: the actions in one panel with small pictures, like the other pop-ups. */
-    const val EPISODE_MENU_133 = true
+
+    // ---- round 134: Settings and pop-ups as before round 131 ----
+    /** Pop-ups: the highlighted button or row keeps the width of the others, in every window; it no longer grows past the margins. */
+    const val POPUP_WIDTH_134 = true
+    /** Sports, Focus movement Fixed: the highlighted row always stands at the same height, down to the last one, also with a held key. */
+    const val SPORTS_FIXED_134 = true
 }

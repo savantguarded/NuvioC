@@ -175,10 +175,9 @@ private fun SubtitleFontOption(
             },
         colors = CardDefaults.colors(
             containerColor = if (selected) NuvioTheme.colors.FocusBackground else NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.FocusBackground)
+            focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
-        border = androidx.tv.material3.CardDefaults.border(focusedBorder = androidx.tv.material3.Border(NuvioTheme.focusRing.border(2.dp), shape = com.nuvio.tv.ui.components.WindowShape131)), // [fork] round 131
-        shape = CardDefaults.shape(com.nuvio.tv.ui.components.WindowShape131),
+        shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
         scale = CardDefaults.scale(focusedScale = 1f)
     ) {
         Row(
@@ -231,10 +230,9 @@ private fun SubtitleFontActionCard(
         },
         colors = CardDefaults.colors(
             containerColor = NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.FocusBackground)
+            focusedContainerColor = NuvioTheme.colors.FocusBackground
         ),
-        border = androidx.tv.material3.CardDefaults.border(focusedBorder = androidx.tv.material3.Border(NuvioTheme.focusRing.border(2.dp), shape = com.nuvio.tv.ui.components.WindowShape131)), // [fork] round 131
-        shape = CardDefaults.shape(com.nuvio.tv.ui.components.WindowShape131),
+        shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
         scale = CardDefaults.scale(focusedScale = 1f)
     ) {
         Row(

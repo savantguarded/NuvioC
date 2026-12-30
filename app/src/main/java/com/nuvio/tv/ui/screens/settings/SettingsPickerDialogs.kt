@@ -204,8 +204,8 @@ internal fun ColorSelectionDialog(
                         role = Role.Button
                     },
                     colors = CardDefaults.colors(
-                        containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
-                        focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Primary)
+                        containerColor = NuvioTheme.colors.BackgroundElevated,
+                        focusedContainerColor = NuvioTheme.colors.Primary
                     ),
                     border = CardDefaults.border(
                         focusedBorder = Border(
@@ -213,7 +213,8 @@ internal fun ColorSelectionDialog(
                             shape = RoundedCornerShape(NuvioTheme.radii.sm)
                         )
                     ),
-                    shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm))
+                    shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm)),
+                    scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f))
                 ) {
                     Text(
                         text = "−",
@@ -250,8 +251,8 @@ internal fun ColorSelectionDialog(
                         role = Role.Button
                     },
                     colors = CardDefaults.colors(
-                        containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
-                        focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Primary)
+                        containerColor = NuvioTheme.colors.BackgroundElevated,
+                        focusedContainerColor = NuvioTheme.colors.Primary
                     ),
                     border = CardDefaults.border(
                         focusedBorder = Border(
@@ -259,7 +260,8 @@ internal fun ColorSelectionDialog(
                             shape = RoundedCornerShape(NuvioTheme.radii.sm)
                         )
                     ),
-                    shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm))
+                    shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm)),
+                    scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f))
                 ) {
                     Text(
                         text = "+",
@@ -279,8 +281,8 @@ internal fun ColorSelectionDialog(
                 Card(
                     onClick = onDismiss,
                     colors = CardDefaults.colors(
-                        containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
-                        focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Primary)
+                        containerColor = NuvioTheme.colors.BackgroundElevated,
+                        focusedContainerColor = NuvioTheme.colors.Primary
                     ),
                     border = CardDefaults.border(
                         focusedBorder = Border(
@@ -289,6 +291,7 @@ internal fun ColorSelectionDialog(
                         )
                     ),
                     shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm)),
+                    scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
@@ -304,8 +307,8 @@ internal fun ColorSelectionDialog(
                 Card(
                     onClick = { onColorSelected(currentChipColor.copy(alpha = alphaPercent / 100f)) },
                     colors = CardDefaults.colors(
-                        containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
-                        focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Primary)
+                        containerColor = NuvioTheme.colors.BackgroundElevated,
+                        focusedContainerColor = NuvioTheme.colors.Primary
                     ),
                     border = CardDefaults.border(
                         focusedBorder = Border(
@@ -314,6 +317,7 @@ internal fun ColorSelectionDialog(
                         )
                     ),
                     shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.sm)),
+                    scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(

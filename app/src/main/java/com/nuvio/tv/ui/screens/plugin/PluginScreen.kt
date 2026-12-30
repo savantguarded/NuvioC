@@ -88,7 +88,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.focus.focusRestorer
 import androidx.tv.material3.Border
-import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
+import com.nuvio.tv.ui.components.PopupButton134 as Button // [fork] round 134: keeps its width in pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -872,6 +872,7 @@ private fun ConfirmRepoChangesDialog(
         contentAlignment = Alignment.Center
     ) {
         Surface(
+            scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
             onClick = { },
             modifier = Modifier
                 .width(560.dp)
@@ -986,6 +987,7 @@ private fun ConfirmRepoChangesDialog(
                         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
                     ) {
                         Surface(
+                            scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
                             onClick = onReject,
                             modifier = Modifier.semantics { role = Role.Button },
                             colors = ClickableSurfaceDefaults.colors(
@@ -1019,6 +1021,7 @@ private fun ConfirmRepoChangesDialog(
                         }
 
                         Surface(
+                            scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
                             onClick = onConfirm,
                             modifier = Modifier
                                 .focusRequester(focusRequester)
@@ -1069,6 +1072,7 @@ private fun ConfirmScraperEnableDialog(
         contentAlignment = Alignment.Center
     ) {
         Surface(
+            scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
             onClick = { },
             modifier = Modifier.width(560.dp),
             colors = ClickableSurfaceDefaults.colors(
@@ -1099,6 +1103,7 @@ private fun ConfirmScraperEnableDialog(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)) {
                     Surface(
+                        scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
                         onClick = onDismiss,
                         modifier = Modifier.semantics { role = Role.Button },
                         colors = ClickableSurfaceDefaults.colors(
@@ -1132,6 +1137,7 @@ private fun ConfirmScraperEnableDialog(
                     }
 
                     Surface(
+                        scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
                         onClick = onConfirm,
                         modifier = Modifier
                             .focusRequester(focusRequester)
@@ -1671,6 +1677,7 @@ private fun MessageOverlay(
             val message = successMessage ?: errorMessage ?: ""
 
             Surface(
+                scale = ClickableSurfaceDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.1f)), // [fork] round 134
                 onClick = { },
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = if (isSuccess)

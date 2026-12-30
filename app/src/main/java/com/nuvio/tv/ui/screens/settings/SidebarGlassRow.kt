@@ -35,7 +35,7 @@ internal fun SidebarGlassRow(
     )
 
     SettingsActionRow(
-        title = stringResource(R.string.nuvio_c_glass131), // [fork] round 131: "Glass", it is on the Sidebar page
+        title = stringResource(R.string.layout_modern_sidebar_blur),
         subtitle = stringResource(R.string.layout_modern_sidebar_blur_sub),
         value = options.first { it.value == glass }.title,
         onClick = { showDialog = true }
@@ -43,7 +43,7 @@ internal fun SidebarGlassRow(
 
     if (showDialog) {
         SettingsSingleChoiceDialog(
-            title = stringResource(R.string.nuvio_c_glass131),
+            title = stringResource(R.string.layout_modern_sidebar_blur),
             subtitle = stringResource(R.string.layout_modern_sidebar_blur_sub),
             options = options,
             selectedValue = glass,

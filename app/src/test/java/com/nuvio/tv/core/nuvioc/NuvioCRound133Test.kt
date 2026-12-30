@@ -31,6 +31,13 @@ class NuvioCRound133Test {
     }
 
     @Test
+    fun `fixed in Sports keeps every row at the same height`() {
+        val tops = listOf(25f, 123f, 247f, 345f) // a heading, two rows, a heading, two rows
+        tops.forEach { assertEquals(25f, it - r.standing(it, tops[0]), 0f) }
+        assertEquals(0f, r.standing(0f, 0f), 0f)
+    }
+
+    @Test
     fun `a held key's step fills the time to the next`() {
         assertEquals(180f, r.stepMs(4_000), 0f); assertEquals(86.25f, r.stepMs(75), 0.01f); assertEquals(34f, r.stepMs(3), 0f); assertTrue(r.stepMs(170) <= 180f)
     }

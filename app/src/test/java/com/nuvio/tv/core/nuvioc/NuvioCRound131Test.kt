@@ -67,14 +67,4 @@ class NuvioCRound131Test {
         val back = go(multi, -1, 0)!!
         assertEquals(Zone.DAYS, back.zone); assertEquals(NuvioCLiveNav.FILTER, back.pill)
     }
-
-    @Test
-    fun `find a setting takes the words in any order`() {
-        assertTrue(NuvioCRound131Rules.found("sub sync", "Auto Sync Subtitles"))
-        assertTrue(NuvioCRound131Rules.found("DOLBY", "Dolby Vision Handling"))
-        assertFalse(NuvioCRound131Rules.found("badge x", "Size badges"))
-        assertFalse(NuvioCRound131Rules.found("  ", "Size badges"))
-        assertTrue(NuvioCRound131Rules.stillNew(100, 150, 60))
-        assertFalse(NuvioCRound131Rules.stillNew(100, 160, 60))
-    }
 }

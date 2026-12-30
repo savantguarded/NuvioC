@@ -50,7 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
+import com.nuvio.tv.ui.components.PopupButton134 as Button // [fork] round 134: keeps its width in pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
@@ -701,7 +701,7 @@ private fun TrackingBrandPrimaryButton(
             disabledContainerColor = Color.White.copy(alpha = 0.34f),
             disabledContentColor = Color.White.copy(alpha = 0.7f)
         ),
-        scale = ButtonDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.02f)),
+        scale = ButtonDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.02f)),
         shape = ButtonDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md)),
         contentPadding = PaddingValues(0.dp)
     ) {
@@ -752,7 +752,7 @@ private fun TrackingBrandFooterButton(
             disabledContainerColor = Color.Transparent,
             disabledContentColor = Color.White.copy(alpha = 0.38f)
         ),
-        scale = ButtonDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.02f)),
+        scale = ButtonDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.02f)),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)
     ) {
         Box(

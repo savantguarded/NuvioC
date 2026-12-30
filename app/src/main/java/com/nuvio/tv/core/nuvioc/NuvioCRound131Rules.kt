@@ -46,15 +46,4 @@ object NuvioCRound131Rules {
 
     /** What is still to be taken off when official's own HDR style has already dimmed to [done]: never dimmed twice. */
     fun dimLeft(factor: Float, done: Float): Float = if (done >= 1f) factor else if (done <= factor) 1f else factor / done
-
-    // ---- Settings ----
-
-    /** Is a row still "New"? [seen] = when the update that brought it reached this TV. */
-    fun stillNew(seen: Long, now: Long, forMs: Long): Boolean = now - seen < forMs
-
-    /** Every word of [query] starts a word of [text], in any order: "sub sync" finds "Auto Sync Subtitles". */
-    fun found(query: String, text: String): Boolean {
-        val words = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+"))
-        return query.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.let { asked -> asked.isNotEmpty() && asked.all { q -> words.any { it.startsWith(q) } } }
-    }
 }

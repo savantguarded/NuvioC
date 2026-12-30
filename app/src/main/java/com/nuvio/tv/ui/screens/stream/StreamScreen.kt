@@ -37,7 +37,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
-import com.nuvio.tv.ui.components.windowEdge131
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -1663,8 +1662,7 @@ internal fun PlayerChoiceDialog(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(NuvioTheme.radii.xl))
-                .background(com.nuvio.tv.ui.components.windowGround131(NuvioTheme.colors.BackgroundCard))
-                .then(Modifier.windowEdge131())
+                .background(NuvioTheme.colors.BackgroundCard)
         ) {
             Column(
                 modifier = Modifier
@@ -1693,8 +1691,8 @@ internal fun PlayerChoiceDialog(
                             .focusRequester(focusRequester)
                             .onFocusChanged { internalFocused = it.isFocused },
                         colors = CardDefaults.colors(
-                            containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
-                            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Secondary)
+                            containerColor = NuvioTheme.colors.BackgroundElevated,
+                            focusedContainerColor = NuvioTheme.colors.Secondary
                         ),
                         border = CardDefaults.border(
                             focusedBorder = Border(
@@ -1703,12 +1701,12 @@ internal fun PlayerChoiceDialog(
                             )
                         ),
                         shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md)),
-                        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.05f))
+                        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.05f))
                     ) {
                         Text(
                             text = stringResource(R.string.stream_player_internal),
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (internalFocused) com.nuvio.tv.ui.components.windowInk131(NuvioTheme.colors.OnSecondary) else NuvioTheme.colors.TextPrimary,
+                            color = if (internalFocused) NuvioTheme.colors.OnSecondary else NuvioTheme.colors.TextPrimary,
                             modifier = Modifier
                                 .padding(horizontal = NuvioTheme.spacing.lg, vertical = 14.dp)
                                 .fillMaxWidth(),
@@ -1723,8 +1721,8 @@ internal fun PlayerChoiceDialog(
                             .weight(1f)
                             .onFocusChanged { externalFocused = it.isFocused },
                         colors = CardDefaults.colors(
-                            containerColor = com.nuvio.tv.ui.components.windowRow131(NuvioTheme.colors.BackgroundElevated),
-                            focusedContainerColor = com.nuvio.tv.ui.components.windowFocus131(NuvioTheme.colors.Secondary)
+                            containerColor = NuvioTheme.colors.BackgroundElevated,
+                            focusedContainerColor = NuvioTheme.colors.Secondary
                         ),
                         border = CardDefaults.border(
                             focusedBorder = Border(
@@ -1733,12 +1731,12 @@ internal fun PlayerChoiceDialog(
                             )
                         ),
                         shape = CardDefaults.shape(shape = RoundedCornerShape(NuvioTheme.radii.md)),
-                        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.05f))
+                        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.popupGrow134(1.05f))
                     ) {
                         Text(
                             text = stringResource(R.string.stream_player_external),
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (externalFocused) com.nuvio.tv.ui.components.windowInk131(NuvioTheme.colors.OnSecondary) else NuvioTheme.colors.TextPrimary,
+                            color = if (externalFocused) NuvioTheme.colors.OnSecondary else NuvioTheme.colors.TextPrimary,
                             modifier = Modifier
                                 .padding(horizontal = NuvioTheme.spacing.lg, vertical = 14.dp)
                                 .fillMaxWidth(),

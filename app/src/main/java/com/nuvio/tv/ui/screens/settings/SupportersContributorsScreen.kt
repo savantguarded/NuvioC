@@ -63,7 +63,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.tv.material3.Border
-import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
+import com.nuvio.tv.ui.components.PopupButton134 as Button // [fork] round 134: keeps its width in pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
@@ -659,7 +659,7 @@ private fun SupporterCard(
             )
         ),
         shape = CardDefaults.shape(RoundedCornerShape(22.dp)),
-        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.02f), pressedScale = 1f)
+        scale = CardDefaults.scale(focusedScale = 1.02f, pressedScale = 1f)
     ) {
         Row(
             modifier = Modifier
@@ -747,7 +747,7 @@ private fun SponsorCard(
             )
         ),
         shape = CardDefaults.shape(RoundedCornerShape(22.dp)),
-        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.02f), pressedScale = 1f)
+        scale = CardDefaults.scale(focusedScale = 1.02f, pressedScale = 1f)
     ) {
         Row(
             modifier = Modifier
@@ -816,7 +816,7 @@ private fun ContributorCard(
             )
         ),
         shape = CardDefaults.shape(RoundedCornerShape(22.dp)),
-        scale = CardDefaults.scale(focusedScale = com.nuvio.tv.ui.components.windowGrow131(1.02f), pressedScale = 1f)
+        scale = CardDefaults.scale(focusedScale = 1.02f, pressedScale = 1f)
     ) {
         Row(
             modifier = Modifier

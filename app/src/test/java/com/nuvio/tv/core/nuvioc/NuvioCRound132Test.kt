@@ -17,18 +17,6 @@ class NuvioCRound132Test {
     private fun go(p: Pos, dx: Int, dy: Int, held: Boolean = false) = NuvioCLiveNav.move(p, page, dx, dy, held)
 
     @Test
-    fun `rows close together share a panel`() {
-        val rows = listOf(100f to 140f, 0f to 40f, 48f to 90f, 200f to 200f)
-        assertEquals(listOf(listOf(0f to 40f, 48f to 90f), listOf(100f to 140f)), r.panels(rows, 8f))
-        assertTrue(r.panels(emptyList(), 8f).isEmpty())
-    }
-
-    @Test
-    fun `one full stop goes, dots that mean more stay`() {
-        assertEquals("Plays by itself", r.noStop("Plays by itself.")); assertEquals("Wait...", r.noStop("Wait...")); assertEquals("Off", r.noStop("Off"))
-    }
-
-    @Test
     fun `the corner is as dark as the picture needs`() {
         assertEquals(0f, r.shade(0.05f), 0.001f); assertEquals(0.78f, r.shade(1f), 0.001f); assertTrue(r.shade(0.3f) in 0.1f..0.6f)
         val w = 160; val h = 90

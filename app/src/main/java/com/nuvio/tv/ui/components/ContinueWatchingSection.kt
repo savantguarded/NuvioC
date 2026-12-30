@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.tv.material3.Border
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
-import com.nuvio.tv.ui.components.WindowButton131 as Button // [fork] round 131: one look inside pop-ups
+import com.nuvio.tv.ui.components.PopupButton134 as Button // [fork] round 134: keeps its width in pop-ups
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
 import com.nuvio.tv.ui.screens.home.ContinueWatchingItem
@@ -1207,7 +1207,7 @@ fun ContinueWatchingOptionsDialog(
     NuvioDialog(
         onDismiss = onDismiss,
         title = title,
-        subtitle = if (com.nuvio.tv.NuvioCFeatures.WINDOWS_131) nuvioCMenuLine131(item) ?: stringResource(R.string.cw_dialog_subtitle) else stringResource(R.string.cw_dialog_subtitle) // [fork] round 131: which one, not what to do
+        subtitle = stringResource(R.string.cw_dialog_subtitle)
     ) {
         Button(
             onClick = onDetails,
@@ -1219,7 +1219,7 @@ fun ContinueWatchingOptionsDialog(
                 contentColor = NuvioTheme.colors.TextPrimary
             )
         ) {
-            com.nuvio.tv.ui.components.MenuIcon131(com.nuvio.tv.ui.components.MenuIcons131.info); Text(stringResource(R.string.cw_action_go_to_details))
+            Text(stringResource(R.string.cw_action_go_to_details))
         }
 
         if (showPlayManually && isPlayEnabled) {
@@ -1231,7 +1231,7 @@ fun ContinueWatchingOptionsDialog(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                com.nuvio.tv.ui.components.MenuIcon131(com.nuvio.tv.ui.components.MenuIcons131.list); Text(stringResource(R.string.play_manually))
+                Text(stringResource(R.string.play_manually))
             }
         }
 
@@ -1244,7 +1244,7 @@ fun ContinueWatchingOptionsDialog(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                com.nuvio.tv.ui.components.MenuIcon131(com.nuvio.tv.ui.components.MenuIcons131.again); Text(stringResource(R.string.cw_action_start_from_beginning))
+                Text(stringResource(R.string.cw_action_start_from_beginning))
             }
         }
 
@@ -1257,7 +1257,7 @@ fun ContinueWatchingOptionsDialog(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                com.nuvio.tv.ui.components.MenuIcon131(com.nuvio.tv.ui.components.MenuIcons131.check); Text(stringResource(R.string.hero_mark_watched))
+                Text(stringResource(R.string.hero_mark_watched))
             }
         }
 
@@ -1270,7 +1270,7 @@ fun ContinueWatchingOptionsDialog(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                com.nuvio.tv.ui.components.MenuIcon131(com.nuvio.tv.ui.components.MenuIcons131.hide); Text(stringResource(R.string.calendar_coming_up_hide))
+                Text(stringResource(R.string.calendar_coming_up_hide))
             }
         }
 
@@ -1283,19 +1283,10 @@ fun ContinueWatchingOptionsDialog(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                com.nuvio.tv.ui.components.MenuIcon131(com.nuvio.tv.ui.components.MenuIcons131.remove); Text(stringResource(R.string.cw_action_remove))
+                Text(stringResource(R.string.cw_action_remove))
             }
         }
     }
-}
-
-/** [fork] round 131: "Movie, 1h 21m left" or "S1 E5, 12m left" under the title of the menu. */
-@Composable
-private fun nuvioCMenuLine131(item: ContinueWatchingItem): String? {
-    val progress = (item as? ContinueWatchingItem.InProgress)?.progress ?: return null
-    val what = if (progress.season != null && progress.episode != null) "S${progress.season} E${progress.episode}" else if (progress.contentType == "movie") "Movie" else return null
-    val left = progress.duration - progress.position
-    return if (progress.duration <= 0 || left <= 0) what else what + ", " + formatRemainingTime(left, stringResource(R.string.cw_hours_min_left), stringResource(R.string.cw_min_left), stringResource(R.string.cw_almost_done))
 }
 
 private fun isSelectKey(keyCode: Int): Boolean {

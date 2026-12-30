@@ -2,11 +2,12 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-30. Round 133 (original Settings menu in our look, Live TV in one page, smoother Featured and Sports, more sports) is the newest build. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-30. Round 134 (Settings and pop-ups back to how they were before round 131, pop-up highlight width, Sports on Fixed) is the newest build. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): 7 switches ending in `_133`, tests `NuvioCRound133Test.kt`, `NuvioCSettingsOriginal133Test.kt`. Owner disliked the new Settings groups and the Sports page of its own: both off behind switches. Owner's rule: Diagnostics shows official's lines only, add none. Featured's torn logo: round 132 had taken the carousel's own ground away; cause read in code, not measured. Darts comes from TheSportsDB's free key: the day's session, no time or scores. Tennis scores not seen live.
-- Round 132: `_132` switches. Settings wording: official's rows in `scripts/nuvio-c-settings-words.txt` (run `scripts/nuvio-c-wording.py`), ours in `strings_nuvio_c*.xml`; no full stop after a line. More, Info and Queue are drawn in the player, no windows.
+- Round 134: the owner did not like the Settings and pop-up overhaul of rounds 131 to 133. Settings files, wording and reorder lists are those of commit `5b50bf4`, the code of the overhaul is gone (in git before this round). Don't bring it back unasked. Kept on purpose: the Background mode row, Diagnostics without our lines, Sign Out not growing, player windows (`PLAYER_WINDOWS_132`). Pop-ups: nothing highlighted grows (`POPUP_WIDTH_134`). Sports, Fixed: cause found by reading (`SPORTS_FIXED_134`), not seen on a TV.
+- Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): switches ending in `_133`, tests `NuvioCRound133Test.kt`. Owner disliked the Sports page of its own: off behind `LIVE_TABS_133`. Owner's rule: Diagnostics shows official's lines only, add none. Featured's torn logo: round 132 had taken the carousel's own ground away; cause read in code, not measured. Darts comes from TheSportsDB's free key: the day's session, no time or scores. Tennis scores not seen live.
+- Round 132: `_132` switches. More, Info and Queue are drawn in the player, no windows.
 - Round 131: beta.11 merged. Official's Background Mode and sidebar glass are in, defaults keep our look. The library mark looks at every connected list on the details page only.
 - Round 130 (no canvas; project doc `seek-pictures-ahead-plan`): 5 switches ending in `_130`, tests `NuvioCRound130Test.kt`. Owner's limit for seek pictures: nothing made while a film plays, playback never slowed. Details buttons: causes found by reading (late buttons pushing each other, icons read after the first frame), not seen on a TV.
 - Round 129 (canvas "Nuvio C: Round 129"): 13 switches ending in `_129`, tests `NuvioCRound129Test.kt`. Handpicked with three titles: two faults found by reading (watched picks not replaced; facts of one profile's picks thrown out by another's build), which one hit the owner not known. Live TV's last picture: the decoder is kept over a stall (`setForegroundMode`); after an error it goes, so the TCL may still turn black. NEVER copy the video picture (PixelCopy): it froze this TV in round 82.
@@ -16,7 +17,7 @@ Updated: 2026-12-30. Round 133 (original Settings menu in our look, Live TV in o
 - Keep `NOTICE.md` (credits the licences need).
 - Largest screen function 9,493 of Android's 10,000 (details package): new code there goes in its own part.
 - Round 116, causes NOT PROVEN: the skipped first source, the pause after a few seconds.
-- Branch `nuvio-c` = official `1.2.0-beta.11` (merged 2026-12-29) + every fork round through 133.
+- Branch `nuvio-c` = official `1.2.0-beta.11` (merged 2026-12-29) + every fork round through 134.
 - Older rounds: switches end in the round's number, each with what it does in `NuvioCFeatures.kt`; rules and tests `NuvioCRound<number>*`.
 - Prism is called Modern on screen; official's Modern sidebar code stays, unreachable.
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Rerun.
@@ -28,12 +29,12 @@ Updated: 2026-12-30. Round 133 (original Settings menu in our look, Live TV in o
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut.
 
-## Still to check on the TV (round 133)
+## Still to check on the TV (rounds 133 and 134)
+- Settings looks and reads as before round 131. Pop-ups: hold OK on Continue Watching, a poster, an episode; Live TV menus; confirmations: the highlight is as wide as the other buttons.
+- Sports on Fixed: the highlighted row stands still down to the last one, also with a held key, nothing cut above it; on Gliding the ring travels.
 - Featured with Cinematic and Dominant Color: Down to Continue Watching and back, no tear or show-through; Normal as before.
-- Settings: 12 categories and Find fit; every category's panels and rings, sections open and close, the five moved rows, Find to a row far down; Sign Out not cut.
 - Live TV: tabs only on OK, Today / Filter between them and Multiview, Left to the sidebar, Back; Open on; the player's Guide button.
 - Held keys in Channels, Guide, Sports, the player's lists, on Fixed and on Gliding. Sports: opens at once, nothing jumps; each new sport; Filter, Sports and leagues.
-- Hold OK on an episode (details and player): panel, rating page, Left to the text.
 - Rounds 131 and 132, still open: beta.11 details colours and glass, first add-on subtitle, HDR dim, player's More / Info / Queue and focus after, seek bar, ratings on bright pictures.
 
 ## Still to check on the TV (earlier builds: see this file at the commit)
