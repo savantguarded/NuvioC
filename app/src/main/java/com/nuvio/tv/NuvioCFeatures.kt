@@ -2270,8 +2270,8 @@ object NuvioCFeatures {
     // ---- round 137 ----
     /** Featured to Continue Watching and back, on every background: the rows' picture and colours stand still and fade in, no line crosses the screen; Normal fades as one picture too. */
     const val FEATURED_STILL_137 = true
-    /** With a Seekr key the seek picture is 240 x 135 instead of 320 x 180: Seekr's pictures are softer. */
-    const val SEEKR_SIZE_137 = true
+    /** The seek picture is 240 x 135 instead of 320 x 180, wherever it comes from (Seekr's are softer). One size always: owner's rule. */
+    const val SEEK_SIZE_137 = true
     /** Continue Watching: while the first card has the focus the row stands at its beginning, also when playback just moved the card there. */
     const val CW_FIRST_137 = true
 }

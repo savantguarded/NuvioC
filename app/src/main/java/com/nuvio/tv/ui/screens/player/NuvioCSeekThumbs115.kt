@@ -242,8 +242,8 @@ internal fun NuvioCSeekThumbHost(
             val image = if (pending == null || thumbs.picture != null) last?.image else null // never one from an earlier hold
             // round 118: the film's own shape from the first moment: the file's index, else the player, else 16:9
             val ratio = if (fast) thumbs.shape ?: NuvioCRound118Rules.ratio(viewModel.controller.currentVideoWidth, viewModel.controller.currentVideoHeight) else null
-            // round 137: with a Seekr key smaller, whichever source a picture is from, so the box never changes size
-            val tall = if (NuvioCFeatures.SEEK_OK_117) com.nuvio.tv.core.nuvioc.NuvioCRound137Rules.seekPictureHeight(NuvioCFeatures.SEEKR_SIZE_137 && seekrKey.isNotEmpty()).dp else 135.dp
+            // round 137: one size, whichever source a picture is from
+            val tall = if (NuvioCFeatures.SEEK_SIZE_137) com.nuvio.tv.core.nuvioc.NuvioCRound137Rules.SEEK_PICTURE_HEIGHT.dp else if (NuvioCFeatures.SEEK_OK_117) 180.dp else 135.dp
             Box(Modifier.fillMaxSize()) {
                 val shape = RoundedCornerShape(10.dp)
                 Box(

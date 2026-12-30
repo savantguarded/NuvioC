@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-31. Round 136 (seek pictures from Seekr) came before; round 137 is the newest build. The full suite has 12 failures in official's own tests; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-31. Round 136 (seek pictures from Seekr) is the newest build; round 137 is in the code, NOT released: waits for the owner's go. The full suite has 12 failures in official's own tests; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
 - Round 137 (switches ending in `_137`, tests `NuvioCRound137Test.kt`). Seekr's logo in Integrations is cut from the owner's picture. Line between Featured and the rows: it was the upper edge of the rows page, whose picture rose with it; it stands still now. Normal fades as one picture too. Continue Watching left scrolled after playback: cause not found by reading, `CW_FIRST_137` corrects the row whatever the cause.
@@ -32,7 +32,7 @@ Updated: 2026-12-31. Round 136 (seek pictures from Seekr) came before; round 137
 ## Still to check on the TV (round 137)
 - Featured, Down and Up again, on Normal, Cinematic and Dominant Color: no line across the screen, no dip to black, smooth.
 - Continue Watching: play the third or last card, come back, on Fixed and Gliding: first card in full view; Left / Right quickly afterwards.
-- Seek picture with a Seekr key: 240 x 135, one size for the whole film.
+- Seek picture: 240 x 135 always, with and without a Seekr key.
 
 ## Still to check on the TV (round 136)
 - Integrations, Seekr: key by phone and typed, a wrong key refused, another profile without it. Hold Left / Right: first picture, sharpness, no bars, the right scene after OK; a film Seekr doesn't have; a torrent; network off.

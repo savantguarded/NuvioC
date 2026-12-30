@@ -11,6 +11,6 @@ object NuvioCRound137Rules {
     /** CW_FIRST_137: the first card has the focus but the row does not stand at its beginning. */
     fun offStart(firstVisible: Int, offset: Int): Boolean = firstVisible > 0 || offset > 0
 
-    /** SEEKR_SIZE_137: height of a seek picture in dp. Seekr's are 320 x 180, so with a key every picture is smaller; one size for the whole film. */
-    fun seekPictureHeight(withSeekr: Boolean): Int = if (withSeekr) 135 else 180
+    /** SEEK_SIZE_137: height of a seek picture in dp, the same for every source, with or without a Seekr key. */
+    const val SEEK_PICTURE_HEIGHT = 135
 }

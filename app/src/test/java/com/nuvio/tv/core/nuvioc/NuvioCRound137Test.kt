@@ -28,10 +28,4 @@ class NuvioCRound137Test {
         assertTrue(NuvioCRound137Rules.offStart(0, 30))
         assertTrue(NuvioCRound137Rules.offStart(1, 0))
     }
-
-    @Test
-    fun picturesAreSmallerWithSeekr() {
-        assertEquals(135, NuvioCRound137Rules.seekPictureHeight(true))
-        assertEquals(180, NuvioCRound137Rules.seekPictureHeight(false))
-    }
 }
