@@ -144,10 +144,10 @@ internal fun rememberNuvioCGlide106(steady: Boolean = false, upDown: Boolean = f
 }
 
 /** The ring of a card whose artwork has text under it (Continue Watching), drawn outside the artwork's clip so it can travel. */
-internal fun Modifier.nuvioCGlideRing106(glide: NuvioCGlide106, focused: Boolean, border: androidx.compose.foundation.BorderStroke, shape: Shape): Modifier =
+internal fun Modifier.nuvioCGlideRing106(glide: NuvioCGlide106, focused: Boolean, border: androidx.compose.foundation.BorderStroke, shape: Shape, poster: androidx.compose.ui.unit.Dp? = null): Modifier = // [poster] round 134: the poster ring, moved in by that much
     if (!focused) this else drawWithContent {
         drawContent()
-        glidingRing(glide, border, shape)
+        glidingRing(glide, border, shape, poster)
     }
 
 /**
@@ -178,7 +178,8 @@ internal fun Modifier.nuvioCRingOutside112(border: androidx.compose.foundation.B
         }
 }
 
-private fun DrawScope.glidingRing(glide: NuvioCGlide106, border: androidx.compose.foundation.BorderStroke, shape: Shape) {
+private fun DrawScope.glidingRing(glide: NuvioCGlide106, border: androidx.compose.foundation.BorderStroke, shape: Shape, poster: androidx.compose.ui.unit.Dp? = null) {
+    if (poster != null && NuvioCFeatures.POSTER_RING_134) { translate(glide.offsetX(), glide.offsetY()) { posterRing134(shape, border.brush, inward = poster) }; return }
     val stroke = border.width.toPx()
     val outline = shape.createOutline(Size((size.width - stroke).coerceAtLeast(0f), (size.height - stroke).coerceAtLeast(0f)), layoutDirection, this)
     translate(glide.offsetX() + stroke / 2f, glide.offsetY() + stroke / 2f) { drawOutline(outline, border.brush, style = Stroke(stroke)) }
@@ -250,7 +251,7 @@ internal val nuvioCGlideCards108: Boolean
 
 /** Goes first on such a card: reports where focus landed and draws the ring on its way there. Nothing outside a gliding row. */
 @Composable
-internal fun Modifier.nuvioCGlideCard108(border: androidx.compose.foundation.BorderStroke, shape: Shape, glow: Boolean = false): Modifier {
+internal fun Modifier.nuvioCGlideCard108(border: androidx.compose.foundation.BorderStroke, shape: Shape, glow: Boolean = false, poster: androidx.compose.ui.unit.Dp? = null): Modifier {
     val glide = LocalNuvioCGlide106.current
     val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusRing
     val halo = glow && NuvioCFeatures.GLOW_MORE_119 && NuvioCFeatures.POSTER_GLOW
@@ -272,8 +273,8 @@ internal fun Modifier.nuvioCGlideCard108(border: androidx.compose.foundation.Bor
             if (NuvioCFeatures.GLIDE_STEADY_110) Modifier.drawWithContent {
                 if (focused.value && halo) nuvioCDrawGlow119(shape.createOutline(Size(glide.width(size.width), size.height), layoutDirection, this), paint, glide.offsetX(), glide.offsetY()) // [fork] round 119
                 drawContent()
-                if (focused.value) glidingRing(glide, border, shape)
-            } else Modifier.nuvioCGlideRing106(glide, focused.value, border, shape)
+                if (focused.value) glidingRing(glide, border, shape, poster)
+            } else Modifier.nuvioCGlideRing106(glide, focused.value, border, shape, poster)
         )
 }
 

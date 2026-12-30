@@ -777,10 +777,12 @@ fun ContinueWatchingCard(
                             Modifier
                         }
                     )
-                    .then(if (nuvioCGlide != null && textBelowArtwork) Modifier.nuvioCGlideRing106(nuvioCGlide, isFocused, NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), cwClipShape) else Modifier) // [fork] round 106
+                    .then(if (nuvioCGlide != null && textBelowArtwork) Modifier.nuvioCGlideRing106(nuvioCGlide, isFocused, NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), cwClipShape, poster = POSTER_INWARD_134)
+                        else if (com.nuvio.tv.NuvioCFeatures.POSTER_RING_134 && textBelowArtwork && isFocused) Modifier.nuvioCPosterRing134(cwClipShape, NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs)) // [fork] round 134
+                        else Modifier) // [fork] round 106
                     .clip(cwClipShape)
                     .then(
-                        if (textBelowArtwork && isFocused && nuvioCGlide == null) {
+                        if (textBelowArtwork && isFocused && nuvioCGlide == null && !com.nuvio.tv.NuvioCFeatures.POSTER_RING_134) {
                             Modifier.border(
                                 border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs),
                                 shape = cwClipShape

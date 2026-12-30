@@ -684,6 +684,7 @@ private class LightweightCardVisualNode(
     private fun DrawScope.drawGlidingBorder(x: Float, width: Float) {
         val border = focusedBorder
         val borderShape = if (border.shape == DefaultBorderShape) shape else border.shape
+        if (com.nuvio.tv.NuvioCFeatures.POSTER_RING_134 && border.inset == 0.dp) { translate(left = x) { posterRing134(borderShape, border.border.brush, width) }; return } // [fork] round 134
         val out = border.inset.toPx()
         translate(left = x - out, top = -out) {
             drawOutline(
@@ -715,6 +716,7 @@ private class LightweightCardVisualNode(
     private fun DrawScope.drawBorderOutline() {
         val border = focusedBorder
         val borderShape = if (border.shape == DefaultBorderShape) shape else border.shape
+        if (com.nuvio.tv.NuvioCFeatures.POSTER_RING_134 && border.inset == 0.dp) { posterRing134(borderShape, border.border.brush); return } // [fork] round 134
         val strokeWidthPx = border.border.width.toPx()
         val outlineStroke = borderStroke?.takeIf { it.width == strokeWidthPx }
             ?: Stroke(width = strokeWidthPx, cap = StrokeCap.Round).also { borderStroke = it }

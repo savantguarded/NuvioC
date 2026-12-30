@@ -2254,4 +2254,6 @@ object NuvioCFeatures {
     const val SPORTS_FIXED_134 = true
     /** Featured to Continue Watching with a background colour: the carousel fades as one finished picture and its foot melts away, so no hard edge shows on the way. */
     const val FEATURED_WHOLE_134 = true
+    /** The highlighted poster: ring 3 wide with a thin dark line between it and the picture (rows, grids, Continue Watching, episodes); nothing grows. */
+    const val POSTER_RING_134 = true
 }

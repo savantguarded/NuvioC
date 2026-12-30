@@ -538,7 +538,7 @@ fun CatalogRowSection(
                         ),
                         border = CardDefaults.border(
                             focusedBorder = Border(
-                                border = NuvioTheme.focusRing.border(posterCardStyle.focusedBorderWidth),
+                                border = NuvioTheme.focusRing.border(com.nuvio.tv.ui.components.posterRingWidth134(posterCardStyle.focusedBorderWidth)), // [fork] round 134
                                 shape = seeAllCardShape
                             )
                         ),

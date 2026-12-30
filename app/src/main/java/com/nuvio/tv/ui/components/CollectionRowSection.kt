@@ -274,7 +274,7 @@ private fun FolderCard(
 
     Card(
         onClick = onClick,
-        modifier = Modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(posterCardStyle.focusedBorderWidth), shape).then(modifier) // [fork] round 132
+        modifier = Modifier.nuvioCGlideCard108(NuvioTheme.focusRing.border(posterCardStyle.focusedBorderWidth), shape, poster = 0.dp).then(modifier) // [fork] round 132
             .width(tileWidth)
             .height(tileHeight)
             .focusRequester(focusRequester)
@@ -289,7 +289,7 @@ private fun FolderCard(
         ),
         border = CardDefaults.border(
             focusedBorder = if (nuvioCGlideCards108) Border.None else Border( // [fork] round 132
-                border = NuvioTheme.focusRing.border(posterCardStyle.focusedBorderWidth),
+                border = NuvioTheme.focusRing.border(com.nuvio.tv.ui.components.posterRingWidth134(posterCardStyle.focusedBorderWidth)), // [fork] round 134
                 shape = shape
             )
         ),

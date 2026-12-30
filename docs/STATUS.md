@@ -6,7 +6,7 @@ Updated: 2026-12-30. Round 134 (Settings and pop-ups back to how they were befor
 
 ## Where things stand
 - Round 134: the owner did not like the Settings and pop-up overhaul of rounds 131 to 133. Settings files, wording and reorder lists are those of commit `5b50bf4`, the code of the overhaul is gone (in git before this round). Don't bring it back unasked. Kept on purpose: the Background mode row, Diagnostics without our lines, Sign Out not growing, player windows (`PLAYER_WINDOWS_132`). Pop-ups: nothing highlighted grows (`POPUP_WIDTH_134`). Sports, Fixed: cause found by reading (`SPORTS_FIXED_134`), not seen on a TV.
-- Round 134, Featured to Continue Watching with a background colour: the owner's photo showed an upright edge at 9% of the width, where the picture begins, because layers were faded one by one (`FEATURED_WHOLE_134`, `ui/screens/home/NuvioCWhole134.kt`). Normal is untouched. Poster highlight (thicker ring with a dark line inside): proposed, waiting for the owner.
+- Round 134, Featured to Continue Watching with a background colour: the owner's photo showed an upright edge at 9% of the width, where the picture begins, because layers were faded one by one (`FEATURED_WHOLE_134`, `ui/screens/home/NuvioCWhole134.kt`). Normal is untouched. Poster highlight: ring 3 with a dark line inside (`POSTER_RING_134`); 2.5 if the owner finds it heavy.
 - Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): switches ending in `_133`, tests `NuvioCRound133Test.kt`. Owner disliked the Sports page of its own: off behind `LIVE_TABS_133`. Owner's rule: Diagnostics shows official's lines only, add none. Featured's torn logo: round 132 had taken the carousel's own ground away; cause read in code, not measured. Darts comes from TheSportsDB's free key: the day's session, no time or scores. Tennis scores not seen live.
 - Round 132: `_132` switches. More, Info and Queue are drawn in the player, no windows.
 - Round 131: beta.11 merged. Official's Background Mode and sidebar glass are in, defaults keep our look. The library mark looks at every connected list on the details page only.
@@ -32,6 +32,7 @@ Updated: 2026-12-30. Round 134 (Settings and pop-ups back to how they were befor
 
 ## Still to check on the TV (rounds 133 and 134)
 - Featured, Cinematic and Dominant Color: Down and Up again, no upright edge near the left and none at the foot, still smooth.
+- Poster ring on Home, See all, Library, Search, Continue Watching, episodes, Fixed and Gliding: clear, not cut at the first card or top row.
 - Settings looks and reads as before round 131. Pop-ups: hold OK on Continue Watching, a poster, an episode; Live TV menus; confirmations: the highlight is as wide as the other buttons.
 - Sports on Fixed: the highlighted row stands still down to the last one, also with a held key, nothing cut above it; on Gliding the ring travels.
 - Featured with Cinematic and Dominant Color: Down to Continue Watching and back, no tear or show-through; Normal as before.
@@ -41,9 +42,7 @@ Updated: 2026-12-30. Round 134 (Settings and pop-ups back to how they were befor
 
 ## Still to check on the TV (earlier builds: see this file at the commit)
 - Round 132: `0e057d7`. Round 130: `b6e4f7c`. Rounds 128 and 129: `d5a427b`. Rounds 125 and 126: `86f6715`. Round 124: `012b795`. Round 123: `28645b1`. Round 122: `65cd0e0`. Round 121: `34fde22`. Round 120: `1eea0e7`. Round 119, beta.10: `7ad0cbb`. Rounds 112 to 118: `4c851cd`.
-- Rounds 109 to 111: see this file at commit `59d0f77`. Rounds 107 and 108: at `8b0605d`.
 - Rounds 104 to 106 and beta.9: see this file at commit `d5b60db`. DV Profile 7 remuxes on Auto are the riskiest.
-- Rounds 97 to 103: at `5a4dc46`. Rounds 88 to 95: at `fb76fcb`. Rounds 115 to 117 in full: at `7050d6a`.
 
 ## Open ideas (not approved)
 - Home rows editor (rename, shape, ranked rows, moving fixed rows): parked 2026-12-23, project doc `round113-plan`.
