@@ -1494,6 +1494,7 @@ private fun ModernCarouselCard(
             containerColor = backgroundCardColor,
             focusedBorder = focusedBorder,
             focusedGlow = nuvioCFocusGlow, // [fork]
+            focusedScale = com.nuvio.tv.ui.components.POSTER_GROW, // [fork] round 135
             suppressFocusChrome = isFastScrollingState,
             contentModifier = cardDepthModifier
         ) {

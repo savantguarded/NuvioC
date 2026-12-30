@@ -1236,6 +1236,7 @@ private fun EpisodeCard(
                     down = downFocusRequester
                 }
             },
+        focusedScale = com.nuvio.tv.ui.components.POSTER_GROW, // [fork] round 135
         shape = shape,
         containerColor = Color.Transparent,
         focusedBorder = Border(

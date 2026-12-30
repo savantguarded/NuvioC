@@ -119,7 +119,7 @@ internal fun NuvioCConciergeRows110(
             wide = NuvioCCardSize.modernLandscapeBase(look.posterCardWidthDp).dp * 1.24f * 1.34f,
             poster = PosterCardStyle(
                 width = look.posterCardWidthDp.dp * 0.84f * 1.08f, height = look.posterCardHeightDp.dp * 0.84f * 1.08f, cornerRadius = corner,
-                focusedBorderWidth = PosterCardDefaults.Style.focusedBorderWidth, focusedScale = 1f
+                focusedBorderWidth = PosterCardDefaults.Style.focusedBorderWidth, focusedScale = com.nuvio.tv.ui.components.POSTER_GROW
             ),
             corner = corner
         )

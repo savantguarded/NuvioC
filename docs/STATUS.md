@@ -2,7 +2,7 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2026-12-30. Round 135 (Featured and Continue Watching texts take turns, poster ring without its dark line) is the newest build. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2026-12-30. Round 135 (Featured texts take turns, poster highlight) is the newest build. The full test suite has 12 failures in official's tests that no fork file touches; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
 - Round 134: the owner did not like the Settings and pop-up overhaul of rounds 131 to 133. Settings files, wording and reorder lists are those of commit `5b50bf4`, the code of the overhaul is gone (in git before this round). Don't bring it back unasked. Kept on purpose: the Background mode row, Diagnostics without our lines, Sign Out not growing, player windows (`PLAYER_WINDOWS_132`). Pop-ups: nothing highlighted grows (`POPUP_WIDTH_134`). Sports, Fixed: cause found by reading (`SPORTS_FIXED_134`), not seen on a TV.
@@ -32,7 +32,7 @@ Updated: 2026-12-30. Round 135 (Featured and Continue Watching texts take turns,
 
 ## Still to check on the TV (rounds 133 and 134)
 - Featured, Cinematic and Dominant Color: Down and Up again, no edge at the left or foot, never two logos at once (`FEATURED_TURNS_135`), smooth.
-- Poster ring on Home, See all, Library, Search, Continue Watching, episodes, Fixed and Gliding: clear, not cut at the first card or top row.
+- Poster ring and its 2% growth (`POSTER_GROW_135`), also with a held key, on Home, See all, Library, Search, Continue Watching, episodes, Fixed and Gliding: clear, not cut at the first card or top row.
 - Settings looks and reads as before round 131. Pop-ups: hold OK on Continue Watching, a poster, an episode; Live TV menus; confirmations: the highlight is as wide as the other buttons.
 - Sports on Fixed: the highlighted row stands still down to the last one, also with a held key, nothing cut above it; on Gliding the ring travels.
 - Featured with Cinematic and Dominant Color: Down to Continue Watching and back, no tear or show-through; Normal as before.

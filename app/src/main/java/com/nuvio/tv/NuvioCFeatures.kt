@@ -2260,4 +2260,6 @@ object NuvioCFeatures {
     // ---- round 135 ----
     /** Featured to Continue Watching and back: the logo and text of one are gone before those of the other come, on every background. */
     const val FEATURED_TURNS_135 = true
+    /** The highlighted poster grows by 2 percent on Home, Continue Watching, Concierge and episodes too, as in More like this. */
+    const val POSTER_GROW_135 = true
 }
