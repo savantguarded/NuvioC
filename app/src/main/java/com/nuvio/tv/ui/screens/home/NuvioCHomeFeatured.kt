@@ -1178,7 +1178,7 @@ private fun NuvioCFeaturedHome(
                     ratingsPending = { id -> coldStart && wantRatings && id !in ratingsDone },
                     editions = nuvioCEditions,
                     ground = nuvioCGround,
-                    footGone = if (nuvioCWhole134) ({ (progress.value / 0.15f).coerceIn(0f, 1f) }) else null,
+                    footGone = if (nuvioCWhole134) ({ if (com.nuvio.tv.NuvioCFeatures.FEATURED_STILL_137) com.nuvio.tv.core.nuvioc.NuvioCRound137Rules.foot(progress.value) else (progress.value / 0.15f).coerceIn(0f, 1f) }) else null,
                     footInset = nuvioCInset,
                     textAlpha = { if (com.nuvio.tv.NuvioCFeatures.FEATURED_TURNS_135) com.nuvio.tv.core.nuvioc.NuvioCRound135Rules.leaving(progress.value) else if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B && !com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) (1f - progress.value / 0.4f).coerceIn(0f, 1f) else 1f }
                 ) else if (!com.nuvio.tv.NuvioCFeatures.FEATURED_ROWS_LIGHT || shown || sliding) NuvioCFeaturedSlide(

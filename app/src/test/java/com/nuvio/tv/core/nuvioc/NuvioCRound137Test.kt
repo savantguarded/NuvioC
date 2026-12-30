@@ -23,6 +23,21 @@ class NuvioCRound137Test {
     }
 
     @Test
+    fun theFootIsWholeAtRestAndOnlyGoneWithTheText() {
+        assertEquals(1f, NuvioCRound137Rules.footFrom(NuvioCRound137Rules.foot(0f)), 0f)
+        assertEquals(0.66f, NuvioCRound137Rules.footFrom(NuvioCRound137Rules.foot(0.35f)), 0.001f)
+        assertEquals(0f, NuvioCRound135Rules.leaving(0.35f), 0.001f)
+    }
+
+    @Test
+    fun theTwoLogosAreNeverUpTogether() {
+        for (step in 0..100) {
+            val p = step / 100f
+            assertTrue(NuvioCRound135Rules.leaving(p) == 0f || NuvioCRound135Rules.coming(p) == 0f)
+        }
+    }
+
+    @Test
     fun aRowScrolledPastItsFirstCardIsNoticed() {
         assertFalse(NuvioCRound137Rules.offStart(0, 0))
         assertTrue(NuvioCRound137Rules.offStart(0, 30))

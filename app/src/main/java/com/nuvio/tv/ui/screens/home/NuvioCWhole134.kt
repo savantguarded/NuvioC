@@ -29,7 +29,9 @@ internal fun Modifier.nuvioCFoot134(gone: () -> Float, inset: Dp): Modifier = dr
     if (by <= 0f) return@drawBehind
     val more = inset.toPx()
     drawRect(
-        Brush.verticalGradient(0.66f to Color.Black, 1f to Color.Black.copy(alpha = 1f - by), endY = size.height),
+        // round 137: soft at the very foot from the first moment and growing upwards, so there is no line and nothing shows behind the text while it leaves
+        if (com.nuvio.tv.NuvioCFeatures.FEATURED_STILL_137) Brush.verticalGradient(com.nuvio.tv.core.nuvioc.NuvioCRound137Rules.footFrom(by) to Color.Black, 1f to Color.Transparent, endY = size.height)
+        else Brush.verticalGradient(0.66f to Color.Black, 1f to Color.Black.copy(alpha = 1f - by), endY = size.height),
         topLeft = Offset(if (layoutDirection == LayoutDirection.Rtl) 0f else -more, 0f), size = Size(size.width + more, size.height), blendMode = BlendMode.DstIn
     )
 }
