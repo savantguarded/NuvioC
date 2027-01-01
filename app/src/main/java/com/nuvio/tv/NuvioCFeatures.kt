@@ -1235,4 +1235,8 @@ object NuvioCFeatures {
     const val CONCIERGE_PAGE_140 = true
     /** Concierge's bar on Home: Left and Right move between the picks, the lit logo a little larger. */
     const val CONCIERGE_BAR_140 = true
+    /** Concierge's picture tiles: their text takes two lines, and a longer one glides while the tile is lit. */
+    const val CONCIERGE_TILE_TEXT_141 = true
+    /** Details: the arrow at the foot waits while a button's name shows, as the two share the same place. */
+    const val ARROW_WAITS_141 = true
 }

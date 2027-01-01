@@ -77,6 +77,7 @@ internal fun RatingActionButton(
     val label = rating?.let { stringResource(R.string.rating_value, formatRating(it)) }
         ?: stringResource(R.string.rating_rate)
     val description = "${stringResource(R.string.rating_your_rating)}, $label"
+    if (focused && com.nuvio.tv.NuvioCFeatures.ARROW_WAITS_141 && com.nuvio.tv.NuvioCFeatures.DETAIL_FOCUS_LABEL) NuvioCArrowWaits141(description) // [fork] round 141
 
     LaunchedEffect(rating) {
         if (rating == shown) return@LaunchedEffect

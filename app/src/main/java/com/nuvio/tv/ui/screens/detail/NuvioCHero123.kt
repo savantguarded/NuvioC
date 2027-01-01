@@ -112,7 +112,8 @@ internal fun NuvioCHeroScope123(on: Boolean, content: @Composable () -> Unit) {
     if (!on) { content(); return }
     // round 126 HERO_LIGHT_126: no theme of its own any more. It drew everything a step bolder than the rest of the app, and
     // the first page opened had to load a copy of the font for each thickness.
-    CompositionLocalProvider(LocalNuvioCHero123 provides true, content = content); return
+    val arrow = remember { NuvioCHeroFocus123() } // round 141: shared by the arrow and the buttons
+    CompositionLocalProvider(LocalNuvioCHero123 provides true, LocalNuvioCArrow141 provides arrow, content = content); return
 }
 
 /** Round 126: the few words that stay a touch stronger than the text around them. One thickness, so one extra font to load. */
@@ -343,15 +344,37 @@ internal fun NuvioCFactsRow123(
 // ---- the arrow and the fade ----
 
 /** Whether Play (round 126 ARROW_ALWAYS_126: anything in the page's top) has the focus; only the arrow listens to it. */
-internal class NuvioCHeroFocus123 { var play by mutableStateOf(false) }
+internal class NuvioCHeroFocus123 {
+    var play by mutableStateOf(false)
+    /** Round 141 ARROW_WAITS_141: the button whose name shows now; the name and the arrow share the same place. */
+    var named by mutableStateOf<Any?>(null)
+}
+
+/** Round 141: the page's [NuvioCHeroFocus123], for the round buttons to say when their name shows. */
+internal val LocalNuvioCArrow141 = staticCompositionLocalOf<NuvioCHeroFocus123?> { null }
+
+/** Round 141 ARROW_WAITS_141: the arrow waits for as long as this focused button's [label] shows. */
+@Composable
+internal fun NuvioCArrowWaits141(label: String) {
+    val focus = LocalNuvioCArrow141.current ?: return
+    androidx.compose.runtime.LaunchedEffect(focus, label) {
+        val me = Any()
+        focus.named = me
+        try {
+            kotlinx.coroutines.delay(com.nuvio.tv.ui.screens.player.FOCUS_LABEL_HOLD_MS + com.nuvio.tv.ui.screens.player.FOCUS_LABEL_FADE_MS)
+        } finally {
+            if (focus.named === me) focus.named = null
+        }
+    }
+}
 
 /** How strongly the arrow shows: Play focused, something below, no full-screen trailer. */
 @Composable
 internal fun rememberNuvioCArrow123(focus: NuvioCHeroFocus123, trailerFull: Boolean, moreBelow: () -> Boolean): State<Float> {
     val full by rememberUpdatedState(trailerFull)
     val more by rememberUpdatedState(moreBelow)
-    val shown by remember(focus) { derivedStateOf { focus.play && !full && more() } }
-    return animateFloatAsState(if (shown) 1f else 0f, tween(220), label = "nuvioCArrow123")
+    val shown by remember(focus) { derivedStateOf { focus.play && focus.named == null && !full && more() } }
+    return animateFloatAsState(if (shown) 1f else 0f, if (focus.named != null) androidx.compose.animation.core.snap() else tween(220), label = "nuvioCArrow123")
 }
 
 /** A small arrow at the foot of the page's top, drawn only: it never takes the focus or any room. */
@@ -360,7 +383,7 @@ internal fun Modifier.nuvioCArrow123(strength: () -> Float): Modifier = drawWith
     val a = strength()
     if (a <= 0f) return@drawWithContent
     val half = 8.dp.toPx()
-    val top = size.height - 10.5.dp.toPx() // [fork] round 141: under the buttons' labels, which used to run into it (was 18.5)
+    val top = size.height - 18.5.dp.toPx()
     val path = Path().apply {
         moveTo(size.width / 2f - half, top)
         lineTo(size.width / 2f, top + 5.5.dp.toPx())

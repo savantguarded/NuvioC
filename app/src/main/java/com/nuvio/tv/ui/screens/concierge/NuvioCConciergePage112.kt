@@ -404,6 +404,7 @@ private fun Tiles140(all: List<NuvioCConciergeDoor>, shape: RoundedCornerShape, 
             Row(horizontalArrangement = Arrangement.spacedBy(DOOR_GAP)) {
                 two.forEachIndexed { c, d ->
                     val i = r * 2 + c
+                    val lit = remember { mutableStateOf(false) } // [fork] round 141
                     LightweightBoxCard(
                         onClick = { onGo(i) }, shape = shape, containerColor = PLATE,
                         modifier = Modifier.weight(1f).height(high).focusRequester(requesters[i]).focusProperties {
@@ -411,14 +412,19 @@ private fun Tiles140(all: List<NuvioCConciergeDoor>, shape: RoundedCornerShape, 
                             if (r > 0) up = requesters[i - 2]
                             if (r == 0) all.getOrNull(i + 2)?.let { down = requesters[i + 2] }
                             if (c == 0 && two.size > 1) right = requesters[i + 1]
-                        }.onFocusChanged { if (it.isFocused) onFocused(i) },
+                        }.onFocusChanged { lit.value = it.isFocused; if (it.isFocused) onFocused(i) },
                         focusedBorder = nuvioCConciergeBorder(shape), focusedGlow = nuvioCPosterGlow()
                     ) {
                         Picture(d.card.fact, 190.dp, high, Modifier.fillMaxSize())
                         Box(Modifier.fillMaxSize().background(TILE_SHADE))
                         Column(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(d.title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            if (d.text.isNotEmpty()) Text(d.text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.5.sp), color = Color.White.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            TileText141(
+                                d.title, lit, MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.SemiBold), Color.White, 2
+                            )
+                            if (d.text.isNotEmpty()) TileText141(
+                                d.text, lit, MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.5.sp), Color.White.copy(alpha = 0.78f),
+                                if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_TILE_TEXT_141) 2 else 1
+                            )
                         }
                     }
                 }
@@ -426,6 +432,23 @@ private fun Tiles140(all: List<NuvioCConciergeDoor>, shape: RoundedCornerShape, 
             }
         }
     } }
+}
+
+/**
+ * [fork] round 141 CONCIERGE_TILE_TEXT_141: a tile's text in up to [lines] lines. What still doesn't fit glides past
+ * on one line while the tile is [lit], in the same height, so nothing around it moves.
+ */
+@Composable
+private fun TileText141(text: String, lit: State<Boolean>, style: androidx.compose.ui.text.TextStyle, color: Color, lines: Int) {
+    var long by remember(text) { mutableStateOf(false) } // only ever set: on the gliding line nothing overflows
+    val glide = com.nuvio.tv.NuvioCFeatures.CONCIERGE_TILE_TEXT_141 && long && lit.value
+    val tall = with(LocalDensity.current) { (style.lineHeight * lines).toDp() }
+    Box(if (long) Modifier.height(tall) else Modifier, contentAlignment = Alignment.BottomStart) {
+        if (glide) Text(
+            text, Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1_200, repeatDelayMillis = 2_000, velocity = 32.dp),
+            style = style, color = color, maxLines = 1, softWrap = false
+        ) else Text(text, style = style, color = color, maxLines = lines, overflow = TextOverflow.Ellipsis, onTextLayout = { if (it.hasVisualOverflow) long = true })
+    }
 }
 
 private val TILE_SHADE = Brush.verticalGradient(0.20f to Color.Black.copy(alpha = 0.06f), 0.92f to Color.Black.copy(alpha = 0.90f))

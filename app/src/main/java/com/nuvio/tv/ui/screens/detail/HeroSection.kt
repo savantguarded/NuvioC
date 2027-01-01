@@ -185,7 +185,7 @@ fun HeroContentSection(
     // [fork] Nuvio C dimming over a background trailer (Apple TV look), full brightness when the synopsis is focused
     var nuvioCSynopsisFocused by remember(meta.id) { mutableStateOf(false) }
     // [fork] round 123 DETAILS_HERO_123
-    val nuvioCFocus123 = remember { NuvioCHeroFocus123() }
+    val nuvioCFocus123 = LocalNuvioCArrow141.current ?: remember { NuvioCHeroFocus123() } // [fork] round 141: the buttons know it too
     val nuvioCArrow = rememberNuvioCArrow123(nuvioCFocus123, isTrailerPlaying, nuvioCMoreBelow)
     val nuvioCSynopsisRequester = remember { FocusRequester() }
     var nuvioCSynopsisCut by remember { mutableStateOf(false) }
@@ -1326,8 +1326,10 @@ private fun MetaInfoDivider() {
 
 /** [fork] round 27 `detail_focus_label`: the focused round button's name, drawn just above it (same text and timing as the player's). */
 @Composable
-private fun Modifier.nuvioCDetailFocusLabel(focused: Boolean, label: String): Modifier =
-    nuvioCFocusLabel(focused, label, enabled = com.nuvio.tv.NuvioCFeatures.DETAIL_FOCUS_LABEL, above = !LocalNuvioCHero123.current, osdDim = false) // [fork] round 123: below the button
+private fun Modifier.nuvioCDetailFocusLabel(focused: Boolean, label: String): Modifier {
+    if (focused && com.nuvio.tv.NuvioCFeatures.ARROW_WAITS_141 && com.nuvio.tv.NuvioCFeatures.DETAIL_FOCUS_LABEL) NuvioCArrowWaits141(label) // [fork] round 141
+    return nuvioCFocusLabel(focused, label, enabled = com.nuvio.tv.NuvioCFeatures.DETAIL_FOCUS_LABEL, above = !LocalNuvioCHero123.current, osdDim = false) // [fork] round 123: below the button
+}
 
 /**
  * [fork] round 43 hero_facts_above: one line under the buttons in place of the two lines under the synopsis.

@@ -908,8 +908,8 @@ internal fun Modifier.nuvioCFocusLabel(
     }
 }
 
-private const val FOCUS_LABEL_HOLD_MS = 2500L
-private const val FOCUS_LABEL_FADE_MS = 300
+internal const val FOCUS_LABEL_HOLD_MS = 2500L
+internal const val FOCUS_LABEL_FADE_MS = 300
 
 /** "Subtitles · English SDH" / "Subtitles · Off" for the focus label. */
 internal fun nuvioCSubtitleLabel(uiState: PlayerUiState, title: String, off: String): String {
