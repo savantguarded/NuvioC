@@ -719,7 +719,10 @@ internal fun PlayerRuntimeController.fetchSkipIntervals(id: String?, season: Int
         return
     }
 
-    val imdbId = effectiveId.split(":").firstOrNull()?.takeIf { it.startsWith("tt") } ?: return
+    val imdbId = effectiveId.split(":").firstOrNull()?.takeIf { it.startsWith("tt") } ?: run {
+        nuvioCSkipByOtherId138(effectiveId, id, metaImdbId, season, episode) // [fork] round 138 SKIP_ANY_ID_138
+        return
+    }
     if (season == null || episode == null) return
 
     val key = "$imdbId:$season:$episode"
@@ -731,6 +734,27 @@ internal fun PlayerRuntimeController.fetchSkipIntervals(id: String?, season: Int
             skipIntroRepository.getSkipIntervals(imdbId, season, episode)
         } ?: emptyList()
         setApiSkipIntervals(api)
+    }
+}
+
+/** [fork] round 138 SKIP_ANY_ID_138: a show opened under a TMDB or TVDB id. Official asks for nothing then. */
+private fun PlayerRuntimeController.nuvioCSkipByOtherId138(videoId: String, showId: String, metaImdbId: String?, season: Int?, episode: Int?) {
+    if (!com.nuvio.tv.NuvioCFeatures.SKIP_ANY_ID_138 || season == null || episode == null) return
+    val from = com.nuvio.tv.core.nuvioc.NuvioCRound138Rules.showId(videoId, showId, metaImdbId) ?: return
+    val key = "other:${from.source}:${from.id}:$season:$episode"
+    if (skipIntroFetchedKey == key) return
+    skipIntroFetchedKey = key
+    val video = currentVideoId
+    scope.launch {
+        val api = withTimeoutOrNull(15_000L) {
+            val imdb = when (from.source) {
+                "imdb" -> from.id
+                "tmdb" -> tmdbService.tmdbToImdb(from.id.toInt(), "series")
+                else -> tmdbService.nuvioCTvdbShow(from.id)?.let { tmdbService.tmdbToImdb(it, "series") }
+            }?.takeIf { it.startsWith("tt") }
+            imdb?.let { skipIntroRepository.getSkipIntervals(it, season, episode) }
+        } ?: emptyList()
+        if (currentVideoId == video) setApiSkipIntervals(api) // another episode may have begun meanwhile
     }
 }
 

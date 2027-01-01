@@ -2290,6 +2290,8 @@ object NuvioCFeatures {
     const val STARTUP_PLAIN_138 = true
     /** Auto skip: decided from the very value the player's button shows, tried again when the jump didn't take, ended just past the part. A choice stays with the show (100 shows) until it is changed. */
     const val AUTO_SKIP_SURE_138 = true
+    /** Skip times also for a show opened under a TMDB or TVDB id: its IMDb id is taken from its details or looked up. */
+    const val SKIP_ANY_ID_138 = true
     /** "Intro skipped" for 2.5 s where the Skip Intro button sits, only after an automatic skip. Nothing is composed otherwise. */
     const val SKIPPED_NOTE_138 = true
     /** Next: one loading page from the press to the picture; the new episode's page is up in the same frame and no Source label shows. */

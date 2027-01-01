@@ -130,6 +130,17 @@ class TmdbService @Inject constructor(
      * @param mediaType The media type ("movie" or "series"/"tv")
      * @return The IMDB ID, or null if not found
      */
+    /** [fork] round 138 SKIP_ANY_ID_138: a show's TMDB id from its TVDB one. */
+    suspend fun nuvioCTvdbShow(tvdbId: String): Int? = withContext(Dispatchers.IO) {
+        try {
+            tmdbApi.findByExternalId(tvdbId, TMDB_API_KEY, "tvdb_id").takeIf { it.isSuccessful }?.body()?.tvResults?.firstOrNull()?.id
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     suspend fun tmdbToImdb(tmdbId: Int, mediaType: String): String? = withContext(Dispatchers.IO) {
         val normalizedType = normalizeMediaType(mediaType)
         val cacheKey = "$tmdbId:$normalizedType"

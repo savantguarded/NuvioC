@@ -17,6 +17,17 @@ class NuvioCRound138Test {
     }
 
     @Test
+    fun `a show is found under any of its ids`() {
+        fun id(v: String?, s: String?, d: String? = null) = NuvioCRound138Rules.showId(v, s, d)?.let { it.source + " " + it.id }
+        assertEquals("imdb tt1", id("tt1:2:3", "tmdb:9"))
+        assertEquals("imdb tt1", id("tmdb:9:2:3", "tmdb:9", "tt1"))
+        assertEquals("tmdb 9", id("tmdb:9:2:3", "tmdb:9"))
+        assertEquals("tvdb 7", id("tvdb:7:2:3", "tvdb:7"))
+        assertEquals("tmdb 9", id("tvdb:7:2:3", "tmdb:9"))
+        assertNull(id("custom:abc", "custom")); assertNull(id("tmdb", null)); assertNull(id(null, null))
+    }
+
+    @Test
     fun `a jump never lands before the part's end`() {
         for (ms in 1..200_000 step 7) {
             val end = ms / 1000.0

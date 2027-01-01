@@ -13,6 +13,20 @@ object NuvioCRound138Rules {
     /** The jump's target: never a hair before the part's end, or the part would count as playing again. */
     fun landing(endSeconds: Double): Long = ceil(endSeconds * 1000.0).toLong()
 
+    /** A show's IMDb id, or where it can be looked up ([source] "imdb", "tmdb" or "tvdb"). */
+    data class ShowId(val source: String, val id: String)
+
+    /** From the episode's id, the show's, and the one in its details; an IMDb id anywhere comes first. */
+    fun showId(video: String?, show: String?, details: String?): ShowId? {
+        val all = listOfNotNull(video, show, details)
+        all.forEach { raw -> raw.split(':').firstOrNull { it.matches(Regex("tt\\d+")) }?.let { return ShowId("imdb", it) } }
+        for (source in listOf("tmdb", "tvdb")) all.forEach { raw ->
+            val parts = raw.split(':')
+            parts.getOrNull(parts.indexOf(source) + 1)?.takeIf { source in parts && it.toIntOrNull() != null }?.let { return ShowId(source, it) }
+        }
+        return null
+    }
+
     enum class Skip { JUMP, WAIT, GIVE_UP }
     const val JUMP_WAIT_MS = 4_000L
     const val JUMPS = 2
