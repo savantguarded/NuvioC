@@ -33,8 +33,8 @@ Updated: 2027-01-01. Round 140 is the newest build. The full suite has 12 failur
 - Search lacks upstream's in-memory MDBList ratings shortcut.
 
 ## Still to check on the TV (round 140)
-- Episode search: Down from Play lands on the seasons, Up from them on Search; keyboard's Search = first result; Back from the player = that result, Back again = the list as it was. With season posters, a one-season show, 500+ episodes.
-- Concierge: first opening chooses everything again (RULES 140) and takes longer; tiles, top row, last row without a gap; bar: Left on the first pick = sidebar.
+- Episode search: Down from Play lands on the seasons, Up from them on Search; keyboard's Search = first result; Back from the player = that result, Back again = the list as it was. With posters too.
+- Concierge: first opening chooses everything again (RULES 140), slower; tiles, top row, last row without a gap; bar: Left on the first pick = sidebar.
 - Cloud library film: no S1E1, resumes. Default source Add-on with the first add-on slow.
 
 ## Still to check on the TV (round 139)

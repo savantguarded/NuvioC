@@ -35,6 +35,8 @@ class NuvioCRound109Test {
             film(40, vote = 7.6, votes = 200) + film(41, vote = 7.4, votes = 300) +
             film(50, vote = 8.2, genres = listOf("Music")) + film(60, year = 2026, home = "2026-12-01") + film(70)
         val scored = NuvioCConciergeEngine.score(facts, listOf(signal(900, 1.0, 9), signal(901, -1.0, 4)), emptyMap(), 2)
+            // round 140: a wildcard shares something with a title you liked
+            .map { if (it.fact.tmdb == 50) it.copy(score = -1.0, evidence = listOf(Evidence(Kind.AUDIENCE, "Seen 900", 9))) else it }
         return Pool(scored, saved = setOf("movie:70"), usual = setOf("drama"), today = day, adventure = adventure)
     }
 
