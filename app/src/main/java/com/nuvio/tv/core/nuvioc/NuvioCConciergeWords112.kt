@@ -36,6 +36,8 @@ object NuvioCConciergeWords112 {
     /** The name of a row, by its id; null = the row keeps the name it came with. */
     fun title(id: String, day: LocalDate, hour: Int): String? = when (id) {
         "today" -> turn(day, id, "The rest of today\u2019s picks", "Also chosen for you today", "If the first one isn\u2019t it", "Today\u2019s other good ideas")
+        "top" -> "Top picks for today" // round 140
+        "also" -> turn(day, id, "Also worth a look today", "If none of the first ones will do", "Today\u2019s other good ideas")
         "gems" -> turn(day, id, "Hardly anyone has seen these", "Hidden gems", "Loved by the few who found them", "The ones people forget to mention")
         "short" -> if (hour in 19..21) turn(day, id, "Done before midnight", "In bed by midnight", "Short enough for tonight") else turn(day, id, "Under 100 minutes", "No commitment", "In and out in under 100 minutes")
         "light" -> if (day.dayOfWeek == DayOfWeek.SUNDAY) turn(day, id, "For a slow Sunday", "Sunday, gently") else turn(day, id, "Easy ones", "Nothing heavy", "Something lighter", "For a tired brain")
@@ -56,6 +58,7 @@ object NuvioCConciergeWords112 {
     /** The small line beside a row's name: why it is there. */
     fun why(id: String, day: LocalDate): String = if (id.startsWith(NuvioCConciergeRows119.PREFIX)) NuvioCConciergeRows119.why(id, day) else when (id) {
         "today" -> turn(day, "w$id", "Hold OK on any of them to see why", "Chosen this morning, gone tomorrow")
+        "top" -> turn(day, "w$id", "Chosen this morning, gone tomorrow", "Hold OK on any of them to see why") // round 140
         "gems" -> turn(day, "w$id", "Few votes, high marks", "Checked against a second rating")
         "short" -> turn(day, "w$id", "Films only, credits included", "Every one under 100 minutes")
         "odd" -> turn(day, "w$id", "Nothing like your usual", "Off your usual path, on purpose")
@@ -106,7 +109,9 @@ object NuvioCConciergeWords112 {
         "behind" -> turn(day, "d$id", "Same director, same faces", "They have done it more than once")
         "season" -> season(day)
         "theme" -> turn(day, "d$id", "Today\u2019s subject, gone tomorrow", "One idea, told many ways")
-        "because" -> turn(day, "d$id", "People who love it love these", "The same itch, scratched")
+        "blind" -> turn(day, "d$id", "Praised, and you missed them", "By people whose work you like") // round 140
+        "pattern" -> turn(day, "d$id", "Found in your own scores", "You keep rating these highly")
+        "because", "because_b" -> turn(day, "d$id", "People who love it love these", "The same itch, scratched")
         else -> ""
     }
 
@@ -123,6 +128,7 @@ object NuvioCConciergeWords112 {
             Kind.CAST -> pick("${e.detail} again, and just as good as in $t.", "$gave ${e.detail} is back in this one.")
             Kind.SET -> pick("It belongs with $t, and you started the set.", "$gave This is another part of the same story.")
             Kind.CLOSE -> pick("$gave This has the same feel.", "Close in spirit to $t.", "$gave If that worked, this should too.")
+            Kind.SUBJECT -> pick("$gave They share a subject: ${e.detail}.", "The same subject as $t: ${e.detail}.")
             null -> null
         }
         val lighter = NuvioCConciergeEngine.tone(f) > 0
@@ -130,7 +136,7 @@ object NuvioCConciergeWords112 {
             Role.SURE -> link ?: pick("Nearly everyone rates it highly. Start here.", "The safest bet today, and it isn\u2019t close.", "If you only have one evening, spend it on this.")
             Role.DEEP -> if (link != null) pick("Few people have seen it. $link", "$link Hardly anyone talks about it.", "Easy to miss. $link")
                 else pick("Few people have seen it, and they won\u2019t stop talking about it.", "Easy to miss, and well worth finding.", "A small one with very big fans.")
-            Role.WILD -> if (lighter) pick("Lighter than your usual, and very well loved.", "Not your usual. That\u2019s the point, and people adore it.", "A breather from what you normally pick.")
+            Role.WILD -> if (link != null) pick("Not your usual, on purpose. $link", "$link Outside your usual, though.") else if (lighter) pick("Lighter than your usual, and very well loved.", "Not your usual. That\u2019s the point, and people adore it.", "A breather from what you normally pick.")
                 else pick("Not your usual, on purpose. Very well loved.", "Outside your comfort zone, inside nearly everyone\u2019s top list.", "You wouldn\u2019t pick this yourself. Try it anyway.")
             Role.NEW -> if (link != null) pick("New at home. $link", "Just out. $link") else pick("New at home in the last few weeks.", "Just out to watch at home, and people like it.", "Fresh, and still being talked about.")
             Role.SAVED -> pick("You saved this and never pressed play.", "It has been waiting in your Library. Tonight?", "Past you wanted to see this. Trust past you.")

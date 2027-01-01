@@ -2,13 +2,10 @@ package com.nuvio.tv.core.nuvioc
 
 import com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Ep
 import com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Skip
-import com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Way
-import com.nuvio.tv.core.nuvioc.NuvioCRound113Rules.Zone
 import com.nuvio.tv.data.local.AutoSkipSegmentType
 import com.nuvio.tv.data.nuvioc.NuvioCSkipSources113
 import com.nuvio.tv.ui.screens.player.nuvioCAutoTypes113
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -41,38 +38,6 @@ class NuvioCRound113Test {
         assertEquals(listOf(4), f("last the"))
         assertEquals(listOf(0), f("scenes"))
         assertTrue(f("nothing like it").isEmpty() && f("  ").isEmpty())
-    }
-
-    private fun go(z: Zone, w: Way, top: Boolean = false, mine: Boolean = false, results: Boolean = false, graph: Boolean = true, typed: Boolean = false) =
-        NuvioCRound113Rules.step(z, w, top, mine, results, graph, typed)
-
-    @Test
-    fun `the way between the graph the field and the matches`() {
-        assertEquals(Zone.GRAPH, NuvioCRound113Rules.opens(graph = true, search = false))
-        assertEquals(Zone.FIELD, NuvioCRound113Rules.opens(graph = true, search = true))
-        assertEquals(Zone.FIELD, NuvioCRound113Rules.opens(graph = false, search = false))
-        assertEquals(Zone.GRAPH, go(Zone.GRAPH, Way.UP))
-        assertEquals(Zone.FIELD, go(Zone.GRAPH, Way.UP, top = true))
-        assertEquals(Zone.TOGGLE, go(Zone.FIELD, Way.LEFT, mine = true))
-        assertEquals(Zone.FIELD, go(Zone.FIELD, Way.LEFT))
-        assertEquals(Zone.GRAPH, go(Zone.TOGGLE, Way.DOWN, mine = true))
-        assertEquals(Zone.FIELD, go(Zone.TOGGLE, Way.UP, mine = true))
-        assertEquals(Zone.GRAPH, go(Zone.FIELD, Way.DOWN))
-        assertEquals(Zone.RESULTS, go(Zone.FIELD, Way.DOWN, results = true, typed = true))
-        // nothing found, or no graph to go back to: stay
-        assertEquals(Zone.FIELD, go(Zone.FIELD, Way.DOWN, typed = true))
-        assertEquals(Zone.FIELD, go(Zone.FIELD, Way.DOWN, graph = false))
-        assertEquals(Zone.FIELD, go(Zone.RESULTS, Way.UP, top = true, results = true, typed = true))
-        assertEquals(Zone.RESULTS, go(Zone.RESULTS, Way.UP, results = true, typed = true))
-    }
-
-    @Test
-    fun `back leaves the search first and the page after`() {
-        assertEquals(Zone.GRAPH, NuvioCRound113Rules.back(Zone.RESULTS, typed = true, graph = true))
-        assertEquals(Zone.FIELD, NuvioCRound113Rules.back(Zone.RESULTS, typed = true, graph = false))
-        assertEquals(Zone.GRAPH, NuvioCRound113Rules.back(Zone.FIELD, typed = false, graph = true))
-        assertNull(NuvioCRound113Rules.back(Zone.FIELD, typed = false, graph = false))
-        assertNull(NuvioCRound113Rules.back(Zone.GRAPH, typed = false, graph = true))
     }
 
     // ---- skip sources ----

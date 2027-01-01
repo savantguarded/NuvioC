@@ -150,6 +150,12 @@ class NuvioCConciergeViewModel @Inject constructor(
         away = false
     }
 
+    /** Round 140: card [at] of [line] is focused: it, the ones before it and the next ones have been in front of you. */
+    fun looking(line: NuvioCConciergeLine, at: Int) {
+        if (line.rate) return
+        concierge.saw(line.cards.take(com.nuvio.tv.core.nuvioc.NuvioCConcierge140.looked(at, line.cards.size)).map { it.fact.key })
+    }
+
     /** A title opens over the page. */
     fun onAway() { away = true }
 

@@ -44,6 +44,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -99,6 +100,9 @@ fun nuvioCRoleName(role: Role): String = when (role) {
 internal object NuvioCConciergeLight {
     var items by mutableStateOf<List<NuvioCConciergeStripItem>>(emptyList())
     var index by mutableIntStateOf(0)
+    /** Round 140: a pick chosen with Left or Right; the light then waits a full turn before it moves by itself. */
+    var chosen by mutableIntStateOf(0)
+    fun choose(i: Int) { index = i; chosen++ }
     val lit: NuvioCConciergeStripItem? get() = items.getOrNull(index) ?: items.firstOrNull()
 }
 
@@ -205,8 +209,19 @@ internal fun NuvioCConciergeSlot109(
             focused = it.isFocused
             if (it.isFocused) latestFocused()
         }
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val height = if (NuvioCFeatures.CONCIERGE_BAR_110) cardHeight * TALLER else cardHeight
-    Bar(focused, corner, modifier.height(height).then(focusModifier)) { onOpenBar(NUVIO_C_CONCIERGE_ID, NuvioCConciergeLight.lit?.key.orEmpty()) }
+    val keys = if (!NuvioCFeatures.CONCIERGE_BAR_140) Modifier else Modifier.onPreviewKeyEvent { e -> // [fork] round 140: Left and Right go through the picks
+        val n = e.nativeKeyEvent
+        val by = when (n.keyCode) { android.view.KeyEvent.KEYCODE_DPAD_LEFT -> -1; android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> 1; else -> return@onPreviewKeyEvent false }
+        val step = if (rtl) -by else by
+        val last = NuvioCConciergeLight.items.lastIndex
+        val to = NuvioCConciergeLight.index + step
+        if (to < 0) return@onPreviewKeyEvent false // past the first: the sidebar
+        if (n.action == android.view.KeyEvent.ACTION_DOWN && to <= last) NuvioCConciergeLight.choose(to)
+        true
+    }
+    Bar(focused, corner, modifier.height(height).then(keys).then(focusModifier)) { onOpenBar(NUVIO_C_CONCIERGE_ID, NuvioCConciergeLight.lit?.key.orEmpty()) }
 }
 
 /** Round 110: the bar is 190 dp where a wide card is 155; it grows downwards. */
@@ -227,7 +242,7 @@ private fun Bar(focused: Boolean, corner: Dp, modifier: Modifier, onClick: () ->
     val items = NuvioCConciergeLight.items
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(focused, items) {
+    LaunchedEffect(focused, items, NuvioCConciergeLight.chosen) {
         if (!focused || items.size < 2) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             repeat(items.size * 3) {
@@ -252,14 +267,14 @@ private fun Bar(focused: Boolean, corner: Dp, modifier: Modifier, onClick: () ->
             items.forEachIndexed { i, s ->
                 val left = if (i == 0) 0.dp else step * i - slant / 2
                 val right = if (i == n - 1) maxWidth else step * (i + 1) + slant / 2
-                Slice(s, i == 0, i == n - 1, slant, { !focused || NuvioCConciergeLight.index == i }, Modifier.offset(x = left).width(right - left).fillMaxHeight())
+                Slice(s, i == 0, i == n - 1, slant, { !focused || NuvioCConciergeLight.index == i }, { focused && NuvioCConciergeLight.index == i }, Modifier.offset(x = left).width(right - left).fillMaxHeight())
             }
         }
     }
 }
 
 @Composable
-private fun Slice(s: NuvioCConciergeStripItem, first: Boolean, last: Boolean, slant: Dp, lit: () -> Boolean, modifier: Modifier) {
+private fun Slice(s: NuvioCConciergeStripItem, first: Boolean, last: Boolean, slant: Dp, lit: () -> Boolean, chosen: () -> Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val cut = with(density) { slant.toPx() }
@@ -273,7 +288,10 @@ private fun Slice(s: NuvioCConciergeStripItem, first: Boolean, last: Boolean, sl
             close()
         }
     }
-    val shade by animateFloatAsState(if (lit()) 0f else DIM, tween(450), label = "conciergeSlice")
+    val v140 = NuvioCFeatures.CONCIERGE_BAR_140
+    val up = if (v140) animateFloatAsState(if (chosen()) 1f else 0f, tween(450), label = "conciergeLit") else null
+    val accent = NuvioTheme.focusRing.solidColor
+    val shade by animateFloatAsState(if (lit()) 0f else if (v140) 0.45f else DIM, tween(450), label = "conciergeSlice")
     Box(modifier.clip(shape).background(NuvioTheme.colors.BackgroundCard)) {
         val picture = remember(context, s.backdrop) {
             // the slice is narrow: TMDB's 780 px copy is plenty
@@ -281,8 +299,19 @@ private fun Slice(s: NuvioCConciergeStripItem, first: Boolean, last: Boolean, sl
         }
         AsyncImage(model = picture, contentDescription = s.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(NUVIO_C_CONCIERGE_SHADE))
-        NuvioCConciergeName(s.name, s.logo, Modifier.align(Alignment.BottomCenter).padding(start = if (first) 8.dp else 4.dp, end = if (last) 8.dp else slant, bottom = 13.dp).fillMaxWidth(0.72f).height(36.dp), Alignment.BottomCenter)
+        if (up != null) Column( // [fork] round 140: what kind of pick it is, over its logo; the lit one a little larger
+            Modifier.align(Alignment.BottomCenter).padding(start = if (first) 8.dp else 4.dp, end = if (last) 8.dp else slant, bottom = 15.dp).fillMaxWidth(0.76f)
+                .graphicsLayer { val k = 1f + 0.10f * up.value; scaleX = k; scaleY = k; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) },
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Role.entries.firstOrNull { it.name == s.role }?.let {
+                Text(nuvioCRoleName(it), style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.86f), maxLines = 1)
+            }
+            NuvioCConciergeName(s.name, s.logo, Modifier.fillMaxWidth().height(36.dp), Alignment.BottomCenter)
+        }
+        else NuvioCConciergeName(s.name, s.logo, Modifier.align(Alignment.BottomCenter).padding(start = if (first) 8.dp else 4.dp, end = if (last) 8.dp else slant, bottom = 13.dp).fillMaxWidth(0.72f).height(36.dp), Alignment.BottomCenter)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = shade }.background(Color.Black))
+        if (up != null) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).graphicsLayer { alpha = up.value; scaleX = up.value }.background(accent)) // [fork] round 140
     }
 }
 

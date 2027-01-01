@@ -119,6 +119,8 @@ private val DOOR_GAP = 6.25.dp
 private val LINE_TITLE = 24.dp
 private val LINE_GAP = 10.dp
 private val LINE_TOP = 22.dp
+/** [fork] round 140: today's top picks are wider than the other cards. */
+private val TOP_W = 320.dp
 private val PLATE = Color(0xFF15171C)
 
 @Composable
@@ -226,7 +228,7 @@ internal fun NuvioCConciergePage112(
         state = spot.column,
         modifier = Modifier.fillMaxSize().nuvioCListGate().onFocusChanged { inside = it.hasFocus }.focusRequester(content)
             .focusProperties { onEnter = { place(here())?.let { r -> runCatching { r.requestFocus() } } } },
-        contentPadding = PaddingValues(bottom = 150.dp)
+        contentPadding = PaddingValues(bottom = if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_PAGE_140) 24.dp else 150.dp) // [fork] round 140: nothing empty under the last row
     ) {
         if (front != null) item(key = FRONT, contentType = FRONT) {
             Front(
@@ -259,9 +261,10 @@ internal fun NuvioCConciergePage112(
                         ) {
                             itemsIndexed(line.cards, key = { _, c -> c.fact.key }) { i, c ->
                                 Box(Modifier.nuvioCGlideItem107().nuvioCRowEdge(i == 0)) {
+                                    val big = com.nuvio.tv.NuvioCFeatures.CONCIERGE_PAGE_140 && line.id == "top" // [fork] round 140
                                     Card(
-                                        c, line.id, wide, corner, { if (c.fact.show) c.fact.id in watchedShows.value else c.fact.id in watchedFilms.value }, row[i],
-                                        onFocused = { deep = i > 0; spot.line = line.key; spot.title = c.fact.key; spot.along[line.key] = i; through?.let { d -> if (latestFront?.doors?.getOrNull(d)?.line != line.key) through = null } },
+                                        c, line.id, if (big) maxOf(wide, TOP_W) else wide, corner, { if (c.fact.show) c.fact.id in watchedShows.value else c.fact.id in watchedFilms.value }, row[i],
+                                        onFocused = { deep = i > 0; viewModel.looking(line, i); spot.line = line.key; spot.title = c.fact.key; spot.along[line.key] = i; through?.let { d -> if (latestFront?.doors?.getOrNull(d)?.line != line.key) through = null } },
                                         onOpen = { onOpen(line, c) }, onHold = { onHold(c) }
                                     )
                                 }
@@ -325,7 +328,10 @@ private fun Front(
             modifier = Modifier.padding(start = margin, end = margin, top = 62.dp))
         Row(Modifier.fillMaxWidth().padding(start = margin, end = margin, top = HEAD)) {
             Lead(front, shape, Modifier.weight(500f).height(LEAD_H), lead, onLead, onOpen, { onHold(front.lead) }, toDoor = { front.doors.indices.lastOrNull()?.let { doors[lastDoor().coerceIn(0, it)] } })
-            if (front.doors.isNotEmpty()) {
+            if (front.doors.isNotEmpty() && com.nuvio.tv.NuvioCFeatures.CONCIERGE_PAGE_140) { // [fork] round 140: four pictures, two by two
+                Spacer(Modifier.width(GAP))
+                Tiles140(front.doors, shape, Modifier.weight(368f), lead, doors, { keepDoor(it); onDoor(it) }, onGo)
+            } else if (front.doors.isNotEmpty()) {
                 Spacer(Modifier.width(GAP))
                 val beside = Modifier.weight(368f)
                 com.nuvio.tv.ui.components.NuvioCGlideBlock119 { Column(beside.nuvioCGlideExit107(), verticalArrangement = Arrangement.spacedBy(DOOR_GAP)) { // [fork] round 119: the ring travels down the four
@@ -393,6 +399,41 @@ private fun Lead(
     }
 }
 
+/** [fork] round 140 CONCIERGE_PAGE_140: the four ways in as pictures, two by two; Left from the first column is the pick. */
+@Composable
+private fun Tiles140(all: List<NuvioCConciergeDoor>, shape: RoundedCornerShape, modifier: Modifier, lead: FocusRequester, requesters: List<FocusRequester>, onFocused: (Int) -> Unit, onGo: (Int) -> Unit) {
+    val high = (LEAD_H - DOOR_GAP) / 2
+    com.nuvio.tv.ui.components.NuvioCGlideBlock119 { Column(modifier.nuvioCGlideExit107(), verticalArrangement = Arrangement.spacedBy(DOOR_GAP)) {
+        all.chunked(2).forEachIndexed { r, two ->
+            Row(horizontalArrangement = Arrangement.spacedBy(DOOR_GAP)) {
+                two.forEachIndexed { c, d ->
+                    val i = r * 2 + c
+                    LightweightBoxCard(
+                        onClick = { onGo(i) }, shape = shape, containerColor = PLATE,
+                        modifier = Modifier.weight(1f).height(high).focusRequester(requesters[i]).focusProperties {
+                            left = if (c == 0) lead else requesters[i - 1]
+                            if (r > 0) up = requesters[i - 2]
+                            if (r == 0) all.getOrNull(i + 2)?.let { down = requesters[i + 2] }
+                            if (c == 0 && two.size > 1) right = requesters[i + 1]
+                        }.onFocusChanged { if (it.isFocused) onFocused(i) },
+                        focusedBorder = nuvioCConciergeBorder(shape), focusedGlow = nuvioCPosterGlow()
+                    ) {
+                        Picture(d.card.fact, 190.dp, high, Modifier.fillMaxSize())
+                        Box(Modifier.fillMaxSize().background(TILE_SHADE))
+                        Column(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 10.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(d.title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 17.5.sp, fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (d.text.isNotEmpty()) Text(d.text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.5.sp), color = Color.White.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                if (two.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    } }
+}
+
+private val TILE_SHADE = Brush.verticalGradient(0.20f to Color.Black.copy(alpha = 0.06f), 0.92f to Color.Black.copy(alpha = 0.90f))
+
 @Composable
 private fun Door(d: NuvioCConciergeDoor, shape: RoundedCornerShape, modifier: Modifier, onFocused: () -> Unit, onGo: () -> Unit) {
     LightweightBoxCard(
@@ -429,15 +470,39 @@ private fun Card(
             focusedBorder = nuvioCConciergeBorder(shape), focusedGlow = nuvioCPosterGlow()
         ) {
             Picture(f, wide, high, Modifier.fillMaxSize())
+            if (row == "top") TopName140(f, c.role?.let(::nuvioCRoleName))
             Marks(f, watched(), Modifier.align(Alignment.TopEnd).padding(NuvioTheme.spacing.sm))
         }
+        if (row == "top") { Why140(c); return@Column } // [fork] round 140
         Spacer(Modifier.height(7.dp))
         val v120 = com.nuvio.tv.NuvioCFeatures.CONCIERGE_TEXT_120 // [fork] round 120
         Name(if (v120) remember(f) { NuvioCRound120Rules.titled(f.name, f.year) } else f.name, focused)
-        if (v120) { Under120(remember(c, row) { bold120(if (row == "today") listOfNotNull(c.role?.let(::nuvioCRoleName), c.reason).joinToString(" \u00B7 ") else NuvioCConciergeWords112.card120(row, f), c) }, focused); return@Column }
+        if (v120) { Under120(remember(c, row) { bold120(if (row == "today" || row == "also") listOfNotNull(c.role?.let(::nuvioCRoleName), c.reason).joinToString(" \u00B7 ") else NuvioCConciergeWords112.card120(row, f), c) }, focused); return@Column }
         val under = remember(c, row) { if (row == "today") listOfNotNull(c.role?.let(::nuvioCRoleName), c.reason).joinToString(" \u00B7 ") else NuvioCConciergeWords112.card(row, f) }
         Text(under, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** [fork] round 140: a top pick wears its tag and its logo on the picture. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.TopName140(f: Fact, tag: String?) {
+    Box(Modifier.fillMaxSize().background(TOP_SHADE))
+    Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        tag?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold), color = lerp(NuvioTheme.colors.Secondary, Color.White, 0.55f), maxLines = 1) }
+        NuvioCConciergeName(f.name, f.logo, Modifier.width(170.dp).height(44.dp), Alignment.BottomStart, 17.sp)
+    }
+}
+
+private val TOP_SHADE = Brush.verticalGradient(0.30f to Color.Transparent, 0.95f to Color.Black.copy(alpha = 0.88f))
+
+/** [fork] round 140: why it was picked, two lines under a top pick. */
+@Composable
+private fun Why140(c: NuvioCConciergeCard) {
+    val text = remember(c) {
+        val day = com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.dayOf(System.currentTimeMillis(), java.time.ZoneId.systemDefault())
+        bold120(com.nuvio.tv.core.nuvioc.NuvioCConcierge140.under(c.role ?: com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Role.NEXT, c.fact, c.evidence, day), c)
+    }
+    Text(text, Modifier.height(37.dp).padding(end = 6.dp), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.5.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 /** Slides while its card is focused, when it is too long. In its own scope: focus redraws this line only. */

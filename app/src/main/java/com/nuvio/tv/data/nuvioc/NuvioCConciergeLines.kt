@@ -69,8 +69,8 @@ object NuvioCConciergeLines {
         val late = NuvioCConciergeEngine.isLate(hour)
         val lead = lead(films, shows, hour)?.fact?.key
         val out = ArrayList<NuvioCConciergeLine>()
-        fun line(id: String, key: String, title: String?, cards: List<NuvioCConciergeCard>, rate: Boolean = false) {
-            if (cards.isNotEmpty()) out += NuvioCConciergeLine(key, NuvioCConciergeWords112.title(id, day, hour) ?: title.orEmpty(), cards, rate = rate, id = id, why = NuvioCConciergeWords112.why(id, day))
+        fun line(id: String, key: String, title: String?, cards: List<NuvioCConciergeCard>, rate: Boolean = false, note: String = "") {
+            if (cards.isNotEmpty()) out += NuvioCConciergeLine(key, NuvioCConciergeWords112.title(id, day, hour) ?: title.orEmpty(), cards, rate = rate, id = id, why = note.ifEmpty { NuvioCConciergeWords112.why(id, day) })
         }
         val today = inTurn((films.five + films.more).distinctBy { it.fact.key }, (shows.five + shows.more).distinctBy { it.fact.key }).filter { it.fact.key != lead }
         val rest = LinkedHashMap<String, NuvioCConciergeLine>()
@@ -78,15 +78,39 @@ object NuvioCConciergeLines {
             val cards = inTurn(films.rows.firstOrNull { it.id == id }?.cards.orEmpty(), shows.rows.firstOrNull { it.id == id }?.cards.orEmpty()).distinctBy { it.fact.key }.take(SHARED_MAX)
             if (cards.size >= if (id == "left") 3 else MIXED_MIN) line(id, id, (films.rows + shows.rows).firstOrNull { it.id == id }?.title, cards)
         }
-        fun own(id: String) = listOf("f" to films, "s" to shows).forEach { (mark, side) -> side.rows.filter { it.id == id }.forEach { r -> line(id, "${mark}_$id", r.title, r.cards, r.rate) } }
+        fun own(id: String) = listOf("f" to films, "s" to shows).forEach { (mark, side) -> side.rows.filter { it.id == id }.forEach { r -> line(id, "${mark}_$id", r.title, r.cards, r.rate, r.note) } }
         // round 119: the day's subjects between the rows made for you; only the two moods of the day
         val subjects = (films.rows + shows.rows).map { it.id }.filter { it.startsWith(NuvioCConciergeRows119.PREFIX) }.distinct()
-        if (subjects.isNotEmpty() || filling) {
+        if (subjects.isNotEmpty() || filling || (NuvioCFeatures.CONCIERGE_PAGE_140 && (films.rows + shows.rows).none { it.id == "season" || it.id == "theme" })) {
             fun kind(k: NuvioCConciergeRows119.Kind) = subjects.filter { NuvioCConciergeRows119.spec(it)?.kind == k }
             val rest = kind(NuvioCConciergeRows119.Kind.EVERGREEN)
             // round 124: a page made ahead may be used a day later than meant, so the moods are the ones it holds
             val held = NuvioCConciergeRows119.moods(day)
             val moods = if (!NuvioCFeatures.CONCIERGE_AHEAD_124) held else (films.rows + shows.rows).map { it.id }.distinct().filter { it in NuvioCConciergeRows119.ALL_MOODS && (it != "short" || it in held) }
+            if (NuvioCFeatures.CONCIERGE_PAGE_140) {
+                // round 140: the day's picks in a row of their own, in their own order; what was chosen after them stands further
+                // down; the rows made for you between the day's subjects; titles to rate last
+                line("top", "top", null, inTurn(films.five, shows.five).filter { it.fact.key != lead }.distinctBy { it.fact.key })
+                kind(NuvioCConciergeRows119.Kind.SEASON).forEach(::mixed)
+                if (hour >= EVENING || late) mixed("short")
+                kind(NuvioCConciergeRows119.Kind.MOMENT).forEach(::mixed)
+                own("because")
+                val also = inTurn(films.more, shows.more).filter { it.fact.key != lead }.distinctBy { it.fact.key }
+                line("also", "also", null, if (late) shortFirst(also) else also)
+                own("pattern")
+                own("because_b")
+                moods.filter { m -> out.none { it.key == m } }.forEach(::mixed)
+                own("blind")
+                rest.take(1).forEach(::mixed)
+                mixed(NuvioCConciergeRows124.ON_THIS_DAY)
+                own(NuvioCConciergeRows124.BEHIND)
+                rest.drop(1).forEach(::mixed)
+                listOf("left", "makers", "sets", "mini").forEach(::mixed)
+                own("mild")
+                mixed(NuvioCConciergeRows124.AGAIN)
+                own("rate")
+                return out.distinctBy { it.key }
+            }
             kind(NuvioCConciergeRows119.Kind.SEASON).forEach(::mixed)
             line("today", "today", null, if (late) shortFirst(today) else today)
             own("rate")
@@ -132,7 +156,7 @@ object NuvioCConciergeLines {
             addAll(subjects.filter { NuvioCConciergeRows119.spec(it)?.kind == NuvioCConciergeRows119.Kind.SEASON })
             add("season"); add("left")
             // the others take turns, so the doors are not the same every day
-            val others = listOf("odd", "gems", "light", "makers", "theme", "because", "otd", "behind", "again", "sets", "mini", "new", "dark", "best", "old", "short").let { l -> subjects.flatMapIndexed { i, s -> listOf(s) + l.drop(i * 3).take(3) } + l } // round 119: the day's subjects among them
+            val others = listOf("odd", "gems", "light", "makers", "theme", "because", "pattern", "blind", "because_b", "otd", "behind", "again", "sets", "mini", "new", "dark", "best", "old", "short").let { l -> subjects.flatMapIndexed { i, s -> listOf(s) + l.drop(i * 3).take(3) } + l } // round 119: the day's subjects among them
             val from = (day.toEpochDay() * 3).mod(others.size.toLong()).toInt()
             addAll(others.drop(from) + others.take(from))
         }.distinct()
@@ -159,7 +183,8 @@ object NuvioCConciergeLines {
             n.copy(cards = have.mapNotNull { cards[it] } + n.cards.filter { it.fact.key !in have })
         }
         val placed = kept.map { it.key }.toSet()
-        return kept + now.filter { it.key !in placed }
+        val all = kept + now.filter { it.key !in placed }
+        return if (NuvioCFeatures.CONCIERGE_PAGE_140) all.partition { !it.rate }.let { it.first + it.second } else all // round 140: titles to rate stay last
     }
 
     /** Round 124: the same for the four doors: none until there are four, then those stay while their rows do. */

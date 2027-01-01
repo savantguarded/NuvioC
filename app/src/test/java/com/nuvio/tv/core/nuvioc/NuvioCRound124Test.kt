@@ -136,10 +136,10 @@ class NuvioCRound124Test {
     fun `rows on screen keep their place while the page fills`() {
         val first = NuvioCConciergeSide((1..5).map { card(it, Role.SURE) }, listOf(NuvioCConciergeRow("because", "Because", (10..17).map { card(it) })))
         val before = NuvioCConciergeLines.page(first, none, 20, day, filling = true)
-        assertEquals(listOf("today", "f_because"), before.map { it.key })
+        assertEquals(listOf("top", "f_because"), before.map { it.key })
         val then = first.copy(rows = first.rows + NuvioCConciergeRow("short", "Short", (20..26).map { card(it) }))
         val after = NuvioCConciergeLines.steady(before, NuvioCConciergeLines.page(then, none, 20, day, filling = true))
-        assertEquals(listOf("today", "f_because", "short"), after.map { it.key })
+        assertEquals(listOf("top", "f_because", "short"), after.map { it.key })
         val front = NuvioCConciergeLines.front(then, none, after, 20, day)
         assertTrue(NuvioCConciergeLines.steady(null, front, after, filling = true)!!.doors.isEmpty())
         assertEquals(front, NuvioCConciergeLines.steady(null, front, after, filling = false))

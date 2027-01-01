@@ -57,7 +57,7 @@ object NuvioCRound130Rules {
     // ---- Concierge ----
 
     /** Rows whose order says something: today's picks, what you left unfinished, titles to rate, this day's anniversaries. */
-    private val IN_ORDER = setOf("today", "rate", "left", "otd")
+    private val IN_ORDER = setOf("today", "rate", "left", "otd", "top")
 
     fun mixes(row: String): Boolean = row !in IN_ORDER
 

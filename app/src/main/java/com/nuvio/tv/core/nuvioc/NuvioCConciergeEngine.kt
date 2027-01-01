@@ -49,6 +49,8 @@ object NuvioCConciergeEngine {
         val homeAt: String? = null,
         /** Round 110: the rating your meta add-on gives (IMDb); 0 = asked and it has none, null = not asked. */
         val alt: Double? = null,
+        /** Round 140: [keywords] in words, in the same order; empty on titles read before it. */
+        val subjects: List<String> = emptyList(),
         val at: Long = 0L
     ) {
         val key: String get() = keyOf(show, tmdb)
@@ -126,7 +128,7 @@ object NuvioCConciergeEngine {
         val poster: String? = null
     )
 
-    enum class Kind { MAKER, AUDIENCE, CAST, SET, CLOSE }
+    enum class Kind { MAKER, AUDIENCE, CAST, SET, CLOSE, /** Round 140: a subject both are about; detail = its name. */ SUBJECT }
 
     data class Scored(val fact: Fact, val score: Double, val evidence: List<Evidence>)
 
@@ -185,13 +187,15 @@ object NuvioCConciergeEngine {
             cols[5][i] = nearest(w, z, 15)
             cols[6][i] = ln(f.votes + 10.0)
         }
+        val common = HashMap<Int, Int>() // round 140: how often a subject comes up
+        if (NuvioCFeatures.CONCIERGE_PICKS_140) { sig.forEach { s -> s.keywords.forEach { common.merge(it, 1, Int::plus) } }; facts.forEach { f -> f.keywords.forEach { common.merge(it, 1, Int::plus) } } }
         val t = ((rated - 5) / 35.0).coerceIn(0.0, 1.0)
         val weights = DoubleArray(7) { W_HISTORY[it] * (1 - t) + W_RATED[it] * t }
         val norm = cols.map { standard(it) }
         return facts.indices.map { i ->
             var s = 0.0
             for (k in 0 until 7) s += weights[k] * norm[k][i]
-            Scored(facts[i], s, evidence(facts[i], sig, byKey, related[facts[i].key].orEmpty(), close[i]!!))
+            Scored(facts[i], s, evidence(facts[i], sig, byKey, related[facts[i].key].orEmpty(), close[i]!!, common))
         }.sortedByDescending { it.score }
     }
 
@@ -253,7 +257,7 @@ object NuvioCConciergeEngine {
         }
     }
 
-    private fun evidence(f: Fact, sig: List<Signal>, byKey: Map<String, Signal>, related: Map<String, Double>, close: DoubleArray): List<Evidence> {
+    private fun evidence(f: Fact, sig: List<Signal>, byKey: Map<String, Signal>, related: Map<String, Double>, close: DoubleArray, common: Map<Int, Int> = emptyMap()): List<Evidence> {
         val out = ArrayList<Evidence>(3)
         val anyRated = sig.any { it.rated }
         fun good(s: Signal) = if (anyRated) s.rated && s.loved else s.z >= WATCHED_Z
@@ -266,13 +270,26 @@ object NuvioCConciergeEngine {
         if (makers.isNotEmpty()) sig.filter { s -> good(s) && s.makers.any { it.id in makers } }.maxWithOrNull(compareBy<Signal>({ it.z }, { it.at }))?.let { s ->
             add(Kind.MAKER, s, s.makers.first { it.id in makers }.name)
         }
-        related.entries.mapNotNull { (k, r) -> byKey[k]?.takeIf(::good)?.let { it to r * (1 + it.z) } }.sortedByDescending { it.second }.take(2).forEach { add(Kind.AUDIENCE, it.first) }
+        related.entries.mapNotNull { (k, r) -> byKey[k]?.takeIf(::good)?.let { it to r * (1 + it.z) } }.sortedByDescending { it.second }.take(2).let { l ->
+            // round 140: a subject in common goes before a second list of fans, so a reason can name both
+            if (NuvioCFeatures.CONCIERGE_PICKS_140) { l.take(1).forEach { add(Kind.AUDIENCE, it.first) }; subject(f, sig, common, used, ::good)?.let { (s, name) -> add(Kind.SUBJECT, s, name) } }
+            l.forEach { add(Kind.AUDIENCE, it.first) }
+        }
         val cast = f.cast.take(3).map { it.id }.toSet()
         if (out.size < 2 && cast.isNotEmpty()) sig.filter { s -> good(s) && s.cast.take(3).any { it.id in cast } }.maxByOrNull { it.z }?.let { s ->
             add(Kind.CAST, s, s.cast.first { it.id in cast }.name)
         }
         if (out.isEmpty()) sig.indices.filter { good(sig[it]) && close[it] >= 0.22 }.maxByOrNull { close[it] * (1 + sig[it].z) }?.let { add(Kind.CLOSE, sig[it]) }
         return out
+    }
+
+    /** Round 140: the rarest subject it shares with a title you liked, and that title. */
+    private fun subject(f: Fact, sig: List<Signal>, common: Map<Int, Int>, used: Set<String>, good: (Signal) -> Boolean): Pair<Signal, String>? {
+        if (f.subjects.size != f.keywords.size) return null
+        val most = (sig.size / 12).coerceIn(6, 40)
+        return f.keywords.zip(f.subjects).filter { (id, name) -> (common[id] ?: 0) in 2..most && NuvioCConcierge140.sayable(name) }.sortedBy { common[it.first] }.firstNotNullOfOrNull { (id, name) ->
+            sig.filter { s -> s.key !in used && id in s.keywords && good(s) }.maxByOrNull { it.z }?.let { it to name }
+        }
     }
 
     // ---- moods (rows on the page since round 110) -------------------------------------------------------------
@@ -369,7 +386,7 @@ object NuvioCConciergeEngine {
      * Five picks, one per job. [resting] and [used] titles are left out. Titles alike each other are pushed apart, and no
      * two share a maker or a film series. Fewer than five come back only when there is nothing left to choose from.
      */
-    fun five(pool: Pool, resting: Set<String>, used: Set<String>): List<Pick> {
+    fun five(pool: Pool, resting: Set<String>, used: Set<String>, /** Round 140: one wildcard a day a side. */ wild: Boolean = true): List<Pick> {
         val fits = pool.scored.filter { it.fact.key !in resting && it.fact.key !in used }
         val out = ArrayList<Pair<Scored, Role>>(5)
         fun clash(a: Fact, b: Fact): Boolean = (a.setId != null && a.setId == b.setId) || a.makers.any { m -> b.makers.any { it.id == m.id } }
@@ -392,7 +409,7 @@ object NuvioCConciergeEngine {
         jobs.forEach { role ->
             val done = when (role) {
                 Role.DEEP -> take(role, { gemQuality(it.fact) * 1.4 + 0.35 * it.score + if (linked(it)) 0.4 else 0.0 }) { gemAgreed(it.fact) && it.fact.key !in pool.saved }
-                Role.WILD -> take(role, { quality(it.fact) * 1.6 + 0.2 * it.score }) { isWild(it.fact, pool.usual, pool.adventure) && it.fact.key !in pool.saved }
+                Role.WILD -> take(role, { quality(it.fact) * 1.6 + 0.2 * it.score }) { wild && isWild(it.fact, pool.usual, pool.adventure) && it.fact.key !in pool.saved && (!NuvioCFeatures.CONCIERGE_PICKS_140 || !someLinked || linked(it)) }
                 Role.NEW -> take(role) { isNew(it.fact, pool.today) }
                 Role.SAVED -> take(role) { it.fact.key in pool.saved }
                 else -> false
@@ -450,6 +467,7 @@ object NuvioCConciergeEngine {
             Kind.AUDIENCE -> "Loved by people who love $y"
             Kind.CAST -> "${e.detail}, from $y"
             Kind.CLOSE -> "Close to $y"
+            Kind.SUBJECT -> "Shares a subject with ${e.title}: ${e.detail}"
         }
     }
 
@@ -464,6 +482,7 @@ object NuvioCConciergeEngine {
                 Kind.CAST -> "it has ${it.detail}, from ${it.title}"
                 Kind.SET -> "it belongs with ${it.title}$gave"
                 Kind.CLOSE -> "it\u2019s close to ${it.title}$gave"
+                Kind.SUBJECT -> "it shares a subject with ${it.title}: ${it.detail}"
             }
         }
         val cap = link?.replaceFirstChar { it.uppercase() }

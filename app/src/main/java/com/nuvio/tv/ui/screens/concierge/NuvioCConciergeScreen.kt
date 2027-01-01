@@ -140,6 +140,7 @@ private fun evidenceText(e: Evidence): String {
         Kind.SET -> stringResource(R.string.nuvio_c_concierge_ev_set, said)
         Kind.AUDIENCE -> stringResource(R.string.nuvio_c_concierge_ev_audience, said)
         Kind.CLOSE -> stringResource(R.string.nuvio_c_concierge_ev_close, said)
+        Kind.SUBJECT -> stringResource(R.string.nuvio_c_concierge_ev_subject, said, e.detail.orEmpty())
     } ?: said
 }
 
