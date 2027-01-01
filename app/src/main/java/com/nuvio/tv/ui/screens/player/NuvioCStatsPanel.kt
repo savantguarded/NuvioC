@@ -122,19 +122,9 @@ internal val NUVIO_C_HUD_MERGES: Map<String, List<NuvioCHudMerge>> = mapOf(
         NuvioCHudMerge("Cache", listOf("Cache" to null)),
         NuvioCHudMerge("Loaded", listOf("Loaded" to null, "Last request" to "last request", "Load errors" to "errors"))
     ),
-    "SYSTEM" to if (com.nuvio.tv.NuvioCFeatures.HUD_STILL_114) listOf( // [fork] round 114: heat and paging join a line that is always there
+    "SYSTEM" to listOf( // [fork] round 114: heat and paging join a line that is always there
         NuvioCHudMerge("CPU", listOf("CPU" to null, "CPU clock" to null, "Throttle" to null, "Thermal" to "heat")),
         NuvioCHudMerge("Memory", listOf("Memory" to null, "Paging" to "paging"))
-    ) else if (com.nuvio.tv.NuvioCFeatures.HUD_FIT_81) listOf( // [fork] round 81: Memory takes Throttle's row; throttling joins CPU
-        NuvioCHudMerge("CPU", listOf("CPU" to null, "CPU clock" to null, "Throttle" to null)),
-        NuvioCHudMerge("Memory", listOf("Memory" to null)),
-        NuvioCHudMerge("Paging", listOf("Paging" to null)),
-        NuvioCHudMerge("Thermal", listOf("Thermal" to null))
-    ) else listOf(
-        NuvioCHudMerge("CPU", listOf("CPU" to null, "CPU clock" to null, "Memory" to "memory")),
-        NuvioCHudMerge("Throttle", listOf("Throttle" to null)),
-        NuvioCHudMerge("Paging", listOf("Paging" to null)),
-        NuvioCHudMerge("Thermal", listOf("Thermal" to null))
     )
 )
 
@@ -145,10 +135,9 @@ internal fun nuvioCHudLines69(sections: List<NuvioCStatsSection>): List<NuvioCSt
         val got = m.parts.mapNotNull { (label, suffix) -> byLabel[label]?.let { it to suffix } }
         if (got.isEmpty()) return@mapNotNull null
         if ((m.label == "Paging" || m.label == "Thermal") && got.all { it.first.severity == DebugStatSeverity.NORMAL }) return@mapNotNull null
-        val quiet = com.nuvio.tv.NuvioCFeatures.HUD_STILL_114 // a part that is fine is not said
-        val known = got.filter { it.first.value != "—" && it.first.value.isNotBlank() && !(quiet && it.first.value == "OK" && (it.first.label == "Paging" || it.first.label == "Thermal")) }
+        val known = got.filter { it.first.value != "—" && it.first.value.isNotBlank() && !(it.first.value == "OK" && (it.first.label == "Paging" || it.first.label == "Thermal")) }
         val value = if (known.isEmpty()) "—" else known.joinToString(" · ") { (row, suffix) ->
-            val v = if (com.nuvio.tv.NuvioCFeatures.HUD_FIT_81 && !row.marquee && row.label != "File") com.nuvio.tv.core.nuvioc.NuvioCRound81Rules.tidyHudValue(row.value) else row.value // [fork] round 81
+            val v = if (!row.marquee && row.label != "File") com.nuvio.tv.core.nuvioc.NuvioCRound81Rules.tidyHudValue(row.value) else row.value // [fork] round 81
             if (suffix == null) v else "$v $suffix"
         }
         val severity = got.map { it.first.severity }.maxByOrNull { it.ordinal } ?: DebugStatSeverity.NORMAL
@@ -287,7 +276,7 @@ internal fun NuvioCStatsPanel(viewModel: PlayerViewModel, modifier: Modifier = M
                     live["throttle"]?.let { NuvioCStatsRow("Throttle", it.value, it.severity) },
                     if (full) NuvioCPlaybackStats.cpuClock()?.let { NuvioCStatsRow("CPU clock", it) } else null
                 )))
-            }.filter { it.rows.isNotEmpty() }.let { if (com.nuvio.tv.NuvioCFeatures.STATS_STEADY) nuvioCSteadySections(it, isMpv, full) else it } // [fork] round 65
+            }.filter { it.rows.isNotEmpty() }.let { nuvioCSteadySections(it, isMpv, full) } // [fork] round 65
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (t: Throwable) {
@@ -299,63 +288,7 @@ internal fun NuvioCStatsPanel(viewModel: PlayerViewModel, modifier: Modifier = M
     }
 
     if (sections.isEmpty()) return
-    if (com.nuvio.tv.NuvioCFeatures.HUD_V69) { NuvioCHud69(sections, modifier); return } // [fork] round 69
-    // [fork] round 35 hud_fit: tighter rows, and the whole panel shrinks to fit when it's still taller than the
-    // screen space left, so it always ends with SYSTEM on screen (it used to run off the bottom).
-    val fit = com.nuvio.tv.NuvioCFeatures.HUD_FIT
-    val big = com.nuvio.tv.NuvioCFeatures.HUD_TEXT_LARGER // [fork] round 53e: easier to read from the sofa
-    val fixed = com.nuvio.tv.NuvioCFeatures.HUD_FIXED // [fork] round 54: bigger type, tight rows, one fixed box
-    val lineH = if (fixed) 16.sp else if (big) 15.sp else if (fit) 12.sp else 13.sp
-    val textSize = if (fixed) 14.sp else if (big) 12.5.sp else 10.5.sp
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = textSize, lineHeight = lineH, fontWeight = FontWeight.Medium)
-    val valueStyle = MaterialTheme.typography.labelSmall.copy(fontSize = textSize, lineHeight = lineH,
-        fontFeatureSettings = if (com.nuvio.tv.NuvioCFeatures.STATS_STEADY) "tnum" else null) // [fork] round 65: tabular digits
-    val nuvioCScale = remember { floatArrayOf(-1f) } // [fork] round 65 stats_steady: the fit scale, worked out once
-    Column(
-        modifier = modifier
-            .then(if (fit) Modifier.nuvioCScaleToFitHeight(if (com.nuvio.tv.NuvioCFeatures.STATS_STEADY) nuvioCScale else null) else Modifier)
-            .width(if (fixed) 520.dp else if (big) 460.dp else 380.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xB8000000))
-            .padding(horizontal = 16.dp, vertical = if (fixed) 8.dp else if (fit) 10.dp else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(if (fixed) 0.dp else if (fit) 1.dp else 2.dp)
-    ) {
-        sections.forEachIndexed { i, section ->
-            Text(
-                text = section.header,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = if (fixed) 11.sp else if (big) 10.5.sp else 9.sp, lineHeight = if (fixed) 13.sp else androidx.compose.ui.unit.TextUnit.Unspecified, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold),
-                color = Color.White.copy(alpha = 0.5f),
-                modifier = Modifier.padding(top = if (i == 0) 0.dp else if (fixed) 5.dp else if (fit) 4.dp else 5.dp)
-            )
-            Box(Modifier.fillMaxWidth().padding(bottom = if (fixed) 2.dp else 0.dp).height(1.dp).background(Color.White.copy(alpha = 0.12f)))
-            section.rows.forEach { row ->
-                Row(verticalAlignment = Alignment.Top) {
-                    Text(
-                        text = row.label,
-                        style = labelStyle,
-                        color = Color.White.copy(alpha = 0.55f),
-                        maxLines = 1,
-                        modifier = Modifier.width(if (fixed) 124.dp else if (big) 104.dp else 88.dp)
-                    )
-                    Text(
-                        text = row.value,
-                        style = valueStyle,
-                        color = when (row.severity) {
-                            DebugStatSeverity.DANGER -> Color(0xFFF44336)
-                            DebugStatSeverity.WARNING -> Color(0xFFFFB300)
-                            DebugStatSeverity.NORMAL -> Color(0xFFF0F0F0)
-                        },
-                        fontWeight = if (row.severity == DebugStatSeverity.NORMAL) FontWeight.Normal else FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = !row.marquee,
-                        overflow = if (row.marquee) TextOverflow.Clip else TextOverflow.Ellipsis,
-                        // [fork] round 34: the filename scrolls like the first version's (3 rounds, 2 s wait, 20 dp/s)
-                        modifier = if (row.marquee) Modifier.weight(1f).basicMarquee(iterations = 3, velocity = 20.dp, initialDelayMillis = 2000) else Modifier
-                    )
-                }
-            }
-        }
-    }
+    NuvioCHud69(sections, modifier); return
 }
 
 /**
@@ -404,20 +337,19 @@ private fun containerName(mime: String): String = when (mime) {
 private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) {
     val lines = remember(sections) { nuvioCHudLines69(sections) }
     if (nuvioCStreamInfo121) { NuvioCStreamInfoLook121(lines, modifier); return } // [fork] round 121
-    if (com.nuvio.tv.NuvioCFeatures.HUD_LOOK_112) { // [fork] round 112; shrunk only if warnings ever make it taller than its place
+    run { // [fork] round 112; shrunk only if warnings ever make it taller than its place
         val once = remember(lines.sumOf { it.rows.size }) { floatArrayOf(-1f) }
         NuvioCHudLook112(lines, modifier.nuvioCScaleToFitHeight(once))
         return
     }
     val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusRing
-    val v70 = com.nuvio.tv.NuvioCFeatures.HUD_V70 // [fork] round 70: 300 dp, 11 sp, long names scroll sideways on their own
-    val textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = if (v70) (if (com.nuvio.tv.NuvioCFeatures.HUD_TEXT_74) 10.sp else 11.sp) else 13.sp, lineHeight = if (v70) (if (com.nuvio.tv.NuvioCFeatures.HUD_TEXT_74) 13.sp else 14.sp) else 16.sp, fontFeatureSettings = "tnum") // [fork] round 74 HUD_TEXT_74
+    val textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp, fontFeatureSettings = "tnum") // [fork] round 74 HUD_TEXT_74
     Column(
         modifier = modifier
-            .width(if (v70) (if (com.nuvio.tv.NuvioCFeatures.PANEL_WIDTHS_72) 400.dp else if (com.nuvio.tv.NuvioCFeatures.HUD_WIDE_71) 360.dp else 300.dp) else 440.dp) // [fork] round 71: 360 dp
+            .width((if (com.nuvio.tv.NuvioCFeatures.PANEL_WIDTHS_72) 400.dp else 360.dp)) // [fork] round 71: 360 dp
             .clip(RoundedCornerShape(10.dp))
             .background(Color.Black.copy(alpha = 0.86f))
-            .padding(horizontal = if (v70) 12.dp else 16.dp, vertical = if (v70) 8.dp else 10.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         lines.forEachIndexed { i, section ->
             Row(
@@ -427,7 +359,7 @@ private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) 
             ) {
                 Text(
                     text = section.header,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = if (com.nuvio.tv.NuvioCFeatures.PANEL_TAGS_105) 10.sp else 9.sp, lineHeight = if (com.nuvio.tv.NuvioCFeatures.PANEL_TAGS_105) 12.sp else 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold),
                     color = accent.copy(alpha = 0.9f),
                     maxLines = 1
                 )
@@ -440,7 +372,7 @@ private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) 
                         style = textStyle.copy(fontWeight = FontWeight.Medium),
                         color = Color.White.copy(alpha = 0.68f),
                         maxLines = 1,
-                        modifier = Modifier.width(if (v70) 80.dp else 104.dp)
+                        modifier = Modifier.width(80.dp)
                     )
                     Text(
                         text = row.value,
@@ -453,8 +385,8 @@ private fun NuvioCHud69(sections: List<NuvioCStatsSection>, modifier: Modifier) 
                         fontWeight = if (row.severity == DebugStatSeverity.NORMAL) FontWeight.Normal else FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = if (row.marquee || (v70 && (row.label == "File" || !com.nuvio.tv.NuvioCFeatures.HUD_FIT_81))) TextOverflow.Clip else TextOverflow.Ellipsis,
-                        modifier = if (v70 && (row.marquee || row.label == "File" || !com.nuvio.tv.NuvioCFeatures.HUD_FIT_81)) Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE, velocity = 24.dp, initialDelayMillis = 1500, repeatDelayMillis = 2500) // [fork] round 81: only the file name scrolls
+                        overflow = if (row.marquee || ((row.label == "File"))) TextOverflow.Clip else TextOverflow.Ellipsis,
+                        modifier = if (row.marquee || row.label == "File") Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE, velocity = 24.dp, initialDelayMillis = 1500, repeatDelayMillis = 2500) // [fork] round 81: only the file name scrolls
                             else if (row.marquee) Modifier.weight(1f).basicMarquee(iterations = 3, velocity = 20.dp, initialDelayMillis = 2000) else Modifier.weight(1f)
                     )
                 }

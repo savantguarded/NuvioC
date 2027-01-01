@@ -44,7 +44,7 @@ internal class NuvioCGround132(val painter: ArtworkBackgroundPainter) {
 /** Null with the plain background ([mode] null or Normal): the carousel then looks as it always did. [next] is read ahead, so a slide brings its colour along. */
 @Composable
 internal fun rememberNuvioCGround132(mode: BackgroundMode?, url: String?, next: String?, height: Dp, screenHeight: Dp): NuvioCGround132? {
-    if (!NuvioCFeatures.FEATURED_GROUND_132 || !NuvioCFeatures.FEATURED_V66 || mode == null || mode == BackgroundMode.NORMAL) return null
+    if (!NuvioCFeatures.FEATURED_GROUND_132 || mode == null || mode == BackgroundMode.NORMAL) return null
     val context = LocalContext.current
     val page = NuvioTheme.colors.Background
     val rtl = isRtlLayout()

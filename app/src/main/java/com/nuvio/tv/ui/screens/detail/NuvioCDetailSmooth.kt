@@ -14,7 +14,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
-import com.nuvio.tv.NuvioCFeatures
 
 // [fork] Nuvio C: details page sections without a whole-page rebuild (switch `detail_section_smooth`,
 // 2026-10-17). owner: a hitch moving hero -> episodes -> cast and back, with or without a trailer.
@@ -34,7 +33,7 @@ import com.nuvio.tv.NuvioCFeatures
 // that is; the last key lives in a plain holder; those two scrolls go by the exact distance with the
 // page's own scroll motion.
 object NuvioCDetailSmooth {
-    val enabled: Boolean get() = NuvioCFeatures.DETAIL_SECTION_SMOOTH
+    val enabled: Boolean get() = true
 }
 
 /** Plain size holder (no recomposition when it changes). */
@@ -58,7 +57,7 @@ internal fun NuvioCEpisodeEntry(requester: FocusRequester, candidates: () -> Lis
                 // isn't laid out (scrolled out of the row); that used to count as "moved" and focus sat on this invisible
                 // box: lost on the page, and the next Up went to the season tabs. Try the candidates in order (last
                 // focused, then the nearest cards) until one really takes focus.
-                val list = if (com.nuvio.tv.NuvioCFeatures.EPISODE_ENTRY_FALLBACK) candidates() else emptyList()
+                val list = candidates()
                 val moved = if (list.isNotEmpty()) list.any { target -> runCatching { target.requestFocus() }.getOrDefault(false) }
                     else resolve()?.let { target -> runCatching { target.requestFocus() }.getOrDefault(false) } == true
                 if (!moved) focusManager.moveFocus(FocusDirection.Right)

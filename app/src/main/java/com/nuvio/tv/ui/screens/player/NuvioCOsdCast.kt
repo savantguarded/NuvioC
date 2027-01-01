@@ -193,9 +193,9 @@ class NuvioCOsdCastViewModel @Inject constructor(
         // [fork] round 76 OSD_CAST_NO_CREW_76: the add-on's people list puts directors, writers and creators before the
         // actors (official MetaMapper / TMDB enrichment force those roles); with Crew as its own tab they stay out of Cast.
         val nuvioCCrewRoles = setOf("director", "writer", "creator")
-        val castOnly = if (NuvioCFeatures.OSD_CAST_NO_CREW_76 && NuvioCFeatures.OSD_CREW && NuvioCFeatures.OSD_PANELS_V69)
+        val castOnly = if (NuvioCFeatures.OSD_PANELS_V69)
             cast.filter { it.character?.trim()?.lowercase() !in nuvioCCrewRoles } else cast
-        nuvioCCreators = if (NuvioCFeatures.OSD_CAST_NO_CREW_76 && season != null)
+        nuvioCCreators = if (season != null)
             cast.filter { it.character?.trim()?.equals("Creator", ignoreCase = true) == true }
                 .map { NuvioCCastPerson(it.name, "Creator", it.photo, it.tmdbId) } else emptyList()
         val regulars = castOnly.map { NuvioCCastPerson(it.name, it.character?.takeIf(String::isNotBlank), it.photo, it.tmdbId) }
@@ -210,11 +210,11 @@ class NuvioCOsdCastViewModel @Inject constructor(
             lastKey = if (same) previous.lastKey else null,
             tab = if (same) previous.tab else NuvioCOsdCastUi().tab
         )
-        if (NuvioCFeatures.OSD_CAST_TMDB && contentId != null) loadTmdbCast(regulars, contentId, isShow = season != null, titleKey)
+        if (contentId != null) loadTmdbCast(regulars, contentId, isShow = season != null, titleKey)
         if (contentId == null || season == null || episode == null) return
         val key = "$contentId:$season:$episode"
         episodeCache[key]?.let { cached ->
-            _ui.value = _ui.value.copy(guests = cached.notIn(regulars), crew = if (NuvioCFeatures.OSD_CREW) nuvioCWithCreators(crewCache[key].orEmpty()) else emptyList())
+            _ui.value = _ui.value.copy(guests = cached.notIn(regulars), crew = nuvioCWithCreators(crewCache[key].orEmpty()))
             return
         }
         viewModelScope.launch {
@@ -229,7 +229,7 @@ class NuvioCOsdCastViewModel @Inject constructor(
                 (root["guest_stars"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.toPerson() }
             }.getOrDefault(emptyList())
             episodeCache[key] = guests
-            _ui.value = _ui.value.copy(guests = guests.notIn(regulars), crew = if (NuvioCFeatures.OSD_CREW) nuvioCWithCreators(crewCache[key].orEmpty()) else _ui.value.crew)
+            _ui.value = _ui.value.copy(guests = guests.notIn(regulars), crew = nuvioCWithCreators(crewCache[key].orEmpty()))
         }
     }
 
@@ -278,7 +278,7 @@ class NuvioCOsdCastViewModel @Inject constructor(
     private fun loadTmdbCast(addon: List<NuvioCCastPerson>, contentId: String, isShow: Boolean, titleKey: String) {
         val baseKey = "${if (isShow) "tv" else "movie"}:${contentId.substringBefore(':')}"
         tmdbCastCache[baseKey]?.let { cached ->
-            if (NuvioCFeatures.OSD_CREW && !isShow) _ui.value = _ui.value.copy(crew = crewCache[baseKey].orEmpty())
+            if (!isShow) _ui.value = _ui.value.copy(crew = crewCache[baseKey].orEmpty())
             applyBase(cached, addon, titleKey)
             return
         }
@@ -299,7 +299,7 @@ class NuvioCOsdCastViewModel @Inject constructor(
                 }
             }.getOrNull() ?: return@launch
             tmdbCastCache[baseKey] = people
-            if (NuvioCFeatures.OSD_CREW && !isShow && loadedKey == titleKey) _ui.value = _ui.value.copy(crew = crewCache[baseKey].orEmpty())
+            if (!isShow && loadedKey == titleKey) _ui.value = _ui.value.copy(crew = crewCache[baseKey].orEmpty())
             applyBase(people, addon, titleKey)
         }
     }
@@ -375,7 +375,7 @@ class NuvioCOsdCastViewModel @Inject constructor(
             val results = (json.parseToJsonElement(body).jsonObject["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
             val exact = results.filter { it.str("name")?.equals(name, ignoreCase = true) == true }
             val title = titleTmdbId
-            if (NuvioCFeatures.OSD_CAST_TMDB && title != null) {
+            if (title != null) {
                 // [fork] round 34: only someone whose known-for titles include this one, or the only person of that name
                 exact.firstOrNull { p -> (p["known_for"] as? JsonArray).orEmpty().any { (it as? JsonObject)?.int("id") == title } }?.int("id")
                     ?: exact.singleOrNull()?.int("id")
@@ -459,7 +459,7 @@ internal fun NuvioCOsdCastPanel(
             when {
                 bioExpanded -> bioExpanded = false
                 // [fork] round 32 osd_cast_back_stack: Back on a person goes back to the list (focus on them)
-                NuvioCFeatures.OSD_CAST_BACK_STACK && ui.selected != null -> viewModel.back()
+                ui.selected != null -> viewModel.back()
                 else -> close()
             }
     }) {
@@ -487,7 +487,7 @@ internal fun NuvioCOsdCastPanel(
                         .background(NuvioTheme.colors.BackgroundElevated)
                 ) {
                     val selected = ui.selected
-                    val crewTab = NuvioCFeatures.OSD_PANELS_V69 && NuvioCFeatures.OSD_CREW && ui.crew.isNotEmpty() // [fork] round 69: Crew is its own tab
+                    val crewTab = NuvioCFeatures.OSD_PANELS_V69 && ui.crew.isNotEmpty() // [fork] round 69: Crew is its own tab
                     val hasCast = ui.regulars.isNotEmpty() || ui.guests.isNotEmpty() || (!crewTab && ui.crew.isNotEmpty())
                     if (selected != null) {
                         PersonView(selected, ui.bio, ui.bioLoading, bioExpanded,
@@ -531,7 +531,7 @@ private fun CastList(
     // Films: Crew (director, writers), then Cast. Shows: This episode (its director and writers, then guest stars),
     // then Regulars.
     val entries = if (mode == CAST_LIST_CREW_ONLY) ui.crew.mapIndexed { i, p -> "c$i${p.name}" to p } else buildList<Pair<String, NuvioCCastPerson?>> {
-        val crew = if (NuvioCFeatures.OSD_CREW && mode != CAST_LIST_CAST_ONLY) ui.crew else emptyList()
+        val crew = if (mode != CAST_LIST_CAST_ONLY) ui.crew else emptyList()
         if (mode == CAST_LIST_CAST_ONLY && ui.guests.isNotEmpty()) {
             add("h_guests" to null)
             ui.guests.forEachIndexed { i, p -> add("g$i${p.name}" to p) }
@@ -899,7 +899,7 @@ private fun PersonView74(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading:
                 style = MaterialTheme.typography.labelMedium,
                 color = NuvioTheme.colors.TextSecondary
             )
-            if (NuvioCFeatures.KNOWN_FIVE_116) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) { // [fork] round 116
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) { // [fork] round 116
                 val wide = (maxWidth - 32.dp) / 5 // five always share the width, so fewer posters never grow
                 val px = with(LocalDensity.current) { wide.roundToPx() }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -910,18 +910,6 @@ private fun PersonView74(person: NuvioCCastPerson, bio: NuvioCCastBio?, loading:
                             modifier = Modifier.size(wide, wide * 1.5f).clip(RoundedCornerShape(8.dp)).background(NuvioTheme.colors.BackgroundCard)
                         )
                     }
-                }
-            } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                bio!!.knownFor.take(4).forEach { url ->
-                    val w = with(LocalDensity.current) { 60.dp.roundToPx() }
-                    val h = with(LocalDensity.current) { 90.dp.roundToPx() }
-                    val request = remember(url) { ImageRequest.Builder(context).data(url).size(w, h).crossfade(150).build() }
-                    AsyncImage(
-                        model = request,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(60.dp, 90.dp).clip(RoundedCornerShape(8.dp)).background(NuvioTheme.colors.BackgroundCard)
-                    )
                 }
             }
         }

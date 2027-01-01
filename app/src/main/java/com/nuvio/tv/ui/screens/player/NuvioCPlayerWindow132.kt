@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -32,11 +31,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import com.nuvio.tv.NuvioCFeatures
 import kotlinx.coroutines.delay
 
 /** What is open; PlayerScreen draws it on top of everything else with [Show]. */
@@ -51,14 +45,6 @@ internal object NuvioCPlayerWindows132 {
 /** [content] over the whole player until it leaves the composition. [isOpen] turns false before the focus goes back to the controls. */
 @Composable
 internal fun NuvioCPlayerWindow132(name: String, isOpen: () -> Boolean, onBack: () -> Unit, keyboard: Boolean = false, content: @Composable () -> Unit) {
-    if (!NuvioCFeatures.PLAYER_WINDOWS_132) {
-        Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-            SideEffect { window?.setWindowAnimations(0); window?.setDimAmount(0f) }
-            content()
-        }
-        return
-    }
     val locals by rememberUpdatedState(currentCompositionLocalContext)
     val back by rememberUpdatedState(onBack)
     val still by rememberUpdatedState(isOpen)

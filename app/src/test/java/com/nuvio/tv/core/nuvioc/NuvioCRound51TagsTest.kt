@@ -18,7 +18,7 @@ class NuvioCRound51TagsTest {
     @Test fun airsToday_withTime() {
         val ms = Instant.parse("2026-11-19T21:00:00Z").toEpochMilli()
         val f = NuvioCTagFacts(isSeries = true, next = NuvioCTagEpisode(2, 4, today, instantMs = ms))
-        assertEquals(if (com.nuvio.tv.NuvioCFeatures.TAGS_V66B) "NEW EPISODE TONIGHT · 9:00 PM" else "NEW EPISODE TODAY · 9:00 PM", tag(f)) // round 66b: evening reads TONIGHT
+        assertEquals("NEW EPISODE TONIGHT · 9:00 PM", tag(f)) // round 66b: evening reads TONIGHT
     }
 
     @Test fun airsToday_withoutTime() {
@@ -67,7 +67,7 @@ class NuvioCRound51TagsTest {
 
     @Test fun filmNew_andLibraryFallback_andNothing() {
         // round 52 featured_tags_v2: a film out 10 days with no digital date is in cinemas (was NEW RELEASE)
-        assertEquals(if (com.nuvio.tv.NuvioCFeatures.TAGS_NO_CINEMA) "NEW RELEASE" else "IN CINEMAS NOW", tag(NuvioCTagFacts(false, releaseDate = today.minusDays(10))))
+        assertEquals("NEW RELEASE", tag(NuvioCTagFacts(false, releaseDate = today.minusDays(10))))
         assertEquals("IN YOUR LIBRARY", tag(NuvioCTagFacts(false, releaseDate = today.minusDays(400), inLibrary = true)))
         assertNull(tag(NuvioCTagFacts(false, releaseDate = today.minusDays(400))))
     }

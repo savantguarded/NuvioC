@@ -117,7 +117,7 @@ class NuvioCRound68Test {
         assertEquals(HealthVerdict.WORKING, svc.getValue("tmdb").verdict)
         // everything has a status; TorBox's line always from its own account
         assertTrue((s.addons.map { it.verdict } + s.services.map { it.verdict }).none { it == HealthVerdict.NOT_TRACKED || it == HealthVerdict.CHECKING })
-        assertEquals(if (com.nuvio.tv.NuvioCFeatures.HEALTH_V69) "api.torbox.app" else "api.torbox.app · Pro · 23 days left", NuvioCHealthText.hostLine(svc.getValue("torbox")))
+        assertEquals("api.torbox.app", NuvioCHealthText.hostLine(svc.getValue("torbox")))
     }
 
     @Test fun noSourceOnMeansThisTvChecksEverything() {

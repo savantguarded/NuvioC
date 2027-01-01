@@ -5,7 +5,6 @@ package com.nuvio.tv.ui.screens.player
 
 import android.os.SystemClock
 import android.util.Log
-import android.widget.Toast
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.HttpDataSource
@@ -13,7 +12,6 @@ import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCRound116Rules
 import com.nuvio.tv.core.nuvioc.NuvioCSync138Rules
 import com.nuvio.tv.core.util.findCause
-import com.nuvio.tv.ui.components.NuvioCMessage112
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -55,8 +53,7 @@ internal fun PlayerRuntimeController.nuvioCSkipped116(message: String) {
     val name = _uiState.value.currentStreamName?.lineSequence()?.firstOrNull()?.trim().orEmpty().take(40)
     val why = NuvioCRound116Rules.reason(message)
     NuvioCStart116.lastSkipped = (if (name.isEmpty()) "" else "$name: ") + why
-    if (NuvioCFeatures.SOURCE_SKIPPED_120) NuvioCSkippedNote120.skipped(message) else // [fork] round 120: a line on the loading page
-    NuvioCMessage112.makeText(context, "Source skipped: $why", Toast.LENGTH_LONG).show()
+    NuvioCSkippedNote120.skipped(message)
 }
 
 /** Returns once the video has a good stretch loaded (round 138: its picture is up and a few seconds are loaded), has all it wants, or has had long enough. */
@@ -71,8 +68,7 @@ internal suspend fun PlayerRuntimeController.nuvioCAwaitCalm116() {
         val loading = p?.isLoading ?: true
         val waited = SystemClock.elapsedRealtime() - from
         // [fork] round 138 SYNC_SOON_138: the picture is up and a few seconds are loaded
-        if (if (NuvioCFeatures.SYNC_SOON_138) NuvioCSync138Rules.mayStart(hasRenderedFirstFrame || tunneledFirstFrameAssumed, ready, ahead, loading, waited)
-            else NuvioCRound116Rules.calm(ready, ahead, loading, waited)) break
+        if (NuvioCSync138Rules.mayStart(hasRenderedFirstFrame || tunneledFirstFrameAssumed, ready, ahead, loading, waited)) break
         delay(250)
     }
     Log.d(PlayerRuntimeController.TAG, "START_CALM waited ${SystemClock.elapsedRealtime() - from} ms, ${_exoPlayer?.totalBufferedDuration ?: 0} ms loaded")

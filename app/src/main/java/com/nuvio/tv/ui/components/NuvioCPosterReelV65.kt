@@ -41,13 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -83,20 +79,20 @@ private const val REEL_LAND_STEPS = 5
 private const val REEL_DIM_ALPHA = 0.55f
 /** Tiny decode for the blur: 1/8 of the card (round 66 REEL_V66: 1/16). */
 private val REEL_BLUR_DIVISOR get() = when {
-    com.nuvio.tv.NuvioCFeatures.REEL_BLUR_V67 -> 4 // [fork] round 67: 1/4 decode plus a one-off stack blur (no blocky pixels)
-    com.nuvio.tv.NuvioCFeatures.REEL_V66 -> 16
+    true -> 4 // [fork] round 67: 1/4 decode plus a one-off stack blur (no blocky pixels)
+    true -> 16
     else -> 8
 }
 /** [fork] round 67 REEL_BLUR_V67: stack blur radius on the 1/4 bitmap, run once per poster by Coil off the main thread. */
 internal const val REEL_BLUR_RADIUS_67 = 6
 /** [fork] round 66: spinning posters at ~33% brightness, slightly desaturated. */
-private val REEL_DIM get() = if (com.nuvio.tv.NuvioCFeatures.REEL_V66) 0.67f else REEL_DIM_ALPHA
+private val REEL_DIM get() = 0.67f
 private val ReelDesaturate = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0.55f) })
 /** Posters a full spin travels before the pick when no pending phase was drawn. */
-private val REEL_FULL_STEPS get() = if (com.nuvio.tv.NuvioCFeatures.ROULETTE_V69) 20 else 12 // [fork] round 69: longer spin
+private val REEL_FULL_STEPS get() = 20 // [fork] round 69: longer spin
 /** [fork] round 69: landing time (was 1.8 s). */
 private const val REEL_LAND_MS_69 = 2800
-private val REEL_LAND_STEPS_NOW get() = if (com.nuvio.tv.NuvioCFeatures.ROULETTE_V69) 8 else REEL_LAND_STEPS // same start speed over 2.8 s
+private val REEL_LAND_STEPS_NOW get() = 8 // same start speed over 2.8 s
 
 /**
  * [fork] round 69 ROULETTE_V69: posters still needed after the strip so the reel stays full to the screen edge after the
@@ -110,7 +106,7 @@ internal fun nuvioCReelTailNeeded(half: Int, stripSize: Int, pickIndexInStrip: I
  * arrived in the same frame) or the reel still holds the previous landing. Pure, for tests.
  */
 internal fun nuvioCReelLandingNeedsFullSpin(continues: Boolean, cycleEmpty: Boolean, previousPickIndex: Int): Boolean =
-    com.nuvio.tv.NuvioCFeatures.REEL_V66 && continues && (cycleEmpty || previousPickIndex >= 0)
+    continues && (cycleEmpty || previousPickIndex >= 0)
 
 private val ReelEasing65 = Easing { t -> if (t >= 1f) 1f else 1f - 2f.pow(-10f * t) }
 private val ReelLandEasing = Easing { t -> val u = 1f - t; 1f - u * u * u }
@@ -138,23 +134,12 @@ internal fun nuvioCReelBlurKey(w: Int, h: Int, url: String): String = "nuvioc_re
 private fun tinyRequest(context: android.content.Context, url: String, w: Int, h: Int): ImageRequest {
     val tw = (w / REEL_BLUR_DIVISOR).coerceAtLeast(8)
     val th = (h / REEL_BLUR_DIVISOR).coerceAtLeast(12)
-    if (com.nuvio.tv.NuvioCFeatures.REEL_BLUR_V67) {
-        // [fork] round 67: blurred once by Coil and kept in the memory cache under its own key; no per-frame work
-        return ImageRequest.Builder(context.applicationContext)
-            .data(url)
-            .size(width = tw, height = th)
-            .transformations(com.nuvio.tv.ui.util.BlurTransformation(REEL_BLUR_RADIUS_67))
-            .memoryCacheKey(nuvioCReelBlurKey(tw, th, url))
-            .diskCacheKey(url)
-            .memoryCachePolicy(CachePolicy.ENABLED)
-            .diskCachePolicy(CachePolicy.ENABLED)
-            .crossfade(false)
-            .build()
-    }
+    // [fork] round 67: blurred once by Coil and kept in the memory cache under its own key; no per-frame work
     return ImageRequest.Builder(context.applicationContext)
         .data(url)
         .size(width = tw, height = th)
-        .memoryCacheKey("nuvioc_reel_tiny_${tw}x${th}_$url")
+        .transformations(com.nuvio.tv.ui.util.BlurTransformation(REEL_BLUR_RADIUS_67))
+        .memoryCacheKey(nuvioCReelBlurKey(tw, th, url))
         .diskCacheKey(url)
         .memoryCachePolicy(CachePolicy.ENABLED)
         .diskCachePolicy(CachePolicy.ENABLED)
@@ -196,7 +181,6 @@ internal fun NuvioCPosterReelV65(
     val offset = remember { Animatable(0f) }
     val sharpen = remember { Animatable(0f) }
     val bump = remember { Animatable(0f) } // [fork] round 69: landing bump / halo pulse (0..1)
-    val v69 = com.nuvio.tv.NuvioCFeatures.ROULETTE_V69
     val landed by rememberUpdatedState(onLanded)
     var items by remember { mutableStateOf<List<String?>>(emptyList()) }
     var pickIndex by remember { mutableIntStateOf(-1) }
@@ -220,13 +204,13 @@ internal fun NuvioCPosterReelV65(
                 // [fork] round 66: spin in full over fillers (the last loop's posters, else the landing's own), then land.
                 val fill = cycle.ifEmpty { spin.strip.drop(1) }.ifEmpty { listOf<String?>(null, null, null) }
                 items = nuvioCReelWindow(fill, 0, half + REEL_FULL_STEPS) + spin.strip +
-                    (if (v69) nuvioCReelWindow(fill, half + REEL_FULL_STEPS, nuvioCReelTailNeeded(half, spin.strip.size)) else emptyList()) // [fork] round 69: full to the edge
+                    nuvioCReelWindow(fill, half + REEL_FULL_STEPS, nuvioCReelTailNeeded(half, spin.strip.size)) // [fork] round 69: full to the edge
                 pickIndex = half + REEL_FULL_STEPS
                 cycle = emptyList()
                 offset.snapTo(half * stepPx)
                 warm(fill, spin.strip.firstOrNull(), 250L)
-                offset.animateTo(pickIndex * stepPx, tween(if (v69) REEL_LAND_MS_69 else 1800, easing = ReelLandEasing))
-                if (v69) launch { bump.animateTo(1f, tween(160)); bump.animateTo(0f, tween(320)) } // [fork] round 69: 4% bump + halo pulse
+                offset.animateTo(pickIndex * stepPx, tween(REEL_LAND_MS_69, easing = ReelLandEasing))
+                launch { bump.animateTo(1f, tween(160)); bump.animateTo(0f, tween(320)) } // [fork] round 69: 4% bump + halo pulse
                 sharpen.animateTo(1f, tween(450))
                 delay(350)
                 landed(spin.token)
@@ -255,11 +239,11 @@ internal fun NuvioCPosterReelV65(
                 val frac = o - k0 * stepPx
                 val before = nuvioCReelWindow(cycle, k0 - half, half + REEL_LAND_STEPS_NOW)
                 items = before + spin.strip +
-                    (if (v69) nuvioCReelWindow(cycle, k0 + REEL_LAND_STEPS_NOW, nuvioCReelTailNeeded(half, spin.strip.size)) else emptyList()) // [fork] round 69
+                    nuvioCReelWindow(cycle, k0 + REEL_LAND_STEPS_NOW, nuvioCReelTailNeeded(half, spin.strip.size)) // [fork] round 69
                 pickIndex = half + REEL_LAND_STEPS_NOW
                 offset.snapTo(half * stepPx + frac)
-                offset.animateTo(pickIndex * stepPx, tween(if (v69) REEL_LAND_MS_69 else durationMs, easing = ReelLandEasing))
-                if (v69) launch { bump.animateTo(1f, tween(160)); bump.animateTo(0f, tween(320)) }
+                offset.animateTo(pickIndex * stepPx, tween(REEL_LAND_MS_69, easing = ReelLandEasing))
+                launch { bump.animateTo(1f, tween(160)); bump.animateTo(0f, tween(320)) }
                 sharpen.animateTo(1f, tween(450))
                 delay(350)
                 landed(spin.token)
@@ -267,14 +251,14 @@ internal fun NuvioCPosterReelV65(
             else -> {
                 // Pick known at once (Library Random pick, or nothing to spin through).
                 cycle = emptyList()
-                items = spin.strip + (if (v69 && spin.landIndex >= 0) nuvioCReelWindow(spin.strip.filterIndexed { i, _ -> i != spin.landIndex }.ifEmpty { listOf(null) },
+                items = spin.strip + (if (spin.landIndex >= 0) nuvioCReelWindow(spin.strip.filterIndexed { i, _ -> i != spin.landIndex }.ifEmpty { listOf(null) },
                     0, nuvioCReelTailNeeded(half, spin.strip.size, spin.landIndex)) else emptyList()) // [fork] round 69: Library Random pick full to the edge too
                 pickIndex = spin.landIndex
                 offset.snapTo(0f)
                 if (spin.landIndex > 0) {
                     warm(spin.strip, spin.strip.getOrNull(spin.landIndex), 600L)
-                    offset.animateTo(spin.landIndex * stepPx, tween(if (v69) maxOf(durationMs, REEL_LAND_MS_69) else durationMs, easing = ReelEasing65))
-                    if (v69) launch { bump.animateTo(1f, tween(160)); bump.animateTo(0f, tween(320)) }
+                    offset.animateTo(spin.landIndex * stepPx, tween(maxOf(durationMs, REEL_LAND_MS_69), easing = ReelEasing65))
+                    launch { bump.animateTo(1f, tween(160)); bump.animateTo(0f, tween(320)) }
                 } else {
                     warm(emptyList(), spin.strip.getOrNull(0), 400L)
                 }
@@ -285,7 +269,7 @@ internal fun NuvioCPosterReelV65(
         }
     }
 
-    BoxWithConstraints(modifier.height(cardHeight + frameRoom * 2).then(if (com.nuvio.tv.NuvioCFeatures.REEL_GLOW_V68) Modifier.nuvioCClipSidesOnly() else Modifier.clipToBounds())) { // [fork] round 68: room above / below for the halo
+    BoxWithConstraints(modifier.height(cardHeight + frameRoom * 2).then(Modifier.nuvioCClipSidesOnly())) { // [fork] round 68: room above / below for the halo
         val startPx = with(density) { (maxWidth - cardWidth).toPx() / 2f }
         Row(
             modifier = Modifier
@@ -300,14 +284,14 @@ internal fun NuvioCPosterReelV65(
                 Box(
                     Modifier
                         .size(cardWidth, cardHeight)
-                        .then(if (v69 && isPick) Modifier.graphicsLayer { val k = 1f + 0.04f * bump.value; scaleX = k; scaleY = k } else Modifier)
+                        .then(if (isPick) Modifier.graphicsLayer { val k = 1f + 0.04f * bump.value; scaleX = k; scaleY = k } else Modifier)
                         .clip(RoundedCornerShape(12.dp))
                         .background(NuvioTheme.colors.BackgroundCard)
                 ) {
                     if (!url.isNullOrBlank()) {
                         val tiny = remember(url, wPx, hPx) { tinyRequest(context, url, wPx, hPx) }
                         AsyncImage(model = tiny, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                            colorFilter = if (com.nuvio.tv.NuvioCFeatures.REEL_V66) ReelDesaturate else null)
+                            colorFilter = ReelDesaturate)
                         if (isPick) {
                             val full = remember(url, wPx, hPx) { fullRequest(context, url, wPx, hPx) }
                             AsyncImage(
@@ -321,7 +305,7 @@ internal fun NuvioCPosterReelV65(
                     Box(
                         Modifier.fillMaxSize().graphicsLayer {
                             // [fork] round 69: nearer posters brighter (read in the draw phase only)
-                            val near = if (v69) nuvioCReelNearDim(kotlin.math.abs(index * stepPx - offset.value) / stepPx) else 1f
+                            val near = nuvioCReelNearDim(kotlin.math.abs(index * stepPx - offset.value) / stepPx)
                             alpha = (if (isPick) 1f - sharpen.value else 1f) * near
                         }.background(Color.Black.copy(alpha = REEL_DIM))
                     )
@@ -335,25 +319,12 @@ internal fun NuvioCPosterReelV65(
             Modifier
                 .align(Alignment.Center)
                 .size(cardWidth + frameRoom, cardHeight + frameRoom)
-                .then(if (v69) Modifier.graphicsLayer { val k = 1f + 0.04f * bump.value; scaleX = k; scaleY = k; alpha = 1f } else Modifier) // [fork] round 69: frame and halo pulse with the pick
+                .then(Modifier.graphicsLayer { val k = 1f + 0.04f * bump.value; scaleX = k; scaleY = k; alpha = 1f }) // [fork] round 69: frame and halo pulse with the pick
                 .then(
-                    if (com.nuvio.tv.NuvioCFeatures.REEL_GLOW_V68) Modifier.nuvioCAccentHalo(glowColor, 14.dp) // [fork] round 68: visible accent halo
-                    else if (com.nuvio.tv.NuvioCFeatures.POSTER_GLOW_EVERYWHERE && com.nuvio.tv.NuvioCFeatures.POSTER_GLOW) Modifier.drawBehind {
-                        val r = 14.dp.toPx()
-                        drawIntoCanvas { canvas ->
-                            val paint = androidx.compose.ui.graphics.Paint().apply {
-                                color = Color.Transparent
-                                asFrameworkPaint().setShadowLayer(14.dp.toPx(), 0f, 0f, glowColor.copy(alpha = 0.5f).toArgb())
-                                style = androidx.compose.ui.graphics.PaintingStyle.Stroke
-                                strokeWidth = 3.dp.toPx()
-                            }
-                            canvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, paint)
-                        }
-                    } else Modifier
+                    Modifier.nuvioCAccentHalo(glowColor, 14.dp)
                 )
                 .then(
-                    if (com.nuvio.tv.NuvioCFeatures.REEL_GLOW_V68) Modifier.border(NuvioTheme.focusRing.border(2.dp), RoundedCornerShape(14.dp)) // accent, focus ring width
-                    else Modifier.border(2.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(14.dp))
+                    Modifier.border(NuvioTheme.focusRing.border(2.dp), RoundedCornerShape(14.dp))
                 )
         ) {
             val pulse by rememberInfiniteTransition(label = "reelQ").animateFloat(

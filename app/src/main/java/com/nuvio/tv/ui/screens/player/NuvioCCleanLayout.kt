@@ -60,7 +60,7 @@ internal object NuvioCCleanOrder {
         NuvioCCleanSlot(NuvioCOsdButton.ENGINE, NuvioCCleanZone.MORE),
         NuvioCCleanSlot(NuvioCOsdButton.PARTY, NuvioCCleanZone.MORE),
         NuvioCCleanSlot(NuvioCOsdButton.REPORT, NuvioCCleanZone.MORE)
-    ).filter { (it.button != NuvioCOsdButton.AUTO_SKIP || NuvioCFeatures.OSD_AUTO_SKIP) && (it.button != NuvioCOsdButton.QUEUE || NuvioCFeatures.QUEUE_120) }
+    ).filter { true }
 
     private val _slots = MutableStateFlow(defaults)
     val slots: StateFlow<List<NuvioCCleanSlot>> = _slots.asStateFlow()

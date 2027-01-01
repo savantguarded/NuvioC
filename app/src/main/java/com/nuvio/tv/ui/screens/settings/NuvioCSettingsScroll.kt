@@ -72,7 +72,6 @@ internal object NuvioCSettingsJank {
     }
 
     fun onKey(event: android.view.KeyEvent) {
-        if (!com.nuvio.tv.NuvioCFeatures.SETTINGS_HOLD_LOG) return
         val vertical = event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN || event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP
         if (!vertical) return
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount > 0) {

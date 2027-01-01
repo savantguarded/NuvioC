@@ -118,7 +118,6 @@ class DefaultCalendarScreenData @Inject constructor(
     override suspend fun setBell(titleKey: String, on: Boolean) {
         // [fork] round 39 bell_sync: ring every id the Calendar knows for this title, so the details page bell
         // (which often only knows the IMDb id) shows the same state, and off clears what either screen wrote.
-        if (!com.nuvio.tv.NuvioCFeatures.BELL_SYNC) { settingsStore.setBell(titleKey, on); return }
         val record = refresher.state.value.titles.firstOrNull { it.key == titleKey || it.matchesKey(titleKey) }
         val parsed = parseCalendarTitleKey(titleKey)
         val type = record?.type ?: parsed?.first

@@ -115,14 +115,14 @@ import com.nuvio.tv.ui.util.nuvioCRowEdge
 import com.nuvio.tv.ui.util.nuvioCRowThrottle
 import kotlinx.coroutines.launch
 
-private val V108 get() = com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_108 && com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_107 // [fork] round 108
+private val V108 get() = true // [fork] round 108
 private val PHOTO_W get() = if (V108) 127.dp else 100.dp
 private val PHOTO_H get() = if (V108) 190.dp else 150.dp
 /** Round 108: how much the photo grows while the biography is open. */
 private const val PHOTO_GROW_108 = 0.18f
-private val V107 get() = com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_107 // [fork] round 107
+private val V107 get() = true // [fork] round 107
 /** Round 128 FILMOGRAPHY_SLIM_128: lower tabs, tighter lines, and the room they leave goes to the posters. */
-private val SLIM get() = com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_SLIM_128 && V108
+private val SLIM get() = V108
 private val SLIM_TAB = 28.dp
 private val POSTER_W get() = if (SLIM) 149.dp else if (V107) 136.dp else 150.dp
 private val POSTER_H get() = if (SLIM) 224.dp else if (V107) 204.dp else 225.dp
@@ -217,7 +217,7 @@ internal fun NuvioCCastContent106(
                             NuvioCFilmographyFilter.ALL -> stringResource(R.string.cast_detail_filter_all)
                             NuvioCFilmographyFilter.MOVIES -> stringResource(R.string.type_movies)
                             NuvioCFilmographyFilter.SHOWS -> stringResource(R.string.nuvio_c_filmo_shows)
-                        } + (counts[f]?.takeIf { com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_COUNTS_110 }?.let { " $it" } ?: ""), // [fork] round 110
+                        } + (counts[f]?.takeIf { true }?.let { " $it" } ?: ""), // [fork] round 110
                         selected = f == filter,
                         onClick = { filterName = f.name },
                         modifier = Modifier.focusRequester(pillFocus.getValue(f))
@@ -602,7 +602,7 @@ private fun CastHero106(
         Column(Modifier.weight(1f).padding(start = 22.dp)) {
             Text(
                 person.name,
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (com.nuvio.tv.NuvioCFeatures.PAGE_TITLE_LOOK_107) 24.sp else 26.sp, textDirection = person.name.contentTextDirection()),
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, textDirection = person.name.contentTextDirection()),
                 color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             if (!bornLine.isNullOrBlank()) Text(
@@ -640,7 +640,7 @@ internal fun NuvioCCastSkeleton106(personName: String) {
             Row(Modifier.fillMaxWidth().height(PHOTO_H).padding(end = nuvioCPageSide105)) {
                 Box(Modifier.size(PHOTO_W, PHOTO_H).clip(RoundedCornerShape(10.dp)).background(shimmer))
                 Column(Modifier.weight(1f).padding(start = 22.dp)) {
-                    Text(personName, style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (com.nuvio.tv.NuvioCFeatures.PAGE_TITLE_LOOK_107) 24.sp else 26.sp), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(personName, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp), color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Box(Modifier.padding(top = 8.dp).width(260.dp).height(11.dp).clip(line).background(shimmer))
                     (if (V108) listOf(690, 670, 680, 685, 660, 430) else listOf(690, 670, 680, 430)).forEachIndexed { i, w ->
                         Box(Modifier.padding(top = if (i == 0) 15.dp else 7.dp).width(w.dp).height(10.dp).clip(line).background(shimmer))
@@ -648,7 +648,7 @@ internal fun NuvioCCastSkeleton106(personName: String) {
                 }
             }
             // [fork] round 129 FILMOGRAPHY_WAIT_129: the very numbers of the loaded page
-            val slim = SLIM && com.nuvio.tv.NuvioCFeatures.FILMOGRAPHY_WAIT_129
+            val slim = SLIM
             Row(
                 Modifier.fillMaxWidth().padding(top = if (slim) 10.dp else 14.dp, end = nuvioCPageSide105).height(if (slim) SLIM_TAB else NUVIO_C_BAR_PILL_95),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)

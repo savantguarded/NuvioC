@@ -13,7 +13,6 @@ import com.nuvio.tv.data.local.rememberNuvioCBackgroundTrailerMuted
 // [fork] "Play Trailer Muted" for background trailers, shown under official's "Pause When Scrolling".
 @Composable
 internal fun NuvioCBackgroundTrailerMutedRow() {
-    if (!NuvioCFeatures.BG_TRAILER_SOUND_TOGGLE || !NuvioCFeatures.BACKGROUND_TRAILERS) return
     val context = LocalContext.current
     val muted = rememberNuvioCBackgroundTrailerMuted()
     SettingsToggleRow(
@@ -27,7 +26,7 @@ internal fun NuvioCBackgroundTrailerMutedRow() {
 /** [fork] round 105 TRAILER_IDLE_FULL_105: "Open full screen when idle" (Off, 10, 20 or 30 s). */
 @Composable
 internal fun NuvioCTrailerIdleRow() {
-    if (!NuvioCFeatures.TRAILER_IDLE_FULL_105 || !NuvioCFeatures.BACKGROUND_TRAILERS) return
+    if (!NuvioCFeatures.TRAILER_IDLE_FULL_105) return
     val context = LocalContext.current
     var seconds by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.nuvio.tv.core.nuvioc.NuvioCPrefs.trailerIdleFull(context)) }
     var dialogOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -57,16 +56,5 @@ internal fun NuvioCTrailerIdleRow() {
 // has nothing at 720p or better. Shown with the other trailer settings.
 @Composable
 internal fun NuvioCPreferImdbTrailersRow() {
-    if (!NuvioCFeatures.IMDB_TRAILER_BACKUP || NuvioCFeatures.NO_PREFER_IMDB) return // [fork] no_prefer_imdb (round 21)
-    val context = LocalContext.current
-    var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(NuvioCTrailerPrefs.preferImdb(context)) }
-    SettingsToggleRow(
-        title = stringResource(R.string.nuvio_c_prefer_imdb_trailers),
-        subtitle = stringResource(R.string.nuvio_c_prefer_imdb_trailers_sub),
-        checked = on,
-        onToggle = {
-            on = !on
-            NuvioCTrailerPrefs.setPreferImdb(context, on)
-        }
-    )
+    return
 }

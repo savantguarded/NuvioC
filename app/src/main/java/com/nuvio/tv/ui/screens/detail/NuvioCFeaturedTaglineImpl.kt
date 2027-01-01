@@ -56,12 +56,12 @@ class NuvioCFeaturedTaglineImpl @Inject constructor(
             releaseDate = enrichment.nuvioCReleaseDate,
             latestSeason = enrichment.nuvioCLatestSeason?.first,
             latestSeasonAirDate = enrichment.nuvioCLatestSeason?.second,
-            contextTag = if (NuvioCFeatures.FEATURED_CONTEXT_TAGS) runCatching { contextTagFor(item, tmdbId, enrichment) }.getOrNull() else null,
+            contextTag = runCatching { contextTagFor(item, tmdbId, enrichment) }.getOrNull(),
             lastAired = enrichment.nuvioCLastEp?.let { ep -> ep.airDate?.let { Triple(ep.season, ep.episode, it) } },
-            certificate = if (NuvioCFeatures.FEATURED_V66) enrichment.ageRating?.takeIf { it.isNotBlank() } else null,
+            certificate = enrichment.ageRating?.takeIf { it.isNotBlank() },
             // [fork] round 66e: season count and the context line's second part, from this same TMDB answer
             seasons = enrichment.nuvioCSeasonEpisodes.keys.count { it > 0 }.takeIf { it > 0 },
-            identity = if (NuvioCFeatures.TAGS_SECOND_PART) runCatching {
+            identity = runCatching {
                 val isSeries = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
                 com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.identity(
                     isSeries = isSeries,
@@ -73,7 +73,7 @@ class NuvioCFeaturedTaglineImpl @Inject constructor(
                     studios = enrichment.productionCompanies.map { it.name },
                     today = java.time.LocalDate.now()
                 )
-            }.getOrNull() else null
+            }.getOrNull()
         )
     }
 
@@ -112,7 +112,7 @@ class NuvioCFeaturedTaglineImpl @Inject constructor(
             }
         }
         val inLibrary = withTimeoutOrNull(800) { libraryRepository.isInLibrary(item.id, item.apiType).first() } ?: false
-        val v2 = if (NuvioCFeatures.FEATURED_TAGS_V2) runCatching { v2Facts(item, tmdbId, e, isSeries, last, today, zone) }.getOrNull() else null
+        val v2 = runCatching { v2Facts(item, tmdbId, e, isSeries, last, today, zone) }.getOrNull()
         val facts = NuvioCTagFacts(
             isSeries = isSeries,
             returning = e.status.equals("Returning Series", true),
@@ -162,7 +162,7 @@ class NuvioCFeaturedTaglineImpl @Inject constructor(
         }
         val score = withTimeoutOrNull(600) {
             val r = ratings.get()
-            val known = if (com.nuvio.tv.NuvioCFeatures.RATINGS_ALL_107) r.knownScores() else null // [fork] round 107: every service's, from memory
+            val known = r.knownScores() // [fork] round 107: every service's, from memory
             val local = r.localScores()
             known?.let { k -> scoreKeys.firstNotNullOfOrNull { k[it] } } ?: scoreKeys.firstNotNullOfOrNull { local[it] } ?: r.traktScores().let { t -> scoreKeys.firstNotNullOfOrNull { t[it] } }
         }

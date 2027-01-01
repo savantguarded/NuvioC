@@ -91,8 +91,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.tv.material3.Border
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
@@ -115,16 +113,10 @@ import com.nuvio.tv.domain.model.HomeLayout
 import com.nuvio.tv.domain.model.MDBListRatings
 import com.nuvio.tv.domain.model.Meta
 import com.nuvio.tv.domain.model.MetaPreview
-import com.nuvio.tv.ui.components.MDBListRatingsRow
 import com.nuvio.tv.ui.components.NuvioCHeroAutoAdvanceEffect
-import com.nuvio.tv.ui.components.NuvioCHeroSpec
-import com.nuvio.tv.ui.components.NuvioCLogoSize
 import com.nuvio.tv.ui.components.PlayManualOverrideDialog
 import com.nuvio.tv.ui.components.nuvioCHomeMargin
 import com.nuvio.tv.ui.theme.NuvioTheme
-import com.nuvio.tv.ui.util.formatHeroRuntime
-import com.nuvio.tv.ui.util.localizedContentType
-import com.nuvio.tv.ui.util.localizedGenreLabel
 import com.nuvio.tv.ui.util.nuvioCLogoContrast
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -267,7 +259,7 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
 
     /** The slide on screen and the next two, the others when their turn comes: one answer each, kept by the app for Details too. */
     fun wantTexts(items: List<MetaPreview>, index: Int) {
-        if (!com.nuvio.tv.NuvioCFeatures.FEATURED_ADDON_TEXT_128 || items.isEmpty()) return
+        if (items.isEmpty()) return
         val start = index.coerceIn(0, items.size - 1)
         (items.drop(start) + items.take(start)).take(3).filter { textAsked.add(it.id) }.forEach { item ->
             viewModelScope.launch {
@@ -284,7 +276,7 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
 
     // ---- [fork] round 67 featured_play_text_v67: watched films (Nuvio or the active tracker), for "Watch again" ----
     val watchedMovieIds: StateFlow<Set<String>> =
-        (if (com.nuvio.tv.NuvioCFeatures.FEATURED_PLAY_TEXT_V67) watchProgress.observeWatchedMovieIds() else kotlinx.coroutines.flow.flowOf(emptySet()))
+        watchProgress.observeWatchedMovieIds()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     // ---- [fork] round 66b featured_v66b: quality badges for every carousel title ----
@@ -303,7 +295,7 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
 
     /** Once per title per visit, one at a time, after Home has settled: never while you scroll through slides. */
     fun prefetchQuality(items: List<MetaPreview>) {
-        if (!com.nuvio.tv.NuvioCFeatures.FEATURED_V66B || !com.nuvio.tv.NuvioCFeatures.DETAIL_QUALITY_LINE) return
+        if (!com.nuvio.tv.NuvioCFeatures.DETAIL_QUALITY_LINE) return
         val fresh = items.filter { qualityAsked.add(it.id) }
         if (fresh.isEmpty()) return
         // what the cache already knows shows at once
@@ -332,7 +324,7 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
      * in list order, 4 s after Home, and never again.
      */
     fun wantQuality(items: List<MetaPreview>, index: Int) {
-        if (!com.nuvio.tv.NuvioCFeatures.FEATURED_V66B || !com.nuvio.tv.NuvioCFeatures.DETAIL_QUALITY_LINE || items.isEmpty()) return
+        if (!com.nuvio.tv.NuvioCFeatures.DETAIL_QUALITY_LINE || items.isEmpty()) return
         val fresh = items.filter { qualityAsked.add(it.id) }
         if (fresh.isNotEmpty()) {
             val cached = fresh.filterNot { nuvioCGateUnknown(it) }
@@ -386,7 +378,7 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
                 if (info != null) break
             }
             if (info == null) { infoAsked.remove(item.id); return@launch } // offline: the slide's next turn asks again
-            if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES) _infos.update { it + (item.id to info) }
+            _infos.update { it + (item.id to info) }
             info.tagline?.takeIf { it.isNotBlank() }?.let { t -> _taglines.update { it + (item.id to t) } }
         }
     }
@@ -396,7 +388,6 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
 
     /** [fork] round 67: a film that may be gated and whose dates aren't known yet (no cached badges shown for it). */
     private fun nuvioCGateUnknown(item: MetaPreview): Boolean {
-        if (!com.nuvio.tv.NuvioCFeatures.QUALITY_DIGITAL_GATE) return false
         val isSeries = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
         if (!com.nuvio.tv.data.quality.NuvioCDigitalGate.mayBeGated(isSeries, _infos.value[item.id]?.releaseDate ?: item.releaseInfo, java.time.LocalDate.now())) return false
         return nuvioCKnownDates(item.id) == null
@@ -413,8 +404,7 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
         if (info == null && !lastTry) return false // round 105: its dates decide what to look up, so wait for them
         val isSeries = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
         // [fork] round 67 QUALITY_DIGITAL_GATE: same rule as the details page, before any cache or lookup
-        if (com.nuvio.tv.NuvioCFeatures.QUALITY_DIGITAL_GATE &&
-            com.nuvio.tv.data.quality.NuvioCDigitalGate.mayBeGated(isSeries, info?.releaseDate ?: item.releaseInfo, java.time.LocalDate.now())) {
+        if (com.nuvio.tv.data.quality.NuvioCDigitalGate.mayBeGated(isSeries, info?.releaseDate ?: item.releaseInfo, java.time.LocalDate.now())) {
             val dates = nuvioCKnownDates(item.id) ?: digitalDates.datesFor(item.id, item.imdbId)
             if (dates != null && com.nuvio.tv.data.quality.NuvioCDigitalGate.gated(isSeries, dates.theatrical ?: info?.releaseDate, dates.anyHomeRelease, java.time.LocalDate.now())) {
                 _quality.update { it - item.id }
@@ -509,37 +499,10 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
 
     /** Ratings (MDBList, when shown on the hero) and tagline for a title, once per title per visit. */
     fun prefetch(item: MetaPreview, wantRatings: Boolean) {
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105 && item.id in asked && infoAsked.add(item.id)) askInfo(item) // [fork] round 105: its facts failed last time
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_FIRST_108) askRatings108(item, wantRatings) // [fork] round 108
+        if (item.id in asked && infoAsked.add(item.id)) askInfo(item) // [fork] round 105: its facts failed last time
+        askRatings108(item, wantRatings) // [fork] round 108
         if (!asked.add(item.id)) return
-        if (wantRatings && !com.nuvio.tv.NuvioCFeatures.FEATURED_FIRST_108) {
-            viewModelScope.launch {
-                try {
-                    val result = runCatching {
-                        mdbListRepository.getRatingsForMeta(item.toMdbMeta(), fallbackItemId = item.id, fallbackItemType = item.apiType)
-                    }.getOrNull()
-                    val ratings = result?.ratings?.takeIf { !it.isEmpty() } ?: return@launch
-                    _ratings.update { it + (item.id to ratings) }
-                } finally {
-                    _ratingsDone.update { it + item.id }
-                }
-            }
-        }
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105) { if (infoAsked.add(item.id)) askInfo(item); return } // [fork] round 105
-        val source = taglineSource ?: return
-        viewModelScope.launch {
-            // featured_badges: one TMDB answer (cached) gives the tagline and the release facts for the chip
-            var answer = runCatching { source.infoFor(item) }.getOrNull()
-            if (answer == null && com.nuvio.tv.NuvioCFeatures.FEATURED_TAGLINE_HOLD_90) {
-                // [fork] round 90: a slow or refused TMDB answer is asked once more
-                kotlinx.coroutines.delay(4_000L)
-                answer = runCatching { source.infoFor(item) }.getOrNull()
-            }
-            val info = answer ?: return@launch
-            if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES) _infos.update { it + (item.id to info) }
-            val tagline = info.tagline?.takeIf { it.isNotBlank() } ?: return@launch
-            _taglines.update { it + (item.id to tagline) }
-        }
+        if (infoAsked.add(item.id)) askInfo(item); return
     }
 
     // ---- [fork] round 91 FEATURED_LAST_SET_91: the last carousel set saved on this TV for the profile ----
@@ -549,12 +512,12 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
     private var lastWritten: String? = null
 
     init {
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91) viewModelScope.launch {
+        viewModelScope.launch {
             val profile = com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id()
             val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { NuvioCFeaturedLastSetStore.load(appContext, profile) }
                 ?: return@launch
             // seeded first, so the saved slides open with their tagline and scores; fresh answers replace them
-            if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES) _infos.update { saved.infos + it }
+            _infos.update { saved.infos + it }
             _taglines.update { saved.infos.mapNotNull { (id, i) -> i.tagline?.takeIf { t -> t.isNotBlank() }?.let { id to it } }.toMap() + it }
             _ratings.update { saved.ratings + it }
             _ratingsDone.update { it + saved.ratingsDone }
@@ -564,7 +527,7 @@ class NuvioCHomeFeaturedViewModel @Inject constructor(
 
     /** Saves the set on screen with what is known about it (skipped when nothing changed). */
     fun saveLastSet(items: List<MetaPreview>) {
-        if (!com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91 || items.isEmpty()) return
+        if (items.isEmpty()) return
         val profile = com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id()
         val ids = items.map { it.id }.toSet()
         val infos = _infos.value.filterKeys { it in ids }.mapValues { (_, i) -> i.copy(contextTag = null) }
@@ -645,7 +608,7 @@ internal fun NuvioCFeaturedGate(
     }
 }
 
-private val SLIDE_MS = if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) 300 else if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B) 380 else if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_CW_FADE) 300 else if (com.nuvio.tv.NuvioCFeatures.FEATURED_FAST_FOCUS) 260 else 380
+private val SLIDE_MS = 300
 
 /** [fork] round 52 carousel_cw_fade: how far (share of its height) the carousel rises while it fades. */
 private const val CAROUSEL_FADE_LIFT = 0.18f
@@ -666,10 +629,10 @@ private fun NuvioCFeaturedHome(
     // the profile; the fresh set takes over at the next slide change (at once when the carousel is off screen).
     val nuvioCFresh = uiState.heroItems
     val nuvioCLastPair by viewModel.lastSet.collectAsStateWithLifecycle()
-    val nuvioCLast = if (com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91 && nuvioCLastPair.first == com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id())
+    val nuvioCLast = if (nuvioCLastPair.first == com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id())
         nuvioCLastPair.second else emptyList()
     var nuvioCOnLast by remember { mutableStateOf<Boolean?>(null) } // null = not decided yet
-    if (com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91) LaunchedEffect(nuvioCFresh.isEmpty(), nuvioCLast.isEmpty()) {
+    LaunchedEffect(nuvioCFresh.isEmpty(), nuvioCLast.isEmpty()) {
         if (nuvioCOnLast == null) nuvioCOnLast = com.nuvio.tv.core.nuvioc.NuvioCRound91Rules.openOnLast(nuvioCFresh.isEmpty(), nuvioCLast.isEmpty())
     }
     val nuvioCShowingLast = nuvioCOnLast == true && nuvioCLast.isNotEmpty()
@@ -693,7 +656,7 @@ private fun NuvioCFeaturedHome(
     // At start-up Modern can hand its first row focus by itself (Continue Watching loads first), which used to make
     // the carousel stand aside when its titles arrived, so Home sometimes opened on Continue Watching.
     var rowsByUser by rememberSaveable { mutableStateOf(false) }
-    val rowsTaken = if (com.nuvio.tv.NuvioCFeatures.HOME_OPEN_CAROUSEL) rowsFocused && rowsByUser else rowsFocused
+    val rowsTaken = rowsFocused && rowsByUser
     var sliding by remember { mutableStateOf(false) }
     // [fork] round 66e cw_transition_v66e: the carousel stays built (hidden) for a while after moving into the rows
     var nuvioCKeepBuilt by remember { mutableStateOf(false) }
@@ -703,10 +666,9 @@ private fun NuvioCFeaturedHome(
     // [fork] featured_cold_start: while the carousel's titles are still loading (fresh start), Home's rows
     // already wait in their place under it instead of sitting at the top and jumping down when the
     // carousel arrives. Gives up after 6 s if no titles come (rows then take the screen as before).
-    val coldStart = com.nuvio.tv.NuvioCFeatures.FEATURED_COLD_START
     var awaitExpired by remember { mutableStateOf(false) }
-    val awaiting = coldStart && shown && !awaitExpired && uiState.heroSectionEnabled && items.isEmpty() && !rowsTaken
-    if (coldStart) LaunchedEffect(Unit) { kotlinx.coroutines.delay(6_000); awaitExpired = true }
+    val awaiting = shown && !awaitExpired && uiState.heroSectionEnabled && items.isEmpty() && !rowsTaken
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(6_000); awaitExpired = true }
     val progress = remember { Animatable(if (carouselOn || awaiting) 0f else 1f) } // 0 = carousel, 1 = rows
 
     fun buttonRequester(i: Int) = when (i) { 1 -> detailsRequester; 2 -> nextRequester; 3 -> previousRequester; else -> playRequester }
@@ -732,7 +694,7 @@ private fun NuvioCFeaturedHome(
     // [fork] round 66 featured_v66: in the frame a reloaded list arrives, before the effect above moves the index, the
     // slide already shows the same title (by id), never whatever sits at the old position (the "two titles" flicker).
     val nuvioCListSeen = remember { arrayOfNulls<List<MetaPreview>>(1) }
-    val nuvioCShownIndex = if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66 && nuvioCListSeen[0] != null && nuvioCListSeen[0] !== items)
+    val nuvioCShownIndex = if (nuvioCListSeen[0] != null && nuvioCListSeen[0] !== items)
         com.nuvio.tv.ui.components.NuvioCHeroAutoAdvance.indexAfterListChange(items, activeId, index) else index
     SideEffect { if (nuvioCListSeen[0] == null || index == nuvioCShownIndex) nuvioCListSeen[0] = items }
 
@@ -742,19 +704,12 @@ private fun NuvioCFeaturedHome(
             sliding = true
             if (com.nuvio.tv.NuvioCFeatures.CW_TRANSITION_V66E) nuvioCKeepBuilt = true
             shown = false
-            if (com.nuvio.tv.NuvioCFeatures.FEATURED_FAST_FOCUS) {
-                // Focus goes to the rows at once (the slide only moves pictures), so the first card is
-                // focused on the first frame and Right / OK work while the rows are still rising.
-                withFrameNanos { }
-                runCatching { rowsRequester.requestFocus() }
-                progress.animateTo(1f, tween(SLIDE_MS, easing = FastOutSlowInEasing))
-                sliding = false
-            } else {
-                progress.animateTo(1f, tween(SLIDE_MS, easing = FastOutSlowInEasing))
-                sliding = false
-                withFrameNanos { }
-                runCatching { rowsRequester.requestFocus() }
-            }
+            // Focus goes to the rows at once (the slide only moves pictures), so the first card is
+            // focused on the first frame and Right / OK work while the rows are still rising.
+            withFrameNanos { }
+            runCatching { rowsRequester.requestFocus() }
+            progress.animateTo(1f, tween(SLIDE_MS, easing = FastOutSlowInEasing))
+            sliding = false
         }
     }
 
@@ -779,7 +734,7 @@ private fun NuvioCFeaturedHome(
             shown = true
             withFrameNanos { }
             // featured_rows_light: the slide is built in the frame after `shown` flips; ask once it exists
-            if (com.nuvio.tv.NuvioCFeatures.FEATURED_ROWS_LIGHT) withFrameNanos { }
+            withFrameNanos { }
             runCatching { buttonRequester(lastButton).requestFocus() }
             progress.animateTo(0f, tween(SLIDE_MS, easing = FastOutSlowInEasing))
             sliding = false
@@ -810,7 +765,7 @@ private fun NuvioCFeaturedHome(
             progress.snapTo(1f)
         }
         // [fork] offline_home: no titles for the carousel once the wait is over, so the rows take focus.
-        if (com.nuvio.tv.NuvioCFeatures.OFFLINE_HOME && !available && !awaiting && !sliding && !rowsFocused) {
+        if (!available && !awaiting && !sliding && !rowsFocused) {
             repeat(2) { withFrameNanos { } }
             runCatching { rowsRequester.requestFocus() }
         }
@@ -825,7 +780,7 @@ private fun NuvioCFeaturedHome(
             // it while the carousel took focus), so the row title was cut off in the peek strip. Now
             // the rows settle on the first card first, then the carousel comes back exactly as Up from
             // the first row does.
-            if (com.nuvio.tv.NuvioCFeatures.FEATURED_HOME_CLEAN && !shown && available) {
+            if (!shown && available) {
                 runCatching { rowsRequester.requestFocus() }
                 repeat(3) { withFrameNanos { } }
                 if (com.nuvio.tv.NuvioCFeatures.HOME_TOP_SETTLE) {
@@ -867,7 +822,7 @@ private fun NuvioCFeaturedHome(
             cw != null -> actions.onContinueWatchingClick(cw)
             actions.onPlayFromDetails != null -> actions.onPlayFromDetails.invoke(item.id, item.apiType, item.backdropUrl, manual)
             else -> {
-                if (com.nuvio.tv.NuvioCFeatures.FEATURED_SEED) HeroBackdropState.seedNext(item.backdropUrl)
+                HeroBackdropState.seedNext(item.backdropUrl)
                 actions.onNavigateToDetail(item.id, item.apiType, "")
             }
         }
@@ -893,30 +848,28 @@ private fun NuvioCFeaturedHome(
     val nuvioCQuality by viewModel.quality.collectAsStateWithLifecycle() // [fork] round 66b
     val nuvioCEditions by viewModel.editions.collectAsStateWithLifecycle() // [fork] round 66e
     val nuvioCWatchedFilms by viewModel.watchedMovieIds.collectAsStateWithLifecycle() // [fork] round 67
-    if (com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105) LaunchedEffect(items, index) { // [fork] round 105
+    LaunchedEffect(items, index) { // [fork] round 105
         if (items.isEmpty()) return@LaunchedEffect
         viewModel.wantQuality(items, index)
         viewModel.prefetchInfos(items, index)
-    } else LaunchedEffect(items) { if (items.isNotEmpty()) viewModel.prefetchQuality(items) }
-    if (com.nuvio.tv.NuvioCFeatures.FEATURED_LAST_SET_91) {
-        // [fork] round 91: off screen (rows) or a one-title saved set = hand over at once; the effect above keeps the
-        // same title by id when it is in the fresh set.
-        LaunchedEffect(nuvioCShowingLast, nuvioCFresh.isEmpty(), carouselOn) {
-            if (nuvioCShowingLast && nuvioCFresh.isNotEmpty() && com.nuvio.tv.core.nuvioc.NuvioCRound91Rules.swapNow(carouselOn, nuvioCLast.size)) nuvioCOnLast = false
-        }
-        // the fresh title the next slide change lands on gets its tagline and scores asked ahead
-        LaunchedEffect(nuvioCShowingLast, nuvioCFresh, activeId, wantRatings) {
-            if (!nuvioCShowingLast || nuvioCFresh.isEmpty()) return@LaunchedEffect
-            nuvioCFresh.getOrNull(com.nuvio.tv.core.nuvioc.NuvioCRound91Rules.entryIndex(nuvioCFresh.map { it.id }, activeId, 1))
-                ?.let { viewModel.prefetch(it, wantRatings) }
-        }
-        // the fresh set on screen is saved a few seconds after it settles or the slide changes (so taglines and scores
-        // fetched for it go along); the store skips writing an unchanged set
-        LaunchedEffect(nuvioCFresh, index, nuvioCShowingLast) {
-            if (!nuvioCShowingLast && nuvioCFresh.isNotEmpty()) {
-                kotlinx.coroutines.delay(5_000)
-                viewModel.saveLastSet(nuvioCFresh)
-            }
+    }
+    // [fork] round 91: off screen (rows) or a one-title saved set = hand over at once; the effect above keeps the
+    // same title by id when it is in the fresh set.
+    LaunchedEffect(nuvioCShowingLast, nuvioCFresh.isEmpty(), carouselOn) {
+        if (nuvioCShowingLast && nuvioCFresh.isNotEmpty() && com.nuvio.tv.core.nuvioc.NuvioCRound91Rules.swapNow(carouselOn, nuvioCLast.size)) nuvioCOnLast = false
+    }
+    // the fresh title the next slide change lands on gets its tagline and scores asked ahead
+    LaunchedEffect(nuvioCShowingLast, nuvioCFresh, activeId, wantRatings) {
+        if (!nuvioCShowingLast || nuvioCFresh.isEmpty()) return@LaunchedEffect
+        nuvioCFresh.getOrNull(com.nuvio.tv.core.nuvioc.NuvioCRound91Rules.entryIndex(nuvioCFresh.map { it.id }, activeId, 1))
+            ?.let { viewModel.prefetch(it, wantRatings) }
+    }
+    // the fresh set on screen is saved a few seconds after it settles or the slide changes (so taglines and scores
+    // fetched for it go along); the store skips writing an unchanged set
+    LaunchedEffect(nuvioCFresh, index, nuvioCShowingLast) {
+        if (!nuvioCShowingLast && nuvioCFresh.isNotEmpty()) {
+            kotlinx.coroutines.delay(5_000)
+            viewModel.saveLastSet(nuvioCFresh)
         }
     }
 
@@ -924,7 +877,7 @@ private fun NuvioCFeaturedHome(
     // [fork] round 50 idle_quiet: no slide changes or timers while the app is in the background or the screen is off
     val nuvioCLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val nuvioCResumed by nuvioCLifecycle.currentStateFlow.collectAsState()
-    val atRest = atRest0 && (!com.nuvio.tv.NuvioCFeatures.IDLE_QUIET || nuvioCResumed.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+    val atRest = atRest0 && (nuvioCResumed.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
     if (com.nuvio.tv.NuvioCFeatures.IDLE_TIMER_LIGHT) {
         com.nuvio.tv.ui.components.NuvioCHeroAutoAdvanceEffect(
             count = if (carouselOn && atRest && !showPlayOptions) items.size else 0,
@@ -975,9 +928,9 @@ private fun NuvioCFeaturedHome(
 
     // [fork] featured_cold_start: the first time the carousel appears it fades in once, after its first
     // backdrop is decoded (same request as the slide's, so the slide finds it in memory), max 1.2 s.
-    val reveal = remember { Animatable(if (coldStart && !carouselOn) 0f else 1f) }
+    val reveal = remember { Animatable(if (!carouselOn) 0f else 1f) }
     remember { NuvioCCarouselShown105.shown = reveal.value == 1f; true } // [fork] round 105
-    if (coldStart) {
+    run {
         val revealContext = LocalContext.current
         val revealW = with(density) { configuration.screenWidthDp.dp.roundToPx() }.coerceAtLeast(1)
         val revealH = with(density) { configuration.screenHeightDp.dp.roundToPx() }.coerceAtLeast(1)
@@ -986,8 +939,7 @@ private fun NuvioCFeaturedHome(
             // [fork] featured_cold_start_wait: open on a title whose backdrop is already saved on the device (it shows
             // at once) and wait for its backdrop and logo up to 4 s; before, 1.2 s often ran out on a cold start and the
             // slide faded in on black until its picture arrived.
-            val wait = com.nuvio.tv.NuvioCFeatures.FEATURED_COLD_START_WAIT
-            if (wait && index == 0) {
+            if (index == 0) {
                 val cached = runCatching {
                     val disk = revealContext.imageLoader.diskCache
                     if (disk == null) null else items.take(FEATURED_CACHED_START_LOOK).indexOfFirst { item ->
@@ -997,11 +949,10 @@ private fun NuvioCFeaturedHome(
                 if (cached != null && cached > 0) index = cached
             }
             val first = items.getOrNull(index.coerceIn(0, items.size - 1))
-            kotlinx.coroutines.withTimeoutOrNull(if (wait) 4_000 else 1_200) {
+            kotlinx.coroutines.withTimeoutOrNull(4_000) {
                 kotlinx.coroutines.coroutineScope {
                     val logo = first?.logo?.let { url ->
-                        if (wait) async { runCatching { revealContext.imageLoader.execute(logoRequest(revealContext, url)) } }
-                        else { runCatching { revealContext.imageLoader.enqueue(logoRequest(revealContext, url)) }; null }
+                        async { runCatching { revealContext.imageLoader.execute(logoRequest(revealContext, url)) } }
                     }
                     first?.backdropUrl?.let { url ->
                         runCatching { revealContext.imageLoader.execute(backdropRequest(revealContext, url, revealW, revealH)) }
@@ -1010,7 +961,7 @@ private fun NuvioCFeaturedHome(
                 }
             }
             // [fork] round 105 FEATURED_READY_105: the first slide's tagline gets a moment to arrive, so it opens complete
-            if (com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105 && first != null) kotlinx.coroutines.withTimeoutOrNull(900L) { viewModel.awaitInfo(first.id) }
+            if (first != null) kotlinx.coroutines.withTimeoutOrNull(900L) { viewModel.awaitInfo(first.id) }
             NuvioCCarouselShown105.shown = true
             reveal.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
         }
@@ -1041,21 +992,10 @@ private fun NuvioCFeaturedHome(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationY = (1f - progress.value) * rowsDropPx }
-                .then(if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LIGHT_107) Modifier.drawWithContent {
+                .then(Modifier.drawWithContent {
                     // [fork] round 107 CAROUSEL_LIGHT_107: only the start and the end of the move change what is drawn
                     if (nuvioCRowsWhole107.value) drawContent()
                     else clipRect(top = carouselHeightPx - rowsDropPx) { this@drawWithContent.drawContent() }
-                } else Modifier.drawWithContent {
-                    val p = progress.value
-                    if (p >= 1f || (com.nuvio.tv.NuvioCFeatures.CAROUSEL_CW_FADE && p > 0f)) {
-                        // [fork] round 52 carousel_cw_fade: while moving, the rows are drawn whole under the fading
-                        // carousel, so the Continue Watching hero fades in where the carousel fades out (no black gap)
-                        drawContent()
-                    } else {
-                        // Carousel bottom edge, in Modern's own (dropped) coordinates.
-                        val top = (1f - p) * (carouselHeightPx - rowsDropPx)
-                        clipRect(top = top) { this@drawWithContent.drawContent() }
-                    }
                 })
                 .onFocusChanged { rowsFocused = it.hasFocus; if (!it.hasFocus) rowsByUser = false }
                 .onPreviewKeyEvent { event ->
@@ -1066,8 +1006,8 @@ private fun NuvioCFeaturedHome(
                     onEnter = {
                         // [fork] offline_home: with no carousel titles (offline, or none came) the rows must take
                         // focus, or Home had nothing focusable and only the sidebar worked.
-                        val carouselUp = if (com.nuvio.tv.NuvioCFeatures.OFFLINE_HOME) shown && available else shown
-                        val blocked = if (com.nuvio.tv.NuvioCFeatures.FEATURED_FAST_FOCUS) carouselUp else (carouselUp || sliding)
+                        val carouselUp = shown && available
+                        val blocked = carouselUp
                         if (blocked) cancelFocusChange()
                     }
                 }
@@ -1085,7 +1025,7 @@ private fun NuvioCFeaturedHome(
             CompositionLocalProvider(
                 LocalContentFocusRequester provides rowsRequester,
                 LocalNuvioCHomeDetailText provides true,
-                LocalNuvioCStill137 provides (if (available && com.nuvio.tv.NuvioCFeatures.FEATURED_STILL_137) nuvioCStill137 else null),
+                LocalNuvioCStill137 provides (if (available) nuvioCStill137 else null),
                 LocalNuvioCFeaturedHeroAlpha provides (if (available) heroAlpha else null)
             ) {
                 content()
@@ -1094,14 +1034,13 @@ private fun NuvioCFeaturedHome(
 
         if (available) {
             // [fork] round 134 FEATURED_WHOLE_134: on a background colour the moving carousel is one finished picture that fades as a whole
-            val nuvioCWhole134 = (nuvioCGround != null || com.nuvio.tv.NuvioCFeatures.FEATURED_STILL_137) && com.nuvio.tv.NuvioCFeatures.FEATURED_WHOLE_134 // round 137: Normal too
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(carouselHeight)
-                    .then(if (nuvioCWhole134) Modifier.nuvioCWiden134(nuvioCInset) else Modifier)
+                    .then(Modifier.nuvioCWiden134(nuvioCInset))
                     .graphicsLayer {
-                        if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_CW_FADE) {
+                        run {
                             // [fork] round 52 carousel_cw_fade: a short lift and a fade instead of sliding the whole
                             // carousel off the top; gone at 70 % of the move so the two never sit at half strength
                             val p = progress.value
@@ -1109,18 +1048,14 @@ private fun NuvioCFeaturedHome(
                             // straight into the Continue watching picture (never through plain background)
                             // [fork] round 66c: back to round 52's motion (lift 18%, gone at 70%), drawn as one layer with
                             // its alpha applied straight to each draw (no full-screen copy per frame)
-                            val v66b = com.nuvio.tv.NuvioCFeatures.FEATURED_V66B && !com.nuvio.tv.NuvioCFeatures.FEATURED_V66C
-                            translationY = -p * carouselHeightPx * (if (v66b) 0.08f else CAROUSEL_FADE_LIFT)
-                            alpha = reveal.value * (if (v66b) (1f - p) else (1f - p / 0.7f)).coerceIn(0f, 1f)
-                            if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-                        } else {
-                            translationY = -progress.value * carouselHeightPx
-                            alpha = reveal.value // [fork] featured_cold_start: 1 except during the one first fade-in
+                            translationY = -p * carouselHeightPx * CAROUSEL_FADE_LIFT
+                            alpha = reveal.value * (1f - p / 0.7f).coerceIn(0f, 1f)
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                         }
-                        if (nuvioCWhole134 && (progress.value > 0f || reveal.value < 1f)) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                        if (progress.value > 0f || reveal.value < 1f) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                     }
-                    .then(if (nuvioCWhole134) Modifier.padding(start = nuvioCInset) else Modifier)
-                    .drawWithContent { if (if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LIGHT_107) nuvioCCarouselSeen107.value else progress.value < 1f) drawContent() } // [fork] round 107
+                    .then(Modifier.padding(start = nuvioCInset))
+                    .drawWithContent { if (nuvioCCarouselSeen107.value) drawContent() } // [fork] round 107
                     .then(
                         if (nuvioCGround == null) Modifier.background(NuvioTheme.colors.Background) // [fork] round 132
                         // [fork] round 133 FEATURED_SMOOTH_133: the carousel stands on its own colours, so nothing under it shows through while it fades
@@ -1141,7 +1076,7 @@ private fun NuvioCFeaturedHome(
                 // [fork] featured_rows_light: fully in the rows (carousel slid away and not coming back) =
                 // nothing built here, so Home updates while browsing don't rebuild the hidden carousel.
                 CompositionLocalProvider(LocalNuvioCAddonTexts128 provides if (nuvioCShowingLast) null else viewModel.addonTexts) { // [fork] round 128: the saved set has them already
-                if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66 && (!com.nuvio.tv.NuvioCFeatures.FEATURED_ROWS_LIGHT || shown || sliding || nuvioCKeepBuilt)) NuvioCFeaturedSlideV66(
+                if (shown || sliding || nuvioCKeepBuilt) NuvioCFeaturedSlideV66(
                     items = items,
                     index = nuvioCShownIndex.coerceIn(0, items.size - 1),
                     cw = activeCw,
@@ -1155,7 +1090,7 @@ private fun NuvioCFeaturedHome(
                     onPlayLongPress = playLongPress,
                     onDetails = {
                         activeItem?.let {
-                            if (com.nuvio.tv.NuvioCFeatures.FEATURED_SEED) HeroBackdropState.seedNext(it.backdropUrl)
+                            HeroBackdropState.seedNext(it.backdropUrl)
                             actions.onNavigateToDetail(it.id, it.apiType, "")
                         }
                     },
@@ -1171,17 +1106,17 @@ private fun NuvioCFeaturedHome(
                         lastButton = 0
                         runCatching { playRequester.requestFocus() }
                     },
-                    timer = featuredTimer.takeIf { com.nuvio.tv.NuvioCFeatures.FEATURED_POLISH && com.nuvio.tv.NuvioCFeatures.IDLE_TIMER_LIGHT },
-                    quality = if (com.nuvio.tv.NuvioCFeatures.FEATURED_NO_BADGES_110) emptyMap() else nuvioCQuality, // [fork] round 110; the lookup stays for the context line's edition
+                    timer = featuredTimer.takeIf { com.nuvio.tv.NuvioCFeatures.IDLE_TIMER_LIGHT },
+                    quality = emptyMap(), // [fork] round 110; the lookup stays for the context line's edition
                     ratings = if (wantRatings) ratings else emptyMap(),
                     ratingOrder = uiState.mdbListRatingOrder,
-                    ratingsPending = { id -> coldStart && wantRatings && id !in ratingsDone },
+                    ratingsPending = { id -> wantRatings && id !in ratingsDone },
                     editions = nuvioCEditions,
                     ground = nuvioCGround,
-                    footGone = if (nuvioCWhole134) ({ if (com.nuvio.tv.NuvioCFeatures.FEATURED_STILL_137) com.nuvio.tv.core.nuvioc.NuvioCRound137Rules.foot(progress.value) else (progress.value / 0.15f).coerceIn(0f, 1f) }) else null,
+                    footGone = ({ com.nuvio.tv.core.nuvioc.NuvioCRound137Rules.foot(progress.value) }),
                     footInset = nuvioCInset,
-                    textAlpha = { if (com.nuvio.tv.NuvioCFeatures.FEATURED_TURNS_135) com.nuvio.tv.core.nuvioc.NuvioCRound135Rules.leaving(progress.value) else if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B && !com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) (1f - progress.value / 0.4f).coerceIn(0f, 1f) else 1f }
-                ) else if (!com.nuvio.tv.NuvioCFeatures.FEATURED_ROWS_LIGHT || shown || sliding) NuvioCFeaturedSlide(
+                    textAlpha = { if (com.nuvio.tv.NuvioCFeatures.FEATURED_TURNS_135) com.nuvio.tv.core.nuvioc.NuvioCRound135Rules.leaving(progress.value) else 1f }
+                ) else if (shown || sliding) NuvioCFeaturedSlide(
                     items = items,
                     index = index.coerceIn(0, items.size - 1),
                     cw = activeCw,
@@ -1200,18 +1135,18 @@ private fun NuvioCFeaturedHome(
                     onDetails = {
                         activeItem?.let {
                             // [fork] featured_seed: open on this title's picture, not Modern's hidden hero (first CW card)
-                            if (com.nuvio.tv.NuvioCFeatures.FEATURED_SEED) HeroBackdropState.seedNext(it.backdropUrl)
+                            HeroBackdropState.seedNext(it.backdropUrl)
                             actions.onNavigateToDetail(it.id, it.apiType, "")
                         }
                     },
                     onButtonFocused = { lastButton = it },
-                    timer = featuredTimer.takeIf { com.nuvio.tv.NuvioCFeatures.FEATURED_POLISH && com.nuvio.tv.NuvioCFeatures.IDLE_TIMER_LIGHT },
+                    timer = featuredTimer.takeIf { com.nuvio.tv.NuvioCFeatures.IDLE_TIMER_LIGHT },
                     onNext = { focusFirst ->
                         nuvioCStep(1)
                         if (focusFirst) {
                             lastButton = 0
                             runCatching { playRequester.requestFocus() }
-                        } else if (com.nuvio.tv.NuvioCFeatures.FEATURED_ARROWS_SPLIT) {
+                        } else {
                             // [fork] round 52 featured_arrows_split: focus stays on Next while the slide changes
                             lastButton = 2
                             runCatching { nextRequester.requestFocus() }
@@ -1220,10 +1155,10 @@ private fun NuvioCFeaturedHome(
                     onPrevious = {
                         nuvioCStep(-1)
                         // [fork] round 51 featured_buttons: focus stays on the arrow you used
-                        lastButton = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BUTTONS) 3 else 2
-                        runCatching { (if (com.nuvio.tv.NuvioCFeatures.FEATURED_BUTTONS) previousRequester else nextRequester).requestFocus() }
+                        lastButton = 3
+                        runCatching { previousRequester.requestFocus() }
                     },
-                    ratingsPending = { id -> coldStart && wantRatings && id !in ratingsDone }
+                    ratingsPending = { id -> wantRatings && id !in ratingsDone }
                 )
                 } // LocalNuvioCAddonTexts128
             }
@@ -1316,7 +1251,7 @@ private fun NuvioCFeaturedSlide(
     Box(Modifier.fillMaxSize()) {
         // [fork] round 65 featured_backdrop_whole: the whole 16:9 picture, no crop, ~78% of the width at the top right,
         // fading into the page on its left (~300 dp) and bottom; the text sits on the solid left. Decoded at that size.
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_BACKDROP_WHOLE) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(bg)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(bg)) {
             val picW = maxWidth * 0.78f
             val picH = picW * 9f / 16f
             val pw = with(density) { picW.roundToPx() }.coerceAtLeast(1)
@@ -1334,32 +1269,13 @@ private fun NuvioCFeaturedSlide(
                     onDrawBehind { drawRect(left, size = androidx.compose.ui.geometry.Size(fadeW, size.height)); drawRect(bottom) }
                 })
             }
-        } else
-        // Backdrop: the full-screen picture, cut where the peek strip starts (the box ends there).
-        Crossfade(targetState = index, animationSpec = tween(420), label = "nuvioCFeaturedBackdrop") { i ->
-            val slide = items.getOrNull(i) ?: return@Crossfade
-            val model = remember(slide.backdropUrl, widthPx, heightPx) { backdropRequest(context, slide.backdropUrl, widthPx, heightPx) }
-            AsyncImage(
-                model = model,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
-                modifier = Modifier.fillMaxSize()
-            )
         }
         // Scrims: left for the text, bottom into the page colour where the rows start. Plain draws, no layer.
         Box(
             Modifier
                 .fillMaxSize()
                 .drawWithCache {
-                    val nuvioCWhole = com.nuvio.tv.NuvioCFeatures.FEATURED_BACKDROP_WHOLE // [fork] round 65: the picture fades itself; only a light wash for the text
-                    val left = if (nuvioCWhole) Brush.horizontalGradient(0f to bg.copy(alpha = 0.6f), 0.35f to bg.copy(alpha = 0.2f), 0.5f to Color.Transparent, endX = size.width) else Brush.horizontalGradient(
-                        0f to bg.copy(alpha = 0.92f),
-                        0.30f to bg.copy(alpha = 0.72f),
-                        0.55f to bg.copy(alpha = 0.25f),
-                        0.75f to Color.Transparent,
-                        endX = size.width
-                    )
+                    val left = Brush.horizontalGradient(0f to bg.copy(alpha = 0.6f), 0.35f to bg.copy(alpha = 0.2f), 0.5f to Color.Transparent, endX = size.width)
                     val bottom = Brush.verticalGradient(
                         0.55f to Color.Transparent,
                         0.86f to bg.copy(alpha = 0.75f),
@@ -1373,11 +1289,10 @@ private fun NuvioCFeaturedSlide(
                 }
         )
 
-        val sixLines = com.nuvio.tv.NuvioCFeatures.FEATURED_SYNOPSIS_SIX
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .then(if (sixLines) Modifier.fillMaxHeight().padding(top = FEATURED_TOP_SAFE) else Modifier) // [fork] featured_synopsis_six: the block can't grow past the top
+                .then(Modifier.fillMaxHeight().padding(top = FEATURED_TOP_SAFE)) // [fork] featured_synopsis_six: the block can't grow past the top
                 .padding(start = margin, bottom = 18.dp)
                 .fillMaxWidth(0.46f),
             verticalArrangement = Arrangement.Bottom
@@ -1389,12 +1304,12 @@ private fun NuvioCFeaturedSlide(
                 target = item,
                 key = { it.id },
                 contentAlignment = Alignment.BottomStart,
-                stagger = com.nuvio.tv.NuvioCFeatures.FEATURED_POLISH,
-                modifier = if (sixLines) Modifier.weight(1f, fill = false) else Modifier
+                stagger = true,
+                modifier = Modifier.weight(1f, fill = false)
             ) { slide ->
                 NuvioCFeaturedText(slide, ratings[slide.id], ratingOrder, taglines[slide.id], tagline, infos[slide.id], ratingsPending(slide.id))
             }
-            Spacer(Modifier.height(if (com.nuvio.tv.NuvioCFeatures.FEATURED_BUTTONS) 12.dp else 18.dp)) // featured_buttons: the buttons' own 6 dp of room above and below
+            Spacer(Modifier.height(12.dp)) // featured_buttons: the buttons' own 6 dp of room above and below
             val label = NuvioCFeaturedRules.labelFor(cw)
             val playText = when {
                 label.season != null && label.episode != null -> stringResource(
@@ -1403,25 +1318,23 @@ private fun NuvioCFeaturedSlide(
                 )
                 label.resume -> stringResource(R.string.nuvio_c_featured_resume)
                 // [fork] round 66b: an unstarted show names its first episode, like the details page
-                com.nuvio.tv.NuvioCFeatures.FEATURED_V66B && (item.apiType.equals("series", true) || item.apiType.equals("tv", true)) ->
+                (item.apiType.equals("series", true) || item.apiType.equals("tv", true)) ->
                     stringResource(R.string.nuvio_c_featured_play_episode, 1, 1)
                 else -> stringResource(R.string.nuvio_c_featured_play)
             }
             val latestNext by rememberUpdatedState(onNext)
             val latestPrevious by rememberUpdatedState(onPrevious)
             var focusedButton by remember { mutableIntStateOf(-1) }
-            val nuvioCButtons = com.nuvio.tv.NuvioCFeatures.FEATURED_BUTTONS // [fork] round 51 featured_buttons
             Row(
                 horizontalArrangement = Arrangement.spacedBy(com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.gap), // round 65 hero_row_v65
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .then(if (nuvioCButtons) Modifier.padding(vertical = 6.dp) else Modifier) // room for the focus ring and zoom: nothing clips
+                    .then(Modifier.padding(vertical = 6.dp)) // room for the focus ring and zoom: nothing clips
                     .focusProperties { canFocus = focusable }
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown || items.size < 2) return@onPreviewKeyEvent false
                         when {
                             event.key == Key.DirectionRight && focusedButton == 2 -> { latestNext(true); true }
-                            event.key == Key.DirectionLeft && focusedButton == 0 && !com.nuvio.tv.NuvioCFeatures.FEATURED_RIGHT_ONLY && index > 0 -> { latestPrevious(); true } // [fork] featured_right_only: Left always goes to the sidebar
                             else -> false
                         }
                     }
@@ -1436,59 +1349,36 @@ private fun NuvioCFeaturedSlide(
                         if (it.isFocused) { focusedButton = 0; onButtonFocused(0) } else if (focusedButton == 0) focusedButton = -1
                     }
                 )
-                if (nuvioCButtons) {
-                    NuvioCFeaturedDetailsIcon(
+                NuvioCFeaturedDetailsIcon(
+                    enabled = focusable,
+                    onClick = onDetails,
+                    modifier = Modifier
+                        .focusRequester(detailsRequester)
+                        .onFocusChanged {
+                            if (it.isFocused) { focusedButton = 1; onButtonFocused(1) } else if (focusedButton == 1) focusedButton = -1
+                        }
+                )
+                if (items.size > 1) {
+                    Box(Modifier.width(1.dp).height(24.dp).background(Color.White.copy(alpha = 0.22f)))
+                    NuvioCFeaturedArrowPill(
                         enabled = focusable,
-                        onClick = onDetails,
-                        modifier = Modifier
-                            .focusRequester(detailsRequester)
+                        onPrevious = { latestPrevious() },
+                        onNext = { latestNext(false) },
+                        previousModifier = Modifier
+                            .focusRequester(previousRequester)
                             .onFocusChanged {
-                                if (it.isFocused) { focusedButton = 1; onButtonFocused(1) } else if (focusedButton == 1) focusedButton = -1
+                                if (it.isFocused) { focusedButton = 3; onButtonFocused(3) } else if (focusedButton == 3) focusedButton = -1
+                            },
+                        nextModifier = Modifier
+                            .focusRequester(nextRequester)
+                            .onFocusChanged {
+                                if (it.isFocused) { focusedButton = 2; onButtonFocused(2) } else if (focusedButton == 2) focusedButton = -1
                             }
                     )
-                    if (items.size > 1) {
-                        Box(Modifier.width(1.dp).height(24.dp).background(Color.White.copy(alpha = 0.22f)))
-                        NuvioCFeaturedArrowPill(
-                            enabled = focusable,
-                            onPrevious = { latestPrevious() },
-                            onNext = { latestNext(false) },
-                            previousModifier = Modifier
-                                .focusRequester(previousRequester)
-                                .onFocusChanged {
-                                    if (it.isFocused) { focusedButton = 3; onButtonFocused(3) } else if (focusedButton == 3) focusedButton = -1
-                                },
-                            nextModifier = Modifier
-                                .focusRequester(nextRequester)
-                                .onFocusChanged {
-                                    if (it.isFocused) { focusedButton = 2; onButtonFocused(2) } else if (focusedButton == 2) focusedButton = -1
-                                }
-                        )
-                    }
-                } else {
-                    NuvioCFeaturedDetailsButton(
-                        enabled = focusable,
-                        onClick = onDetails,
-                        modifier = Modifier
-                            .focusRequester(detailsRequester)
-                            .onFocusChanged {
-                                if (it.isFocused) { focusedButton = 1; onButtonFocused(1) } else if (focusedButton == 1) focusedButton = -1
-                            }
-                    )
-                    if (items.size > 1) {
-                        NuvioCFeaturedNextButton(
-                            enabled = focusable,
-                            onClick = { latestNext(false) },
-                            modifier = Modifier
-                                .focusRequester(nextRequester)
-                                .onFocusChanged {
-                                    if (it.isFocused) { focusedButton = 2; onButtonFocused(2) } else if (focusedButton == 2) focusedButton = -1
-                                }
-                        )
-                    }
                 }
             }
             if (items.size > 1) {
-                Spacer(Modifier.height(if (nuvioCButtons) 10.dp else 16.dp))
+                Spacer(Modifier.height(10.dp))
                 NuvioCFeaturedDots(count = items.size, active = index, timer = timer)
             }
         }
@@ -1553,161 +1443,8 @@ private fun NuvioCFeaturedText(
     info: com.nuvio.tv.core.di.NuvioCFeaturedInfo? = null,
     ratingsPending: Boolean = false
 ) {
-    if (com.nuvio.tv.NuvioCFeatures.FEATURED_LOGO_YIELD) { // [fork] round 33: logo yields to the synopsis
-        NuvioCFeaturedTextYield(item, ratings, ratingOrder, taglineText, tagline, info, ratingsPending, FEATURED_SYNOPSIS_LINES)
-        return
-    }
-    val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.Bottom) {
-        val nuvioCContextTag = if (com.nuvio.tv.NuvioCFeatures.FEATURED_CONTEXT_TAGS) info?.contextTag?.takeIf { it.isNotBlank() } else null // [fork] round 51
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_CONTEXT_TAGS) {
-            if (nuvioCContextTag != null) {
-                NuvioCFeaturedContextLine(nuvioCContextTag)
-                Spacer(Modifier.height(10.dp))
-            }
-        } else if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES && NuvioCFeaturedBadgeRules.rank(NuvioCHeroSource.of(item.id)) != null) {
-            NuvioCFeaturedRankLine(item) // featured_badges A
-            Spacer(Modifier.height(10.dp))
-        }
-        var aspect by remember(item.logo) { mutableStateOf(NuvioCLogoSize.known(item.logo)) }
-        var logoFailed by remember(item.logo) { mutableStateOf(false) }
-        if (!item.logo.isNullOrBlank() && !logoFailed) {
-            val box = NuvioCLogoSize.HOME.sizeFor(aspect)
-            val model = remember(item.logo) { logoRequest(context, item.logo) }
-            AsyncImage(
-                model = model,
-                contentDescription = item.name,
-                contentScale = ContentScale.Fit,
-                alignment = Alignment.BottomStart,
-                onState = { state ->
-                    when (state) {
-                        is AsyncImagePainter.State.Success -> NuvioCLogoSize.aspectOf(state)?.let { aspect = it }
-                        is AsyncImagePainter.State.Error -> logoFailed = true
-                        else -> Unit
-                    }
-                },
-                modifier = Modifier.width(box.width).height(box.height)
-            )
-        } else {
-            Text(
-                text = item.name,
-                style = MaterialTheme.typography.headlineLarge,
-                color = NuvioTheme.colors.TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (tagline != null && !taglineText.isNullOrBlank()) {
-            Spacer(Modifier.height(12.dp))
-            tagline.Draw(taglineText, 0.92f, Modifier)
-        }
-        val meta = remember(item.id, item.apiType, item.genres, item.releaseInfo, item.runtime) {
-            listOfNotNull(
-                localizedContentType(context, item.apiType).takeIf { it.isNotBlank() },
-                item.genres.firstOrNull()?.takeIf { it.isNotBlank() }?.let { localizedGenreLabel(context, it) },
-                NuvioCFeaturedRules.year(item.releaseInfo),
-                formatHeroRuntime(item.runtime)
-            ).joinToString("  ·  ")
-        }
-        val status = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES) NuvioCFeaturedBadgeRules.status(item, info) else null // featured_badges B
-        if (meta.isNotBlank() || status != null) {
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (status != null) NuvioCFeaturedStatusChip(status)
-                if (meta.isNotBlank()) Text(
-                    text = meta,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = NuvioTheme.colors.TextPrimary.copy(alpha = 0.78f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        if (ratings != null) {
-            Spacer(Modifier.height(8.dp))
-            MDBListRatingsRow(
-                ratings = ratings,
-                order = ratingOrder,
-                maxItems = if (com.nuvio.tv.NuvioCFeatures.FEATURED_TOP3_RATINGS) 3 else Int.MAX_VALUE // [fork] featured_top3_ratings
-            )
-        } else if (com.nuvio.tv.ui.screens.detail.rememberNuvioCRatingsHold(ratingsPending, item.id)) {
-            // [fork] featured_cold_start: same height, invisible, until MDBList answers (max 4 s), so the
-            // logo and text above don't jump up and back when the ratings land
-            Spacer(Modifier.height(8.dp))
-            MDBListRatingsRow(
-                ratings = com.nuvio.tv.ui.screens.detail.NUVIO_C_RATINGS_PLACEHOLDER,
-                modifier = Modifier.alpha(0f)
-            )
-        }
-        val synopsis = item.description?.let { NuvioCHeroSpec.homeSynopsis(it) }
-        if (!synopsis.isNullOrBlank()) {
-            Spacer(Modifier.height(8.dp))
-            val synopsisStyle = NuvioCHeroSpec.detailSynopsisStyle(MaterialTheme.typography.bodyMedium)
-            if (com.nuvio.tv.NuvioCFeatures.FEATURED_SYNOPSIS_SIX) {
-                // featured_synopsis_six: up to six lines, fewer (never under three) when a tall logo,
-                // tagline, rank line and ratings leave less room under the top safe area.
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(0.92f)) {
-                    val lineDp = with(LocalDensity.current) { synopsisStyle.lineHeight.toDp() }
-                    val fit = if (constraints.hasBoundedHeight && lineDp > 0.dp) (maxHeight / lineDp).toInt() else FEATURED_SYNOPSIS_LINES
-                    if (nuvioCDescScrollOn(LocalNuvioCDescScroll.current)) { // [fork] round 34 desc_auto_scroll
-                        NuvioCScrollingSynopsis(
-                            text = synopsis,
-                            style = synopsisStyle,
-                            color = NuvioTheme.colors.TextPrimary.copy(alpha = NuvioCHeroSpec.DETAIL_SYNOPSIS_ALPHA),
-                            maxLines = fit.coerceIn(3, FEATURED_SYNOPSIS_LINES),
-                            minLines = 3
-                        )
-                    } else
-                    Text(
-                        text = synopsis,
-                        style = synopsisStyle,
-                        color = NuvioTheme.colors.TextPrimary.copy(alpha = NuvioCHeroSpec.DETAIL_SYNOPSIS_ALPHA),
-                        maxLines = fit.coerceIn(3, FEATURED_SYNOPSIS_LINES),
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            } else {
-                Text(
-                    text = synopsis,
-                    style = synopsisStyle,
-                    color = NuvioTheme.colors.TextPrimary.copy(alpha = NuvioCHeroSpec.DETAIL_SYNOPSIS_ALPHA),
-                    maxLines = 5,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(0.92f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun NuvioCFeaturedDetailsButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(NuvioTheme.spacing.xxl)
-    val nuvioCPill = com.nuvio.tv.ui.components.rememberNuvioCPillScale() // pill_focus_growth
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.then(nuvioCPill?.modifier ?: Modifier).focusProperties { up = FocusRequester.Cancel },
-        scale = nuvioCPill?.scale ?: ButtonDefaults.scale(),
-        colors = ButtonDefaults.colors(
-            containerColor = NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = NuvioTheme.colors.Secondary,
-            contentColor = NuvioTheme.colors.TextPrimary,
-            focusedContentColor = NuvioTheme.colors.OnSecondary,
-            disabledContainerColor = NuvioTheme.colors.BackgroundCard,
-            disabledContentColor = NuvioTheme.colors.TextPrimary
-        ),
-        shape = ButtonDefaults.shape(shape = shape),
-        border = ButtonDefaults.border(
-            focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = shape)
-        ),
-        contentPadding = com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.pillPadding // round 65 hero_row_v65
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
-            Icon(imageVector = Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(text = stringResource(R.string.nuvio_c_featured_details), style = MaterialTheme.typography.labelLarge)
-        }
-    }
+    NuvioCFeaturedTextYield(item, ratings, ratingOrder, taglineText, tagline, info, ratingsPending, FEATURED_SYNOPSIS_LINES)
+    return
 }
 
 /** [fork] round 51 featured_buttons: Details as a round icon button next to the Play pill. */
@@ -1756,26 +1493,14 @@ private fun NuvioCFeaturedArrowPill(
     previousModifier: Modifier,
     nextModifier: Modifier
 ) {
-    if (com.nuvio.tv.NuvioCFeatures.FEATURED_ARROWS_SPLIT) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            NuvioCFeaturedArrowSplit(enabled, onPrevious, previous = true, modifier = previousModifier)
-            NuvioCFeaturedArrowSplit(enabled, onNext, previous = false, modifier = nextModifier)
-        }
-        return
-    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier
-            .background(NuvioTheme.colors.BackgroundCard, RoundedCornerShape(50))
-            .padding(horizontal = 3.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        NuvioCFeaturedArrow(enabled, onPrevious, previous = true, modifier = previousModifier)
-        NuvioCFeaturedArrow(enabled, onNext, previous = false, modifier = nextModifier)
+        NuvioCFeaturedArrowSplit(enabled, onPrevious, previous = true, modifier = previousModifier)
+        NuvioCFeaturedArrowSplit(enabled, onNext, previous = false, modifier = nextModifier)
     }
+    return
 }
 
 /** [fork] round 52 featured_arrows_split: one arrow; ring inside the circle, no zoom. */
@@ -1817,89 +1542,9 @@ private fun NuvioCFeaturedArrowSplit(enabled: Boolean, onClick: () -> Unit, prev
 }
 
 @Composable
-private fun NuvioCFeaturedArrow(enabled: Boolean, onClick: () -> Unit, previous: Boolean, modifier: Modifier) {
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .size(NuvioTheme.spacing.xxxl)
-            .focusProperties { up = FocusRequester.Cancel },
-        colors = IconButtonDefaults.colors(
-            containerColor = Color.Transparent,
-            focusedContainerColor = NuvioTheme.colors.Secondary,
-            contentColor = NuvioTheme.colors.TextPrimary,
-            focusedContentColor = NuvioTheme.colors.OnSecondary,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = NuvioTheme.colors.TextPrimary
-        ),
-        border = IconButtonDefaults.border(
-            border = Border.None,
-            disabledBorder = Border.None,
-            focusedDisabledBorder = Border.None,
-            focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = CircleShape)
-        ),
-        shape = IconButtonDefaults.shape(shape = CircleShape)
-    ) {
-        Icon(
-            imageVector = if (previous) Icons.AutoMirrored.Filled.KeyboardArrowLeft else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = stringResource(if (previous) R.string.nuvio_c_featured_previous else R.string.nuvio_c_featured_next),
-            modifier = Modifier.size(24.dp)
-        )
-    }
-}
-
-/** Round "next title" button, in the details page's round-button style (Apple TV's arrow). */
-@Composable
-private fun NuvioCFeaturedNextButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .size(NuvioTheme.spacing.xxxl)
-            .focusProperties { up = FocusRequester.Cancel },
-        colors = IconButtonDefaults.colors(
-            containerColor = Color.Transparent,
-            focusedContainerColor = NuvioTheme.colors.Secondary,
-            contentColor = NuvioTheme.colors.TextPrimary,
-            focusedContentColor = NuvioTheme.colors.OnSecondary,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = NuvioTheme.colors.TextPrimary
-        ),
-        // Apple TV arrow: a bare chevron until focused, then the filled circle with the focus ring.
-        border = IconButtonDefaults.border(
-            border = Border.None,
-            disabledBorder = Border.None,
-            focusedDisabledBorder = Border.None,
-            focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = CircleShape)
-        ),
-        shape = IconButtonDefaults.shape(shape = CircleShape)
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = stringResource(R.string.nuvio_c_featured_next),
-            modifier = Modifier.size(24.dp)
-        )
-    }
-}
-
-@Composable
 private fun NuvioCFeaturedDots(count: Int, active: Int, timer: NuvioCFeaturedTimer? = null) {
-    if (com.nuvio.tv.NuvioCFeatures.FEATURED_DOTS_FIVE) {
-        NuvioCFeaturedDotsFive(count, active, timer)
-        return
-    }
-    val ring = NuvioTheme.focusRing.brush()
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        repeat(count.coerceAtMost(20)) { i ->
-            val on = i == active
-            Box(
-                Modifier
-                    .size(width = if (on) 22.dp else 8.dp, height = if (on) 5.dp else 4.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .then(if (on) Modifier.background(ring) else Modifier.background(Color.White.copy(alpha = 0.3f)))
-            )
-        }
-    }
+    NuvioCFeaturedDotsFive(count, active, timer)
+    return
 }
 
 // [fork] featured_dots_five (round 15): at most five plain dots in a fixed-width row. The window slides
@@ -2046,49 +1691,6 @@ internal fun nuvioCFeaturedKey(right: Boolean, focusedButton: Int, lastButton: I
 }
 
 @Composable
-private fun NuvioCFeaturedRoundButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    description: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.size(com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.round).focusProperties { up = FocusRequester.Cancel },
-        colors = IconButtonDefaults.colors(
-            containerColor = NuvioTheme.colors.BackgroundCard,
-            focusedContainerColor = NuvioTheme.colors.Secondary,
-            contentColor = NuvioTheme.colors.TextPrimary,
-            focusedContentColor = NuvioTheme.colors.OnSecondary,
-            disabledContainerColor = NuvioTheme.colors.BackgroundCard,
-            disabledContentColor = NuvioTheme.colors.TextPrimary
-        ),
-        border = IconButtonDefaults.border(
-            border = Border.None, disabledBorder = Border.None, focusedDisabledBorder = Border.None,
-            focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = CircleShape)
-        ),
-        shape = IconButtonDefaults.shape(shape = CircleShape)
-    ) {
-        Icon(imageVector = icon, contentDescription = description, modifier = Modifier.size(com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.glyph))
-    }
-}
-
-@Composable
-private fun NuvioCFeaturedChip(text: String, strong: Boolean = false) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
-        color = if (strong) NuvioTheme.colors.OnSecondary else Color.White.copy(alpha = 0.92f),
-        maxLines = 1,
-        modifier = Modifier
-            .background(if (strong) NuvioTheme.colors.Secondary else Color.White.copy(alpha = 0.14f), RoundedCornerShape(4.dp))
-            .padding(horizontal = 7.dp, vertical = 3.dp)
-    )
-}
-
-@Composable
 private fun NuvioCFeaturedSlideV66(
     items: List<MetaPreview>,
     index: Int,
@@ -2143,15 +1745,11 @@ private fun NuvioCFeaturedSlideV66(
         Box(Modifier.align(Alignment.TopEnd).width(picW).fillMaxHeight().then(
             if (ground != null) Modifier.drawWithContent { drawContent(); with(ground.painter) { drawEdge() } } else // [fork] round 132: the picture melts into its own colours
             // [fork] round 66b: the picture's own left edge fades in, so no hard bar where it starts
-            if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) Modifier.drawWithCache {
+            Modifier.drawWithCache {
                     // [fork] round 66c: the same edge fade as a page-colour overlay: no extra full-screen layer per frame
                     val edge = Brush.horizontalGradient(0f to bg, 0.22f to bg.copy(alpha = 0f), endX = size.width)
                     onDrawWithContent { drawContent(); drawRect(edge) }
-                } else if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B) Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                .drawWithCache {
-                    val mask = Brush.horizontalGradient(0f to Color.Transparent, 0.22f to Color.Black, endX = size.width)
-                    onDrawWithContent { drawContent(); drawRect(mask, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn) }
-                } else Modifier
+                }
         )) {
             // Keyed by the title itself: a reloaded list can't make the outgoing picture show another title.
             Crossfade(targetState = item, animationSpec = tween(420), label = "nuvioCFeaturedBackdrop66") { slide ->
@@ -2170,11 +1768,10 @@ private fun NuvioCFeaturedSlideV66(
         })
         if (footGone != null) androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().nuvioCFoot134(footGone, footInset)) // [fork] round 134; round 137: after Normal's fades, so it takes them away too
 
-        val new123 = com.nuvio.tv.NuvioCFeatures.FEATURED_LOOK_123 // [fork] round 123: the details page's order and buttons
-        com.nuvio.tv.ui.screens.detail.NuvioCHeroScope123(new123) {
+        com.nuvio.tv.ui.screens.detail.NuvioCHeroScope123(true) {
         Column(
             modifier = Modifier.align(Alignment.BottomStart).padding(start = margin, bottom = 18.dp)
-                .then(if (new123) Modifier.fillMaxWidth().padding(end = margin) else Modifier.fillMaxWidth(0.46f))
+                .then(Modifier.fillMaxWidth().padding(end = margin))
                 .graphicsLayer {
                     alpha = textAlpha()
                     if (com.nuvio.tv.NuvioCFeatures.FEATURED_TURNS_135) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
@@ -2182,12 +1779,9 @@ private fun NuvioCFeaturedSlideV66(
             verticalArrangement = Arrangement.Bottom
         ) {
             NuvioCFadeThrough(target = item, key = { it.id }, contentAlignment = Alignment.BottomStart) { slide ->
-                if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66E && com.nuvio.tv.NuvioCFeatures.FEATURED_C2_88) NuvioCFeaturedTextC2(slide, infos[slide.id], quality[slide.id].orEmpty(), ratings[slide.id], ratingOrder, ratingsPending(slide.id), editions[slide.id].orEmpty()) // [fork] round 88
-                else if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66E) NuvioCFeaturedTextV66e(slide, infos[slide.id], quality[slide.id].orEmpty(), ratings[slide.id], ratingOrder, ratingsPending(slide.id), editions[slide.id].orEmpty())
-                else if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B) NuvioCFeaturedTextV66b(slide, infos[slide.id], quality[slide.id].orEmpty())
-                else NuvioCFeaturedTextV66(slide, infos[slide.id], null)
+                NuvioCFeaturedTextC2(slide, infos[slide.id], quality[slide.id].orEmpty(), ratings[slide.id], ratingOrder, ratingsPending(slide.id), editions[slide.id].orEmpty())
             }
-            Spacer(Modifier.height(if (new123) 10.dp else 12.dp))
+            Spacer(Modifier.height(10.dp))
             val label = NuvioCFeaturedRules.labelFor(cw)
             val isShow = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
             val playText = when {
@@ -2196,11 +1790,10 @@ private fun NuvioCFeaturedSlideV66(
                 )
                 label.resume -> stringResource(R.string.nuvio_c_featured_resume)
                 // [fork] round 66c: an unstarted show names its first episode, like the details page
-                isShow && com.nuvio.tv.NuvioCFeatures.FEATURED_V66B -> stringResource(R.string.nuvio_c_featured_play_episode, 1, 1)
+                isShow -> stringResource(R.string.nuvio_c_featured_play_episode, 1, 1)
                 else -> stringResource(R.string.nuvio_c_featured_play)
             }.let { old ->
-                if (!com.nuvio.tv.NuvioCFeatures.FEATURED_PLAY_TEXT_V67) old
-                else nuvioCPlayText67(NuvioCFeaturedRules.playText67(cw, isShow, item.id in watchedFilms || (item.imdbId != null && item.imdbId in watchedFilms)))
+                nuvioCPlayText67(NuvioCFeaturedRules.playText67(cw, isShow, item.id in watchedFilms || (item.imdbId != null && item.imdbId in watchedFilms)))
             }
             val latestNext by rememberUpdatedState(onNext)
             val latestPrevious by rememberUpdatedState(onPrevious)
@@ -2209,14 +1802,14 @@ private fun NuvioCFeaturedSlideV66(
             val lastButton = 1 // Play, Details
             fun focused(i: Int) { focusedButton = i; onButtonFocused(i) }
             // [fork] round 67: one line, never two; the part after " · " drops first when the pill doesn't fit
-            val nuvioCPlayShown = if (com.nuvio.tv.NuvioCFeatures.FEATURED_PLAY_TEXT_V67) nuvioCFitPlayText67(playText, stringResource(R.string.nuvio_c_featured_details)) else playText
-            NuvioCFeaturedFoot123(new123, ratings = { // [fork] round 123: the ratings on the right of the buttons' line
+            val nuvioCPlayShown = nuvioCFitPlayText67(playText, stringResource(R.string.nuvio_c_featured_details))
+            NuvioCFeaturedFoot123(true, ratings = { // [fork] round 123: the ratings on the right of the buttons' line
                 NuvioCFadeThrough(target = item, key = { it.id }, contentAlignment = Alignment.CenterEnd) { slide ->
                     com.nuvio.tv.ui.screens.detail.NuvioCRatings123(ratings[slide.id], ratingOrder)
                 }
             }) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B && !new123) 14.dp else com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.gap),
+                horizontalArrangement = Arrangement.spacedBy(com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.gap),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .padding(vertical = 6.dp)
@@ -2240,7 +1833,7 @@ private fun NuvioCFeaturedSlideV66(
                     focusRequester = playRequester,
                     modifier = Modifier.onFocusChanged { if (it.isFocused) focused(0) else if (focusedButton == 0) focusedButton = -1 }
                 )
-                if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66B) com.nuvio.tv.ui.screens.detail.PlayButton( // [fork] round 66b: Details as a pill, icon and text
+                com.nuvio.tv.ui.screens.detail.PlayButton( // [fork] round 66b: Details as a pill, icon and text
                     text = stringResource(R.string.nuvio_c_featured_details),
                     enabled = focusable,
                     onClick = onDetails,
@@ -2248,9 +1841,6 @@ private fun NuvioCFeaturedSlideV66(
                     nuvioCIcon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Outlined.Info),
                     nuvioCSecondary = true,
                     modifier = Modifier.onFocusChanged { if (it.isFocused) focused(1) else if (focusedButton == 1) focusedButton = -1 }
-                ) else NuvioCFeaturedRoundButton(
-                    icon = Icons.Outlined.Info, description = stringResource(R.string.nuvio_c_featured_details), enabled = focusable, onClick = onDetails,
-                    modifier = Modifier.focusRequester(detailsRequester).onFocusChanged { if (it.isFocused) focused(1) else if (focusedButton == 1) focusedButton = -1 }
                 )
             }
             }
@@ -2259,264 +1849,6 @@ private fun NuvioCFeaturedSlideV66(
                 NuvioCFeaturedDots(count = items.size, active = index, timer = timer)
             }
         }
-        }
-    }
-}
-
-@Composable
-private fun NuvioCFeaturedTextV66(item: MetaPreview, info: com.nuvio.tv.core.di.NuvioCFeaturedInfo?, inWatchlist: Boolean?) {
-    val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.Bottom) {
-        // Tags: context ("NEW EPISODE…"), rank, new / new season, your rating; only those known, no empty gaps.
-        val context66 = info?.contextTag?.takeIf { it.isNotBlank() && com.nuvio.tv.NuvioCFeatures.FEATURED_CONTEXT_TAGS }
-        val rankEntry = NuvioCHeroSource.of(item.id)
-        val rank = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES) NuvioCFeaturedBadgeRules.rank(rankEntry) else null
-        val status = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES && context66 == null) NuvioCFeaturedBadgeRules.status(item, info) else null
-        val tags = buildList {
-            context66?.let { add(it to true) }
-            if (rank != null && rankEntry != null) add(stringResource(R.string.nuvio_c_featured_rank, rank, rankEntry.catalogName) to false)
-            status?.let { add(stringResource(if (it == NuvioCFeaturedBadgeRules.Status.NEW_SEASON) R.string.nuvio_c_featured_new_season else R.string.nuvio_c_featured_new) to false) }
-        }
-        if (tags.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                tags.take(3).forEach { (t, strong) -> NuvioCFeaturedChip(t, strong) }
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-        // Logo: one fixed box for every title, bottom-left aligned inside it.
-        var logoFailed by remember(item.logo) { mutableStateOf(false) }
-        Box(Modifier.width(FEATURED_V66_LOGO_W).height(FEATURED_V66_LOGO_H), contentAlignment = Alignment.BottomStart) {
-            if (!item.logo.isNullOrBlank() && !logoFailed) {
-                val model = remember(item.logo) { logoRequest(context, item.logo) }
-                AsyncImage(
-                    model = model, contentDescription = item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
-                    onState = { if (it is AsyncImagePainter.State.Error) logoFailed = true },
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Text(item.name, style = MaterialTheme.typography.headlineLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        // Certificate · genres · year · length | quality badges (cache only, nothing looked up here).
-        val isSeries = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
-        val facts = remember(item.id, item.genres, item.releaseInfo, item.runtime, item.seasonCount) {
-            listOfNotNull(
-                item.genres.take(2).filter { it.isNotBlank() }.joinToString(" · ") { localizedGenreLabel(context, it) }.takeIf { it.isNotBlank() },
-                NuvioCFeaturedRules.year(item.releaseInfo),
-                if (isSeries) item.seasonCount?.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) }
-                else formatHeroRuntime(item.runtime)
-            ).joinToString("  ·  ")
-        }
-        val certificate = info?.certificate ?: item.ageRating?.takeIf { it.isNotBlank() }
-        val badges = remember(item.id) {
-            com.nuvio.tv.data.quality.TitleQualityCache.shared(context).peekMetaStale(item.id)?.quality?.labels.orEmpty().take(3)
-        }
-        if (facts.isNotBlank() || certificate != null || badges.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (certificate != null) Text(certificate, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1,
-                    modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
-                if (facts.isNotBlank()) Text(facts, style = MaterialTheme.typography.labelMedium, color = NuvioTheme.colors.TextPrimary.copy(alpha = 0.78f),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (badges.isNotEmpty()) {
-                    Box(Modifier.width(1.dp).height(14.dp).background(Color.White.copy(alpha = 0.3f)))
-                    badges.forEach { b ->
-                        Text(b, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp), color = Color.White, maxLines = 1,
-                            modifier = Modifier.background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
-                    }
-                }
-            }
-        }
-        val synopsis = item.description?.let { NuvioCHeroSpec.homeSynopsis(it) }
-        if (!synopsis.isNullOrBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = synopsis,
-                style = NuvioCHeroSpec.detailSynopsisStyle(MaterialTheme.typography.bodyMedium),
-                color = NuvioTheme.colors.TextPrimary.copy(alpha = NuvioCHeroSpec.DETAIL_SYNOPSIS_ALPHA),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(0.95f)
-            )
-        }
-    }
-}
-
-/**
- * [fork] round 66b featured_v66b: one context line in the round 65 style, 10 dp above the logo's real top (the logo
- * is sized to fit 300 x 74 dp and the box hugs it, so the gap is the same for wide and tall logos); genres; then the
- * details page's year • length | rating and badges line (max 4); two-line synopsis.
- */
-@Composable
-private fun NuvioCFeaturedTextV66b(item: MetaPreview, info: com.nuvio.tv.core.di.NuvioCFeaturedInfo?, labels: List<String>) {
-    val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.Bottom) {
-        val tag = info?.contextTag?.takeIf { it.isNotBlank() && com.nuvio.tv.NuvioCFeatures.FEATURED_CONTEXT_TAGS }
-        if (tag != null) {
-            NuvioCFeaturedContextLine(tag)
-            Spacer(Modifier.height(10.dp))
-        }
-        var logoFailed by remember(item.logo) { mutableStateOf(false) }
-        if (!item.logo.isNullOrBlank() && !logoFailed) {
-            val model = remember(item.logo) { logoRequest(context, item.logo) }
-            AsyncImage(
-                model = model, contentDescription = item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
-                onState = { if (it is AsyncImagePainter.State.Error) logoFailed = true },
-                modifier = Modifier.sizeIn(maxWidth = FEATURED_V66_LOGO_W, maxHeight = FEATURED_V66_LOGO_H)
-            )
-        } else {
-            Text(item.name, style = MaterialTheme.typography.headlineLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = FEATURED_V66_LOGO_W * 1.4f))
-        }
-        val isSeries = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
-        val genres = remember(item.id, item.genres, item.seasonCount) {
-            listOfNotNull(
-                item.genres.take(3).filter { it.isNotBlank() }.joinToString(" · ") { localizedGenreLabel(context, it) }.takeIf { it.isNotBlank() },
-                // [fork] round 66d: seasons move to the year line
-                if (isSeries && !com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D) item.seasonCount?.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) } else null
-            ).joinToString(" · ")
-        }
-        val rating = info?.certificate ?: item.ageRating?.takeIf { it.isNotBlank() }
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) {
-            // [fork] round 66c: the details facts line: its age rating chip, then genres · seasons in its own style
-            if (genres.isNotBlank() || rating != null) {
-                Spacer(Modifier.height(if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D) 8.dp else 10.dp))
-                val (factsStyle, factsColor) = com.nuvio.tv.ui.screens.detail.nuvioCFactsTextStyle()
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    rating?.let { com.nuvio.tv.ui.screens.detail.NuvioCAgeRatingChip(it) }
-                    if (genres.isNotBlank()) Text(genres, style = factsStyle, color = factsColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        } else if (genres.isNotBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Text(genres, style = MaterialTheme.typography.labelMedium, color = NuvioTheme.colors.TextPrimary.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        val lead = remember(item.id, item.releaseInfo, item.runtime, item.seasonCount) {
-            // [fork] round 66d: shows read "2022 • 5 seasons" (length when the season count is unknown); films keep the length
-            val seasons = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D && isSeries) item.seasonCount?.takeIf { it > 0 }
-                ?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) } else null
-            listOfNotNull(com.nuvio.tv.ui.screens.detail.nuvioCYearText(item.releaseInfo), seasons ?: com.nuvio.tv.ui.screens.detail.nuvioCRuntimeHrMin(item.runtime))
-                .joinToString(" \u00B7 ").takeIf { it.isNotBlank() }
-        }
-        val lineRating = if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) null else rating
-        if (lead != null || labels.isNotEmpty() || lineRating != null) {
-            Spacer(Modifier.height(8.dp))
-            com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = lead, labels = labels, max = 4, rating = lineRating, filled = com.nuvio.tv.NuvioCFeatures.FEATURED_V66C, compact = com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D, lineColor = if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LINE_COLOUR) NuvioTheme.colors.TextPrimary.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D) 0.64f else NuvioCHeroSpec.DETAIL_SYNOPSIS_ALPHA) else null) // [fork] round 71: the synopsis colour
-        }
-        val synopsis = item.description?.let { NuvioCHeroSpec.homeSynopsis(it) }
-        if (!synopsis.isNullOrBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = synopsis,
-                // [fork] round 66d: a touch smaller and dimmer so the logo and Play lead
-                style = NuvioCHeroSpec.detailSynopsisStyle(MaterialTheme.typography.bodyMedium).let { if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D) it.copy(fontSize = 11.5.sp, lineHeight = 16.5.sp) else it },
-                color = NuvioTheme.colors.TextPrimary.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES_V66D) 0.64f else NuvioCHeroSpec.DETAIL_SYNOPSIS_ALPHA),
-                maxLines = if (com.nuvio.tv.NuvioCFeatures.FEATURED_V66C) 3 else 2, // [fork] round 66c: three lines
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(0.95f)
-            )
-        }
-    }
-}
-
-/**
- * [fork] round 66e featured_v66e: the details page's order. Context line (when • what), logo; age rating chip + genres
- * on one line ("…" when long); ratings line (top 3, held while MDBList answers); synopsis, four lines; then
- * year • seasons | badges (resolutions filled).
- */
-@Composable
-private fun NuvioCFeaturedTextV66e(
-    item: MetaPreview,
-    info: com.nuvio.tv.core.di.NuvioCFeaturedInfo?,
-    labels: List<String>,
-    ratings: MDBListRatings?,
-    ratingOrder: List<String>,
-    ratingsPending: Boolean,
-    editions: List<String>
-) {
-    val context = LocalContext.current
-    val isSeries = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
-    Column(verticalArrangement = Arrangement.Bottom) {
-        val first = info?.contextTag?.takeIf { it.isNotBlank() && com.nuvio.tv.NuvioCFeatures.FEATURED_CONTEXT_TAGS }
-        val second = if (com.nuvio.tv.NuvioCFeatures.TAGS_SECOND_PART) {
-            info?.identity
-                ?: (if (!isSeries) com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.edition(editions) else null)
-                ?: ratings?.let { com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.acclaimed(it.metacritic, it.tomatoes, it.tomatoesCertified) }
-        } else null
-        val full = com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.join(first, second)
-        if (full != null) {
-            // one line: when both parts don't fit, the second part goes
-            var tooLong by remember(item.id, full) { mutableStateOf(false) }
-            val shown = if (tooLong && first != null) first else full
-            Text(
-                text = shown,
-                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-                color = NuvioTheme.colors.Secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { r -> if (!tooLong && r.hasVisualOverflow && shown == full && first != null && second != null) tooLong = true }
-            )
-            Spacer(Modifier.height(10.dp))
-        }
-        var logoFailed by remember(item.logo) { mutableStateOf(false) }
-        if (!item.logo.isNullOrBlank() && !logoFailed) {
-            val model = remember(item.logo) { logoRequest(context, item.logo) }
-            AsyncImage(
-                model = model, contentDescription = item.name, contentScale = ContentScale.Fit, alignment = Alignment.BottomStart,
-                onState = { if (it is AsyncImagePainter.State.Error) logoFailed = true },
-                modifier = Modifier.sizeIn(maxWidth = FEATURED_V66_LOGO_W, maxHeight = FEATURED_V66_LOGO_H)
-            )
-        } else {
-            Text(item.name, style = MaterialTheme.typography.headlineLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = FEATURED_V66_LOGO_W * 1.4f))
-        }
-        // genres line: the details facts line's age rating chip, then genres (one line, "…" when long)
-        val genres = remember(item.id, item.genres) {
-            item.genres.take(3).filter { it.isNotBlank() }.joinToString(" · ") { localizedGenreLabel(context, it) }
-        }
-        val rating = info?.certificate ?: item.ageRating?.takeIf { it.isNotBlank() }
-        if (genres.isNotBlank() || rating != null) {
-            Spacer(Modifier.height(8.dp))
-            val (factsStyle, factsColor) = com.nuvio.tv.ui.screens.detail.nuvioCFactsTextStyle()
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                rating?.let { com.nuvio.tv.ui.screens.detail.NuvioCAgeRatingChip(it) }
-                if (genres.isNotBlank()) Text(genres, style = factsStyle, color = factsColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        // ratings line: top 3 in MDBList order; while MDBList is answering the space is held so nothing jumps
-        if (ratings != null) {
-            Spacer(Modifier.height(8.dp))
-            MDBListRatingsRow(ratings = ratings, order = ratingOrder, maxItems = 3)
-        } else if (com.nuvio.tv.ui.screens.detail.rememberNuvioCRatingsHold(ratingsPending, item.id)) {
-            Spacer(Modifier.height(8.dp))
-            MDBListRatingsRow(ratings = com.nuvio.tv.ui.screens.detail.NUVIO_C_RATINGS_PLACEHOLDER, modifier = Modifier.alpha(0f))
-        }
-        val synopsis = item.description?.let { NuvioCHeroSpec.homeSynopsis(it) }
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_TAGLINE_81) {
-            // [fork] round 81: the TMDB tagline in place of the synopsis; no tagline = the synopsis's first sentence, 2 lines
-            NuvioCFeaturedLine81(info = info, synopsis = synopsis)
-        } else if (!synopsis.isNullOrBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = synopsis,
-                style = NuvioCHeroSpec.detailSynopsisStyle(MaterialTheme.typography.bodyMedium).copy(fontSize = 11.5.sp, lineHeight = 16.5.sp),
-                color = NuvioTheme.colors.TextPrimary.copy(alpha = 0.64f),
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(0.95f)
-            )
-        }
-        // year • seasons (TMDB, then the catalog; length when unknown) | badges
-        val seasonCount = info?.seasons ?: info?.latestSeason ?: item.seasonCount
-        val lead = remember(item.id, item.releaseInfo, item.runtime, seasonCount) {
-            val seasons = if (isSeries) seasonCount?.takeIf { it > 0 }
-                ?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) } else null
-            listOfNotNull(com.nuvio.tv.ui.screens.detail.nuvioCYearText(item.releaseInfo), seasons ?: com.nuvio.tv.ui.screens.detail.nuvioCRuntimeHrMin(item.runtime))
-                .joinToString(" \u00B7 ").takeIf { it.isNotBlank() }
-        }
-        if (lead != null || labels.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = lead, labels = labels, max = 4, compact = true, lineColor = if (com.nuvio.tv.NuvioCFeatures.CAROUSEL_LINE_COLOUR) NuvioTheme.colors.TextPrimary.copy(alpha = 0.64f) else null) // [fork] round 71: the synopsis colour
         }
     }
 }
@@ -2541,29 +1873,25 @@ private fun NuvioCFeaturedTextC2(
     val context = LocalContext.current
     val isSeries = item.apiType.equals("series", true) || item.apiType.equals("tv", true)
     val lineColor = NuvioTheme.colors.TextPrimary.copy(alpha = 0.64f)
-    val new123 = com.nuvio.tv.NuvioCFeatures.FEATURED_LOOK_123 // [fork] round 123
     Column(verticalArrangement = Arrangement.Bottom) {
         // context line
-        val first = info?.contextTag?.takeIf { it.isNotBlank() && com.nuvio.tv.NuvioCFeatures.FEATURED_CONTEXT_TAGS }
-        val second = if (com.nuvio.tv.NuvioCFeatures.TAGS_SECOND_PART) {
-            info?.identity
+        val first = info?.contextTag?.takeIf { it.isNotBlank() }
+        val second = info?.identity
                 ?: (if (!isSeries) com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.edition(editions) else null)
                 ?: ratings?.let { com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.acclaimed(it.metacritic, it.tomatoes, it.tomatoesCertified) }
-        } else null
         val parts = com.nuvio.tv.core.nuvioc.NuvioCRound88Rules.eyebrow(first, second)
         if (parts != null) {
             // one line: when both parts don't fit, the network part goes
             var tooLong by remember(item.id, parts) { mutableStateOf(false) }
             val accent = NuvioTheme.colors.Secondary
-            val split = com.nuvio.tv.NuvioCFeatures.FEATURED_EYEBROW_SPLIT_88
-            val restColor = if (split) NuvioTheme.colors.TextPrimary.copy(alpha = 0.7f) else accent
+            val restColor = NuvioTheme.colors.TextPrimary.copy(alpha = 0.7f)
             val live = parts.live
             val rest = parts.rest?.takeIf { !(tooLong && live != null) }
             val text = buildAnnotatedString {
                 if (live != null) withStyle(SpanStyle(color = accent)) { append(live) }
                 if (rest != null) {
-                    if (live != null) withStyle(SpanStyle(color = if (split) restColor.copy(alpha = 0.45f) else accent)) {
-                        append(if (new123) "  \u2022  " else com.nuvio.tv.core.nuvioc.NuvioCFeaturedTag66e.SEPARATOR) // [fork] round 123: the thicker dot
+                    if (live != null) withStyle(SpanStyle(color = restColor.copy(alpha = 0.45f))) {
+                        append("  \u2022  ") // [fork] round 123: the thicker dot
                     }
                     withStyle(SpanStyle(color = restColor)) { append(rest) }
                 }
@@ -2571,7 +1899,7 @@ private fun NuvioCFeaturedTextC2(
             val tagStyle = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             Text(
                 text = text,
-                style = if (new123) tagStyle.nuvioCStrong126() else tagStyle, // [fork] round 126
+                style = tagStyle.nuvioCStrong126(), // [fork] round 126
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { r -> if (!tooLong && r.hasVisualOverflow && rest != null && live != null) tooLong = true }
@@ -2593,107 +1921,19 @@ private fun NuvioCFeaturedTextC2(
         }
         // [fork] round 105 FEATURED_READY_105: no line is ever held empty. What is known in the slide's first moment is
         // drawn; a tagline or a ratings line that comes later waits for the slide's next turn, so nothing jumps.
-        val ready105 = com.nuvio.tv.NuvioCFeatures.FEATURED_READY_105
         val known = info?.tagline?.let { com.nuvio.tv.ui.screens.detail.nuvioCTaglineText(it) }
-        val late105 = ready105 && rememberNuvioCSlideSettled105(item.id)
+        val late105 = rememberNuvioCSlideSettled105(item.id)
         val taglineShown = remember(item.id) { booleanArrayOf(false) }
         val lineShown = remember(item.id) { booleanArrayOf(false) }
-        val slideIn108 = ready105 && com.nuvio.tv.NuvioCFeatures.FEATURED_FIRST_108 // round 108: late lines slide in instead of waiting
-        val tagline = if (!ready105 || !late105 || taglineShown[0] || slideIn108) known else null
+        val tagline = known
         if (tagline != null) taglineShown[0] = true
-        if (info == null && !ready105) {
-            // [fork] round 90 FEATURED_TAGLINE_HOLD_90: held 1.2 s at most, so a slow or failed TMDB answer leaves no gap
-            if (!com.nuvio.tv.NuvioCFeatures.FEATURED_TAGLINE_HOLD_90 || rememberNuvioCTaglineHold90(item.id)) Spacer(Modifier.height(8.dp + 18.dp))
-        } else NuvioCLateLine108(item.id, tagline != null, slideIn108) {
+        NuvioCLateLine108(item.id, tagline != null, true) {
             Spacer(Modifier.height(8.dp))
             CompositionLocalProvider(com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineSize provides (13f to 18f)) {
-                com.nuvio.tv.ui.screens.detail.NuvioCTagline(tagline = tagline.orEmpty(), widthFraction = if (new123) com.nuvio.tv.ui.screens.detail.NuvioCHero123.TEXT_WIDTH else 0.95f)
+                com.nuvio.tv.ui.screens.detail.NuvioCTagline(tagline = tagline.orEmpty(), widthFraction = com.nuvio.tv.ui.screens.detail.NuvioCHero123.TEXT_WIDTH)
             }
         }
-        if (new123) { NuvioCFeaturedLines123(item, info, isSeries, slideIn108); return@Column } // [fork] round 123: facts, genres, two lines of synopsis
-        // ratings | quality badges (ratings space held while MDBList answers, so nothing jumps)
-        val holdRatings = !ready105 && ratings == null && com.nuvio.tv.ui.screens.detail.rememberNuvioCRatingsHold(ratingsPending, item.id)
-        val showRatings = ratings != null || holdRatings
-        val lineOpen = !ready105 || !late105 || lineShown[0] || slideIn108
-        val lineOn = lineOpen && (showRatings || labels.isNotEmpty())
-        if (lineOn) lineShown[0] = true
-        NuvioCLateLine108(item.id, lineOn, slideIn108) {
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (ratings != null) {
-                    // [fork] round 112: all of them, as many whole ones as the line holds
-                    if (com.nuvio.tv.NuvioCFeatures.FEATURED_RATINGS_112 && labels.isEmpty()) MDBListRatingsRow(ratings = ratings, order = ratingOrder, fitOneLine = true)
-                    else MDBListRatingsRow(ratings = ratings, order = ratingOrder, maxItems = 3)
-                }
-                else if (holdRatings) MDBListRatingsRow(ratings = com.nuvio.tv.ui.screens.detail.NUVIO_C_RATINGS_PLACEHOLDER, modifier = Modifier.alpha(0f))
-                if (labels.isNotEmpty()) {
-                    if (showRatings) NuvioCFeaturedBarC2(lineColor, visible = ratings != null || !com.nuvio.tv.NuvioCFeatures.FEATURED_BAR_90) // [fork] round 90: no lone bar during the hold
-                    com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = null, labels = labels, max = 4, compact = true, lineColor = lineColor)
-                }
-            }
-        }
-        // synopsis, 3 lines
-        val synopsis = item.description?.let { NuvioCHeroSpec.homeSynopsis(it) }
-        if (!synopsis.isNullOrBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = synopsis,
-                style = NuvioCHeroSpec.detailSynopsisStyle(MaterialTheme.typography.bodyMedium).copy(fontSize = 11.5.sp, lineHeight = 16.5.sp),
-                color = lineColor,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(0.95f)
-            )
-        }
-        // year • seasons (TMDB, then the catalog; length when unknown) | age rating chip + genres
-        val seasonCount = info?.seasons ?: info?.latestSeason ?: item.seasonCount
-        val lead = remember(item.id, item.releaseInfo, item.runtime, seasonCount) {
-            val seasons = if (isSeries) seasonCount?.takeIf { it > 0 }
-                ?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) } else null
-            listOfNotNull(com.nuvio.tv.ui.screens.detail.nuvioCYearText(item.releaseInfo), seasons ?: com.nuvio.tv.ui.screens.detail.nuvioCRuntimeHrMin(item.runtime))
-                .joinToString(" \u00B7 ").takeIf { it.isNotBlank() }
-        }
-        val genres = remember(item.id, item.genres) {
-            item.genres.take(3).filter { it.isNotBlank() }.joinToString(" · ") { localizedGenreLabel(context, it) }
-        }
-        val rating = info?.certificate ?: item.ageRating?.takeIf { it.isNotBlank() }
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_LINE_90) {
-            // [fork] round 90 (owner's L1): age chip, then year · seasons / length · genres; missing parts drop with their dot
-            val seasons = if (isSeries) seasonCount?.takeIf { it > 0 }
-                ?.let { context.resources.getQuantityString(R.plurals.nuvio_c_featured_seasons, it, it) } else null
-            val text = remember(item.id, item.releaseInfo, item.runtime, seasons, item.genres) {
-                com.nuvio.tv.core.nuvioc.NuvioCRound90Rules.bottomLine(
-                    com.nuvio.tv.ui.screens.detail.nuvioCYearText(item.releaseInfo),
-                    seasons ?: com.nuvio.tv.ui.screens.detail.nuvioCRuntimeHrMin(item.runtime),
-                    item.genres.take(3).filter { it.isNotBlank() }.map { localizedGenreLabel(context, it) }
-                )
-            }
-            if (rating != null || text != null) {
-                Spacer(Modifier.height(10.dp))
-                val (factsStyle, factsColor) = com.nuvio.tv.ui.screens.detail.nuvioCFactsTextStyle()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (rating != null) {
-                        com.nuvio.tv.ui.screens.detail.NuvioCAgeRatingChip(rating)
-                        if (text != null) Spacer(Modifier.width(10.dp))
-                    }
-                    if (text != null) Text(text, style = factsStyle, color = factsColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            return@Column
-        }
-        if (lead != null || rating != null || genres.isNotBlank()) {
-            Spacer(Modifier.height(10.dp))
-            val (factsStyle, factsColor) = com.nuvio.tv.ui.screens.detail.nuvioCFactsTextStyle()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (lead != null) com.nuvio.tv.ui.screens.detail.NuvioCQualityLineStatic(lead = lead, labels = emptyList(), compact = true, lineColor = lineColor)
-                if (lead != null && (rating != null || genres.isNotBlank())) NuvioCFeaturedBarC2(lineColor)
-                if (rating != null) {
-                    com.nuvio.tv.ui.screens.detail.NuvioCAgeRatingChip(rating)
-                    if (genres.isNotBlank()) Spacer(Modifier.width(10.dp))
-                }
-                if (genres.isNotBlank()) Text(genres, style = factsStyle, color = factsColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
+        NuvioCFeaturedLines123(item, info, isSeries, true); return@Column
     }
 }
 
@@ -2710,14 +1950,6 @@ internal fun NuvioCLateLine108(key: Any?, visible: Boolean, slideIn: Boolean, co
     ) { Column { content() } }
 }
 
-/** The thin bar between two parts of a carousel line, like the quality line's. */
-@Composable
-private fun NuvioCFeaturedBarC2(color: Color, visible: Boolean = true) {
-    Spacer(Modifier.width(10.dp))
-    Box(Modifier.width(1.dp).height(12.dp).background(color.copy(alpha = if (visible) 0.45f else 0f)))
-    Spacer(Modifier.width(10.dp))
-}
-
 /** [fork] round 105 FEATURED_READY_105: whether the carousel itself is on screen yet (it fades in once on a cold start). */
 private object NuvioCCarouselShown105 { var shown by mutableStateOf(true) }
 
@@ -2732,17 +1964,6 @@ private fun rememberNuvioCSlideSettled105(key: Any?): Boolean {
         settled = true
     }
     return settled
-}
-
-/** [fork] round 90 FEATURED_TAGLINE_HOLD_90: true for the first 1.2 s of a slide, while its TMDB answer is awaited. */
-@Composable
-private fun rememberNuvioCTaglineHold90(key: Any?): Boolean {
-    var held by remember(key) { mutableStateOf(true) }
-    LaunchedEffect(key) {
-        kotlinx.coroutines.delay(1_200L)
-        held = false
-    }
-    return held
 }
 
 // ---- [fork] round 67 FEATURED_PLAY_TEXT_V67 ------------------------------------------------------------------------
@@ -2799,34 +2020,3 @@ private fun nuvioCFitPlayText67(text: String, detailsText: String): String {
     }
 }
 
-// ---- [fork] round 81 FEATURED_TAGLINE_81 ------------------------------------------------------------------------------
-/**
- * The carousel's text line under the ratings: the TMDB tagline (details tagline style, 13 / 18 sp, up to 2 lines), or,
- * when TMDB has none, the synopsis's first sentence (synopsis style, 2 lines). While the title's TMDB info is still on
- * its way, one tagline line is held empty so the block doesn't jump when it lands.
- */
-@Composable
-private fun NuvioCFeaturedLine81(info: com.nuvio.tv.core.di.NuvioCFeaturedInfo?, synopsis: String?) {
-    val tagline = info?.tagline?.let { com.nuvio.tv.ui.screens.detail.nuvioCTaglineText(it) }
-    if (info == null) {
-        Spacer(Modifier.height(8.dp + 18.dp))
-        return
-    }
-    if (tagline != null) {
-        Spacer(Modifier.height(8.dp))
-        CompositionLocalProvider(com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineSize provides (13f to 18f)) {
-            com.nuvio.tv.ui.screens.detail.NuvioCTagline(tagline = tagline, widthFraction = 0.95f)
-        }
-        return
-    }
-    val first = remember(synopsis) { com.nuvio.tv.core.nuvioc.NuvioCRound81Rules.firstSentence(synopsis) } ?: return
-    Spacer(Modifier.height(8.dp))
-    Text(
-        text = first,
-        style = NuvioCHeroSpec.detailSynopsisStyle(MaterialTheme.typography.bodyMedium).copy(fontSize = 11.5.sp, lineHeight = 16.5.sp),
-        color = NuvioTheme.colors.TextPrimary.copy(alpha = 0.64f),
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth(0.95f)
-    )
-}

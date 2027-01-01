@@ -9,7 +9,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.core.content.res.ResourcesCompat
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.domain.model.AppFont
 
 /**
@@ -26,7 +25,6 @@ object NuvioCMessage112 {
 
     @Suppress("DEPRECATION")
     fun makeText(context: Context, text: CharSequence?, duration: Int): Toast {
-        if (!NuvioCFeatures.MESSAGES_112) return Toast.makeText(context, text, duration)
         return try {
             val m = context.resources.displayMetrics
             fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, m).toInt()

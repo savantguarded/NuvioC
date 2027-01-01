@@ -358,7 +358,7 @@ class CalendarRefresher internal constructor(
         scope.launch {
             inputs.settings.collect { dataMutex.withLock { publishLocked() } }
         }
-        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST) scope.launch { // [fork] calendar_mdblist
+        scope.launch { // [fork] calendar_mdblist
             inputs.libraryChanges.drop(1).debounce(LIBRARY_CHANGE_SETTLE_MS).collect {
                 requestRefresh(CalendarRefreshReason.LIBRARY_CHANGED)
             }
@@ -405,8 +405,8 @@ class CalendarRefresher internal constructor(
                 }
             }
             // [fork] calendar_mdblist: MDBList's own calendar, every 6 hours or at once after a Library or settings change.
-            val nuvioCExtended = settings.extended || !com.nuvio.tv.NuvioCFeatures.CALENDAR_EXTENDED_78 // [fork] round 78
-            val mdbListOn = nuvioCExtended && com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST && (settings.useMdbListCalendar || com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_MDBLIST_SWITCH) && inputs.mdbListSignedIn()
+            val nuvioCExtended = settings.extended // [fork] round 78
+            val mdbListOn = nuvioCExtended && inputs.mdbListSignedIn()
             val mdbListDue = reason == CalendarRefreshReason.SETTINGS_CHANGED || reason == CalendarRefreshReason.LIBRARY_CHANGED ||
                 reason == CalendarRefreshReason.MANUAL || // [fork] calendar_refresh_button
                 now.toEpochMilli() - snapshot.mdbListCalendarFetchedAtMs >= CALENDAR_MDBLIST_REFRESH.toMillis()
@@ -428,7 +428,7 @@ class CalendarRefresher internal constructor(
                 }
             }
             // [fork] calendar_tmdb_soon: TMDB's coming-soon list, every 6 hours or at once after a settings change.
-            val tmdbSoonOn = nuvioCExtended && com.nuvio.tv.NuvioCFeatures.CALENDAR_TMDB_SOON && settings.useTmdbSoonCalendar
+            val tmdbSoonOn = nuvioCExtended && settings.useTmdbSoonCalendar
             val tmdbSoonDue = reason == CalendarRefreshReason.SETTINGS_CHANGED || reason == CalendarRefreshReason.MANUAL ||
                 now.toEpochMilli() - snapshot.tmdbSoonFetchedAtMs >= CALENDAR_TMDB_SOON_REFRESH.toMillis()
             val tmdbSoonItems = if (tmdbSoonOn && tmdbSoonDue && !inputs.playbackActive.value) { // [fork] round 31: see mdbListItems
@@ -449,22 +449,18 @@ class CalendarRefresher internal constructor(
                 }
             }
             // [fork] calendar_done_memory
-            val doneMemory = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_DONE_MEMORY) {
-                calendarDoneMemory(snapshot.doneUntil, snapshot.titles, now)
-            } else emptyMap()
+            val doneMemory = calendarDoneMemory(snapshot.doneUntil, snapshot.titles, now)
             val rules = CalendarFollowRules(
                 // [fork] round 52 calendar_rules: a show left for six months (not saved) is no longer followed
-                staleAfter = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_RULES) java.time.Duration.ofDays(182) else java.time.Duration.ofDays(365),
+                staleAfter = java.time.Duration.ofDays(182),
                 includePersonalLists = settings.includePersonalLists && nuvioCExtended, // [fork] round 78
                 hiddenTitleKeys = settings.hiddenTitleKeys,
                 bellOn = settings.bellOn,
                 removedFromContinueWatching = sources.removedFromContinueWatching,
                 upcomingAliases = sources.addonEntries.flatMapTo(mutableSetOf()) { it.first.aliases() },
                 doneAliases = calendarDoneAliases(snapshot.titles, now) + doneMemory.keys, // [fork] calendar_library_wins
-                liveAliases = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_DATED_FIRST) calendarLiveAliases(snapshot.titles, now) else emptySet(),
-                oldFilmsBefore = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_OLD_FILMS_OUT) {
-                    now.atZone(inputs.zone()).year - CALENDAR_OLD_FILM_YEARS + 1
-                } else null
+                liveAliases = calendarLiveAliases(snapshot.titles, now),
+                oldFilmsBefore = now.atZone(inputs.zone()).year - CALENDAR_OLD_FILM_YEARS + 1
             )
             val unread = if (traktItems != null) sources.unreadOrigins - CalendarOrigin.TRAKT_CALENDAR else sources.unreadOrigins
             val carried = carriedCalendarCandidates(snapshot.titles, unread)
@@ -523,8 +519,7 @@ class CalendarRefresher internal constructor(
                     " tmdbsoon=${if (!tmdbSoonOn) "off" else tmdbSoonItems?.size ?: "-"}"
             )
             calendarLeftOutSummary(result.leftOut).forEach { Log.i(TAG, it) }
-            if (com.nuvio.tv.NuvioCFeatures.CALENDAR_DONE_MEMORY) Log.i(TAG, "done remembered=${doneMemory.size} dated=${followed.count { it.dated }}")
-            if (com.nuvio.tv.NuvioCFeatures.CALENDAR_ORIGIN_LOG && !com.nuvio.tv.NuvioCFeatures.CALENDAR_REFRESH_LEAN) logOrigins(followed) // [fork] round 50 calendar_refresh_lean: no name lists in the log // [fork] calendar_origin_log
+            Log.i(TAG, "done remembered=${doneMemory.size} dated=${followed.count { it.dated }}")
             if (!complete) {
                 val notReady = sources.notReady.entries.joinToString(", ") { (name, why) -> "$name $why" }
                 val kept = snapshot.titles.count { record -> record.origins.any { it in unread } }
@@ -603,7 +598,7 @@ class CalendarRefresher internal constructor(
             awaitNoPlayback()
             val type = if (title.type == CalendarTitleType.MOVIE) "movie" else "series"
             // [fork] calendar_mdblist_art: add-ons know titles by IMDb id; MDBList's calendar gives TMDB ids only.
-            val imdb = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST_ART && title.ids.imdb == null) {
+            val imdb = if (title.ids.imdb == null) {
                 title.ids.tmdb?.let { inputs.imdbForTmdb(type, it) }
             } else null
             val looked = if (imdb == null) title else title.withImdb(imdb)

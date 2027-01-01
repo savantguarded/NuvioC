@@ -154,7 +154,7 @@ internal fun LiveBar(done: Float, modifier: Modifier = Modifier, thick: Dp = 3.d
  */
 @Composable
 internal fun LiveList(index: () -> Int, count: Int, pitch: Dp, visible: Int, modifier: Modifier = Modifier, across: Boolean = false, top: Dp = 4.dp, id: (Int) -> Any = { it }, ring: LiveRing? = null, clip: Boolean = false, row: @Composable BoxScope.(Int) -> Unit) {
-    if (com.nuvio.tv.NuvioCFeatures.LIVE_MOTION_133) { // [fork] round 133
+    run { // [fork] round 133
         val total by rememberUpdatedState(count)
         val fits by rememberUpdatedState(visible)
         val motion = rememberLiveMotion133({ com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.aim(false, 0f, index(), count, visible) }, { fits.toFloat() }, { ring?.spot?.invoke() }) { gliding, now -> com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.aim(gliding, now, index(), total, fits) }

@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeEngine.Fact
 import com.nuvio.tv.core.nuvioc.NuvioCConciergeWords112
@@ -94,7 +93,7 @@ class NuvioCConciergeViewModel @Inject constructor(
     private var visited = false
 
     @Synchronized private fun mixed(line: NuvioCConciergeLine): NuvioCConciergeLine {
-        if (!NuvioCFeatures.CONCIERGE_MIX_130 || line.rate || !NuvioCRound130Rules.mixes(line.id)) return line
+        if (line.rate || !NuvioCRound130Rules.mixes(line.id)) return line
         val cards = line.cards.associateBy { it.fact.key }
         val order = NuvioCRound130Rules.visitOrder(line.cards.map { it.fact.key }.distinct(), orders[line.key], dice)
         orders[line.key] = order
@@ -109,10 +108,10 @@ class NuvioCConciergeViewModel @Inject constructor(
             var before: NuvioCConciergeState? = null
             concierge.state.collect { s ->
                 _made.value = s.progress
-                val step = NuvioCFeatures.CONCIERGE_BUILDING_129 && s.stage == NuvioCConciergeStage.READY && before?.copy(progress = s.progress) == s
+                val step = s.stage == NuvioCConciergeStage.READY && before?.copy(progress = s.progress) == s
                 before = s
                 if (step) Unit
-                else if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it.copy(stage = s.stage, filling = s.filling), s, was = it.takeIf { u -> NuvioCFeatures.CONCIERGE_AHEAD_124 && u.filling }) }
+                else if (s.stage == NuvioCConciergeStage.READY) _ui.update { arranged(it.copy(stage = s.stage, filling = s.filling), s, was = it.takeIf { u -> u.filling }) }
                 else {
                     _ui.update { it.copy(stage = s.stage, progress = s.progress, filling = false) }
                     if (s.stage == NuvioCConciergeStage.FIRST_VISIT && _ui.value.known.isEmpty()) {
@@ -126,13 +125,12 @@ class NuvioCConciergeViewModel @Inject constructor(
 
     /** [was]: round 124, what stood there while the page was still being made; it stays where it is. */
     private fun arranged(ui: NuvioCConciergeUi, s: NuvioCConciergeState, was: NuvioCConciergeUi? = null): NuvioCConciergeUi {
-        if (!NuvioCFeatures.CONCIERGE_FRONT_112) return ui.copy(lines = NuvioCConciergeLines.of(s.films, s.shows, hour))
         val day = NuvioCConciergeEngine.dayOf(System.currentTimeMillis(), java.time.ZoneId.systemDefault())
-        val made = NuvioCConciergeLines.page(s.films, s.shows, hour, day, NuvioCFeatures.CONCIERGE_AHEAD_124 && s.filling).map(::mixed)
+        val made = NuvioCConciergeLines.page(s.films, s.shows, hour, day, s.filling).map(::mixed)
         val lines = if (was == null) made else NuvioCConciergeLines.steady(was.lines, made)
         val front = NuvioCConciergeLines.front(s.films, s.shows, lines, hour, day)
         return ui.copy(
-            lines = lines, front = if (NuvioCFeatures.CONCIERGE_AHEAD_124) NuvioCConciergeLines.steady(was?.front, front, lines, s.filling) else front,
+            lines = lines, front = NuvioCConciergeLines.steady(was?.front, front, lines, s.filling),
             hello = NuvioCConciergeWords112.greeting(hour, concierge.profileName()), under = NuvioCConciergeWords112.under(day)
         )
     }

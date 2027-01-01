@@ -50,7 +50,7 @@ object NuvioCCardSize {
      * Round 22b: the cap used to sit after a line break and only clamped the gap, never the width.
      */
     fun heroTextWidth(landscapeCardWidth: Dp, gap: Dp): Dp {
-        val card = if (NuvioCFeatures.HERO_WIDTH_CAP) minOf(landscapeCardWidth, LARGE_LANDSCAPE_CARD) else landscapeCardWidth
+        val card = minOf(landscapeCardWidth, LARGE_LANDSCAPE_CARD)
         return card * 2 + gap
     }
 

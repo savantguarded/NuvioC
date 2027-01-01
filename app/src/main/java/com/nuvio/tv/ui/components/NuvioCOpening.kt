@@ -8,7 +8,6 @@ package com.nuvio.tv.ui.components
 // it. Nothing moves while the app is busy loading: the only motion starts once the screen is ready.
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -70,14 +69,13 @@ fun NuvioCOpeningCover() {
         // logo before it fades (no glimpse of a half-built screen).
         if (NuvioCFeatures.STARTUP_PROFILE_GATE) { androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { } }
         // [fork] round 39 startup_still: a plain fade, no shrink, so the logo stays still and sharp to the end.
-        if (NuvioCFeatures.STARTUP_STILL) fade.animateTo(0f, tween(240, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
-        else fade.animateTo(0f, tween(300, easing = FastOutSlowInEasing))
+        fade.animateTo(0f, tween(240, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
         NuvioCOpening.pending.value = false
     }
     NuvioCOpeningLogo(
         Modifier.graphicsLayer {
             alpha = fade.value
-            val s = if (NuvioCFeatures.STARTUP_STILL) 1f else 0.96f + 0.04f * fade.value
+            val s = 1f
             scaleX = s
             scaleY = s
         }

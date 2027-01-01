@@ -8,7 +8,7 @@ package com.nuvio.tv.ui.screens.player
 // This reads that header from Format.initializationData (the bytes ExoPlayer already loaded with
 // the track, before the first frame) using media3's own parser. Read-only: nothing is downloaded,
 // and the player, its extractors and the decoder are never touched. Parsed once per track.
-// Used by nuvioCVisualTag (badge + HDR dim). Switch: NuvioCFeatures.HDR_DECODED.
+// Used by nuvioCVisualTag (badge + HDR dim). Switch: true.
 
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -24,7 +24,7 @@ internal object NuvioCSpsColor {
 
     /** C.COLOR_TRANSFER_* stated in the HEVC header of [format], or null when unknown / not HEVC. */
     fun transfer(format: Format?): Int? {
-        if (format == null || !com.nuvio.tv.NuvioCFeatures.HDR_DECODED) return null
+        if (format == null) return null
         cached?.let { if (it.format === format) return it.transfer }
         val result = runCatching { parse(format) }.getOrNull()
         cached = Cached(format, result)

@@ -90,7 +90,7 @@ class CalendarTitleFetcher(
         val tmdbId = withTmdb.ids.tmdb ?: return withTmdb
         val film = remote.tmdbFilm(tmdbId, region)
         // [fork] round 70 CALENDAR_NO_RERELEASES: keep the film's real first release with the record (refreshed with it)
-        val dated = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_RERELEASES && film.firstRelease != null) withTmdb.copy(firstRelease = film.firstRelease) else withTmdb
+        val dated = if (film.firstRelease != null) withTmdb.copy(firstRelease = film.firstRelease) else withTmdb
         return dated.withSource(CalendarSource.TMDB, film.entries, now)
     }
 
@@ -154,7 +154,7 @@ class CalendarTitleFetcher(
         if (askedAt != null && now.toEpochMilli() - askedAt < TRAKT_TIME_RECHECK.toMillis() && kept.any { it.slot == next.slot }) {
             return record
         }
-        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_TRAKT_TIMES) {
+        run {
             // [fork] round 52 calendar_trakt_times : Trakt's times for every coming episode that only
             // has a date (its season lists, two seasons at most, no specials), then the next episode when that gives
             // the first one no time

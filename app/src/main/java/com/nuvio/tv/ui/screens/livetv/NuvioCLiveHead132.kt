@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Zone
 import com.nuvio.tv.ui.components.nuvioCPageTitleSpacing107
@@ -80,7 +79,7 @@ internal fun BoxScope.Head132(vm: NuvioCLiveViewModel, focused: Boolean) {
             Spacer(Modifier.width(16.dp))
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x16FFFFFF))) { NuvioCLiveNav.TABS.forEachIndexed { i, t -> button(i, t, on = tab == i, inTabs = true) } }
         }
-        Line(if (NuvioCFeatures.LIVE_NOTICE_119 && vm.guideBare) "" else busy.orEmpty(), live(12), NuvioTheme.colors.TextTertiary, Modifier.weight(1f).padding(horizontal = if (tabs) 8.dp else 14.dp), TextAlign.End)
+        Line(if (vm.guideBare) "" else busy.orEmpty(), live(12), NuvioTheme.colors.TextTertiary, Modifier.weight(1f).padding(horizontal = if (tabs) 8.dp else 14.dp), TextAlign.End)
         if (sports) {
             button(PILLS + NuvioCLiveNav.DAY, nuvioCLiveDayShort131(vm.day), NuvioCLiveIcons.down)
             Spacer(Modifier.width(8.dp))

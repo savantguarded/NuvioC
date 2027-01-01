@@ -7,8 +7,6 @@ package com.nuvio.tv.ui.screens.livetv
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -37,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,7 +69,6 @@ import com.nuvio.tv.data.nuvioc.live.NuvioCLiveSports
 import com.nuvio.tv.ui.components.NuvioCWaitBox119
 import com.nuvio.tv.ui.components.NuvioCWaitGroup119
 import com.nuvio.tv.ui.theme.NuvioTheme
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
 
 private val BAND_H = 320.dp
@@ -177,8 +172,7 @@ private fun BoxScope.Words(vm: NuvioCLiveViewModel, g: LiveGame, hide: Boolean) 
     }
     val channels = vm.gameChannels[g.id].orEmpty()
     val key = gameKey131(vm, g)
-    val new = com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132 // round 132: OK opens the game's channels
-    val words = if (new && key == GameKey.WATCH) "Watch" else if (new && key == GameKey.REMIND) "Reminder and channels" else when (key) {
+    val words = if (key == GameKey.WATCH) "Watch" else if (key == GameKey.REMIND) "Reminder and channels" else when (key) {
         GameKey.WATCH -> "Watch on ${channels.first().name}"
         GameKey.SEARCHING -> "Finding the channel"
         GameKey.PICK -> "Pick the channel"
@@ -186,8 +180,8 @@ private fun BoxScope.Words(vm: NuvioCLiveViewModel, g: LiveGame, hide: Boolean) 
         GameKey.NOTHING -> return
     }
     val beside = when {
-        new && key == GameKey.WATCH -> if (channels.size == 1) "On ${channels.first().name}" else "${channels.size} of your channels show it"
-        new && key == GameKey.REMIND && vm.hasBell(g.start, g.title) -> "Reminder set"
+        key == GameKey.WATCH -> if (channels.size == 1) "On ${channels.first().name}" else "${channels.size} of your channels show it"
+        key == GameKey.REMIND && vm.hasBell(g.start, g.title) -> "Reminder set"
         key == GameKey.WATCH && channels.size > 1 -> if (channels.size == 2) "or 1 more channel, hold OK" else "or ${channels.size - 1} more channels, hold OK"
         key == GameKey.REMIND && channels.isNotEmpty() -> "On ${channels.first().name}"
         key == GameKey.PICK -> "Not found on your channels"
@@ -262,48 +256,32 @@ private fun Cards(vm: NuvioCLiveViewModel, games: List<LiveGame>, focused: Boole
             else LiveSpot(l.tops[i].toFloat(), (4 + (W + GAP) * (vm.pos.later - l.lines[i].first)).dp, W.dp, H.dp)
         }
     }
-    val one = com.nuvio.tv.NuvioCFeatures.LIVE_MOTION_133
     // [fork] round 133 LIVE_MOTION_133: list and ring on one clock, by Focus movement
-    val motion = if (one) rememberLiveMotion133({ 0f }, { VIEW * 2f }, ring.spot) { gliding, was ->
+    val motion = rememberLiveMotion133({ 0f }, { VIEW * 2f }, ring.spot) { gliding, was ->
         val l = now; val i = l.of(vm.pos.later)
         if (vm.pos.zone != Zone.LATER || i < 0) 0f
-        else if (!gliding && com.nuvio.tv.NuvioCFeatures.SPORTS_FIXED_134) com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.standing(l.tops[i].toFloat(), l.tops[l.of(0)].toFloat())
+        else if (!gliding) com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.standing(l.tops[i].toFloat(), l.tops[l.of(0)].toFloat())
         else com.nuvio.tv.core.nuvioc.NuvioCRound133Rules.aim(
             gliding, was, (if (l.lines.getOrNull(i - 1)?.heading != null) l.tops[i - 1] else l.tops[i] - 10).toFloat(), (l.tops[i] + H + FOOT).toFloat(), (l.height + FOOT - GAP).toFloat(), VIEW.toFloat()
         )
-    } else null
-    val spring131 = remember { Animatable(0f) }
-    if (!one) LaunchedEffect(Unit) {
-        var aim = 0f
-        snapshotFlow { Triple(now, vm.pos.zone == Zone.LATER, vm.pos.later) }.collectLatest { (l, inside, game) ->
-            val i = l.of(game)
-            if (!inside || i < 0) aim = 0f
-            else {
-                val top = if (l.lines.getOrNull(i - 1)?.heading != null) l.tops[i - 1] else l.tops[i] - 10 // a part's first row brings its heading along
-                val foot = l.tops[i] + H + FOOT
-                if (top < aim) aim = top.toFloat() else if (foot > aim + VIEW) aim = (foot - VIEW).toFloat()
-            }
-            aim = aim.coerceIn(0f, maxOf(0, l.height + FOOT - GAP - VIEW).toFloat())
-            spring131.animateTo(aim, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f, visibilityThreshold = 0.2f))
-        }
     }
+    val spring131 = remember { Animatable(0f) }
     val at = remember { { motion?.at ?: spring131.value } }
-    val spot = if (one) null else rememberLiveSpot(ring)
     val seen by remember { derivedStateOf { val l = now; val y = at(); l.lines.indices.filter { l.tops[it] < y + VIEW + 50 && l.tops[it] + H > y - 50 } } }
     val inGrid by remember { derivedStateOf { vm.pos.zone == Zone.LATER } }
     Box(
         Modifier.offset(x = SIDE - 4.dp, y = (TOP - 4).dp).width(888.dp).height((VIEW + 4).dp)
-            .liveHighlight({ if (motion != null) motion.ring() else spot?.now() }, ring.radius) { y -> (if (motion != null) y + 4 else y - at() + 4) * density }.clipToBounds()
+            .liveHighlight({ motion?.ring() }, ring.radius) { y -> (if (motion != null) y + 4 else y - at() + 4) * density }.clipToBounds()
     ) {
         seen.forEach { i ->
             val line = all.lines.getOrNull(i) ?: return@forEach
             val y = all.tops[i]
             key(line.heading ?: games.getOrNull(line.first)?.id ?: i) {
                 // round 134: on Fixed the row above the highlighted one fades out, or its foot would stand there cut off
-                val fades = if (one && com.nuvio.tv.NuvioCFeatures.SPORTS_FIXED_134) Modifier.graphicsLayer {
+                val fades = Modifier.graphicsLayer {
                     val top = y - at()
                     if (top < 0f && !com.nuvio.tv.ui.components.NuvioCFocusMove106.gliding.value) alpha = (1f + top / 60f).coerceIn(0f, 1f)
-                } else Modifier
+                }
                 Box(Modifier.offset { IntOffset(4.dp.roundToPx(), ((y - at() + 4) * density).roundToInt()) }.then(fades)) {
                     if (line.heading != null) Row(Modifier.height(19.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Line(line.heading, live(14, FontWeight.SemiBold, 19), NuvioTheme.colors.TextPrimary, Modifier.alignByBaseline())

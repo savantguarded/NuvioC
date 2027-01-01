@@ -208,7 +208,7 @@ fun mdbListCalendarCandidates(items: List<MdbListCalendarItem>): List<CalendarTi
     CalendarTitleCandidate(
         item.ids, item.type,
         when {
-            item.extra && com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST_EXTRA_CALENDAR_ONLY -> CalendarOrigin.MDBLIST_CALENDAR_EXTRA
+            item.extra -> CalendarOrigin.MDBLIST_CALENDAR_EXTRA
             item.saved -> CalendarOrigin.MDBLIST_CALENDAR_SAVED
             else -> CalendarOrigin.MDBLIST_CALENDAR
         },
@@ -224,7 +224,7 @@ fun applyMdbListCalendar(
 ): List<CalendarTitleRecord> = records.map { record ->
     val mine = items.filter { it.type == record.type && it.ids.sharesIdWith(record.ids) }
     if (mine.isEmpty()) return@map record.withoutSources(CalendarSource.MDBLIST)
-    val backdrop = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST_ART) mine.firstNotNullOfOrNull { it.backdrop } else null
+    val backdrop = mine.firstNotNullOfOrNull { it.backdrop }
     record.copy(
         ids = mine.fold(record.ids) { ids, item -> ids.merged(item.ids) },
         // [fork] calendar_mdblist_art: MDBList's backdrop until the add-on's art is read (never replaces it).

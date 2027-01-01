@@ -70,7 +70,7 @@ import com.nuvio.tv.ui.screens.player.nuvioCPanelHeadingStyle
  * frame; anything more scrolls with the panels' bottom fade. Same callbacks and dialogs as the official content.
  */
 internal object NuvioCParty89 {
-    val on: Boolean get() = com.nuvio.tv.NuvioCFeatures.PARTY_PANEL_89 && NuvioCPanels70.on
+    val on: Boolean get() = NuvioCPanels70.on
 
     /** "QGLGTJ" -> "QGL GTJ": two groups read faster from the sofa. */
     fun spaced(code: String): String = com.nuvio.tv.core.nuvioc.NuvioCRound89Rules.spacedCode(code)
@@ -140,7 +140,7 @@ internal fun NuvioCPartyContent89(
                 repeat(party.maxMembers.coerceIn(0, 12)) { i ->
                     Box(
                         Modifier.size(width = 14.dp, height = 4.dp)
-                            .background(if (i < party.members.size) (if (com.nuvio.tv.NuvioCFeatures.PARTY_TOGGLES_105) com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary else NuvioCParty89.SEAT_ON) else Color.White.copy(alpha = 0.2f), RoundedCornerShape(2.dp))
+                            .background(if (i < party.members.size) (com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary) else Color.White.copy(alpha = 0.2f), RoundedCornerShape(2.dp))
                     )
                 }
             }
@@ -304,8 +304,8 @@ private fun PartyTile89(
                     color = fg.copy(alpha = 0.6f), maxLines = 1
                 )
                 if (badge != null) Text(
-                    badge, fontSize = if (com.nuvio.tv.NuvioCFeatures.PANEL_TAGS_105) 10.sp else 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
-                    color = if (com.nuvio.tv.NuvioCFeatures.PARTY_TOGGLES_105) com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary else Color(0xFF8FB3FF), maxLines = 1, modifier = Modifier.padding(start = 6.dp)
+                    badge, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
+                    color = com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary, maxLines = 1, modifier = Modifier.padding(start = 6.dp)
                 )
             }
             if (!detail.isNullOrBlank()) Text(
@@ -313,7 +313,7 @@ private fun PartyTile89(
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)
             )
         }
-        if (toggle != null && com.nuvio.tv.NuvioCFeatures.PARTY_TOGGLES_105) PartySwitch105(on = toggle, label = value.orEmpty())
+        if (toggle != null) PartySwitch105(on = toggle, label = value.orEmpty())
         else if (value != null) Text(value, fontSize = NuvioCPanels70.DETAIL_SP, color = fg.copy(alpha = 0.62f), maxLines = 1)
         if (trailingIcon != null) Icon(trailingIcon, contentDescription = null, tint = fg.copy(alpha = 0.62f), modifier = Modifier.size(16.dp))
     }
@@ -356,10 +356,8 @@ internal fun NuvioCPartyPill89(
     selfId: String? = null,
 ) {
     // [fork] round 99 PARTY_NAMES_99: tell the message spot whether the pill is on screen, so it can sit under it
-    if (com.nuvio.tv.NuvioCFeatures.PARTY_NAMES_99) {
-        androidx.compose.runtime.SideEffect { com.nuvio.tv.ui.screens.player.NuvioCPartyPillSpot99.shown = visible }
-        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.nuvio.tv.ui.screens.player.NuvioCPartyPillSpot99.shown = false } }
-    }
+    androidx.compose.runtime.SideEffect { com.nuvio.tv.ui.screens.player.NuvioCPartyPillSpot99.shown = visible }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.nuvio.tv.ui.screens.player.NuvioCPartyPillSpot99.shown = false } }
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
         enter = androidx.compose.animation.fadeIn(),
@@ -378,7 +376,7 @@ internal fun NuvioCPartyPill89(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AvatarStack(members = members, size = 24.dp, ringColor = com.nuvio.tv.ui.screens.player.NuvioCPanels69.FILL)
-            if (com.nuvio.tv.NuvioCFeatures.PARTY_NAMES_99) {
+            run {
                 // [fork] round 99: up to two full names (others first, then you), "+N" for the rest
                 val pick = com.nuvio.tv.core.nuvioc.NuvioCRound99Rules.pillNames(members.map { it.id to it.displayName }, selfId)
                 if (pick.names.isNotEmpty() || pick.extra > 0) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -390,7 +388,7 @@ internal fun NuvioCPartyPill89(
                     }
                     if (pick.extra > 0) Text("+${pick.extra}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.7f), maxLines = 1)
                 } else Text(stringResource(R.string.party_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-            } else Text(stringResource(R.string.party_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+            }
             Box(Modifier.size(width = 1.dp, height = 14.dp).background(Color.White.copy(alpha = 0.2f)))
             Box(Modifier.size(7.dp).background(if (message == null) Color(0xFF4ADE80) else Color(0xFFF0A640), RoundedCornerShape(50)))
             androidx.compose.animation.AnimatedContent(

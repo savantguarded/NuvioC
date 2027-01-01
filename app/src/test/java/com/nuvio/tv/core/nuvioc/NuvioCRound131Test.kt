@@ -1,6 +1,5 @@
 package com.nuvio.tv.core.nuvioc
 
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.GameKey
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Page
@@ -48,7 +47,7 @@ class NuvioCRound131Test {
 
     @Test
     fun `sports has its two buttons in the line of the tabs`() {
-        if (!NuvioCFeatures.SPORTS_MATCH_131 || !NuvioCLiveNav.GRID) return
+        if (!NuvioCLiveNav.GRID) return
         assertEquals(4, NuvioCLiveNav.ACROSS)
         val page = Page(1, 1, 0, 6, 0, 1L) { emptyList() }.also { it.lines = listOf(4, 2) }
         fun go(p: Pos, dx: Int, dy: Int, held: Boolean = false) = NuvioCLiveNav.move(p, page, dx, dy, held)

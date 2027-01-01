@@ -154,7 +154,7 @@ internal fun NuvioCConciergeHero110(preview: HeroPreview, line: String, textStyl
                 val model = remember(context, preview.logo) { ImageRequest.Builder(context).data(preview.logo).crossfade(true).nuvioCLogoContrast().build() }
                 AsyncImage(
                     model = model, contentDescription = preview.title, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart,
-                    onError = { failed = true }, onSuccess = { aspect = NuvioCLogoSize.aspectOf(it) }, modifier = Modifier.size(NuvioCLogoSize.HOME.sizeFor(aspect).let { if (NuvioCFeatures.CONCIERGE_HERO_112) larger112(it) else it })
+                    onError = { failed = true }, onSuccess = { aspect = NuvioCLogoSize.aspectOf(it) }, modifier = Modifier.size(NuvioCLogoSize.HOME.sizeFor(aspect).let { larger112(it) })
                 )
             } else Text(preview.title, style = MaterialTheme.typography.headlineLarge, color = NuvioTheme.colors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -210,7 +210,7 @@ internal fun NuvioCConciergeSlot109(
             if (it.isFocused) latestFocused()
         }
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    val height = if (NuvioCFeatures.CONCIERGE_BAR_110) cardHeight * TALLER else cardHeight
+    val height = cardHeight * TALLER
     val keys = if (!NuvioCFeatures.CONCIERGE_BAR_140) Modifier else Modifier.onPreviewKeyEvent { e -> // [fork] round 140: Left and Right go through the picks
         val n = e.nativeKeyEvent
         val by = when (n.keyCode) { android.view.KeyEvent.KEYCODE_DPAD_LEFT -> -1; android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> 1; else -> return@onPreviewKeyEvent false }
@@ -234,7 +234,7 @@ internal fun nuvioCConciergeBorder(shape: RoundedCornerShape): Border {
 }
 
 private const val SLANT = 20
-private val LIGHT_MS = if (NuvioCFeatures.CONCIERGE_CALM_118) 7_000L else 3_400L
+private val LIGHT_MS = 7_000L
 private const val DIM = 0.58f
 
 @Composable

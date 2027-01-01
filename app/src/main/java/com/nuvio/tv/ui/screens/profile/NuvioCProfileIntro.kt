@@ -40,7 +40,7 @@ internal val LocalNuvioCProfileIntro = staticCompositionLocalOf<State<Float>?> {
 
 @Composable
 internal fun rememberNuvioCProfileIntro(enabled: Boolean, backgroundReady: Boolean): State<Float>? {
-    if (!NuvioCFeatures.PROFILE_INTRO || !enabled) return null
+    if (!enabled) return null
     val clock = remember { Animatable(0f) }
     val ready = rememberUpdatedState(backgroundReady)
     LaunchedEffect(Unit) {

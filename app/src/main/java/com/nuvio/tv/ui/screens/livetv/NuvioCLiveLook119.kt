@@ -35,7 +35,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -62,7 +61,6 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,8 +72,6 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.request.transformations
-import com.nuvio.tv.NuvioCFeatures
-import com.nuvio.tv.core.nuvioc.NuvioCRound118Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound119Rules
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav
 import com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.Zone
@@ -152,8 +148,8 @@ internal fun Modifier.liveHighlight(ring: () -> LiveSpot?, radius: Dp, top: (Flo
         onDrawWithContent {
             val s = ring()
             // round 131 LIVE_RING_131: a held key outruns the scroll; the ring waits at the edge instead of running over the page
-            fun place(s: LiveSpot) = if (NuvioCFeatures.LIVE_RING_131) com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.ringTop(top(s.line), s.h.toPx(), size.height) else top(s.line)
-            if (s != null && NuvioCFeatures.POSTER_GLOW) drawIntoCanvas { c ->
+            fun place(s: LiveSpot) = com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.ringTop(top(s.line), s.h.toPx(), size.height)
+            if (s != null) drawIntoCanvas { c ->
                 val y = place(s); val x = s.x.toPx()
                 c.nativeCanvas.drawRoundRect(x, y, x + s.w.toPx(), y + s.h.toPx(), r, r, glow)
             }
@@ -193,7 +189,7 @@ private fun SportsLight(vm: NuvioCLiveViewModel) {
     val right = animateColorAsState(g?.second?.let { ground(it) } ?: g?.let { ground(it.first) } ?: Color.Transparent, tween(500), label = "liveRight")
     Box(Modifier.fillMaxSize().drawBehind {
         fun light(c: Color, x: Float, y: Float, a: Float) = drawRect(Brush.radialGradient(0f to c.copy(alpha = c.alpha * a), 0.72f to c.copy(alpha = 0f), center = Offset(size.width * x, size.height * y), radius = size.width * 0.62f))
-        if (NuvioCFeatures.LIVE_BACKDROP_LIGHT_119) { // each light only over the part it reaches (0.72 of its radius)
+        run { // each light only over the part it reaches (0.72 of its radius)
             val reach = size.width * 0.62f * 0.72f
             fun spot(c: Color, x: Float, y: Float, a: Float) {
                 if (c.alpha == 0f) return
@@ -286,7 +282,6 @@ internal fun BoxScope.SportsGrid119(vm: NuvioCLiveViewModel, focused: Boolean, h
     Row(Modifier.offset(x = SIDE, y = 69.dp).width(880.dp).height(29.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         LivePill(nuvioCLiveDayName(vm.day), on = true, focused = focused && at == NuvioCLiveNav.DAY, icon = NuvioCLiveIcons.down)
         LivePill(listOfNotNull("Filter", if (vm.mine) "My teams" else null, if (hide) "Scores hidden" else null).joinToString(" \u00B7 "), on = vm.mine || hide, focused = focused && at == NuvioCLiveNav.FILTER)
-        if (!NuvioCFeatures.SPORTS_PARTS_125) Line(NuvioCRound118Rules.count(games.map { it.state }), live(12), Color(0xFFC3C7CE), Modifier.weight(1f), TextAlign.End)
     }
     if (games.isEmpty()) {
         if (!vm.gamesReady) NuvioCWaitGroup119 {
@@ -295,22 +290,7 @@ internal fun BoxScope.SportsGrid119(vm: NuvioCLiveViewModel, focused: Boolean, h
         else Text(if (vm.gamesFailed) "The scores service is not answering. Trying again every half minute." else if (vm.mine) "None of your teams play. Turn off My teams in Filter to see every game." else "No games in your leagues that day. Choose more leagues in Settings, Live TV.", Modifier.offset(x = SIDE, y = 122.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
         return
     }
-    if (NuvioCFeatures.SPORTS_PARTS_125) { SportsParts125(vm, games, focused, hide); SportsFoot119(); return }
-    val across = NuvioCLiveNav.ACROSS
-    val on by rememberUpdatedState(focused)
-    val ring = if (!NuvioCFeatures.LIVE_GLIDE_119) null else remember {
-        LiveRing(12.dp) { if (!on || vm.pos.zone != Zone.LATER) null else LiveSpot((vm.pos.later / across).toFloat(), 4.dp + (CARD_W + CARD_GAP) * (vm.pos.later % across), CARD_W, CARD_H) }
-    }
-    val inGrid by remember { derivedStateOf { vm.pos.zone == Zone.LATER } }
-    LiveList({ vm.pos.later / across }, (games.size + across - 1) / across, CARD_H + CARD_GAP, 2, Modifier.offset(x = SIDE - 4.dp, y = (GRID_Y - 4).dp).width(888.dp).height((540 - GRID_Y + 4).dp), ring = ring, clip = true) { r ->
-        Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-            for (c in 0 until across) games.getOrNull(r * across + c)?.let { g ->
-                val here by remember(r, c) { derivedStateOf { vm.pos.later == r * across + c } }
-                key(g.id) { GameCard119(vm, g, focused && inGrid && here, hide) }
-            }
-        }
-    }
-    SportsFoot119()
+    SportsParts125(vm, games, focused, hide); SportsFoot119(); return
 }
 
 @Composable
@@ -326,7 +306,7 @@ internal fun GameCard119(vm: NuvioCLiveViewModel, g: LiveGame, on: Boolean, hide
     val left = remember(g.first) { ground(g.first) }
     val right = remember(away) { away?.let { ground(it) } }
     Box(
-        Modifier.size(CARD_W, CARD_H).then(if (on && !NuvioCFeatures.LIVE_GLIDE_119) Modifier.liveRing(true, 12.dp) else Modifier).clip(CARD_SHAPE).drawWithCache {
+        Modifier.size(CARD_W, CARD_H).then(Modifier).clip(CARD_SHAPE).drawWithCache {
             // two colours meeting on a slant, dark where they meet
             val lean = size.height * 0.32f
             fun side(c: Color, from: Offset, to: Offset) = Brush.linearGradient(0f to c, 0.52f to c, 1f to c.copy(alpha = 0f), start = from, end = to)

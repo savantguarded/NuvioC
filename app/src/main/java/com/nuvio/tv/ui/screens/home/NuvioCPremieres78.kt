@@ -76,7 +76,6 @@ internal fun nuvioCPremiereCards(
  * calendar, Trakt's calendar) and dropped shows stay out. Off = every Calendar show (round 78).
  */
 internal fun nuvioCPremiereFollowed79(title: CalendarTitleRecord): Boolean {
-    if (!com.nuvio.tv.NuvioCFeatures.PREMIERES_FOLLOWED_79) return true
     if (com.nuvio.tv.core.calendar.CalendarOrigin.DROPPED in title.origins) return false
     return title.origins.any { it.savesFilms }
 }
@@ -121,7 +120,6 @@ internal fun HomeViewModel.nuvioCPremiereCardsFlow(): Flow<List<ContinueWatching
         }
         .distinctUntilChanged()
         .transformLatest { cards ->
-            if (!com.nuvio.tv.NuvioCFeatures.PREMIERE_SYNOPSIS_126) { emit(cards); return@transformLatest }
             fun known() = cards.map { card -> filled[card.info.contentId]?.let { card.copy(info = nuvioCPremiereFilled126(card.info, it)) } ?: card }
             emit(known())
             val missing = cards.filter { it.info.contentId !in filled }

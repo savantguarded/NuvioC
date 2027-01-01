@@ -224,7 +224,7 @@ data class CalendarTitleRecord(
         val raw = sources.values.flatten()
         val belled = CalendarOrigin.BELL in origins
         // [fork] round 52 calendar_rules: no specials (season 0) and no talk / news shows unless belled
-        val ruled = if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_RULES || belled) raw
+        val ruled = if (belled) raw
             else if (nuvioCTalkOrNews(genre)) emptyList()
             else raw.filter { it.kind != CalendarEntryKind.EPISODE || (it.season ?: 1) > 0 }
         mergeCalendarEntries(if (belled) ruled else nuvioCDropFilmReReleases(type, ruled, firstRelease), sourceFetchedAtMs)

@@ -80,7 +80,7 @@ object TitleQualityPlanner {
         val latest = aired.first()
         return QualityPlan.Lookup(
             "s:$imdb:${latest.season}:${latest.episode}",
-            aired.take(2).let { if (com.nuvio.tv.NuvioCFeatures.BADGES_V69) it.reversed() else it } // [fork] round 69: the episode before the latest first (it has more releases), then the latest
+            aired.take(2).let { it.reversed() } // [fork] round 69: the episode before the latest first (it has more releases), then the latest
                 .map { QualityTarget(imdb, it.season, it.episode) },
             null,
             date(latest.released)
@@ -102,7 +102,7 @@ object TitleQualityPlanner {
 
     /** How long a found result is kept: QualiCache's own refresh time, else 1 day near release, else 7 days. */
     fun expiry(now: Long, releaseDate: LocalDate?, today: LocalDate, nextRefreshAt: Long?, quality: TitleQuality? = null): Long {
-        if (com.nuvio.tv.NuvioCFeatures.QUALITY_REFRESH_V66) { // [fork] round 66: new releases are checked again soon
+        run { // [fork] round 66: new releases are checked again soon
             val ttl = refreshTtlMs(releaseDate, today, quality?.resolution == QualityResolution.UHD)
             return now + (nextRefreshAt?.takeIf { it > now }?.let { minOf(it - now, ttl) } ?: ttl)
         }

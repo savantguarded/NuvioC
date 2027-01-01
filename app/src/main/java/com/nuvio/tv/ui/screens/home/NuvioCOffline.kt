@@ -47,7 +47,6 @@ internal fun Context.nuvioCOnline(): Boolean {
 
 @Composable
 internal fun BoxScope.NuvioCOfflineNotice(onBackOnline: () -> Unit) {
-    if (!NuvioCFeatures.OFFLINE_HOME) return
     val context = LocalContext.current
     var online by remember { mutableStateOf(context.nuvioCOnline()) }
     val backOnline by rememberUpdatedState(onBackOnline)
@@ -73,12 +72,11 @@ internal fun BoxScope.NuvioCOfflineNotice(onBackOnline: () -> Unit) {
     var showBack by remember { mutableStateOf(false) }
     var wasOffline by remember { mutableStateOf(!online) }
     androidx.compose.runtime.LaunchedEffect(online) {
-        if (!NuvioCFeatures.OFFLINE_NOTICE_V2) return@LaunchedEffect
         if (!online) { wasOffline = true; showBack = false }
         else if (wasOffline) { wasOffline = false; showBack = true; kotlinx.coroutines.delay(2_000); showBack = false }
     }
     AnimatedVisibility(
-        visible = !online || (NuvioCFeatures.OFFLINE_NOTICE_V2 && showBack),
+        visible = !online || (showBack),
         enter = fadeIn(),
         exit = fadeOut(),
         modifier = Modifier.align(Alignment.TopCenter).padding(top = 20.dp).zIndex(10f)
@@ -90,8 +88,7 @@ internal fun BoxScope.NuvioCOfflineNotice(onBackOnline: () -> Unit) {
                 .padding(horizontal = 18.dp, vertical = 8.dp)
         ) {
             Text(
-                text = if (NuvioCFeatures.OFFLINE_NOTICE_V2) stringResource(if (online) R.string.nuvio_c_back_online else R.string.nuvio_c_offline_notice_v2)
-                else stringResource(R.string.nuvio_c_offline_notice),
+                text = stringResource(if (online) R.string.nuvio_c_back_online else R.string.nuvio_c_offline_notice_v2),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.9f)
             )

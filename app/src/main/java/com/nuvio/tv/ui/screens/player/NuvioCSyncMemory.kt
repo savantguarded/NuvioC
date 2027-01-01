@@ -132,34 +132,7 @@ internal object NuvioCSyncMemory {
      */
     fun restore(runtime: PlayerRuntimeController, subtitle: Subtitle): Boolean {
         if (!on || runtime.isUsingMpvEngine()) return false
-        if (com.nuvio.tv.NuvioCFeatures.SYNC_RESTORE_LIGHT) return restoreLight(runtime, subtitle) // [fork] round 87
-        val key = keyOf(runtime, subtitle.url) ?: return false
-        val file = fileFor(runtime.context, key)
-        if (!file.exists()) return false
-        val saved = runCatching { read(file.readText(), key) }.getOrNull() ?: return false
-        if (!runtime.startSidecarAddonSubtitle(subtitle)) return false
-        if (runtime.nuvioCSubHold106 == null) runtime._exoPlayer?.let { p -> // [fork] round 106
-            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
-        }
-        val run = AutoSyncSyncedSubtitle.start(subtitle.url)
-        runtime.scope.launch {
-            var waited = 0L
-            while (runtime.activeSidecarSubtitleKey == subtitle.url && runtime.sidecarTimedCues.isEmpty() && waited < 8_000L) { delay(50); waited += 50 }
-            val original = runtime.sidecarTimedCues
-            val generation = runtime.currentSidecarGenerationFor(subtitle.url)
-            if (original.isEmpty() || generation == null || original.size != saved.starts.size) {
-                Log.d(TAG, "saved timing doesn't fit (${original.size} vs ${saved.starts.size}); syncing fresh")
-                AutoSyncSyncedSubtitle.end(run)
-                withContext(Dispatchers.IO) { runCatching { file.delete() } }
-                runtime.maybeRunAutomaticSubtitleSync(subtitle, AutoSyncCandidateScope.SELECTED_ONLY)
-                return@launch
-            }
-            val retimed = original.mapIndexed { i, c -> CuesWithTiming(c.cues, saved.starts[i], saved.durations[i]) }
-            val ok = runtime.commitPreparedSidecarSubtitle(subtitle.url, subtitle.url, retimed, generation)
-            if (ok) { AutoSyncSyncedSubtitle.mark(subtitle.url, AutoSyncState.SYNCED); NuvioCSyncBy.noteSaved() } else AutoSyncSyncedSubtitle.end(run) // [fork] round 74: source noted
-            Log.d(TAG, "restored saved timing for ${subtitle.url}: $ok")
-        }
-        return true
+        return restoreLight(runtime, subtitle)
     }
 
     /**

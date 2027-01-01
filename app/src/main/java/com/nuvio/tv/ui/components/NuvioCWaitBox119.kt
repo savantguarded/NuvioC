@@ -17,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
 
@@ -53,14 +52,13 @@ private fun rememberLight119(): Light119 {
 /** One light for every box in [content]. */
 @Composable
 internal fun NuvioCWaitGroup119(content: @Composable () -> Unit) {
-    if (!NuvioCFeatures.WAIT_SHIMMER_119) { content(); return }
     CompositionLocalProvider(LocalLight119 provides rememberLight119(), content = content)
 }
 
 /** The box itself; [modifier] gives its size. */
 @Composable
 internal fun NuvioCWaitBox119(modifier: Modifier, shape: Shape, color: Color = NuvioTheme.colors.BackgroundCard) {
-    val light = if (NuvioCFeatures.WAIT_SHIMMER_119) LocalLight119.current ?: rememberLight119() else null
+    val light = LocalLight119.current ?: rememberLight119()
     Box(
         modifier.clip(shape).then(
             if (light == null) Modifier.drawBehind { drawRect(color) }

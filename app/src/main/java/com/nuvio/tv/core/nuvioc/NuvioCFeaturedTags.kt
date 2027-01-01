@@ -79,7 +79,7 @@ internal object NuvioCFeaturedTagRules {
                 else -> "NEW EPISODE"
             }
             // [fork] round 66b tags_v66b: an evening air time reads TONIGHT
-            val evening = com.nuvio.tv.NuvioCFeatures.TAGS_V66B && todayEp.instantMs?.let { Instant.ofEpochMilli(it).atZone(zone).hour >= 17 } == true
+            val evening = todayEp.instantMs?.let { Instant.ofEpochMilli(it).atZone(zone).hour >= 17 } == true
             return "$what " + (if (evening) "TONIGHT" else "TODAY") + timeSuffix(todayEp, zone, locale)
         }
         // 2. a finale within the week
@@ -107,14 +107,12 @@ internal object NuvioCFeaturedTagRules {
         if (next != null && f.returning && daysUntil(next.date, today) in (SOON_DAYS + 1)..RETURN_MAX_DAYS) {
             return (if (next.episode == 1 && next.season > 1) "SEASON ${next.season} RETURNS " else "RETURNS ") + dayWord(next.date, today, locale)
         }
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_TAGS_V2) {
-            // [fork] round 52: this profile's own place in the show
-            f.newSinceStopped?.takeIf { it >= 2 }?.let { return "$it NEW EPISODES SINCE YOU STOPPED" }
-            f.upNext?.let { (s, e) -> return "UP NEXT · S$s E$e" }
-            f.userRating?.let { return nuvioCYourRating(it) }
-            if (f.ended && !f.started && (f.seasons ?: 0) > 0) return "COMPLETE · ${f.seasons} SEASON" + (if (f.seasons == 1) "" else "S")
-        }
-        if (com.nuvio.tv.NuvioCFeatures.TAGS_V66B) seriesFallback66b(f, today)?.let { return it }
+        // [fork] round 52: this profile's own place in the show
+        f.newSinceStopped?.takeIf { it >= 2 }?.let { return "$it NEW EPISODES SINCE YOU STOPPED" }
+        f.upNext?.let { (s, e) -> return "UP NEXT · S$s E$e" }
+        f.userRating?.let { return nuvioCYourRating(it) }
+        if (f.ended && !f.started && (f.seasons ?: 0) > 0) return "COMPLETE · ${f.seasons} SEASON" + (if (f.seasons == 1) "" else "S")
+        seriesFallback66b(f, today)?.let { return it }
         return null
     }
 
@@ -150,10 +148,7 @@ internal object NuvioCFeaturedTagRules {
     const val FILM_NEW_66B_DAYS = 90L
 
     private fun filmTag(f: NuvioCTagFacts, today: LocalDate): String? {
-        if (com.nuvio.tv.NuvioCFeatures.FEATURED_TAGS_V2) return filmTagV2(f, today, Locale.getDefault())
-        val d = f.releaseDate ?: return null
-        val days = ChronoUnit.DAYS.between(d, today)
-        return if (days in 0..FILM_NEW_DAYS) "NEW RELEASE" else null
+        return filmTagV2(f, today, Locale.getDefault())
     }
 
     /**
@@ -161,7 +156,6 @@ internal object NuvioCFeaturedTagRules {
      * nothing special gets none (the logo moves up as before).
      */
     internal fun filmTagV2(f: NuvioCTagFacts, today: LocalDate, locale: Locale): String? {
-        if (!com.nuvio.tv.NuvioCFeatures.TAG_NO_TIME_LEFT) f.resumeMinutesLeft?.takeIf { it > 0 }?.let { return "UP NEXT · $it MIN LEFT" } // [fork] round 69: the Play pill says it
         val digital = f.digitalDate
         if (digital != null) {
             val ago = ChronoUnit.DAYS.between(digital, today)
@@ -170,11 +164,6 @@ internal object NuvioCFeaturedTagRules {
         }
         val cinema = f.cinemaDate ?: f.releaseDate.takeIf { digital == null }
         // [fork] round 66e TAGS_NO_CINEMA: retired, it showed on films that went straight to streaming
-        if (!com.nuvio.tv.NuvioCFeatures.TAGS_NO_CINEMA && cinema != null && (digital == null || digital.isAfter(today))) {
-            val ago = ChronoUnit.DAYS.between(cinema, today)
-            if (ago in 0..CINEMA_NOW_DAYS) return "IN CINEMAS NOW"
-            if (-ago in 1..DIGITAL_SOON_DAYS) return "IN CINEMAS " + dayWord(cinema, today, locale)
-        }
         f.userRating?.let { r -> return nuvioCYourRating(r) + (f.watchedYear?.let { " · WATCHED $it" } ?: "") }
         f.collectionSeen?.let { (seen, total, name) ->
             if (seen in 1 until total) return "YOU'VE SEEN $seen OF $total · ${name.uppercase(locale)}"
@@ -189,10 +178,8 @@ internal object NuvioCFeaturedTagRules {
                 return "$years YEARS AGO THIS WEEK"
             }
         }
-        if (com.nuvio.tv.NuvioCFeatures.TAGS_V66B) { // [fork] round 66b: more films get a true line
-            if (release != null && ChronoUnit.DAYS.between(release, today) in 0..FILM_NEW_66B_DAYS) return "NEW RELEASE"
-            f.collectionSeen?.let { (seen, total, name) -> if (seen == 0 && total > 1) return "PART OF ${name.uppercase(locale)}" }
-        }
+        if (release != null && ChronoUnit.DAYS.between(release, today) in 0..FILM_NEW_66B_DAYS) return "NEW RELEASE"
+        f.collectionSeen?.let { (seen, total, name) -> if (seen == 0 && total > 1) return "PART OF ${name.uppercase(locale)}" }
         return null
     }
 
@@ -224,7 +211,7 @@ internal object NuvioCFeaturedTagRules {
 
 /** [fork] round 53 featured_rating_plain: "YOUR RATING 8/10" (no star, which sat off the text line). */
 internal fun nuvioCYourRating(r: Any): String = when {
-    com.nuvio.tv.NuvioCFeatures.FEATURED_YOU_RATED -> "YOU RATED THIS $r/10" // [fork] round 65
-    com.nuvio.tv.NuvioCFeatures.FEATURED_RATING_PLAIN -> "YOUR RATING $r/10"
+    true -> "YOU RATED THIS $r/10" // [fork] round 65
+    true -> "YOUR RATING $r/10"
     else -> "YOUR RATING ★ $r"
 }

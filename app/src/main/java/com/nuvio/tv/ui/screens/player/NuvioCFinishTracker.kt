@@ -1,6 +1,5 @@
 package com.nuvio.tv.ui.screens.player
 
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.data.nuvioc.NuvioCJustFinished
 
 // [fork] Nuvio C round 28 `post_play_rating`: fed by the post-play controller's playback snapshots (read-only: it
@@ -22,7 +21,6 @@ internal object NuvioCFinishTracker {
     private var marked = false
 
     fun onTick(contentType: String?, contentId: String?, videoId: String?, positionMs: Long, durationMs: Long, ended: Boolean) {
-        if (!NuvioCFeatures.POST_PLAY_RATING) return
         if (contentType != "movie" || contentId.isNullOrBlank() || durationMs <= 0L) return
         if (key != contentId) {
             key = contentId

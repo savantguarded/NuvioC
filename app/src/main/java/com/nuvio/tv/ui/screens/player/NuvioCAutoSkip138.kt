@@ -52,7 +52,7 @@ internal fun PlayerRuntimeController.nuvioCAutoSkip138(active: SkipInterval): Bo
     if (!NuvioCFeatures.AUTO_SKIP_SURE_138 || isPartyControlLocked) return false
     val type = AutoSkipSegmentType.fromSkipIntervalType(active.type) ?: return false
     if (NuvioCFeatures.ENDING_MARKS_139 && (type == AutoSkipSegmentType.OUTRO || type == AutoSkipSegmentType.MOVIE_CREDITS)) return false // round 139: only the button skips an ending
-    val covered = type == AutoSkipSegmentType.INTRO || (NuvioCFeatures.AUTO_SKIP_RECAP_139 && type == AutoSkipSegmentType.RECAP)
+    val covered = type == AutoSkipSegmentType.INTRO || (type == AutoSkipSegmentType.RECAP)
     if (!NuvioCRound138Rules.skipsItself(covered, nuvioCAutoIntro113.value, type in autoSkipSegmentTypes)) return false
     val key = active.autoSkipKey()
     if (key in autoSkippedIntervalKeys) return false
@@ -79,13 +79,12 @@ internal fun PlayerRuntimeController.nuvioCSkipArrived138(positionMs: Long) {
     if (positionMs < t.endMs) return
     nuvioCSkipTry138 = null
     autoSkippedIntervalKeys.add(t.key)
-    if (NuvioCFeatures.SKIPPED_NOTE_138) nuvioCSkipped138.value = NuvioCSkipped138(t.type, t.atMs)
+    nuvioCSkipped138.value = NuvioCSkipped138(t.type, t.atMs)
 }
 
 /** Draws nothing, and is asked nothing, until something was skipped. [allowed] = the button's place is free. */
 @Composable
 internal fun NuvioCSkippedNote138(controller: PlayerRuntimeController, allowed: Boolean, modifier: Modifier = Modifier) {
-    if (!NuvioCFeatures.SKIPPED_NOTE_138) return
     val note by controller.nuvioCSkipped138.collectAsState()
     val now = note ?: return
     var shown by remember { mutableStateOf(false) }

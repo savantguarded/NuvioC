@@ -92,7 +92,7 @@ class NuvioCQualityViewModel @Inject constructor(
      */
     fun initial(t: QualityTitle): QualityLineState {
         if (TitleQualityPlanner.imdbOf(t) == null && TitleQualityPlanner.tmdbOf(t) == null) return QualityLineState.Absent
-        if (NuvioCFeatures.QUALITY_DIGITAL_GATE && !t.isSeries) {
+        if (!t.isSeries) {
             // [fork] round 67: the gate decides first when the dates are already known; a recent film whose dates
             // aren't known yet shows nothing (space held) rather than a cached result the gate may take away
             val today = LocalDate.now()
@@ -101,7 +101,7 @@ class NuvioCQualityViewModel @Inject constructor(
                 return QualityLineState.Dim(QualityLineState.NOT_YET_ON_DIGITAL)
             if (info == null && com.nuvio.tv.data.quality.NuvioCDigitalGate.mayBeGated(false, t.released, today)) return QualityLineState.Checking
         }
-        return (if (NuvioCFeatures.QUALITY_REFRESH_V66) repo.cache.peekMetaStale(t.id) else repo.cache.peekMeta(t.id))?.toState() ?: QualityLineState.Checking
+        return repo.cache.peekMetaStale(t.id)?.toState() ?: QualityLineState.Checking
     }
 
     /**
@@ -131,7 +131,7 @@ class NuvioCQualityViewModel @Inject constructor(
         // [fork] round 67 QUALITY_DIGITAL_GATE: before any cache or lookup, a recent film waits (within the settle, plus
         // the Information block's own fetch) for its release dates; no digital / disc date anywhere = no lookup at all
         var waited = 0L
-        if (NuvioCFeatures.QUALITY_DIGITAL_GATE && com.nuvio.tv.data.quality.NuvioCDigitalGate.mayBeGated(t.isSeries, t.released, today)) {
+        if (com.nuvio.tv.data.quality.NuvioCDigitalGate.mayBeGated(t.isSeries, t.released, today)) {
             val started = android.os.SystemClock.elapsedRealtime()
             val info = NuvioCDetailInfoStore.cached(t.id)?.takeIf { it.hasDates() } ?: withTimeoutOrNull(SETTLE_MS + GATE_EXTRA_MS) {
                 NuvioCDetailInfoStore.current.first { it != null && it.metaId == t.id && it.hasDates() }
@@ -144,8 +144,8 @@ class NuvioCQualityViewModel @Inject constructor(
         val cachedHit = (plan as? QualityPlan.Lookup)?.let { l -> withContext(Dispatchers.IO) { repo.cache.get(l.cacheKey) } }
         if (cachedHit != null) { withContext(Dispatchers.IO) { repo.cache.link(t.id, (plan as QualityPlan.Lookup).cacheKey) }; publish(t, cachedHit.toState()); return }
         // [fork] round 66 quality_refresh_v66: an expired result stays on screen while the new lookup runs
-        val staleFound = if (NuvioCFeatures.QUALITY_REFRESH_V66) (plan as? QualityPlan.Lookup)?.let { l -> repo.cache.peekStale(l.cacheKey) }
-            ?.takeIf { it.kind == CachedKind.FOUND }?.also { publish(t, it.toState()) } else null
+        val staleFound = (plan as? QualityPlan.Lookup)?.let { l -> repo.cache.peekStale(l.cacheKey) }
+            ?.takeIf { it.kind == CachedKind.FOUND }?.also { publish(t, it.toState()) }
         // a layer like the ratings: nothing goes out until the page has opened and settled
         delay((SETTLE_MS - waited).coerceAtLeast(0L)) // [fork] round 67: the gate's wait counts toward the settle
         val needs = plan as? QualityPlan.NeedsImdb
@@ -206,7 +206,7 @@ class NuvioCQualityViewModel @Inject constructor(
 private fun NuvioCDetailInfo.hasDates(): Boolean = loaded || theatricalDate != null || anyHomeReleaseDate != null
 
 private fun com.nuvio.tv.data.quality.TitleQuality.toFound() = QualityLineState.Found(
-    labels, if (NuvioCFeatures.QUALITY_EDITIONS) editions.map { it.label } else emptyList()
+    labels, editions.map { it.label }
 )
 
 private const val QL_DIM_ALPHA = 0.65f // round 60d: readable from the sofa
@@ -263,7 +263,7 @@ internal fun nuvioCLabels64(labels: List<String>): List<String> {
     val source = rest.firstOrNull { it in sources }?.let { if (it == "REMUX") "BLURAY" else it }
     val range = rest.firstOrNull { it in ranges }
     val sound = rest.firstOrNull { it !in sources && it !in ranges }
-    val visual = range?.takeIf { it != "DOLBY VISION" } ?: if (NuvioCFeatures.BADGES_V69 && range == null && nuvioCIsResolutionLabel(res)) "SDR" else null // [fork] round 69: SDR when no HDR / DV
+    val visual = range?.takeIf { it != "DOLBY VISION" } ?: if (range == null && nuvioCIsResolutionLabel(res)) "SDR" else null // [fork] round 69: SDR when no HDR / DV
     return listOfNotNull(
         res, source,
         visual, sound?.takeIf { it != "ATMOS" },
@@ -298,10 +298,9 @@ internal fun NuvioCQualityLine(
     val state = held?.takeIf { it.first == meta.id }?.second ?: first
 
     val color = com.nuvio.tv.ui.theme.NuvioTheme.colors.TextPrimary
-    val big = NuvioCFeatures.QUALITY_LOGOS
     val v62 = NuvioCFeatures.QUALITY_LINE_V62
-    val lineHeight = if (big && !v62) QL_HEIGHT_61 else QL_HEIGHT // round 62: back to 15 dp
-    val textSp = if (big && !v62) QL_TEXT_SP_61 else QL_TEXT_SP
+    val lineHeight = if (!v62) QL_HEIGHT_61 else QL_HEIGHT // round 62: back to 15 dp
+    val textSp = if (!v62) QL_TEXT_SP_61 else QL_TEXT_SP
     val logoHeight = if (v62) QL_LOGO_62 else lineHeight
     val textStyle = androidx.tv.material3.MaterialTheme.typography.labelMedium.copy(
         fontSize = textSp.sp, lineHeight = (textSp * 1.2f).sp, fontWeight = FontWeight.SemiBold,
@@ -309,7 +308,7 @@ internal fun NuvioCQualityLine(
     )
     val quality: List<String>? = when (state) {
         is QualityLineState.Found -> when {
-            NuvioCFeatures.QUALITY_LINE_V64 -> nuvioCLabels64(state.labels)
+            true -> nuvioCLabels64(state.labels)
             NuvioCFeatures.QUALITY_LINE_V62 -> nuvioCLabels62(state.labels)
             else -> state.labels
         }
@@ -348,21 +347,20 @@ internal fun NuvioCQualityLine(
                     Box(Modifier.width(1.dp).height(QL_SEP_HEIGHT).background(color.copy(alpha = QL_SEP_ALPHA)))
                     Spacer(Modifier.width(QL_SEP_SPACE))
                 }
-                if (NuvioCFeatures.QUALITY_LINE_V64 && !dim) {
+                if (!dim) {
                     // round 64: one line; when space runs out the second edition goes, then the first (with its
                     // hairline), then the visual pill, then the sound pill. Resolution and source never go.
                     val ranks = quality.mapIndexed { i, l -> if (i < 2 || l == "DOLBY VISION" || l == "ATMOS") 0 else if (l in setOf("HDR10", "HDR10+")) 2 else 1 }
                     // hairline: 0 here, it leaves with the last edition; first edition 4, second 5
                     val edRanks = if (editions.isEmpty()) emptyList() else listOf(0) + listOf(4, 5).take(editions.size)
                     DropRow(ranks + edRanks) {
-                        val v69 = NuvioCFeatures.BADGES_V69 // [fork] round 69: one badge look everywhere (12 dp, outlined, 4K filled)
-                        quality.forEach { label -> if (v69) com.nuvio.tv.ui.components.NuvioCBadge69(label, color, large = true) else Badge61(label, textStyle, color, logoHeight) } // round 70: 14 dp
+                        quality.forEach { label -> com.nuvio.tv.ui.components.NuvioCBadge69(label, color, large = true) } // round 70: 14 dp
                         if (editions.isNotEmpty()) {
                             Box(Modifier.graphicsLayer { alpha = edFade.value }.padding(horizontal = 1.dp).width(1.dp).height(QL_SEP_HEIGHT).background(color.copy(alpha = QL_SEP_ALPHA)))
-                            editions.forEach { e -> Box(Modifier.graphicsLayer { alpha = edFade.value }) { if (v69) com.nuvio.tv.ui.components.NuvioCBadge69(e, color, logo = null, suffix = null, large = true) else Pill(e, textStyle, color, QL_HEIGHT) } }
+                            editions.forEach { e -> Box(Modifier.graphicsLayer { alpha = edFade.value }) { com.nuvio.tv.ui.components.NuvioCBadge69(e, color, logo = null, suffix = null, large = true) } }
                         }
                     }
-                } else BadgeRow { quality.forEach { label -> if (big) Badge61(label, textStyle, color, logoHeight) else Pill(label, textStyle, color, lineHeight) } }
+                } else BadgeRow { quality.forEach { label -> Badge61(label, textStyle, color, logoHeight) } }
             }
         }
     }
@@ -380,8 +378,8 @@ private fun Badge61(label: String, style: TextStyle, color: Color, height: andro
         label == "DOLBY VISION" -> com.nuvio.tv.R.drawable.nuvio_c_logo_dolby_vision
         label == "ATMOS" -> com.nuvio.tv.R.drawable.nuvio_c_logo_dolby_atmos
         label.startsWith("DTS") -> com.nuvio.tv.R.drawable.nuvio_c_logo_dts
-        NuvioCFeatures.QUALITY_LINE_V64 && label == "DOLBY DIGITAL" -> com.nuvio.tv.R.drawable.nuvio_c_logo_dolby_digital
-        NuvioCFeatures.QUALITY_LINE_V64 && label == "DOLBY DIGITAL PLUS" -> com.nuvio.tv.R.drawable.nuvio_c_logo_dolby_digital_plus
+        label == "DOLBY DIGITAL" -> com.nuvio.tv.R.drawable.nuvio_c_logo_dolby_digital
+        label == "DOLBY DIGITAL PLUS" -> com.nuvio.tv.R.drawable.nuvio_c_logo_dolby_digital_plus
         else -> null
     }
     if (res == null) { Pill(label, style, color, if (NuvioCFeatures.QUALITY_LINE_V62) QL_HEIGHT else height); return }
@@ -395,7 +393,7 @@ private fun Badge61(label: String, style: TextStyle, color: Color, height: andro
         ) {
             // round 64: DTS:X and DTS-HD keep the DTS logo with a short suffix in the same box; round 64b: the suffix
             // sits on the logo's bottom edge (its baseline on the logo's base), not centred
-            val suffix = if (NuvioCFeatures.QUALITY_LINE_V64) nuvioCDtsSuffix(label) else null
+            val suffix = nuvioCDtsSuffix(label)
             Row {
                 androidx.compose.foundation.Image(
                     painter = painter,
@@ -498,15 +496,15 @@ internal fun NuvioCQualityLineStatic(lead: String?, labels: List<String>, modifi
         letterSpacing = 0.2.sp, color = color
     )
     val quality = remember(labels) {
-        (if (NuvioCFeatures.QUALITY_LINE_V64) nuvioCLabels64(labels) else if (NuvioCFeatures.QUALITY_LINE_V62) nuvioCLabels62(labels) else labels).take(max)
+        nuvioCLabels64(labels).take(max)
     }
     val leadText = lead?.takeIf { it.isNotBlank() }
     val ratingText = rating?.trim()?.takeIf { it.isNotBlank() }
     if (leadText == null && quality.isEmpty() && ratingText == null) return
-    Row(modifier.height(if (NuvioCFeatures.BADGES_V70 && !NuvioCFeatures.BADGES_SIZE_69) 17.dp else QL_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.height(QL_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
         if (leadText != null) {
             leadText.split(" · ").forEachIndexed { i, part ->
-                if (i > 0) Text(text = "·", style = leadStyle(color).copy(color = (if (lineColor != null && NuvioCFeatures.CAROUSEL_LINE_COLOUR) color else color.copy(alpha = QL_DOT_ALPHA))), modifier = Modifier.padding(horizontal = QL_LEAD_DOT_63))
+                if (i > 0) Text(text = "·", style = leadStyle(color).copy(color = (if (lineColor != null) color else color.copy(alpha = QL_DOT_ALPHA))), modifier = Modifier.padding(horizontal = QL_LEAD_DOT_63))
                 Text(text = part, style = leadStyle(color), maxLines = 1, softWrap = false)
             }
         }
@@ -518,13 +516,7 @@ internal fun NuvioCQualityLineStatic(lead: String?, labels: List<String>, modifi
             }
             Row(horizontalArrangement = Arrangement.spacedBy(if (compact) QL_GAP_66D else QL_GAP_63), verticalAlignment = Alignment.CenterVertically) {
                 if (ratingText != null) Pill(ratingText, textStyle, color, QL_HEIGHT)
-                if (NuvioCFeatures.BADGES_V69) quality.forEach { label -> com.nuvio.tv.ui.components.NuvioCBadge69(label, color, large = true) } // [fork] round 69; round 70: 14 dp
-                else if (compact) quality.forEach { label -> CompactBadge66d(label, textStyle, color) }
-                else quality.forEach { label ->
-                    // [fork] round 66c: on the carousel, word badges are solid light tiles like the Modern player's size badge
-                    if (filled && !nuvioCIsLogoLabel(label)) FilledTile66c(label, textStyle)
-                    else Badge61(label, textStyle, color, if (NuvioCFeatures.QUALITY_LINE_V62) QL_LOGO_62 else QL_HEIGHT)
-                }
+                quality.forEach { label -> com.nuvio.tv.ui.components.NuvioCBadge69(label, color, large = true) }
             }
         }
     }
@@ -533,18 +525,7 @@ internal fun NuvioCQualityLineStatic(lead: String?, labels: List<String>, modifi
 /** [fork] round 66c: labels drawn as a logo by [Badge61]. */
 internal fun nuvioCIsLogoLabel(label: String): Boolean =
     label == "DOLBY VISION" || label == "ATMOS" || label.startsWith("DTS") ||
-        (NuvioCFeatures.QUALITY_LINE_V64 && (label == "DOLBY DIGITAL" || label == "DOLBY DIGITAL PLUS"))
-
-/** [fork] round 66c: a solid light tile with dark text, the Modern player's file-size badge look, at the line's height. */
-@Composable
-private fun FilledTile66c(label: String, style: TextStyle) {
-    Box(
-        Modifier.height(QL_HEIGHT).background(Color(0xFFDCDCDC), RoundedCornerShape(QL_RADIUS)).padding(horizontal = QL_PAD),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = com.nuvio.tv.ui.components.nuvioCBadgeText(label), style = style.copy(color = Color(0xFF151515), fontWeight = FontWeight.Bold), maxLines = 1, softWrap = false)
-    }
-}
+        ((label == "DOLBY DIGITAL" || label == "DOLBY DIGITAL PLUS"))
 
 // [fork] round 66d: the carousel's smaller, quieter badge line
 private val QL_HEIGHT_66D = 11.dp
@@ -554,59 +535,6 @@ private val QL_GAP_66D = 4.dp
 private val QL_PAD_66D = 3.5.dp
 private val QL_SEP_HEIGHT_66D = 8.dp
 private const val QL_TEXT_ALPHA_66D = 0.8f
-
-/**
- * [fork] round 66d: one carousel badge, 11 dp: words as an outlined box with text at 80%; Dolby / DTS logos (DTS:X and
- * DTS-HD keep their suffix) in the same outlined box.
- */
-@Composable
-private fun CompactBadge66d(label: String, style: TextStyle, color: Color) {
-    val text = color.copy(alpha = QL_TEXT_ALPHA_66D)
-    val small = style.copy(fontSize = QL_TEXT_SP_66D.sp, lineHeight = (QL_TEXT_SP_66D * 1.15f).sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp, color = text)
-    val res = when {
-        label == "DOLBY VISION" -> com.nuvio.tv.R.drawable.nuvio_c_logo_dolby_vision
-        label == "ATMOS" -> com.nuvio.tv.R.drawable.nuvio_c_logo_dolby_atmos
-        label.startsWith("DTS") -> com.nuvio.tv.R.drawable.nuvio_c_logo_dts
-        NuvioCFeatures.QUALITY_LINE_V64 && label == "DOLBY DIGITAL" -> com.nuvio.tv.R.drawable.nuvio_c_logo_dolby_digital
-        NuvioCFeatures.QUALITY_LINE_V64 && label == "DOLBY DIGITAL PLUS" -> com.nuvio.tv.R.drawable.nuvio_c_logo_dolby_digital_plus
-        else -> null
-    }
-    // [fork] round 66e: resolutions are filled light tiles with dark text (like the Modern player's size badge)
-    if (NuvioCFeatures.FEATURED_V66E && res == null && nuvioCIsResolutionLabel(label)) {
-        Box(
-            Modifier.height(QL_HEIGHT_66D).background(Color(0xFFDCDCDC), RoundedCornerShape(2.dp)).padding(horizontal = QL_PAD_66D),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(text = com.nuvio.tv.ui.components.nuvioCBadgeText(label), style = small.copy(color = Color(0xFF151515), fontWeight = FontWeight.ExtraBold), maxLines = 1, softWrap = false)
-        }
-        return
-    }
-    Box(
-        Modifier.height(QL_HEIGHT_66D).border(1.dp, color.copy(alpha = QL_BOX_BORDER_63), RoundedCornerShape(2.dp)).padding(horizontal = QL_PAD_66D),
-        contentAlignment = Alignment.Center
-    ) {
-        if (res == null) {
-            Text(text = com.nuvio.tv.ui.components.nuvioCBadgeText(label), style = small, maxLines = 1, softWrap = false)
-        } else {
-            val painter = androidx.compose.ui.res.painterResource(res)
-            val size = painter.intrinsicSize
-            val ratio = if (size.height > 0f) size.width / size.height else 2.5f
-            val suffix = if (NuvioCFeatures.QUALITY_LINE_V64) nuvioCDtsSuffix(label) else null
-            Row {
-                androidx.compose.foundation.Image(
-                    painter = painter,
-                    contentDescription = label,
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(text),
-                    modifier = Modifier.height(QL_LOGO_66D).width(QL_LOGO_66D * ratio).alignBy { it.measuredHeight }
-                )
-                if (suffix != null) Text(
-                    text = suffix, style = small.copy(fontSize = (QL_TEXT_SP_66D * 0.9f).sp), maxLines = 1, softWrap = false,
-                    modifier = Modifier.padding(start = 1.5.dp).alignByBaseline()
-                )
-            }
-        }
-    }
-}
 
 /** [fork] round 66e: resolution labels (filled on the carousel). */
 internal fun nuvioCIsResolutionLabel(label: String): Boolean =

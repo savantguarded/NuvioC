@@ -22,7 +22,6 @@ object NuvioCJustFinished {
 
     fun init(app: Context) {
         context = app.applicationContext
-        if (!com.nuvio.tv.NuvioCFeatures.RATING_RELIABLE) return
         runCatching {
             val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             ids = p.getStringSet("ids", emptySet()).orEmpty().toSet()
@@ -32,7 +31,7 @@ object NuvioCJustFinished {
     }
 
     fun log(message: String) {
-        if (com.nuvio.tv.NuvioCFeatures.RATING_RELIABLE) Log.i(TAG, message)
+        Log.i(TAG, message)
     }
 
     fun mark(contentId: String, extra: Collection<String?> = emptyList()) {
@@ -45,7 +44,6 @@ object NuvioCJustFinished {
 
     /** The player is still on the film after the mark (credits): the window runs from now. */
     fun touch(contentId: String) {
-        if (!com.nuvio.tv.NuvioCFeatures.RATING_RELIABLE) return
         if (variants(contentId).none { it in ids }) return
         val now = System.currentTimeMillis()
         if (now - at > 15_000L) { at = now; save() }
@@ -55,13 +53,13 @@ object NuvioCJustFinished {
     fun take(candidates: Collection<String?>): Boolean {
         val pending = ids
         if (pending.isEmpty()) return false
-        val window = if (com.nuvio.tv.NuvioCFeatures.RATING_RELIABLE) WINDOW_MS else 10 * 60 * 1000L
+        val window = WINDOW_MS
         if (System.currentTimeMillis() - at > window) {
             log("expired ${pending.joinToString(",")}")
             clear()
             return false
         }
-        if (com.nuvio.tv.NuvioCFeatures.PROFILE_LOCAL_HISTORY && profile != 0 && profile != com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id()) {
+        if (profile != 0 && profile != com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id()) {
             log("finished on profile $profile, not this one")
             return false
         }
@@ -84,7 +82,6 @@ object NuvioCJustFinished {
     /** "tt123", "tmdb:42", "42" style ids, so one page's ids meet the player's whichever form each uses. */
     private fun variants(id: String): List<String> {
         val t = id.trim()
-        if (!com.nuvio.tv.NuvioCFeatures.RATING_RELIABLE) return listOf(t)
         val out = mutableListOf(t)
         Regex("tt\\d{5,}").find(t)?.value?.let { out += it }
         if (t.startsWith("tmdb:")) out += "tmdb:" + t.removePrefix("tmdb:").substringBefore(':')
@@ -92,7 +89,6 @@ object NuvioCJustFinished {
     }
 
     private fun save() {
-        if (!com.nuvio.tv.NuvioCFeatures.RATING_RELIABLE) return
         val c = context ?: return
         runCatching {
             c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet("ids", ids).putLong("at", at).putInt("profile", profile).apply()

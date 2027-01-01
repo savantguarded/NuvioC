@@ -96,7 +96,7 @@ object NuvioCActivityPlayLog {
 
     /** Player start (first frame on the way): opens a record. */
     fun start(contentId: String?, season: Int?, episode: Int?) {
-        if (!NuvioCFeatures.ACTIVITY || !NuvioCFeatures.ACTIVITY_PLAY_LOG || contentId.isNullOrBlank()) return
+        if (!NuvioCFeatures.ACTIVITY || contentId.isNullOrBlank()) return
         val profile = NuvioCActiveProfile.id()
         val now = System.currentTimeMillis()
         val previous = open
@@ -110,7 +110,7 @@ object NuvioCActivityPlayLog {
 
     /** Progress saved: the play is still on. A different episode in the same player (Next) closes one and opens the next. */
     fun touch(contentId: String?, season: Int?, episode: Int?) {
-        if (!NuvioCFeatures.ACTIVITY || !NuvioCFeatures.ACTIVITY_PLAY_LOG || contentId.isNullOrBlank()) return
+        if (!NuvioCFeatures.ACTIVITY || contentId.isNullOrBlank()) return
         val o = open
         if (o == null || o.contentId != contentId || o.season != season || o.episode != episode) {
             start(contentId, season, episode)

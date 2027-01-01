@@ -20,7 +20,6 @@ internal object NuvioCTrackNames {
 
     /** "English", "English · SDH", "English · Forced", or null to keep the original when the language is unknown. */
     fun subtitleTitle(name: String, language: String?, forced: Boolean): String? {
-        if (!NuvioCFeatures.TRACK_NAMES) return null
         val lang = languageName(language) ?: return null
         if (NuvioCFeatures.TRACK_LABEL_LANGUAGE) return lang // [fork] round 35: the language alone; tags go on the line under
         val tags = tags(name).toMutableList()
@@ -30,7 +29,6 @@ internal object NuvioCTrackNames {
 
     /** Same for audio; the codec / channel details stay on the metadata line the panel already shows. */
     fun audioTitle(name: String, language: String?): String? {
-        if (!NuvioCFeatures.TRACK_NAMES) return null
         val lang = languageName(language) ?: return null
         return (listOf(lang) + tags(name).filter { it == "Commentary" || it == "AD" }).joinToString(" · ")
     }

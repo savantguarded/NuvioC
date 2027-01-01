@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.core.di.NuvioCFeaturedInfo
 import com.nuvio.tv.domain.model.MetaPreview
@@ -76,7 +75,6 @@ internal object NuvioCFeaturedBadgeRules {
 /** A: rank eyebrow ("TOP 10" tile + "#3 IN TOP 20"). */
 @Composable
 internal fun NuvioCFeaturedRankLine(item: MetaPreview) {
-    if (!NuvioCFeatures.FEATURED_BADGES) return
     val entry = NuvioCHeroSource.of(item.id)
     val rank = NuvioCFeaturedBadgeRules.rank(entry) ?: return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -97,7 +95,7 @@ internal fun NuvioCFeaturedRankLine(item: MetaPreview) {
         val nuvioCAccent = com.nuvio.tv.ui.theme.NuvioTheme.colors.Secondary
         Text(
             // [fork] round 31 featured_rank_accent: the "#3" in the theme accent, the rest as before.
-            text = if (NuvioCFeatures.FEATURED_RANK_ACCENT) nuvioCRankText(nuvioCLine, "#$rank", nuvioCAccent) else androidx.compose.ui.text.AnnotatedString(nuvioCLine),
+            text = nuvioCRankText(nuvioCLine, "#$rank", nuvioCAccent),
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold),
             color = Color.White.copy(alpha = 0.82f),
             maxLines = 1,
@@ -124,28 +122,17 @@ internal fun NuvioCFeaturedStatusChip(status: NuvioCFeaturedBadgeRules.Status) {
     val label = stringResource(
         if (status == NuvioCFeaturedBadgeRules.Status.NEW_SEASON) R.string.nuvio_c_featured_new_season else R.string.nuvio_c_featured_new
     )
-    if (NuvioCFeatures.FEATURED_POLISH) {
-        // [fork] round 33 featured_polish P2: outline chip like the player's badges, quieter than a solid block
-        Text(
-            text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
-            color = Color.White.copy(alpha = 0.92f),
-            maxLines = 1,
-            modifier = Modifier
-                .border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
-                .padding(horizontal = 6.dp, vertical = 2.dp)
-        )
-        return
-    }
+    // [fork] round 33 featured_polish P2: outline chip like the player's badges, quieter than a solid block
     Text(
         text = label.uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
-        color = Color(0xFF111111),
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
+        color = Color.White.copy(alpha = 0.92f),
         maxLines = 1,
         modifier = Modifier
-            .background(Color.White.copy(alpha = 0.94f), RoundedCornerShape(4.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     )
+    return
 }
 
 /** [fork] round 31 featured_rank_accent: [line] with its leading [rankPart] in [accent]. */

@@ -91,7 +91,6 @@ internal object NuvioCNewCount113 {
 
     /** Home worked out its ticks again (at start, and after anything is watched or marked). */
     fun update(aired: Map<String, Set<Pair<Int, Int>>?>, watched: Map<String, Set<Pair<Int, Int>>>) {
-        if (!NuvioCFeatures.NEW_COUNT_113) return
         this.aired = aired
         this.watched = watched
         watchedKnown = true
@@ -120,7 +119,7 @@ internal object NuvioCNewCount113 {
             if (!i.hasAired || i.badgeLabel != null || i.isPremiere) return 0
             return NuvioCRound113Rules.newCount(recent[i.contentId] ?: return 0, watched[i.contentId].orEmpty(), i.season, i.episode).takeIf { it > 1 } ?: 0
         }
-        if (!NuvioCFeatures.NEW_COUNT_113 || !i.isReleaseAlert || i.badgeLabel != null || i.isPremiere) return 0
+        if (!i.isReleaseAlert || i.badgeLabel != null || i.isPremiere) return 0
         val map = aired
         val eps = synchronized(map) { map["series:${i.contentId}"] ?: map["tv:${i.contentId}"] } ?: return 0
         return NuvioCRound113Rules.newCount(eps, watched[i.contentId].orEmpty(), i.season, i.episode).takeIf { it > 1 } ?: 0
@@ -129,7 +128,7 @@ internal object NuvioCNewCount113 {
 
 @Composable
 internal fun rememberNuvioCNew113(info: NextUpInfo?): Int {
-    if (!NuvioCFeatures.NEW_COUNT_113 || info == null) return 0
+    if (info == null) return 0
     val v = NuvioCNewCount113.version
     return remember(info, v) { NuvioCNewCount113.of(info) }
 }

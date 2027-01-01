@@ -13,7 +13,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCRound124Rules
 import com.nuvio.tv.ui.theme.NuvioTheme
 
@@ -25,7 +24,7 @@ internal fun Modifier.nuvioCHeadFade124(state: LazyGridState): Modifier = headFa
 @Composable
 internal fun Modifier.nuvioCHeadFade124(state: LazyListState): Modifier = headFade(NuvioTheme.colors.Background) { NuvioCRound124Rules.headFade(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset, it) }
 
-private fun Modifier.headFade(page: Color, strength: (Float) -> Float): Modifier = if (!NuvioCFeatures.HEAD_FADE_124) this else drawWithCache {
+private fun Modifier.headFade(page: Color, strength: (Float) -> Float): Modifier = drawWithCache {
     val span = SPAN.toPx()
     // eased at both ends, so no line shows where it starts or stops
     val brush = Brush.verticalGradient(

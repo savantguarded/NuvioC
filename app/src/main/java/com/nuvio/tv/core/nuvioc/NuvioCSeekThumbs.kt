@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import com.nuvio.tv.NuvioCFeatures
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -162,16 +161,12 @@ internal class NuvioCSeekThumbs(
 
     fun want(ms: Long) {
         if (over && seekr == null) return
-        if (NuvioCFeatures.SEEK_FAST_118) { settle(ms.coerceAtLeast(0L)); return }
-        latest = ms.coerceAtLeast(0L)
-        loading = true
-        send(latest)
-        near(latest)
+        settle(ms.coerceAtLeast(0L)); return
     }
 
     /** Round 130: which film this is, once it plays and its length is known. */
     fun keep(title: String, durationMs: Long) {
-        if (!NuvioCFeatures.SEEK_KEEP_130 || store != null) return
+        if (store != null) return
         scope.launch(Dispatchers.IO) {
             if (lastMs > durationMs + 5_000L) return@launch // not this file's length
             lengthMs = durationMs
@@ -190,7 +185,6 @@ internal class NuvioCSeekThumbs(
 
     /** Round 130 SEEK_NEAR_130: the nearest picture there is, at once, until the exact one comes. Never waits for the download. */
     private fun near(ms: Long) {
-        if (!NuvioCFeatures.SEEK_NEAR_130) return
         val from = store ?: return
         nearing?.cancel()
         nearing = scope.launch(Dispatchers.IO) {
@@ -279,7 +273,7 @@ internal class NuvioCSeekThumbs(
         fun show(index: Int, jpeg: ByteArray, newest: Boolean) {
             if (latest < 0 || served == latest) return
             // round 130: a place passed on the way never replaces a picture that is nearer
-            if (NuvioCFeatures.SEEK_NEAR_130 && !newest && picture.let { p -> p != null && latest.let { w -> w < 0 || abs(p.timeMs - w) < abs(times[index] - w) } }) return
+            if (!newest && picture.let { p -> p != null && latest.let { w -> w < 0 || abs(p.timeMs - w) < abs(times[index] - w) } }) return
             val image = if (picture?.timeMs != times[index]) BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap() else null
             synchronized(lock) {
                 if (latest < 0 || served == latest) return
@@ -365,12 +359,12 @@ internal class NuvioCSeekThumbs(
                     if (ready == null && stock.remove(index)) fetched.add(index) // round 119: here already, only to be made
                     if (ready != null) {
                         show(index, ready, newest = true)
-                        if (NuvioCFeatures.SEEK_FAST_118 && exact && making == null && fetching.isEmpty() && fetched.isEmpty()) {
+                        if (exact && making == null && fetching.isEmpty() && fetched.isEmpty()) {
                             val next = NuvioCSeekThumbRules.closest(times, NuvioCRound118Rules.ahead(ms, way))
                             if (next != index && next != ahead && !made(next) && !shortOfMemory()) {
                                 ahead = next
                                 if (stock.remove(next)) fetched.add(next) else fetching[next] = fetch(jobs, handle, next)
-                            } else if (NuvioCFeatures.SEEK_STOCK_119) {
+                            } else {
                                 val further = NuvioCRound119Rules.further(times, ms, way).filter { it != index && it != next }
                                 stock.filter { it !in further && it != next }.forEach { stock.remove(it); NuvioCSeekThumbsNative.discard(handle, it) }
                                 further.firstOrNull { it !in stock && it !in noStock && !made(it) }?.takeIf { !shortOfMemory() }?.let {
@@ -441,7 +435,7 @@ internal class NuvioCSeekThumbs(
 
         private const val TAG = "NuvioCSeekThumbs"
         /** Round 118: the box is 320 dp wide; 480 is enough for it and lighter to make and keep (was 640). */
-        private val WIDTH = if (NuvioCFeatures.SEEK_FAST_118) 480 else 640
+        private val WIDTH = 480
         /** JPEGs kept for going back, about 40 KB each. */
         private const val KEPT = 64
         private const val IDLE_MS = 8_000L

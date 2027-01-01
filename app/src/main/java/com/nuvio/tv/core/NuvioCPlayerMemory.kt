@@ -3,7 +3,6 @@ package com.nuvio.tv.core
 import android.content.Context
 import android.util.Log
 import coil3.imageLoader
-import com.nuvio.tv.NuvioCFeatures
 
 // [fork] Nuvio C round 14 `player_memory_trim` (2026-10-21): when the full-screen player opens, the
 // in-memory picture cache (Home / carousel backdrops, posters, logos decoded as bitmaps, up to 15% of
@@ -15,7 +14,6 @@ object NuvioCPlayerMemory {
     private const val TAG = "NuvioCMemory"
 
     fun onPlayerOpened(context: Context) {
-        if (!NuvioCFeatures.PLAYER_MEMORY_TRIM) return
         runCatching {
             val cache = context.applicationContext.imageLoader.memoryCache ?: return
             val before = cache.size

@@ -10,7 +10,7 @@ import com.nuvio.tv.domain.model.Meta
 import com.nuvio.tv.domain.model.MetaPreview
 
 internal object NuvioCFolderMetaOrder {
-    val on: Boolean get() = com.nuvio.tv.NuvioCFeatures.COLLECTION_META_ORDER
+    val on: Boolean get() = true
 
     /** The add-on meta as the base layer (Home's `updateCatalogItemWithMeta` fields, plus the year line). */
     fun mergeAddon(current: MetaPreview, meta: Meta): MetaPreview {

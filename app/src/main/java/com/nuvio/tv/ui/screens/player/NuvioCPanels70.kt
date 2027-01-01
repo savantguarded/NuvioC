@@ -55,36 +55,36 @@ import com.nuvio.tv.core.nuvioc.NuvioCRound70Rules
 
 internal object NuvioCPanels70 {
     /** Round 70 panels apply: the switch, the round 69 card and the Modern style. */
-    val on: Boolean get() = com.nuvio.tv.NuvioCFeatures.OSD_PANELS_V70 && NuvioCPanels69.active
+    val on: Boolean get() = NuvioCPanels69.active
 
     // [fork] round 73 PANEL_ROWS_DARK_73: rows a dark tint so they hold up over bright scenes (the card is unchanged)
     private val TILE_LIGHT = Color.White.copy(alpha = 0.06f)
     private val TILE_DARK = Color.Black.copy(alpha = 0.34f)
     private val TILE_DARK_74 = Color.Black.copy(alpha = 0.46f) // [fork] round 74 PANEL_READABLE_74 (option B)
     val TILE: Color get() = when {
-        com.nuvio.tv.NuvioCFeatures.PANEL_ROWS_DARK_73 && com.nuvio.tv.NuvioCFeatures.PANEL_READABLE_74 -> TILE_DARK_74
-        com.nuvio.tv.NuvioCFeatures.PANEL_ROWS_DARK_73 -> TILE_DARK
+        true -> TILE_DARK_74
+        true -> TILE_DARK
         else -> TILE_LIGHT
     }
     val TILE_RADIUS = 12.dp
     val TILE_SHAPE = RoundedCornerShape(TILE_RADIUS)
     val GAP: Dp get() = if (rows72) 8.dp else 4.dp // [fork] round 72 PANEL_ROWS_72: official's 8 dp
     /** [fork] round 72 PANEL_ROWS_72: 8 dp rows, 10 dp side room. */
-    val rows72: Boolean get() = com.nuvio.tv.NuvioCFeatures.PANEL_ROWS_72
+    val rows72: Boolean get() = true
     /** [fork] round 72 PANEL_SLOT_72: frame, edge and bottom line in real dp for scaled and unscaled panels alike. */
-    val slot72: Boolean get() = frame && com.nuvio.tv.NuvioCFeatures.PANEL_SLOT_72
+    val slot72: Boolean get() = frame
     const val GROW = NuvioCRound70Rules.PANEL_FOCUS_GROW
     /** Vertical content padding of every list in a panel (a grown first / last row stays inside). */
     val LIST_PAD = 8.dp
     /** Distance of a bottom-anchored panel from the screen's bottom: just above the seek bar and the pills. */
-    val BOTTOM: Dp get() = if (com.nuvio.tv.NuvioCFeatures.PANEL_LOWER_73) (if (com.nuvio.tv.NuvioCFeatures.CONTROLS_LOWER_120) 72.dp else 80.dp) /* round 120: the controls stand 8 dp lower */ else 112.dp // [fork] round 73: bottom on the seek bar line, same size
+    val BOTTOM: Dp get() = 72.dp // [fork] round 73: bottom on the seek bar line, same size
     /** [fork] round 71 PANEL_FRAME_71: every panel (not Stream info, not More) is this tall, same top and bottom lines. */
     val FRAME_H = 320.dp
     /** [fork] round 125 EPISODES_CARD_125: the Episodes card, on screen: four episodes under the season tabs. */
     val TALL_125 = 412.dp
-    val frame: Boolean get() = on && com.nuvio.tv.NuvioCFeatures.PANEL_FRAME_71
+    val frame: Boolean get() = on
     /** [fork] round 71 PANEL_ACCENT_FOCUS: focused rows keep a light tile with an accent ring; text stays white. */
-    val accent: Boolean get() = com.nuvio.tv.NuvioCFeatures.PANEL_ACCENT_FOCUS
+    val accent: Boolean get() = true
     val focusFill: Color get() = if (accent) Color.White.copy(alpha = 0.16f) else Color.White
     /** Text and icons on a focused row. */
     val ink: Color get() = if (accent) Color.White else Color(0xFF0D0D0D)
@@ -246,7 +246,7 @@ internal fun NuvioCPanelTile70(
                             .background(if (focused && !NuvioCPanels70.accent) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
-                        androidx.tv.material3.Text(pill.uppercase(), fontSize = if (com.nuvio.tv.NuvioCFeatures.PANEL_TAGS_105) 10.sp else 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = if (focused) dark.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.9f), maxLines = 1)
+                        androidx.tv.material3.Text(pill.uppercase(), fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = if (focused) dark.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.9f), maxLines = 1)
                     }
                     androidx.tv.material3.Text(
                         title, fontSize = NuvioCPanels70.TITLE_SP, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = fg, maxLines = 1,
@@ -281,7 +281,7 @@ internal val LocalNuvioCPanelScaled = androidx.compose.runtime.staticComposition
  */
 @androidx.compose.runtime.Composable
 internal fun nuvioCPanelHeadingStyle(): TextStyle {
-    if (!com.nuvio.tv.NuvioCFeatures.PANEL_HEADINGS_78 || !LocalNuvioCPanelScaled.current) return NuvioCPanels70.headingStyle
+    if (!LocalNuvioCPanelScaled.current) return NuvioCPanels70.headingStyle
     val k = 1f / NuvioCPanels69.CONTENT_SCALE
     return NuvioCPanels70.headingStyle.copy(fontSize = (NuvioCPanels70.HEADING_SP.value * k).sp, letterSpacing = (1.2f * k).sp)
 }
@@ -294,7 +294,7 @@ internal val LocalNuvioCPanelTiles70 = androidx.compose.runtime.staticCompositio
  * panel layer's width (the full-screen box the panel sits in), left panels from the left, right panels from the right.
  */
 internal object NuvioCPanelMotion74 {
-    val on: Boolean get() = com.nuvio.tv.NuvioCFeatures.PANEL_MOTION_74 && NuvioCPanels70.on
+    val on: Boolean get() = NuvioCPanels70.on
     /** A sixth of the screen width, so every panel moves the same distance whatever box it animates in. */
     @Composable
     private fun distancePx(): Int {

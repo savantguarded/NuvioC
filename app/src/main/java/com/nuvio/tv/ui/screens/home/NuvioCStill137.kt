@@ -15,7 +15,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCRound137Rules
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -36,7 +35,7 @@ internal fun Modifier.nuvioCHeroFades137(shown: () -> Float, still: () -> Float)
 /** While the first card of a row has the focus, the row stands at its beginning, whatever moved the card there. */
 @Composable
 internal fun NuvioCFirstCard137(state: LazyListState, focused: Boolean) {
-    if (!NuvioCFeatures.CW_FIRST_137 || !focused) return
+    if (!focused) return
     LaunchedEffect(state) {
         fun off() = !state.isScrollInProgress && NuvioCRound137Rules.offStart(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)
         while (true) {

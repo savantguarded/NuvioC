@@ -35,4 +35,4 @@ internal fun Modifier.nuvioCPosterRing134(shape: Shape, border: BorderStroke): M
 internal fun posterRingWidth134(theirs: Dp): Dp = if (NuvioCFeatures.POSTER_RING_134) 3.dp else theirs
 
 /** Round 135 POSTER_GROW_135: the small growth of the highlighted poster that More like this, See all and Collections always had. */
-internal val POSTER_GROW = if (NuvioCFeatures.POSTER_GROW_135) 1.02f else 1f
+internal val POSTER_GROW = 1.02f

@@ -72,7 +72,7 @@ class NuvioCTasteViewModel @Inject constructor(
         openCard = NuvioCCardOpen(card, hint, crumb, scopeLabel, returnKey, rangeName)
         _cardPage.value = null
         cardJob?.cancel()
-        val key = if (wrapped && com.nuvio.tv.NuvioCFeatures.TASTE_V66) nuvioCWrappedKey(wrappedYear, _year.value?.year, tasteYear, java.time.Year.now().value) // [fork] round 66: never All time
+        val key = if (wrapped) nuvioCWrappedKey(wrappedYear, _year.value?.year, tasteYear, java.time.Year.now().value) // [fork] round 66: never All time
             else if (wrapped) tasteYear?.let { "y:$it" } ?: "all" else tasteScopeKey
         cardJob = viewModelScope.launch { _cardPage.value = repository.cardPage(card, hint, nuvioCWindow(key)) }
     }
@@ -120,7 +120,7 @@ class NuvioCTasteViewModel @Inject constructor(
     fun open() {
         // [fork] round 42 taste_profile_strict: nothing from another profile's visit is reused on this page
         val profileNow = profiles.activeProfileId.value
-        if (com.nuvio.tv.NuvioCFeatures.TASTE_PROFILE_STRICT && openedProfile != profileNow) {
+        if (openedProfile != profileNow) {
             if (openedProfile != null) {
                 opened = false
                 _rows.value = emptyList()
@@ -147,7 +147,7 @@ class NuvioCTasteViewModel @Inject constructor(
     private var rowsFor = -1L
 
     fun loadRows(stats: NuvioCTasteStats, builtAt: Long) {
-        if (!com.nuvio.tv.NuvioCFeatures.TASTE_ROWS || builtAt == rowsFor || stats.titles == 0) return
+        if (builtAt == rowsFor || stats.titles == 0) return
         rowsFor = builtAt
         val mySeed = seed
         viewModelScope.launch {
@@ -170,9 +170,8 @@ fun NuvioCTasteScreen(
     // [fork] round 53e taste_bold: weights that really draw bold (the app font is variable)
     // [fork] round 108 INSIGHTS_TITLE_108: page titles keep the app's own heading; the weighted font below drew them bolder than on other pages
     val title108 = androidx.tv.material3.MaterialTheme.typography.headlineMedium
-    androidx.compose.runtime.CompositionLocalProvider(LocalTasteTitle108 provides title108.takeIf { com.nuvio.tv.NuvioCFeatures.INSIGHTS_TITLE_108 }) {
-    if (com.nuvio.tv.NuvioCFeatures.TASTE_BOLD) com.nuvio.tv.ui.theme.NuvioCWeightedFont(calm = com.nuvio.tv.NuvioCFeatures.TASTE_TYPE_CALM) { NuvioCTasteTabsV2(viewModel, onOpenTitle, onOpenPerson, onOpenRoulette) }
-    else NuvioCTasteTabsV2(viewModel, onOpenTitle, onOpenPerson, onOpenRoulette)
+    androidx.compose.runtime.CompositionLocalProvider(LocalTasteTitle108 provides title108.takeIf { true }) {
+    com.nuvio.tv.ui.theme.NuvioCWeightedFont(calm = true) { NuvioCTasteTabsV2(viewModel, onOpenTitle, onOpenPerson, onOpenRoulette) }
     }
 }
 

@@ -54,7 +54,7 @@ internal object NuvioCMessageSpot {
     /** One note. [durationMs] 0 = stays until a newer note of the same kind replaces it (Syncing…). */
     data class Msg(val night: Boolean, val icon: Icon, val text: String, val durationMs: Long, val seq: Long = 0)
 
-    val on: Boolean get() = com.nuvio.tv.NuvioCFeatures.OSD_MESSAGE_SPOT
+    val on: Boolean get() = true
 
     private var seq = 0L
     private val pending = MutableStateFlow<List<Msg>>(emptyList())
@@ -113,20 +113,19 @@ internal fun NuvioCMessageSpotView(free: Boolean, hdrDim: Boolean, modifier: Mod
             delay(320)
         }
     }
-    val soft = com.nuvio.tv.NuvioCFeatures.SYNC_NOTE_SOFT_106 // [fork] round 106: fainter, and it waits a moment so the HDR reading is in before it shows
-    val iconAlpha = if (soft) 0.62f else 1f
-    AnimatedVisibility(visible = visible && free && current != null, enter = if (soft) fadeIn(tween(280, delayMillis = 220)) else fadeIn(tween(200)), exit = fadeOut(tween(300)), modifier = modifier.nuvioCHdrDim(hdrDim)) {
+    val iconAlpha = 0.62f
+    AnimatedVisibility(visible = visible && free && current != null, enter = fadeIn(tween(280, delayMillis = 220)), exit = fadeOut(tween(300)), modifier = modifier.nuvioCHdrDim(hdrDim)) {
         val m = current ?: return@AnimatedVisibility
         Row(
             modifier = Modifier
-                .height(if (soft) 26.dp else 28.dp)
-                .background(Color.Black.copy(alpha = if (soft) 0.36f else 0.60f), RoundedCornerShape(50))
+                .height(26.dp)
+                .background(Color.Black.copy(alpha = 0.36f), RoundedCornerShape(50))
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             when (m.icon) {
-                NuvioCMessageSpot.Icon.NIGHT -> Icon(Icons.Filled.Bedtime, null, tint = Color.White.copy(alpha = if (soft) iconAlpha else 0.85f), modifier = Modifier.size(14.dp))
+                NuvioCMessageSpot.Icon.NIGHT -> Icon(Icons.Filled.Bedtime, null, tint = Color.White.copy(alpha = iconAlpha), modifier = Modifier.size(14.dp))
                 NuvioCMessageSpot.Icon.SYNCING -> {
                     val turn by rememberInfiniteTransition(label = "spotSync").animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "spotTurn")
                     Icon(Icons.Default.Sync, null, tint = Color(0xFFFFB74D).copy(alpha = iconAlpha), modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = -turn })
@@ -134,7 +133,7 @@ internal fun NuvioCMessageSpotView(free: Boolean, hdrDim: Boolean, modifier: Mod
                 NuvioCMessageSpot.Icon.OK -> Icon(Icons.Default.Check, null, tint = Color(0xFF66BB6A).copy(alpha = iconAlpha), modifier = Modifier.size(14.dp))
                 NuvioCMessageSpot.Icon.FAIL -> Icon(Icons.Default.PriorityHigh, null, tint = Color(0xFFEF7A7A).copy(alpha = iconAlpha), modifier = Modifier.size(14.dp))
             }
-            Text(m.text, style = TextStyle(fontSize = if (soft) 12.sp else 13.sp, lineHeight = 16.sp, fontWeight = if (soft) FontWeight.Normal else FontWeight.Medium), color = Color.White.copy(alpha = if (soft) 0.64f else 0.92f), maxLines = 1)
+            Text(m.text, style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal), color = Color.White.copy(alpha = 0.64f), maxLines = 1)
         }
     }
 }
@@ -147,7 +146,7 @@ internal object NuvioCPartyPillSpot99 {
 /** Top padding of the message spot: under the party pill (28 dp + 40 dp pill + 8 dp gap) only while it shows, else top centre. */
 @Composable
 internal fun nuvioCSpotTop99(): androidx.compose.ui.unit.Dp {
-    val under = com.nuvio.tv.NuvioCFeatures.PARTY_NAMES_99 && com.nuvio.tv.NuvioCFeatures.PARTY_PILL_89 && NuvioCPartyPillSpot99.shown
+    val under = com.nuvio.tv.NuvioCFeatures.PARTY_PILL_89 && NuvioCPartyPillSpot99.shown
     val top by androidx.compose.animation.core.animateDpAsState(if (under) 76.dp else 28.dp, tween(220), label = "spotTop99")
     return top
 }

@@ -11,14 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCRound120Rules
 import com.nuvio.tv.ui.util.nuvioCRuntimeMinutes
 import com.nuvio.tv.ui.util.nuvioCRuntimeText
 
 /** "2h 28m", of the episode or the film; null when unknown. */
 internal fun PlayerRuntimeController.nuvioCLength120(season: Int?, episode: Int?): String? {
-    if (!NuvioCFeatures.LOADING_SMALL_120) return null
     val minutes = if (season != null && episode != null) metaVideos.firstOrNull { it.season == season && it.episode == episode }?.runtime else nuvioCRuntimeMinutes(nuvioCMetaRuntime)
     return minutes?.takeIf { it > 0 }?.let(::nuvioCRuntimeText)
 }
@@ -41,7 +39,6 @@ internal object NuvioCSkippedNote120 {
 /** The ratings at three quarters: logos of 12 dp, numbers of 10.5 sp. */
 @Composable
 internal fun NuvioCSmallRatings120(content: @Composable () -> Unit) {
-    if (!NuvioCFeatures.LOADING_SMALL_120) return content()
     val now = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides remember(now) { Density(now.density * 0.75f, now.fontScale * (10.5f / 12f) / 0.75f) }, content = content)
 }

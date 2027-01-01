@@ -7,12 +7,10 @@ import com.nuvio.tv.core.nuvioc.NuvioCRound125Rules
 
 object NuvioCLiveNav {
     /** Read by [SPLIT], so it stands first. */
-    private val GRID0 = com.nuvio.tv.NuvioCFeatures.SPORTS_GRID_118 && com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114 &&
-        com.nuvio.tv.NuvioCFeatures.SPORTS_MATCH_131 && com.nuvio.tv.NuvioCFeatures.SPORTS_PARTS_125
     enum class Zone { HEAD, PICK, GROUPS, LIST, PANEL, DAYS, LIVE, LATER }
 
     /** The tabs, by their place from the left (round 126 LIVE_SPORTS_FIRST_126: Sports first). */
-    private val FIRST = if (com.nuvio.tv.NuvioCFeatures.LIVE_SPORTS_FIRST_126) 1 else 0
+    private val FIRST = 1
     val CHANNELS = FIRST
     val GUIDE = FIRST + 1
     val SPORTS = if (FIRST == 1) 0 else 2
@@ -22,29 +20,29 @@ object NuvioCLiveNav {
      * Round 132 LIVE_SPLIT_132: no tabs. Sports is a page of its own in the sidebar; Channels and Guide are one page, and [VIEW],
      * the first button of its top line, changes from one to the other with OK. Passing over the line changes nothing.
      */
-    val SPLIT = GRID0 && com.nuvio.tv.NuvioCFeatures.LIVE_SPLIT_132 && !com.nuvio.tv.NuvioCFeatures.LIVE_TABS_133
+    val SPLIT = false
     /** Round 133 LIVE_TABS_133: one page with the tabs Sports, Channels, Guide again; passing over them changes nothing, OK does. */
-    val OK_TABS = GRID0 && com.nuvio.tv.NuvioCFeatures.LIVE_TABS_133
+    val OK_TABS = true
     private const val LAST_TAB = 2
     const val VIEW = 2
     const val MULTI = 3 // round 116: a button beside Search, no longer a tab; opens on OK only
     const val SEARCH = 4
     const val HEADS = 5 // three tabs, Multiview, Search
     /** Round 116 LIVE_PLAYLISTS_116: the playlist button ([Zone.PICK]) stands over the groups. */
-    val PICKS = com.nuvio.tv.NuvioCFeatures.LIVE_PLAYLISTS_116 && com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114
+    val PICKS = true
     private const val AWAY_FROM = 3 // rows down when the tabs step aside
     /** Sports' day pills: round 114 LIVE_LOOK_114 today and the 14 days after it, else three. Then My teams and Hide scores. */
-    val DAY_PILLS = if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) 15 else 3
+    val DAY_PILLS = 15
     val MINE = DAY_PILLS
     /** Round 118 SPORTS_GRID_118: one Day button and one Filter button, then every game of the day in one grid ([Zone.LATER]). */
-    val GRID = com.nuvio.tv.NuvioCFeatures.SPORTS_GRID_118 && com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114
+    val GRID = true
     const val DAY = 0
     const val FILTER = 1
     val DAYS = if (GRID) 2 else DAY_PILLS + 2
     /** Games side by side. */
     /** Round 131 SPORTS_MATCH_131: Day and Filter stand in the line of the tabs, between them and Multiview. */
-    val MATCH = GRID && com.nuvio.tv.NuvioCFeatures.SPORTS_MATCH_131 && com.nuvio.tv.NuvioCFeatures.SPORTS_PARTS_125
-    val ACROSS = if (!GRID) 2 else if (MATCH) 4 else if (com.nuvio.tv.NuvioCFeatures.SPORTS_CARDS_119) 3 else 4
+    val MATCH = GRID
+    val ACROSS = if (!GRID) 2 else if (MATCH) 4 else 3
 
     data class Pos(
         val tab: Int = CHANNELS, val zone: Zone = Zone.LIST, val head: Int = tab, val group: Int = 0, val row: Int = 0,
@@ -162,9 +160,9 @@ object NuvioCLiveNav {
     /** Into the page from the tabs: back to the exact row that was left. */
     fun enter(p: Pos, page: Page): Pos = when (p.tab) {
         // round 125 LIVE_TABS_125: from the tab to the group being shown, not into the middle of its channels
-        CHANNELS -> p.copy(zone = if (page.rows > 0 && !(com.nuvio.tv.NuvioCFeatures.LIVE_TABS_125 && p.zone == Zone.HEAD)) Zone.LIST else Zone.GROUPS)
+        CHANNELS -> p.copy(zone = if (page.rows > 0 && !(p.zone == Zone.HEAD)) Zone.LIST else Zone.GROUPS)
         GUIDE -> p.copy(zone = if (page.rows > 0) Zone.LIST else Zone.PANEL)
-        else -> below(if (com.nuvio.tv.NuvioCFeatures.LIVE_TABS_125 && p.zone == Zone.HEAD) p.copy(live = 0, later = 0) else p, page).let { if (it.zone == p.zone) p.copy(zone = Zone.DAYS) else it }
+        else -> below(if (p.zone == Zone.HEAD) p.copy(live = 0, later = 0) else p, page).let { if (it.zone == p.zone) p.copy(zone = Zone.DAYS) else it }
     }
 
     /** Opens a tab; the Guide starts at now. */
@@ -174,7 +172,7 @@ object NuvioCLiveNav {
     }
 
     private fun guide(p: Pos, page: Page, dx: Int, dy: Int, held: Boolean): Pos {
-        if (dy < 0 && p.row == 0) return if (held) p else if (com.nuvio.tv.NuvioCFeatures.LIVE_GUIDE_DAY_129) p.copy(zone = Zone.DAYS, pill = 0) else up(p)
+        if (dy < 0 && p.row == 0) return if (held) p else p.copy(zone = Zone.DAYS, pill = 0)
         if (dy != 0) return p.copy(row = (p.row + dy).coerceIn(0, maxOf(0, page.rows - 1)))
         val floor = NuvioCLiveRules.floor(page.now)
         val t = NuvioCLiveRules.step(page.programs(p.row), p.time, dx > 0, page.now, floor)

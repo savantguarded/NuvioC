@@ -9,7 +9,6 @@ package com.nuvio.tv.ui.screens.activity
 import com.nuvio.tv.ui.components.nuvioCHeadFade124
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +29,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
@@ -70,7 +68,6 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.ui.components.nuvioCGlow119
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.core.calendar.CalendarWatchTarget
 import com.nuvio.tv.core.nuvioc.NuvioCActivityDay
@@ -192,7 +189,7 @@ fun NuvioCActivityScreen(
                     }
                     NuvioCActivityPhase.READY -> ActivityListView(
                         viewModel = viewModel, ui = ui, art = art, focused = focused, formats = formats, performance = performance,
-                        onOpen = open, onOptions = { if (NuvioCFeatures.ACTIVITY_REMOVE) options = it else open(it) },
+                        onOpen = open, onOptions = { options = it },
                         onWatch = go
                     )
                 }
@@ -413,7 +410,7 @@ private fun ActivityListView(
         // while you scroll no longer pulls focus back onto the row or scrolls. Only a month jump, a filter change,
         // Undo / Hide or the focused row vanishing (Remove) place it again.
         val focusedStillThere = viewModel.lastFocusedKey?.let { k -> items.any { it.key == k } } ?: true
-        if (NuvioCFeatures.ACTIVITY_SMOOTH_84C && placedFor == ui.topMonth && placedFilter == ui.filter && !undoShown && targetKey != null && focusedStillThere) return@LaunchedEffect
+        if (placedFor == ui.topMonth && placedFilter == ui.filter && !undoShown && targetKey != null && focusedStillThere) return@LaunchedEffect
         undoShown = false
         val index = items.indexOfFirst { it.key == wanted }
         withFrameNanos { }
@@ -426,13 +423,13 @@ private fun ActivityListView(
     // Older months load as the list nears its end.
     LaunchedEffect(listState, items.size) {
         // round 84b ACTIVITY_PREFETCH_84B: asked well before the end, so the next month is there before you reach it
-        val ahead = if (NuvioCFeatures.ACTIVITY_PREFETCH_84B) NuvioCActivityRules.OLDER_AHEAD_84B else 6
+        val ahead = NuvioCActivityRules.OLDER_AHEAD_84B
         snapshotFlow { (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= items.size - ahead }
             .distinctUntilChanged()
             .collect { near -> if (near) viewModel.loadOlder() }
     }
     // round 84b: the art (and its stills) of the rows just below the screen is fetched before they scroll in
-    if (NuvioCFeatures.ACTIVITY_PREFETCH_84B) LaunchedEffect(listState, items) {
+    LaunchedEffect(listState, items) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .distinctUntilChanged()
             .collect { last ->
@@ -544,7 +541,7 @@ private fun ActivityDayHeading(day: NuvioCActivityDay, today: LocalDate, formats
         today.minusDays(1) -> stringResource(R.string.nuvio_c_activity_yesterday) to formats.shortDate(day.date)
         else -> (if (day.date.year != today.year) formats.yearDate(day.date) else formats.longDate(day.date)) to null
     }
-    val total = if (NuvioCFeatures.ACTIVITY_LIST_84B) {
+    val total = run {
         // round 84b: "1 film, 2 episodes · 3h 23m" instead of "3 · 3h 23m"
         val (films, eps) = NuvioCActivityRules.dayKinds(day)
         val parts = listOfNotNull(
@@ -552,11 +549,7 @@ private fun ActivityDayHeading(day: NuvioCActivityDay, today: LocalDate, formats
             pluralStringResource(R.plurals.nuvio_c_activity_episodes, eps, eps).takeIf { eps > 0 }
         )
         stringResource(R.string.nuvio_c_activity_day_total, parts.joinToString(", "), NuvioCActivityRules.duration(day.minutes))
-    } else stringResource(
-        R.string.nuvio_c_activity_day_total,
-        day.count.toString(),
-        NuvioCActivityRules.duration(day.minutes)
-    )
+    }
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = NuvioTheme.spacing.xs, end = NuvioTheme.spacing.sm, top = NuvioTheme.spacing.md, bottom = NuvioTheme.spacing.xxs),
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
@@ -619,7 +612,7 @@ private fun ActivityRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // times on the left: finish time, then "from" the start when this TV played it
-            Column(Modifier.width(if (NuvioCFeatures.ACTIVITY_LIST_84B) TIME_COLUMN_84B else TIME_COLUMN)) {
+            Column(Modifier.width(TIME_COLUMN_84B)) {
                 Text(formats.time(localTime(entry.atMs, zone)), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 entry.startMs?.let {
                     Text(stringResource(R.string.nuvio_c_activity_from, formats.time(localTime(it, zone))), style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -701,123 +694,8 @@ private fun ActivitySideCard(
     modifier: Modifier
 ) {
     val e = entry ?: return
-    if (NuvioCFeatures.ACTIVITY_CARD_84B) {
-        ActivitySideCard84b(e, art, logo, next, today, zone, formats, performance, onWatch, onOpen, buttonsRequester, modifier)
-        return
-    }
-    val shape = RoundedCornerShape(NuvioTheme.radii.md)
-    val scroll = remember(e.key) { ScrollState(0) }
-    Box(modifier.clip(shape).background(NuvioTheme.colors.BackgroundCard)) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-            Box(Modifier.fillMaxWidth().height(calendarMetrics().panelArtHeight)) {
-                CalendarArtImage(
-                    url = tmdbImage(art?.still, "w780"),
-                    alternate = tmdbImage(art?.backdrop, "w780") ?: e.backdrop,
-                    fallback = e.poster,
-                    alignment = Alignment.TopCenter,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(Modifier.fillMaxSize().background(calendarArtScrim()))
-                CalendarLogo(
-                    logo = e.logo, name = e.title, height = 36.dp, maxWidth = 220.dp,
-                    textStyle = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(NuvioTheme.spacing.md)
-                )
-                e.progress?.let { p ->
-                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.Black.copy(alpha = 0.55f)))
-                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p.coerceIn(0.02f, 1f)).height(3.dp).background(NuvioTheme.colors.Secondary))
-                }
-            }
-            Column(
-                Modifier.fillMaxWidth().padding(NuvioTheme.spacing.sidePanel.inner),
-                verticalArrangement = Arrangement.spacedBy(NuvioCCalendar68.lineGap)
-            ) {
-                val date = Instant.ofEpochMilli(e.atMs).atZone(zone).toLocalDate()
-                val day = when (date) {
-                    today -> stringResource(R.string.nuvio_c_activity_today)
-                    today.minusDays(1) -> stringResource(R.string.nuvio_c_activity_yesterday)
-                    else -> if (date.year != today.year) formats.yearDate(date) else formats.longDate(date)
-                }
-                val time = formats.time(localTime(e.atMs, zone))
-                Text(
-                    text = stringResource(if (e.finished) R.string.nuvio_c_activity_watched_when else R.string.nuvio_c_activity_stopped_when, day, time).uppercase(),
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = NuvioCCalendar68.whenSize),
-                    color = NuvioTheme.colors.Secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val code = if (!e.isFilm && e.season != null && e.episode != null) stringResource(R.string.calendar_episode_code, e.season, e.episode) else null
-                val epTitle = e.episodeTitle ?: art?.episodeTitle
-                val title = when {
-                    code != null && epTitle != null -> stringResource(R.string.calendar_line_join, code, epTitle)
-                    code != null -> code
-                    else -> e.title
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = NuvioCCalendar68.titleSize, fontWeight = FontWeight.SemiBold),
-                    color = NuvioTheme.colors.TextPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val where = when {
-                    e.startMs != null -> stringResource(R.string.nuvio_c_activity_played_range, formats.time(localTime(e.startMs, zone)), time)
-                    e.source == NuvioCActivitySource.TRAKT -> stringResource(R.string.nuvio_c_activity_from_trakt)
-                    e.source == NuvioCActivitySource.TRACKER -> stringResource(R.string.nuvio_c_activity_from_tracker)
-                    e.source == NuvioCActivitySource.NUVIO -> stringResource(R.string.nuvio_c_activity_from_nuvio)
-                    else -> null
-                }
-                // round 84c ACTIVITY_INFO_SPLIT_84C: a play on this TV gets its own "From 5:35 PM on this TV" line below
-                val split = NuvioCFeatures.ACTIVITY_INFO_SPLIT_84C && e.startMs != null
-                val meta = listOfNotNull(
-                    e.title.takeIf { !e.isFilm },
-                    art?.year.takeIf { e.isFilm },
-                    (art?.runtimeMin ?: e.runtimeMin)?.let { NuvioCActivityRules.duration(it) },
-                    where.takeIf { !split }
-                )
-                if (meta.isNotEmpty()) {
-                    Text(
-                        text = meta.joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = NuvioCCalendar68.metaSize),
-                        color = NuvioTheme.colors.TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                art?.synopsis?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = NuvioCCalendar68.synopsisSize),
-                        color = NuvioTheme.colors.TextSecondary,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(Modifier.height(NuvioCCalendar68.aboveButtons - NuvioCCalendar68.lineGap))
-                Box(Modifier.nuvioCFocusRoomInView()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                        when {
-                            !e.finished -> CalendarPanelAction(
-                                stringResource(R.string.nuvio_c_activity_resume, NuvioCActivityRules.duration(((e.positionMs ?: 0L) / 60_000L).toInt())),
-                                Icons.Default.PlayArrow, performance, buttonsRequester
-                            ) { onWatch(e, e.season, e.episode, false) }
-                            next != null -> CalendarPanelAction(
-                                stringResource(R.string.nuvio_c_activity_next, stringResource(R.string.calendar_episode_code, next.first, next.second)),
-                                Icons.Default.PlayArrow, performance, buttonsRequester
-                            ) { onWatch(e, next.first, next.second, false) }
-                            else -> CalendarPanelAction(
-                                stringResource(R.string.nuvio_c_activity_play_again), Icons.Default.PlayArrow, performance, buttonsRequester
-                            ) { onWatch(e, e.season, e.episode, true) }
-                        }
-                        CalendarPanelAction(
-                            stringResource(if (e.isFilm) R.string.nuvio_c_activity_open_film else R.string.nuvio_c_activity_open_show),
-                            null, performance
-                        ) { onOpen(e) }
-                    }
-                }
-            }
-        }
-    }
+    ActivitySideCard84b(e, art, logo, next, today, zone, formats, performance, onWatch, onOpen, buttonsRequester, modifier)
+    return
 }
 
 /**
@@ -861,28 +739,20 @@ private fun ActivitySideCard84b(
                     picked = latest?.takeIf { it.isNotBlank() } ?: e.logo
                     decided = true
                     // round 93: a clearlogo that lands after the wait replaces the text title (fades in below)
-                    if (NuvioCFeatures.ACTIVITY_LATE_LOGO_93 && picked.isNullOrBlank()) {
+                    if (picked.isNullOrBlank()) {
                         snapshotFlow { latest }.first { !it.isNullOrBlank() }?.let { picked = it }
                     }
                 }
                 if (decided) {
-                    if (NuvioCFeatures.ACTIVITY_LATE_LOGO_93) {
-                        androidx.compose.animation.Crossfade(
-                            targetState = picked,
-                            animationSpec = androidx.compose.animation.core.tween(220),
-                            modifier = Modifier.align(Alignment.BottomStart).padding(NuvioTheme.spacing.md),
-                            label = "activityLateLogo"
-                        ) { shown ->
-                            CalendarLogo(
-                                logo = shown, name = e.title, height = 36.dp, maxWidth = 220.dp,
-                                textStyle = MaterialTheme.typography.headlineSmall
-                            )
-                        }
-                    } else {
+                    androidx.compose.animation.Crossfade(
+                        targetState = picked,
+                        animationSpec = androidx.compose.animation.core.tween(220),
+                        modifier = Modifier.align(Alignment.BottomStart).padding(NuvioTheme.spacing.md),
+                        label = "activityLateLogo"
+                    ) { shown ->
                         CalendarLogo(
-                            logo = picked, name = e.title, height = 36.dp, maxWidth = 220.dp,
-                            textStyle = MaterialTheme.typography.headlineSmall,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(NuvioTheme.spacing.md)
+                            logo = shown, name = e.title, height = 36.dp, maxWidth = 220.dp,
+                            textStyle = MaterialTheme.typography.headlineSmall
                         )
                     }
                 }
@@ -936,7 +806,7 @@ private fun ActivitySideCard84b(
                     else -> null
                 }
                 // round 84c ACTIVITY_INFO_SPLIT_84C: a play on this TV gets its own "From 5:35 PM on this TV" line below
-                val split = NuvioCFeatures.ACTIVITY_INFO_SPLIT_84C && e.startMs != null
+                val split = e.startMs != null
                 val meta = listOfNotNull(
                     e.title.takeIf { !e.isFilm },
                     art?.year.takeIf { e.isFilm },

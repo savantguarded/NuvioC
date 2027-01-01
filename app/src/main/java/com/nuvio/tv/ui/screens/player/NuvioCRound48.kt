@@ -39,7 +39,7 @@ import com.nuvio.tv.R
 /** Focused Next button label: "Next · S1 E5" (round 48b: no episode name). */
 @Composable
 internal fun nuvioCNextLabel(next: NextEpisodeInfo?, fallback: String): String {
-    if (!NuvioCFeatures.OSD_NEXT_LABEL || next == null) return fallback
+    if (next == null) return fallback
     return stringResource(R.string.nuvio_c_next_label, next.season, next.episode)
 }
 

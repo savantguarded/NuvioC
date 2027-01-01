@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import com.nuvio.tv.NuvioCFeatures
 import kotlinx.coroutines.delay
 
 object NuvioCSidebarSettle {
@@ -48,10 +47,6 @@ object NuvioCSidebarSettle {
 
 @Composable
 fun NuvioCSidebarSettleGate(content: @Composable () -> Unit) {
-    if (!NuvioCFeatures.SIDEBAR_PAGE_SMOOTH) {
-        content()
-        return
-    }
     val waitMs = remember { NuvioCSidebarSettle.remainingWaitMs() }
     var ready by remember { mutableStateOf(waitMs == 0L) }
     val alpha = remember { Animatable(if (waitMs == 0L) 1f else 0f) }

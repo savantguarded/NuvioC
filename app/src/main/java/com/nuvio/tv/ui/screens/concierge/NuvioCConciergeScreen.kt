@@ -72,7 +72,6 @@ import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.ui.components.nuvioCHomeMargin
 import com.nuvio.tv.ui.components.nuvioCPageTitleSpacing107
 import com.nuvio.tv.ui.screens.detail.NuvioCRateTitle118
-import com.nuvio.tv.ui.screens.detail.NuvioCStarBar
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import com.nuvio.tv.ui.screens.home.nuvioCRoleName
 import com.nuvio.tv.ui.theme.NuvioTheme
@@ -100,12 +99,9 @@ fun NuvioCConciergeScreen(
             NuvioCConciergeStage.LOADING -> Waiting(ui.progress)
             NuvioCConciergeStage.FAILED -> Failed(viewModel::retry)
             NuvioCConciergeStage.FIRST_VISIT -> if (ui.known.isEmpty()) Waiting(1f) else FirstVisit(ui.known, viewModel::startFrom)
-            NuvioCConciergeStage.READY -> if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_BUILDING_129 && ui.filling && ui.front == null && ui.lines.isEmpty()) Waiting(viewModel.made.collectAsState().value) // [fork] round 129: never an empty page
-            else if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_FRONT_112) NuvioCConciergePage112(viewModel, ui, onOpen = { line, card -> // [fork] round 112
+            NuvioCConciergeStage.READY -> if (ui.filling && ui.front == null && ui.lines.isEmpty()) Waiting(viewModel.made.collectAsState().value) // [fork] round 129: never an empty page
+            else NuvioCConciergePage112(viewModel, ui, onOpen = { line, card -> // [fork] round 112
                 if (line?.rate == true) rating = card.fact else { viewModel.onAway(); onOpenTitle(card.fact.id, card.fact.type) }
-            }, onHold = { why = it })
-            else NuvioCConciergeRows110(viewModel, ui.lines, onOpen = { line, card ->
-                if (line.rate) rating = card.fact else { viewModel.onAway(); onOpenTitle(card.fact.id, card.fact.type) }
             }, onHold = { why = it })
         }
         ui.message?.let { text ->
@@ -124,8 +120,7 @@ fun NuvioCConciergeScreen(
         )
     }
     rating?.let { f ->
-        if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_RATE_118) NuvioCRateTitle118(f, onDismiss = { rating = null }, onRated = { score -> rating = null; viewModel.rated(f, score) }, onNoTracker = { score -> rating = null; viewModel.rate(f, score) })
-        else RateDialog(f, onDismiss = { rating = null }) { score -> rating = null; viewModel.rate(f, score) }
+        NuvioCRateTitle118(f, onDismiss = { rating = null }, onRated = { score -> rating = null; viewModel.rated(f, score) }, onNoTracker = { score -> rating = null; viewModel.rate(f, score) })
     }
 }
 
@@ -180,17 +175,6 @@ private fun DialogButton(label: String, modifier: Modifier = Modifier, onClick: 
         onClick = onClick, modifier = modifier.fillMaxWidth(),
         colors = ButtonDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, contentColor = NuvioTheme.colors.TextPrimary)
     ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-}
-
-@Composable
-private fun RateDialog(f: Fact, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
-    val first = remember { FocusRequester() }
-    var score by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(Unit) { first.requestFocusAfterFrames() }
-    NuvioDialog(onDismiss = onDismiss, title = f.name, subtitle = stringResource(R.string.nuvio_c_concierge_rate_sub), width = 480.dp, contentSpacing = NuvioTheme.spacing.md) {
-        NuvioCStarBar(score = score, cursorStart = 5, enabled = true, onPick = { score = it }, modifier = Modifier.focusRequester(first))
-        DialogButton(stringResource(R.string.nuvio_c_concierge_save)) { score?.let(onSave) }
-    }
 }
 
 // ---- before there are picks --------------------------------------------------------------------------------

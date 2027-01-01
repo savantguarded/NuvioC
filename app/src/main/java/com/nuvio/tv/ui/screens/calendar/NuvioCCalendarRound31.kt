@@ -57,4 +57,4 @@ internal fun nuvioCMonthMoveInside(
 // ---- calendar_back_leaves ----
 
 /** Whether Back on a card jumps to the view buttons (off while Back leaves the page). */
-internal val nuvioCBackToTabs: Boolean get() = !NuvioCFeatures.CALENDAR_BACK_LEAVES
+internal val nuvioCBackToTabs: Boolean get() = false

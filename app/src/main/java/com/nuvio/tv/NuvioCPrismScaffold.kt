@@ -18,7 +18,6 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,9 +25,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.focusGroup
@@ -328,13 +324,12 @@ internal fun NuvioCPrismScaffold(
             returnToMenu()
         }
     }
-    val margin106 = com.nuvio.tv.NuvioCFeatures.PILL_MARGIN_106 && com.nuvio.tv.NuvioCFeatures.PRISM_GLASS_DRAW_105 // [fork] round 106: the icon in the side margin
-    val canShowCompactPill = !sidebarCollapsed && (margin106 || selectedDrawerRoute != Screen.Search.route) // round 106: the margin is free on Search too
+    val canShowCompactPill = !sidebarCollapsed // round 106: the margin is free on Search too
     var lastVisibleMenuState by remember { mutableStateOf(PrismMenuState.Pill) }
     val target = when {
         showProfilePicker && showSidebar -> PrismMenuState.Pill
         isSidebarExpanded && showSidebar -> PrismMenuState.Expanded
-        showSidebar && canShowCompactPill -> if (margin106 || showFloatingPillAsCircle) PrismMenuState.Circle else PrismMenuState.Pill
+        showSidebar && canShowCompactPill -> PrismMenuState.Circle
         lastVisibleMenuState == PrismMenuState.Expanded -> PrismMenuState.HiddenAfterExpanded
         else -> PrismMenuState.Hidden
     }
@@ -370,7 +365,7 @@ internal fun NuvioCPrismScaffold(
     val circleProgress by transition.animateFloat(
         transitionSpec = { prismMorphSpring(25f, 185f, .005f) },
         label = "compactCircle"
-    ) { if (it == PrismMenuState.Circle || (margin106 && canShowCompactPill && it != PrismMenuState.Pill)) 1f else 0f } // round 106: open and closed share the margin geometry, so the glass grows in one straight move
+    ) { if (it == PrismMenuState.Circle || (canShowCompactPill && it != PrismMenuState.Pill)) 1f else 0f } // round 106: open and closed share the margin geometry, so the glass grows in one straight move
     // The compact title has an additional independent ease-out envelope.
     // This is separate from the spring opacity of the entire compact content.
     val compactFade by animateFloatAsState(
@@ -390,15 +385,14 @@ internal fun NuvioCPrismScaffold(
         )
     // [fork] round 102 PRISM_BLUR_OPEN_ONLY_102: blur only while the menu or picker is open or moving.
     val menuOpenOrMoving by remember { derivedStateOf { sidebarExpandProgress > 0.001f } }
-    val blurWanted = !com.nuvio.tv.NuvioCFeatures.PRISM_BLUR_OPEN_ONLY_102 ||
-        target == PrismMenuState.Expanded || menuOpenOrMoving || pickerAnimating || profileOverlayOwnsFocus
+    val blurWanted = target == PrismMenuState.Expanded || menuOpenOrMoving || pickerAnimating || profileOverlayOwnsFocus
     val gpuMaterialActive = modernSidebarBlurEnabled && supportsModernSidebarBlur && showSidebar && !profilePinVisible &&
         (surfaceVisible || pickerAnimating) && blurWanted
     val translucentFallback = !(modernSidebarBlurEnabled && supportsModernSidebarBlur) || !gpuMaterialActive // [fork] owner: see-through grey whenever GPU blur is off (round 102: and behind the closed pill)
     val gpuMaterial = rememberSidebarGpuMaterial(
         active = gpuMaterialActive,
         radiusPx = with(density) { (DEFAULT_SIDEBAR_BLUR_RADIUS * glassUnit).dp.toPx() },
-        lite = com.nuvio.tv.NuvioCFeatures.PRISM_BLUR_LITE_102
+        lite = true
     )
 
     // Keep the content draw modifier instance stable through menu animation frames.
@@ -574,12 +568,11 @@ internal fun NuvioCPrismScaffold(
         if (surfaceVisible) {
             // [fork] round 105 PRISM_GLASS_DRAW_105: with it on nothing here reads a running animation while composing
             // (the values below stay at rest); the glass reads them in layout and draw through `glass105`.
-            val live105 = com.nuvio.tv.NuvioCFeatures.PRISM_GLASS_DRAW_105
-            val progress = if (live105) 0f else sidebarExpandProgress.coerceIn(0f, 1f)
-            val compactOpacity = if (live105) 1f else pillOpacity.coerceIn(0f, 1f)
-            val materialOpacity = if (live105) 1f else backgroundOpacity.coerceIn(0f, 1f)
-            val visualScale = if (live105) 1f else 0.8f + 0.2f * pillScaleProgress.coerceIn(0f, 1f)
-            val legacyCircle = if (live105) 0f else circleProgress
+            val progress = 0f
+            val compactOpacity = 1f
+            val materialOpacity = 1f
+            val visualScale = 1f
+            val legacyCircle = 0f
             val navigationHeight = (82f + PRISM_LIST_GAP_110 + PRISM_ROW_110 * drawerItems.size +
                 10f * (drawerItems.size - 1).coerceAtLeast(0) + 19f).coerceAtMost(1010f)
             val expandedHeight = navigationHeight
@@ -595,61 +588,38 @@ internal fun NuvioCPrismScaffold(
                     expand = { sidebarExpandProgress }, pill = { pillOpacity }, circle = { circleProgress },
                     material = { backgroundOpacity }, scaleProgress = { pillScaleProgress },
                     pillWidth = compactWidth, expandedHeight = expandedHeight, unit = glassUnit,
-                    margin = { if (margin106) circleProgress else 0f }
+                    margin = { circleProgress }
                 )
             }
             val panelNeeded105 by remember { derivedStateOf { sidebarExpandProgress > 0.005f } }
             val pillOffset = PRISM_PILL_INSET - insetUnits
             // [fork] round 102 PRISM_LIGHT_FRAMES_102: stable providers so the menu rows skip
             // recomposition and only move in layout / draw while the glass morphs.
-            val panelProgressState = rememberUpdatedState(if (live105) 0f else sidebarExpandProgress)
+            val panelProgressState = rememberUpdatedState(0f)
             val panelScaleState = rememberUpdatedState((glassWidth.value / (358f * glassUnit)).coerceIn(0.1f, 1f))
             val panelOffsetState = rememberUpdatedState(listOffset)
-            val panelProgressProvider: () -> Float = if (live105) remember(glass105) { { glass105.progress() } } else if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelProgressState.value } } else { { panelProgressState.value } }
-            val panelScaleProvider: () -> Float = if (live105) remember(glass105) { { (glass105.width() / 358f).coerceIn(0.1f, 1f) } } else if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelScaleState.value } } else { { panelScaleState.value } }
+            val panelProgressProvider: () -> Float = remember(glass105) { { glass105.progress() } }
+            val panelScaleProvider: () -> Float = remember(glass105) { { (glass105.width() / 358f).coerceIn(0.1f, 1f) } }
             val panelOffsetYProvider: () -> Float = remember(glass105) { { 35f - glass105.insetY() } } // [fork] round 106
-            val panelOffsetProvider: () -> Float = if (live105) remember(glass105) { { 35f - glass105.inset() } } else if (com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102) remember { { panelOffsetState.value } } else { { panelOffsetState.value } }
+            val panelOffsetProvider: () -> Float = remember(glass105) { { 35f - glass105.inset() } }
 
-            if (live105) {
-                if (!profilePinVisible && !margin106) PrismChevron105(glass105)
-            } else if (!profilePinVisible) {
-                PrismPillChevron(
-                    referenceScale = glassUnit,
-                    pillOpacity = compactOpacity,
-                    expansionProgress = progress,
-                    circleProgress = circleProgress
-                )
-            }
 
             // Material alpha is independent of the content alpha. Scale the material
             // around its own center; keep list and title in reference coordinates.
             run {
                 Box(
-                    modifier = if (live105) Modifier.align(Alignment.TopStart).prismGlassBounds105(glass105)
-                    else Modifier.align(Alignment.TopStart)
-                        .padding(start = inset, top = inset)
-                        .width(glassWidth).height(glassHeight)
+                    modifier = Modifier.align(Alignment.TopStart).prismGlassBounds105(glass105)
                 ) {
-                    if (live105) PrismGlassSurface105(
+                    PrismGlassSurface105(
                         glass = glass105,
                         restingExpanded = target == PrismMenuState.Expanded,
                         material = gpuMaterial,
                         translucentFallback = translucentFallback,
-                        shadow = !transition.isRunning && !(margin106 && target == PrismMenuState.Circle), // round 106: no shadow under the small icon
+                        shadow = !transition.isRunning && !(target == PrismMenuState.Circle), // round 106: no shadow under the small icon
                         modifier = Modifier.fillMaxSize()
-                    ) else
-                    PrismMorphSurface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = glassShape,
-                        referenceScale = glassUnit,
-                        opacity = materialOpacity,
-                        scale = visualScale,
-                        material = gpuMaterial,
-                        translucentFallback = translucentFallback,
-                        shadow = !(com.nuvio.tv.NuvioCFeatures.PRISM_LIGHT_FRAMES_102 && transition.isRunning) // [fork] round 102
                     )
                     Box(
-                        modifier = Modifier.fillMaxSize().then(if (live105) Modifier.prismGlassClip105(glass105) else Modifier.clip(glassShape))
+                        modifier = Modifier.fillMaxSize().then(Modifier.prismGlassClip105(glass105))
                     .selectableGroup()
                     .onFocusChanged { sidebarHasFocus = it.hasFocus }
                     .focusGroup()
@@ -705,7 +675,7 @@ internal fun NuvioCPrismScaffold(
                         }
                     }
                     ) {
-                    if (isSidebarExpanded || openingProfiles || (if (live105) panelNeeded105 else progress > 0.005f) || (pendingContentFocusTransfer && !profileOverlayOwnsFocus)) {
+                    if (isSidebarExpanded || openingProfiles || panelNeeded105 || (pendingContentFocusTransfer && !profileOverlayOwnsFocus)) {
                     Box(Modifier.fillMaxSize()) {
                     NuvioCPrismPanel(
                         drawerItems = drawerItems,
@@ -714,7 +684,7 @@ internal fun NuvioCPrismScaffold(
                         sidebarExpandProgress = panelProgressProvider,
                         listScale = panelScaleProvider,
                         listOffset = panelOffsetProvider,
-                        listOffsetY = if (margin106) panelOffsetYProvider else panelOffsetProvider, // [fork] round 106
+                        listOffsetY = panelOffsetYProvider, // [fork] round 106
                         referenceScale = glassUnit,
                         drawerItemFocusRequesters = drawerItemFocusRequesters,
                         profileHeaderFocusRequester = profileHeaderFocusRequester,
@@ -754,7 +724,7 @@ internal fun NuvioCPrismScaffold(
                     }
                     // Keep the compact title in the same composition slot while
                     // it fades, but never enable a hit target during handoff.
-                    if (margin106) PrismMarginIcon106( // [fork] round 106
+                    PrismMarginIcon106( // [fork] round 106
                         glass = glass105,
                         item = selectedDrawerItem,
                         interactive = target.isCompact && !transition.isRunning &&
@@ -764,7 +734,7 @@ internal fun NuvioCPrismScaffold(
                             openSidebar()
                         }
                     )
-                    if (live105 && (!margin106 || target == PrismMenuState.Pill || profileGridAnimationActive)) PrismCompact105(
+                    if (target == PrismMenuState.Pill || profileGridAnimationActive) PrismCompact105(
                         glass = glass105,
                         item = compactItem,
                         contentFade = { compactFade },
@@ -775,25 +745,7 @@ internal fun NuvioCPrismScaffold(
                             showProfilePicker = false
                             openSidebar()
                         }
-                    ) else if (!live105) PrismCompactContent(
-                            item = compactItem,
-                            referenceScale = glassUnit,
-                            opacity = compactOpacity,
-                            contentFade = compactFade,
-                            circleProgress = circleProgress,
-                            scale = visualScale,
-                            pivotX = if (isRtl) 1f else 0f,
-                            pivotY = (glassHeight.value / (PRISM_COMPACT_HEIGHT * glassUnit) * 0.5f).coerceAtLeast(0f),
-                            modifier = Modifier.align(Alignment.TopStart)
-                                .offset(x = (pillOffset * glassUnit).dp, y = (pillOffset * glassUnit).dp)
-                                .requiredWidth((indicatorWidth * glassUnit).dp),
-                            interactive = target.isCompact && !transition.isRunning &&
-                                !pendingContentFocusTransfer && !profileOverlayOwnsFocus && !pickerAnimating,
-                            onExpand = {
-                                showProfilePicker = false
-                                openSidebar()
-                            }
-                        )
+                    ) 
                     }
                 }
             }

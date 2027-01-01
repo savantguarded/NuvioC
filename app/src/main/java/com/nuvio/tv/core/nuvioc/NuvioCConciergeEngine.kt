@@ -340,7 +340,7 @@ object NuvioCConciergeEngine {
         val adventure: Adventure = Adventure.BALANCED
     )
 
-    private val P110 get() = NuvioCFeatures.CONCIERGE_PICKS_110
+    private val P110 get() = true
 
     /** Loved by the few who have seen it. */
     fun isGem(f: Fact): Boolean = if (P110) f.votes in (if (f.show) 60..300 else 150..900) && f.vote >= (if (f.show) 7.5 else 7.0)

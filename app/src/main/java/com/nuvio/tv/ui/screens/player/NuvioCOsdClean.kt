@@ -152,25 +152,13 @@ internal fun NuvioCOsdPill(
     ) {
         val compact = true // round 47 compact pills (the round 46 sizes were removed 2026-11-20)
         // [fork] round 57 `CLEAN_PILL_TEXT_ONLY`: no icon, the label centred in a pill at least 88 dp wide
-        if (NuvioCFeatures.CLEAN_PILL_TEXT_ONLY) {
-            Box(
-                Modifier.widthIn(min = if (NuvioCFeatures.CLEAN_PILLS_NARROW) 74.dp else 80.dp).padding(horizontal = if (NuvioCFeatures.CLEAN_PILLS_NARROW) 13.dp else 16.dp).fillMaxHeight(), // [fork] round 66
-                contentAlignment = Alignment.Center
-            ) {
-                Text(count125.let { if (it > 0) "$label  $it" else label }, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 16.sp), fontWeight = FontWeight.Medium, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
-            return@Surface
-        }
-        Row(
-            Modifier.padding(start = (if (NuvioCFeatures.CLEAN_PILL_HEIGHT_MATCH) 12.dp else if (compact) 10.dp else 11.dp) - (if (NuvioCFeatures.CLEAN_PILLS_NARROW) 3.dp else 0.dp), end = (if (NuvioCFeatures.CLEAN_PILL_HEIGHT_MATCH) 14.dp else if (compact) 12.dp else 14.dp) - (if (NuvioCFeatures.CLEAN_PILLS_NARROW) 3.dp else 0.dp)).fillMaxHeight(), // [fork] round 66 clean_pills_narrow
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
+        Box(
+            Modifier.widthIn(min = 74.dp).padding(horizontal = 13.dp).fillMaxHeight(), // [fork] round 66
+            contentAlignment = Alignment.Center
         ) {
-            val iconSize = if (NuvioCFeatures.CLEAN_PILL_HEIGHT_MATCH) 18.dp else if (compact && !NuvioCFeatures.CLEAN_ICONS) 15.dp else 17.dp // [fork] round 49: 17 dp with the new icons
-            if (iconPainter != null) Icon(iconPainter, contentDescription = null, modifier = Modifier.size(iconSize))
-            else Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize))
-            Text(label, style = if (compact && !NuvioCFeatures.CLEAN_PILL_HEIGHT_MATCH) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(count125.let { if (it > 0) "$label  $it" else label }, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 16.sp), fontWeight = FontWeight.Medium, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
+        return@Surface
     }
 }
 

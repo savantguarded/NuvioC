@@ -124,8 +124,7 @@ class NuvioCRatingService @Inject constructor(
         val trakt = runCatching { traktAuth.hasRequiredCredentials() && !traktAuth.getCurrentAuthState().accessToken.isNullOrBlank() }
             .getOrDefault(false)
         if (trakt) add(NuvioCTracker.TRAKT)
-        if (com.nuvio.tv.NuvioCFeatures.RATING_SIMKL &&
-            runCatching { !simklAuth.authorization()?.accessToken.isNullOrBlank() }.getOrDefault(false)
+        if (runCatching { !simklAuth.authorization()?.accessToken.isNullOrBlank() }.getOrDefault(false)
         ) add(NuvioCTracker.SIMKL)
         if (runCatching { mdbAuth.authorization() != null }.getOrDefault(false)) add(NuvioCTracker.MDBLIST)
     }
@@ -188,8 +187,8 @@ class NuvioCRatingService @Inject constructor(
         val moviesAt = root["movies"]?.jsonObject?.get("rated_at")?.jsonPrimitive?.contentOrNull
         val showsAt = root["shows"]?.jsonObject?.get("rated_at")?.jsonPrimitive?.contentOrNull
         val old = trakt
-        val datesMissing = com.nuvio.tv.NuvioCFeatures.TASTE_LIVE && !traktDatesFile(profile).exists() || // [fork] round 40: fetch once for the dates
-            com.nuvio.tv.NuvioCFeatures.RATINGS_ALL_107 && !traktTitlesFile(profile).exists() // [fork] round 107: and once for the ids that belong together
+        val datesMissing = !traktDatesFile(profile).exists() || // [fork] round 40: fetch once for the dates
+            !traktTitlesFile(profile).exists() // [fork] round 107: and once for the ids that belong together
         if (old != null && old.movies == moviesAt && old.shows == showsAt && !datesMissing) return@withLock
         val moviesBody = fetchBody { traktApi.movieRatings(it) } ?: return@withLock
         val showsBody = fetchBody { traktApi.showRatings(it) } ?: return@withLock
@@ -200,11 +199,11 @@ class NuvioCRatingService @Inject constructor(
         scores.putAll(shows)
         trakt = TraktRatings(profile, moviesAt, showsAt, scores)
         saveTrakt(trakt!!)
-        if (com.nuvio.tv.NuvioCFeatures.TASTE_LIVE) runCatching {
+        runCatching {
             val dates = parseTraktRatedAt(moviesBody) + parseTraktRatedAt(showsBody)
             traktDatesFile(profile).writeText(dates.entries.joinToString("\n") { "${it.key}=${it.value}" })
         }
-        if (com.nuvio.tv.NuvioCFeatures.RATINGS_ALL_107) saveRated(traktTitlesFile(profile), null, parseTraktTitles(moviesBody) + parseTraktTitles(showsBody))
+        saveRated(traktTitlesFile(profile), null, parseTraktTitles(moviesBody) + parseTraktTitles(showsBody))
     }
 
     // ---- [fork] round 107 RATINGS_ALL_107: your ratings from every service, one per title -------------------
@@ -301,19 +300,7 @@ class NuvioCRatingService @Inject constructor(
      * (last pull) and from this TV. Empty without ratings.
      */
     suspend fun ratedDates(): Map<String, Long> = runCatching {
-        if (com.nuvio.tv.NuvioCFeatures.RATINGS_ALL_107) return allRated().filter { it.at > 0 }.associate { it.keys.first() to it.at } // [fork] round 107
-        val profile = profiles.activeProfileId.value
-        val out = HashMap<String, Long>()
-        if (NuvioCTracker.TRAKT in connected()) {
-            refreshTrakt()
-            traktDatesFile(profile).takeIf { it.exists() }?.readLines()?.forEach { line ->
-                val i = line.lastIndexOf('=')
-                if (i > 0) line.substring(i + 1).toLongOrNull()?.let { out[line.substring(0, i)] = it }
-            }
-        }
-        val prefix = profileKey("at:")
-        prefs.all.forEach { (k, v) -> if (k.startsWith(prefix) && !NUVIO_C_EPISODE_KEY.containsMatchIn(k)) (v as? Long)?.let { out[k.removePrefix(prefix)] = it } } // [fork] episode ratings stay out of title stats
-        out
+        return allRated().filter { it.at > 0 }.associate { it.keys.first() to it.at }
     }.getOrDefault(emptyMap())
 
     private suspend fun fetchRatings(call: suspend (String) -> Response<ResponseBody>): Map<String, Int>? {

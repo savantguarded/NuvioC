@@ -102,7 +102,7 @@ class NuvioCRound60Test {
             QualityEpisode(2, 1, "2026-11-01"), QualityEpisode(2, 2, "2026-12-01"), QualityEpisode(0, 1, "2026-11-20")
         )
         val show = TitleQualityPlanner.plan(QualityTitle("tt99", null, true, null, eps), today) as QualityPlan.Lookup
-        assertEquals(listOf(QualityTarget("tt99", 2, 1), QualityTarget("tt99", 1, 2)).let { if (com.nuvio.tv.NuvioCFeatures.BADGES_V69) it.reversed() else it }, show.targets) // round 69: the one before the latest first
+        assertEquals(listOf(QualityTarget("tt99", 2, 1), QualityTarget("tt99", 1, 2)).let { it.reversed() }, show.targets) // round 69: the one before the latest first
         assertEquals(QualityPlan.NotYetReleased, TitleQualityPlanner.plan(QualityTitle("tt98", null, true, null, listOf(QualityEpisode(1, 1, "2027-01-01"))), today))
     }
 
@@ -124,7 +124,7 @@ class NuvioCRound60Test {
         assertNull(CachedQuality.decode("FOUND||||||1|2"))
         val day = TitleQualityPlanner.DAY_MS
         // round 66 quality_refresh_v66: a new release is checked again after 12 h
-        assertEquals(now + if (NuvioCFeatures.QUALITY_REFRESH_V66) day / 2 else day, TitleQualityPlanner.expiry(now, today.minusDays(10), today, null))
+        assertEquals(now + (day / 2), TitleQualityPlanner.expiry(now, today.minusDays(10), today, null))
         assertEquals(now + 7 * day, TitleQualityPlanner.expiry(now, today.minusDays(400), today, null))
         assertEquals(now + 99, TitleQualityPlanner.expiry(now, null, today, now + 99))
     }

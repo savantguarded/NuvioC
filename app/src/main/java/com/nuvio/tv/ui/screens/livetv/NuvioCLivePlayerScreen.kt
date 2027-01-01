@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -292,14 +291,13 @@ private fun BoxScope.Full(vm: NuvioCLivePlayerViewModel, favourites: List<String
         Picture(engine, shape, Modifier.fillMaxSize())
     }
     val moving = state?.channel?.key != ch.key
-    val holds = com.nuvio.tv.NuvioCFeatures.LIVE_HOLD_129
     if (moving || (state?.playing != true && state?.dropped != true && state?.fail == null)) Box(Modifier.fillMaxSize().background(Color(0xB8000000)))
     var slow by remember(ch.key, state?.playing, state?.dropped) { mutableStateOf(false) }
     LaunchedEffect(ch.key, state?.playing, state?.dropped, moving) { slow = false; if (state?.playing != true && !moving) { delay(if (state?.dropped == true) 1_500 else 2_500); slow = true } }
     when {
         moving -> Unit
         state?.fail != null -> Failed(ch, state, failAt)
-        slow && holds && state?.dropped == true -> Unit // round 129: the last picture and a small line, below
+        slow && state?.dropped == true -> Unit // round 129: the last picture and a small line, below
         slow -> Column(Modifier.fillMaxSize().then(if (state?.dropped == true) Modifier.background(Color(0x8C000000)) else Modifier), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             LoadingIndicator(Modifier.size(32.dp))
             Spacer(Modifier.height(13.dp))
@@ -307,18 +305,17 @@ private fun BoxScope.Full(vm: NuvioCLivePlayerViewModel, favourites: List<String
         }
     }
     val broken = !moving && state?.fail != null // the error names the channel itself
-    val wait = if (!holds || moving || broken) null else if (state?.dropped == true && slow) "Reconnecting to ${ch.name}" else if (state?.stalled == true) "Waiting for ${ch.name}" else null
+    val wait = if (moving || broken) null else if (state?.dropped == true && slow) "Reconnecting to ${ch.name}" else if (state?.stalled == true) "Waiting for ${ch.name}" else null
     val talking = vm.over == NuvioCLiveOver.BANNER || vm.over == NuvioCLiveOver.CONTROLS
     if (wait != null) {
         Box(Modifier.fillMaxSize().background(Color(0x38000000)))
         if (vm.over != NuvioCLiveOver.QUICK && vm.over != NuvioCLiveOver.INFO) LiveWait129(wait, if (talking) Modifier.align(Alignment.Center) else Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp))
     }
-    if (com.nuvio.tv.NuvioCFeatures.LIVE_CLOCK_129) AnimatedVisibility((vm.over == NuvioCLiveOver.BANNER && !broken) || vm.over == NuvioCLiveOver.CONTROLS, Modifier.align(Alignment.TopEnd), enter = fadeIn(tween(160)), exit = fadeOut(tween(220))) { LiveClock129(vm.sleepAt, Modifier) }
+    AnimatedVisibility((vm.over == NuvioCLiveOver.BANNER && !broken) || vm.over == NuvioCLiveOver.CONTROLS, Modifier.align(Alignment.TopEnd), enter = fadeIn(tween(160)), exit = fadeOut(tween(220))) { LiveClock129(vm.sleepAt, Modifier) }
     val provider = remember(ch.pid) { NuvioCLivePrefs.providers.value.firstOrNull { it.id == ch.pid }?.name.orEmpty() }
     AnimatedVisibility(vm.over == NuvioCLiveOver.INFO && engine != null, Modifier.align(Alignment.BottomEnd), enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) { if (engine != null) LiveInfo129(engine, provider, Modifier) }
     AnimatedVisibility((vm.over == NuvioCLiveOver.BANNER && !broken) || vm.over == NuvioCLiveOver.CONTROLS, Modifier.align(Alignment.BottomStart), enter = fadeIn(tween(160)), exit = fadeOut(tween(220))) { Banner(vm, ch, state, favourites) }
-    if (com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131) QuickSlide131(vm, ready = state?.playing == true && !moving)
-    else AnimatedVisibility(vm.over == NuvioCLiveOver.QUICK, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) { Quick(vm) }
+    QuickSlide131(vm, ready = state?.playing == true && !moving)
 }
 
 /** Round 116: what happened, what it means, what you can do, and the details small underneath. */
@@ -430,7 +427,7 @@ private fun Quick(vm: NuvioCLivePlayerViewModel) {
     val over = animateDpAsState(if (vm.inGroups) 214.dp else 0.dp, tween(220), label = "groups")
     Box(Modifier.fillMaxSize()) {
         // round 131: the ground is drawn, not laid out again for every step as the groups come in
-        if (com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131) Box(Modifier.fillMaxSize().drawWithCache {
+        Box(Modifier.fillMaxSize().drawWithCache {
             val shade = Brush.horizontalGradient(*SHADE_112, startX = 0f, endX = 240.dp.toPx())
             val tall = Size(240.dp.toPx(), size.height)
             onDrawBehind {
@@ -438,22 +435,19 @@ private fun Quick(vm: NuvioCLivePlayerViewModel) {
                 drawRect(Color(0xF506090E), size = Size(w, size.height))
                 translate(left = w) { drawRect(shade, size = tall) }
             }
-        }) else Row(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxHeight().layout { m, c -> val w = (300.dp + over.value).roundToPx(); val p = m.measure(c.copy(minWidth = w, maxWidth = w)); layout(w, p.height) { p.place(0, 0) } }.background(Color(0xF506090E)))
-            Box(Modifier.fillMaxHeight().width(240.dp).background(Brush.horizontalGradient(*SHADE_112)))
-        }
+        })
         val shown by remember { derivedStateOf { over.value > 1.dp } }
         if (shown) {
             Line("Groups", live(19, FontWeight.Medium), Color.White, Modifier.graphicsLayer { alpha = over.value / 214.dp }.offset(x = 34.dp, y = 24.dp))
-            LiveList({ vm.group }, vm.groups.size, 41.dp, 11, Modifier.graphicsLayer { alpha = over.value / 214.dp }.offset(x = 22.dp, y = 59.dp).width(204.dp).height(481.dp).then(if (com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) Modifier else Modifier.clipToBounds()), id = { vm.groups.getOrNull(it)?.name ?: it },
-                ring = if (com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) remember { LiveRing(10.dp) { if (vm.inGroups) LiveSpot(vm.group.toFloat(), 4.dp, 196.dp, 37.dp) else null } } else null, clip = com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) { i ->
-                vm.groups.getOrNull(i)?.let { LiveGroupRow(it, i == vm.group, vm.inGroups, ringed = com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) }
+            LiveList({ vm.group }, vm.groups.size, 41.dp, 11, Modifier.graphicsLayer { alpha = over.value / 214.dp }.offset(x = 22.dp, y = 59.dp).width(204.dp).height(481.dp).then(Modifier), id = { vm.groups.getOrNull(it)?.name ?: it },
+                ring = remember { LiveRing(10.dp) { if (vm.inGroups) LiveSpot(vm.group.toFloat(), 4.dp, 196.dp, 37.dp) else null } }, clip = true) { i ->
+                vm.groups.getOrNull(i)?.let { LiveGroupRow(it, i == vm.group, vm.inGroups, ringed = true) }
             }
         }
         Box(Modifier.fillMaxSize().offset { IntOffset(over.value.roundToPx(), 0) }) {
             Line(vm.quickName.ifEmpty { "Channels" }, live(19, FontWeight.Medium), Color.White, Modifier.offset(x = 30.dp, y = 24.dp).width(290.dp))
-            LiveList({ vm.quick }, vm.quickList.size, 49.dp, 9, Modifier.offset(x = 26.dp, y = 59.dp).width(300.dp).height(481.dp).then(if (com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) Modifier else Modifier.clipToBounds()), id = { vm.quickList.getOrNull(it)?.key ?: it },
-                ring = if (com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) remember { LiveRing(6.dp) { if (!vm.inGroups && (vm.over == NuvioCLiveOver.QUICK || !com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131)) LiveSpot(vm.quick.toFloat(), 4.dp, 292.dp, 46.dp) else null } } else null, clip = com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132) { i -> QuickRow(vm, i) }
+            LiveList({ vm.quick }, vm.quickList.size, 49.dp, 9, Modifier.offset(x = 26.dp, y = 59.dp).width(300.dp).height(481.dp).then(Modifier), id = { vm.quickList.getOrNull(it)?.key ?: it },
+                ring = remember { LiveRing(6.dp) { if (!vm.inGroups && (vm.over == NuvioCLiveOver.QUICK)) LiveSpot(vm.quick.toFloat(), 4.dp, 292.dp, 46.dp) else null } }, clip = true) { i -> QuickRow(vm, i) }
         }
     }
 }
@@ -461,18 +455,18 @@ private fun Quick(vm: NuvioCLivePlayerViewModel) {
 @Composable
 private fun QuickRow(vm: NuvioCLivePlayerViewModel, i: Int) {
     val ch = vm.quickList.getOrNull(i) ?: return
-    val on by remember(i) { derivedStateOf { i == vm.quick && !vm.inGroups && (vm.over == NuvioCLiveOver.QUICK || !com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131) } }
+    val on by remember(i) { derivedStateOf { i == vm.quick && !vm.inGroups && (vm.over == NuvioCLiveOver.QUICK) } }
     Row(
-        Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(46.dp).liveCard(on && !com.nuvio.tv.NuvioCFeatures.LIVE_GLIDE_132, 6.dp, when { on -> NuvioTheme.colors.FocusBackground; ch.key == vm.channel?.key -> Color(0xFF1B222D); else -> Color.Transparent }).padding(horizontal = 8.dp),
+        Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(46.dp).liveCard(false, 6.dp, when { on -> NuvioTheme.colors.FocusBackground; ch.key == vm.channel?.key -> Color(0xFF1B222D); else -> Color.Transparent }).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ChannelTile(ch, 48.dp, 29.dp)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Line("${ch.num} ${ch.name}" + if (!com.nuvio.tv.NuvioCFeatures.LIVE_WATCHING_125 && ch.key == vm.channel?.key) " \u00B7 watching" else "", live(11, line = 14), Color(0xFFA0A6AF))
+            Line("${ch.num} ${ch.name}" + "", live(11, line = 14), Color(0xFFA0A6AF))
             LiveScroll(vm.on(ch)?.title ?: "No guide", on, live(13, FontWeight.Medium, 17), Color.White)
         }
         // round 125: outside the text, so a long name is what gives way
-        if (com.nuvio.tv.NuvioCFeatures.LIVE_WATCHING_125 && ch.key == vm.channel?.key) Icon(NuvioCLiveIcons.playing, "Watching", Modifier.padding(start = 8.dp).size(15.dp), tint = NuvioTheme.colors.Secondary)
+        if (ch.key == vm.channel?.key) Icon(NuvioCLiveIcons.playing, "Watching", Modifier.padding(start = 8.dp).size(15.dp), tint = NuvioTheme.colors.Secondary)
     }
 }
 
@@ -483,9 +477,8 @@ private const val WORDS_MS_118 = 4_000L
 @Composable
 private fun BoxScope.Multi(vm: NuvioCLivePlayerViewModel, touched: Int, menuOpen: Boolean) {
     // round 118 MULTI_CLEAN_118: names, hint and focus ring step aside after a few seconds; any key brings them back
-    val clean = com.nuvio.tv.NuvioCFeatures.MULTI_CLEAN_118
     var words by remember { mutableStateOf(true) }
-    LaunchedEffect(touched, menuOpen, vm.panes.size, vm.layout) { words = true; if (clean && !menuOpen) { delay(WORDS_MS_118); words = false } }
+    LaunchedEffect(touched, menuOpen, vm.panes.size, vm.layout) { words = true; if (!menuOpen) { delay(WORDS_MS_118); words = false } }
     val n = vm.panes.size
     val kind = vm.layout
     val boxes = NuvioCLiveNav.layout(n, kind)
@@ -501,7 +494,7 @@ private fun BoxScope.Multi(vm: NuvioCLivePlayerViewModel, touched: Int, menuOpen
                     Picture(p.engine, 0, Modifier.fillMaxSize(), tall = false)
                     when {
                         s.fail != null -> Note(ch, s.fail!!.title, "The others keep playing. OK to try again.")
-                        s.dropped && com.nuvio.tv.NuvioCFeatures.LIVE_HOLD_129 -> LoadingIndicator(Modifier.size(24.dp)) // round 129: over the last picture
+                        s.dropped -> LoadingIndicator(Modifier.size(24.dp)) // round 129: over the last picture
                         !s.playing -> Box(Modifier.fillMaxSize().background(Color(0xB8000000)), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(24.dp)) }
                     }
                     AnimatedVisibility(words && s.fail == null, Modifier.align(Alignment.BottomStart), enter = fadeIn(tween(160)), exit = fadeOut(tween(420))) { Row(
@@ -519,7 +512,6 @@ private fun BoxScope.Multi(vm: NuvioCLivePlayerViewModel, touched: Int, menuOpen
     }
     // the words stand in the black only, never on a picture
     val top = boxes.minOf { it[1] }; val bottom = 540 - boxes.maxOf { it[1] + it[3] }
-    if (!clean && top >= 60) Line("Multiview", live(20, FontWeight.Medium), Color.White, Modifier.offset(x = 40.dp, y = ((top - 26) / 2).dp))
     AnimatedVisibility(words && bottom >= 40, Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = (maxOf(0, bottom - 17) / 2).dp), enter = fadeIn(tween(160)), exit = fadeOut(tween(420))) {
         Line("Sound follows the picture you are on. OK for full screen, hold OK for layouts and more.", live(13), Color(0xFFA0A6AF))
     }

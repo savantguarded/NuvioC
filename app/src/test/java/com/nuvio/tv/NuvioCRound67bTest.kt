@@ -32,7 +32,7 @@ class NuvioCRound67bTest {
         assertEquals(listOf(a, b.copy(enabled = false), c), NuvioCHealthRules.oneActive(listOf(a, b, c)))
         val decoded = NuvioCHealthRules.decodeSources("1|https://a.example.com\n1|https://b.example.com")
         // round 68 HEALTH_CHAIN_V68: any number can be on (check order); before it, one at most
-        assertEquals(if (NuvioCFeatures.HEALTH_CHAIN_V68) 2 else 1, decoded.count { it.enabled })
+        assertEquals(2, decoded.count { it.enabled })
         // switching one on switches the others off; switching it off leaves none on (This TV takes over)
         val picked = NuvioCHealthRules.select(listOf(a.copy(enabled = false), b.copy(enabled = false), c), c.address, true)
         assertEquals(listOf(false, false, true), picked.map { it.enabled })
@@ -92,7 +92,7 @@ class NuvioCRound67bTest {
         val s = NuvioCHealthCombine.combine(start, used, tv, null, TorBoxHealth(true, "Pro", 23, 150))
         assertEquals(listOf(HealthVerdict.CANT_REACH, HealthVerdict.WORKING, HealthVerdict.OFF), s.addons.map { it.verdict })
         assertEquals(listOf(HealthVerdict.WORKING, HealthVerdict.WORKING, HealthVerdict.WORKING), s.services.map { it.verdict })
-        assertEquals(if (com.nuvio.tv.NuvioCFeatures.HEALTH_V69) null else "Pro · 23 days left", s.services.first { it.key == "torbox" }.sub)
+        assertEquals(null, s.services.first { it.key == "torbox" }.sub)
         assertEquals(4, s.working); assertEquals(1, s.problems); assertEquals(0, s.down)
         assertNull(s.sourceName)
     }

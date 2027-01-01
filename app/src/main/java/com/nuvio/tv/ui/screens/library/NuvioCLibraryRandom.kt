@@ -38,7 +38,6 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.domain.model.LibraryEntry
 import com.nuvio.tv.ui.components.NuvioDialog
@@ -228,13 +227,9 @@ internal fun NuvioCRandomPickDialog(
  * control (often the second column). Falls back to normal focus search if that poster isn't on screen.
  */
 internal fun Modifier.nuvioCDownToFirst(arm: (Boolean) -> Unit = {}, missing: () -> Unit = {}, target: () -> FocusRequester?): Modifier =
-    if (!NuvioCFeatures.LIBRARY_DOWN_FIRST) this else onPreviewKeyEvent { event ->
+    onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown || event.key != Key.DirectionDown) return@onPreviewKeyEvent false
         if (event.nativeKeyEvent.keyCode != AndroidKeyEvent.KEYCODE_DPAD_DOWN) return@onPreviewKeyEvent false
-        if (!NuvioCFeatures.LIBRARY_DOWN_FIRST_105) {
-            val requester = target() ?: return@onPreviewKeyEvent false
-            return@onPreviewKeyEvent runCatching { requester.requestFocus() }.getOrDefault(false)
-        }
         // [fork] round 105 LIBRARY_DOWN_FIRST_105: always the first poster; when it isn't built (the grid is still
         // scrolled down) the grid goes to the top first and `missing` focuses it there
         arm(true)

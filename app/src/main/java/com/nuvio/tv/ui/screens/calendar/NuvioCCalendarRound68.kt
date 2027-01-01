@@ -31,7 +31,7 @@ internal object NuvioCCalendar68 {
     val whenSize = 13.sp
     val titleSize = 20.sp
     val metaSize = 13.sp
-    val synopsisSize = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_SYNOPSIS_12) 12.sp else if (com.nuvio.tv.NuvioCFeatures.CALENDAR_V69) 13.sp else 14.sp // round 69: 13 sp; round 70: 12 sp
+    val synopsisSize = 12.sp // round 69: 13 sp; round 70: 12 sp
     val nextHeaderSize = 12.sp
     val nextTitleSize = 14.sp
     val nextLineSize = 12.sp
@@ -40,7 +40,7 @@ internal object NuvioCCalendar68 {
 
     /** Synopsis lines: 6 with a "Next from" list under it, 9 without. */
     fun synopsisLines(hasNext: Boolean): Int =
-        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_V69) synopsisLines69(hasNext) else synopsisLines68(hasNext)
+        synopsisLines69(hasNext)
 
     /** Round 68 rule. */
     fun synopsisLines68(hasNext: Boolean): Int = if (hasNext) 6 else 9

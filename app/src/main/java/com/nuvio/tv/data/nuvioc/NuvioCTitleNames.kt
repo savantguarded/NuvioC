@@ -7,7 +7,6 @@ package com.nuvio.tv.data.nuvioc
 
 import android.content.Context
 import android.util.Log
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.domain.model.LibraryEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +54,7 @@ object NuvioCTitleNames {
 
     /** [list] with names filled in from [known]; nameless titles not known yet are looked up in the background. */
     fun fill(list: List<LibraryEntry>, known: Map<String, String> = _names.value): List<LibraryEntry> {
-        if (!NuvioCFeatures.LIBRARY_NAMES_73 || list.isEmpty()) return list
+        if (list.isEmpty()) return list
         var changed = false
         val out = list.map { e ->
             if (!nameless(e)) return@map e

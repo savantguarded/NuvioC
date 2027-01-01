@@ -25,8 +25,6 @@ import com.nuvio.tv.data.nuvioc.live.NuvioCLiveSports
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
@@ -113,16 +111,16 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
         val first = !greeted
         greeted = true
         if (NuvioCLiveNav.SPLIT) {
-            if (sports && first) { pos = NuvioCLiveNav.settle(pos.copy(tab = NuvioCLiveNav.SPORTS, head = NuvioCLiveNav.MULTI, zone = Zone.DAYS)); toGame = com.nuvio.tv.NuvioCFeatures.LIVE_FIRST_GAME_129 }
+            if (sports && first) { pos = NuvioCLiveNav.settle(pos.copy(tab = NuvioCLiveNav.SPORTS, head = NuvioCLiveNav.MULTI, zone = Zone.DAYS)); toGame = true }
             else if (!sports && first) pos = pos.copy(tab = if (cfg.openGuide) NuvioCLiveNav.GUIDE else NuvioCLiveNav.CHANNELS, head = NuvioCLiveNav.VIEW)
         } else if (first && cfg.openGuide) pos = pos.copy(tab = NuvioCLiveNav.GUIDE, head = NuvioCLiveNav.GUIDE)
-        else if (first && cfg.openSports) pos = NuvioCLiveNav.settle(pos.copy(tab = NuvioCLiveNav.SPORTS, head = NuvioCLiveNav.SPORTS, zone = Zone.DAYS)).also { toGame = com.nuvio.tv.NuvioCFeatures.LIVE_FIRST_GAME_129 } // round 126, 129
+        else if (first && cfg.openSports) pos = NuvioCLiveNav.settle(pos.copy(tab = NuvioCLiveNav.SPORTS, head = NuvioCLiveNav.SPORTS, zone = Zone.DAYS)).also { toGame = true } // round 126, 129
         if (NuvioCLiveSession.openGuide && !(sports && NuvioCLiveNav.SPLIT)) pos = pos.copy(tab = NuvioCLiveNav.GUIDE, head = NuvioCLiveNav.GUIDE, zone = Zone.LIST)
         if (pos.tab == NuvioCLiveNav.GUIDE) pos = pos.copy(time = now, from = NuvioCLiveRules.floor(now))
         reload(keep = !first)
         repo.freshen()
         val last = first && !sports && cfg.startLast && cfg.recent.isNotEmpty() && NuvioCLivePrefs.providers.value.isNotEmpty()
-        if (!last && com.nuvio.tv.NuvioCFeatures.LIVE_ENDING_129) ending()
+        if (!last) ending()
         return last
     }
 
@@ -141,7 +139,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     private var toGame = false
     /** A key was pressed: it stays where you are. */
     fun settleHere() { toGame = false }
-    private fun waitsForGame(before: Pos, after: Pos) = com.nuvio.tv.NuvioCFeatures.LIVE_FIRST_GAME_129 && after.tab == NuvioCLiveNav.SPORTS && before.zone == Zone.HEAD && after.zone == Zone.DAYS && !gamesReady
+    private fun waitsForGame(before: Pos, after: Pos) = after.tab == NuvioCLiveNav.SPORTS && before.zone == Zone.HEAD && after.zone == Zone.DAYS && !gamesReady
 
     fun reload(keep: Boolean) {
         viewModelScope.launch {
@@ -184,7 +182,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     private var landed = false
 
     fun page() = NuvioCLiveNav.Page(groups.size, rows.size, if (NuvioCLiveNav.GRID) 0 else liveGames().size, laterGames().size, now, SPAN) { r -> rows.getOrNull(r)?.let { programs[it.key] }.orEmpty() }
-        .also { if (NuvioCLiveNav.GRID && com.nuvio.tv.NuvioCFeatures.SPORTS_PARTS_125) it.lines = com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.rows(laterGames().map { g -> g.state }, NuvioCLiveNav.ACROSS) }
+        .also { if (NuvioCLiveNav.GRID) it.lines = com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.rows(laterGames().map { g -> g.state }, NuvioCLiveNav.ACROSS) }
 
     /** Null = let the sidebar have it. */
     fun move(dx: Int, dy: Int, held: Boolean): Boolean {
@@ -251,7 +249,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
     // ---- listings near the highlight ----
 
     private fun near() {
-        val reach = if (com.nuvio.tv.NuvioCFeatures.LIVE_GUIDE_DAY_129) com.nuvio.tv.core.nuvioc.NuvioCRound129Rules.reach(System.currentTimeMillis(), if (pos.tab == NuvioCLiveNav.GUIDE) pos.from else 0L) else 0L
+        val reach = com.nuvio.tv.core.nuvioc.NuvioCRound129Rules.reach(System.currentTimeMillis(), if (pos.tab == NuvioCLiveNav.GUIDE) pos.from else 0L)
         if (reach > until + 6 * 3_600_000L) { until = reach; asked.clear() } // further along than what is here: the same lines once more, longer
         val block = pos.row / BLOCK
         val want = (block - 1..block + 1).filter { it >= 0 && it * BLOCK < rows.size && it !in asked }
@@ -374,13 +372,13 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
 
     fun toDay(i: Int) { if (day != i) { pos = pos.copy(later = 0); day = i; games = emptyList(); gameChannels = emptyMap(); gamesReady = false; readGames() } }
     /** False when no team is followed yet. */
-    fun onlyMine(on: Boolean): Boolean { if (on && config.value.teams.isEmpty()) { say((if (com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132) "Press OK" else "Hold OK") + " on a game to follow a team, or add teams in Settings, Live TV."); return false }; mine = on; pos = NuvioCLiveNav.fit(pos, page()); return true }
+    fun onlyMine(on: Boolean): Boolean { if (on && config.value.teams.isEmpty()) { say("Press OK" + " on a game to follow a team, or add teams in Settings, Live TV."); return false }; mine = on; pos = NuvioCLiveNav.fit(pos, page()); return true }
     fun hideScores(on: Boolean) = NuvioCLivePrefs.flag(context, "scores", on)
 
     fun pill(i: Int) {
         when (i) {
             in 0 until NuvioCLiveNav.DAY_PILLS -> if (day != i) { day = i; games = emptyList(); gameChannels = emptyMap(); gamesReady = false; readGames() }
-            NuvioCLiveNav.MINE -> if (config.value.teams.isEmpty() && !mine) say((if (com.nuvio.tv.NuvioCFeatures.SPORTS_OK_132) "Press OK" else "Hold OK") + " on a game to follow a team, or add teams in Settings, Live TV.") else mine = !mine
+            NuvioCLiveNav.MINE -> if (config.value.teams.isEmpty() && !mine) say("Press OK" + " on a game to follow a team, or add teams in Settings, Live TV.") else mine = !mine
             else -> NuvioCLivePrefs.flag(context, "scores", !config.value.hideScores)
         }
     }
@@ -396,64 +394,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
 
     private fun readGames() {
         loadGames?.cancel()
-        if (com.nuvio.tv.NuvioCFeatures.SPORTS_BOARD_133) { readGames133(); return }
-        val leagues = NuvioCLiveSports.LEAGUES.filter { it.id in config.value.leagues }
-        val date = day(); val zone = ZoneId.systemDefault()
-        loadGames = viewModelScope.launch {
-            var found = emptyMap<String, List<LiveChannel>>()
-            var known = 0
-            // round 125 SPORTS_FAST_125: the search runs beside the scoreboards and starts with the first league that answers
-            val fast = com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125
-            val more = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
-            if (fast) launch {
-                var last = emptySet<String>()
-                for (u in more) {
-                    val ask = games.filter { it.state != "post" }
-                    val ids = ask.map { "${it.id}@${it.start}" }.toSet()
-                    if (ids == last) continue
-                    last = ids
-                    finding = ask.count { it.id !in gameChannels }
-                    try {
-                        // the ones being watched for now first, in handfuls, so their channels show without waiting for the rest
-                        com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.soonest(ask, System.currentTimeMillis(), { it.live }, { it.start }).chunked(12).forEach { part ->
-                            gameChannels = gameChannels + repo.findGames(part)
-                            finding = ask.count { it.id !in gameChannels }
-                        }
-                        repo.ringTeams(ask, gameChannels)
-                        bells = NuvioCLivePrefs.reminders(context).toSet()
-                    } finally { finding = 0 }
-                }
-            }
-            suspend fun read(list: List<NuvioCLiveSports.League>) {
-                var answered = 0
-                list.chunked(3).forEach { part ->
-                    val got = kotlinx.coroutines.coroutineScope { part.map { l -> async { l to repo.scoreboard(l, date, zone) } }.awaitAll().toMap() }
-                    answered += got.values.count { it != null }
-                    val gone = got.filterValues { it != null }.keys.map { it.id }.toSet() // no answer keeps what was there
-                    val all = games.filter { it.leagueId !in gone } + got.values.filterNotNull().flatten()
-                    val under = if (toGame) null else if (NuvioCLiveNav.GRID && pos.zone == Zone.LATER) laterGames().getOrNull(pos.later)?.id else null
-                    games = all.sortedWith(compareBy({ g -> leagues.indexOfFirst { it.id == g.leagueId }.takeIf { g.live } ?: 0 }, { it.start }))
-                    // round 118: a game that starts moves to the front; the highlight stays on the game it was on
-                    if (under != null) laterGames().indexOfFirst { it.id == under }.takeIf { it >= 0 }?.let { pos = pos.copy(later = it) }
-                    pos = NuvioCLiveNav.fit(pos, page())
-                    if (toGame && pos.tab == NuvioCLiveNav.SPORTS) pos = NuvioCLiveNav.settle(NuvioCLiveNav.enter(pos.copy(zone = Zone.HEAD), page())) // round 129
-                    if (fast) more.trySend(Unit)
-                }
-                if (list.size == leagues.size) gamesFailed = answered == 0 && leagues.isNotEmpty()
-            }
-            gamesFailed = false
-            read(leagues)
-            gamesReady = true
-            toGame = false
-            while (isActive) {
-                if (!fast && games.size != known) { known = games.size; val ask = games.filter { it.state != "post" }; if (gameChannels.isEmpty()) finding = ask.size; try { found = repo.findGames(ask) } finally { finding = 0 }; gameChannels = found }
-                delay(30_000)
-                val t = System.currentTimeMillis()
-                val busy = games.filter { it.live || (it.state == "pre" && it.start < t) }.map { it.leagueId }.toSet()
-                if (gamesFailed && pos.tab == NuvioCLiveNav.SPORTS && !repo.playing) read(leagues)
-                else if (busy.isNotEmpty() && pos.tab == NuvioCLiveNav.SPORTS && !repo.playing) read(leagues.filter { it.id in busy })
-            }
-        }
+        readGames133(); return
     }
 
     /**
@@ -539,7 +480,7 @@ class NuvioCLiveViewModel @Inject constructor(val repo: NuvioCLiveRepo, @Applica
 
     companion object {
         /** The time across the Guide: 2 h 50 min; round 114 LIVE_LOOK_114 2 h 6 min, so more names fit their block. */
-        val SPAN = (if (com.nuvio.tv.NuvioCFeatures.LIVE_LOOK_114) (if (com.nuvio.tv.NuvioCFeatures.LIVE_WIDE_125) 108 else if (com.nuvio.tv.NuvioCFeatures.LIVE_NAMES_117) 117 else 126) else 170) * 60_000L
+        val SPAN = 108 * 60_000L
         private const val BLOCK = 12
     }
 }

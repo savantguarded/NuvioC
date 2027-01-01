@@ -6,7 +6,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.nuvio.tv.NuvioCFeatures
 
 // [fork] Nuvio C focus room (switch `focus_room`).
 //
@@ -25,7 +24,7 @@ import com.nuvio.tv.NuvioCFeatures
 /** Room on each side for a 2 dp focus ring plus a 1.01x focus zoom. */
 val NUVIO_C_FOCUS_ROOM: Dp = 6.dp
 
-private fun room(dp: Dp): Dp = if (NuvioCFeatures.FOCUS_ROOM) dp else 0.dp
+private fun room(dp: Dp): Dp = dp
 
 /** Official padding plus the focus room on the given sides. */
 fun nuvioCFocusRoomPadding(
@@ -53,7 +52,6 @@ fun Modifier.nuvioCFocusRoom(
     top: Dp = 0.dp,
     bottom: Dp = 0.dp
 ): Modifier {
-    if (!NuvioCFeatures.FOCUS_ROOM) return this
     return this.layout { measurable, constraints ->
         val side = horizontal.roundToPx()
         val topPx = top.roundToPx()

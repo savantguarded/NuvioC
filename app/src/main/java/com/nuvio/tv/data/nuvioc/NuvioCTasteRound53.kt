@@ -122,7 +122,7 @@ internal fun tastePreviousWindow(window: LongRange, zone: ZoneId, nowMs: Long): 
     if (window.first == Long.MIN_VALUE) return null
     val start = Instant.ofEpochMilli(window.first).atZone(zone).toLocalDate()
     val endMs = minOf(window.last, nowMs)
-    if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_COMPARE_114) {
+    run {
         // [fork] round 114: told apart by length, so a past year is held against the year before (it was held against
         // December) and January against December. A year or month still running is held against the same days.
         val days = ChronoUnit.DAYS.between(start, Instant.ofEpochMilli(window.last).atZone(zone).toLocalDate()) + 1
@@ -250,7 +250,7 @@ internal fun computeTasteOverview(
         oldest = oldest,
         recentFinished = finishedLines.sortedByDescending { it.date }.take(5),
         binges = binges,
-        onThisDay = if (com.nuvio.tv.NuvioCFeatures.TASTE_ON_THIS_DAY) tasteOnThisDay(all, titles, today, zone) else null,
+        onThisDay = tasteOnThisDay(all, titles, today, zone),
         newShows = started.size,
         newestShow = started.maxByOrNull { it.watchedAt }?.let { name53(it, titles) }
     )
@@ -347,7 +347,7 @@ internal fun computeTasteYear(
         .take(5)
         .map { (_, w, s) ->
             val d = at(w).toLocalDate()
-            NuvioCTasteLine(name53(w, titles), (s?.let { "$it/10 · " } ?: "") + if (com.nuvio.tv.NuvioCFeatures.TASTE_V59) "${d.dayOfMonth} " + d.month.nuvioC3() else d.month.nuvioC3() + " ${d.dayOfMonth}", d, poster53(w, titles), id53(w), type53(w))
+            NuvioCTasteLine(name53(w, titles), (s?.let { "$it/10 · " } ?: "") + ("${d.dayOfMonth} " + d.month.nuvioC3()), d, poster53(w, titles), id53(w), type53(w))
         }
     val byMonth = IntArray(12)
     lines.forEach { byMonth[at(it).monthValue - 1] += mins53(it, titles) }

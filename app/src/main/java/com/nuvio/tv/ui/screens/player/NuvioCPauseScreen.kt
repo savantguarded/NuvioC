@@ -48,7 +48,6 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.ui.components.NuvioCLogoBox
 import com.nuvio.tv.ui.components.NuvioCLogoSize
@@ -116,15 +115,11 @@ private fun NuvioCPauseContent(
     val slide = remember { Animatable(1f) }
     LaunchedEffect(Unit) { slide.animateTo(0f, tween(650, easing = FastOutSlowInEasing)) }
     // [fork] round 77 PAUSE_BRIGHT_77: stronger shade; stronger again over a bright paused frame (sampled once)
-    val r77 = com.nuvio.tv.NuvioCFeatures.PAUSE_BRIGHT_77
     val hostView = androidx.compose.ui.platform.LocalView.current
-    val brightT = remember { Animatable(if (com.nuvio.tv.NuvioCFeatures.PAUSE_FIXED_SHADE_82) 1f else 0f) }
+    val brightT = remember { Animatable(1f) }
     // [fork] round 82 PAUSE_FIXED_SHADE_82: no frame copy (on the TCL / Amlogic TV it cut the video off the
     // screen for good); the bright-scene shade is used every time instead.
-    if (r77 && !com.nuvio.tv.NuvioCFeatures.PAUSE_FIXED_SHADE_82) LaunchedEffect(Unit) {
-        if (NuvioCPauseBright77.isBright(hostView)) brightT.animateTo(1f, tween(300))
-    }
-    val shadow77 = if (r77) NuvioCPauseBright77.textShadow else null
+    val shadow77 = NuvioCPauseBright77.textShadow
 
     Box(
         modifier = Modifier
@@ -132,7 +127,7 @@ private fun NuvioCPauseContent(
             .drawBehind {
                 // Gentle all-over darkening, heavier on the left where the text sits, and a soft
                 // bottom band for the progress line.
-                if (r77) {
+                run {
                     val sh = NuvioCPauseBright77.shade(brightT.value)
                     drawRect(Color.Black.copy(alpha = sh.all))
                     drawRect(Brush.horizontalGradient(0f to Color.Black.copy(alpha = sh.left0), 0.55f to Color.Black.copy(alpha = sh.left1), 1f to Color.Black.copy(alpha = sh.left2)))
@@ -148,21 +143,6 @@ private fun NuvioCPauseContent(
                         topLeft = androidx.compose.ui.geometry.Offset(size.width - cw, 0f),
                         size = androidx.compose.ui.geometry.Size(cw, ch)
                     )
-                } else {
-                drawRect(Color.Black.copy(alpha = 0.38f))
-                drawRect(
-                    Brush.horizontalGradient(
-                        0f to Color.Black.copy(alpha = 0.50f),
-                        0.55f to Color.Black.copy(alpha = 0.18f),
-                        1f to Color.Transparent
-                    )
-                )
-                drawRect(
-                    Brush.verticalGradient(
-                        0.70f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = 0.35f)
-                    )
-                )
                 } // [fork] round 77
             }
     ) {
@@ -181,7 +161,7 @@ private fun NuvioCPauseContent(
             Text(
                 text = stringResource(R.string.nuvio_c_pause_watching),
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, shadow = shadow77),
-                color = nuvioCOsd(Color.White.copy(alpha = if (r77) NuvioCPauseBright77.shade(brightT.value).kicker else 0.62f))
+                color = nuvioCOsd(Color.White.copy(alpha = NuvioCPauseBright77.shade(brightT.value).kicker))
             )
             var logoFailed by remember(logo) { mutableStateOf(false) }
             var aspect by remember(logo) { mutableStateOf(NuvioCLogoSize.known(logo)) }
@@ -212,10 +192,7 @@ private fun NuvioCPauseContent(
                 val code = stringResource(R.string.season_episode_format, season, episode)
                 val name = episodeTitle?.takeIf { it.isNotBlank() }?.localizeEpisodeTitle(context)
                 if (name != null) "$code · $name" else code
-            } else if (com.nuvio.tv.NuvioCFeatures.PAUSE_TITLES_ONLY) null // [fork] round 51 pause_titles_only: no year under a film
-            else {
-                year?.takeIf { it.isNotBlank() }
-            }
+            } else null
             if (line != null) {
                 Text(
                     text = line,
@@ -232,7 +209,7 @@ private fun NuvioCPauseContent(
                 viewModel = viewModel,
                 liftState = liftState,
                 shadow77 = shadow77,
-                metaAlpha = if (r77) NuvioCPauseBright77.shade(brightT.value).meta else 0.7f,
+                metaAlpha = NuvioCPauseBright77.shade(brightT.value).meta,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -271,7 +248,7 @@ private fun NuvioCPauseProgress(viewModel: PlayerViewModel, liftState: NuvioCOsd
                 .height(3.dp)
                 .background(nuvioCOsd(Color.White.copy(alpha = 0.22f)), RoundedCornerShape(2.dp))
         ) {
-            if (com.nuvio.tv.NuvioCFeatures.PAUSE_LINE_ACCENT_83) {
+            run {
                 // [fork] round 83: played part in the theme accent, like the seek bar; HDR dim drawn on top.
                 val accent = com.nuvio.tv.ui.theme.NuvioTheme.palette.accentBrush()
                 val shade = nuvioCOsdShade()
@@ -281,13 +258,6 @@ private fun NuvioCPauseProgress(viewModel: PlayerViewModel, liftState: NuvioCOsd
                         .height(3.dp)
                         .background(accent, RoundedCornerShape(2.dp))
                         .then(if (shade != null) Modifier.background(shade, RoundedCornerShape(2.dp)) else Modifier)
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(position.toFloat() / duration)
-                        .height(3.dp)
-                        .background(nuvioCOsd(Color.White.copy(alpha = 0.9f)), RoundedCornerShape(2.dp))
                 )
             }
         }

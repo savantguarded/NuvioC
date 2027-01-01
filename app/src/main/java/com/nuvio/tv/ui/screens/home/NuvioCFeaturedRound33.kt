@@ -106,9 +106,8 @@ internal fun NuvioCFeaturedTextYield(
     val density = LocalDensity.current
     val linePx = with(density) { synopsisStyle.lineHeight.toPx() }.toInt().coerceAtLeast(1)
     // [fork] round 51 featured_context_tags: a contextual line replaces the catalog rank (no rank numbers at all)
-    val contextTag = if (com.nuvio.tv.NuvioCFeatures.FEATURED_CONTEXT_TAGS) info?.contextTag?.takeIf { it.isNotBlank() } else null
-    val hasRank = if (com.nuvio.tv.NuvioCFeatures.FEATURED_CONTEXT_TAGS) contextTag != null
-        else com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES && NuvioCFeaturedBadgeRules.rank(NuvioCHeroSource.of(item.id)) != null
+    val contextTag = info?.contextTag?.takeIf { it.isNotBlank() }
+    val hasRank = contextTag != null
     // the top slot holds the rank line too (about 24 dp + 10 dp gap), so its floor includes it
     val logoMinPx = with(density) { (LOGO_MIN + if (hasRank) 34.dp else 0.dp).roundToPx() }
     val gapSynPx = if (synopsis != null) with(density) { GAP_SYN.roundToPx() } else 0
@@ -159,10 +158,9 @@ internal fun NuvioCFeaturedTextYield(
                     if (tagline != null && !taglineText.isNullOrBlank()) {
                         Spacer(Modifier.height(12.dp))
                         // [fork] round 47 featured_tagline_two: a notch smaller and up to two lines (the synopsis gives up the room)
-                        val two = com.nuvio.tv.NuvioCFeatures.FEATURED_TAGLINE_TWO
                         CompositionLocalProvider(
-                            com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineLines provides (if (two) 2 else 1),
-                            com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineSize provides (if (two) 13f to 18f else 14f to 19f)
+                            com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineLines provides 2,
+                            com.nuvio.tv.ui.screens.detail.LocalNuvioCTaglineSize provides (13f to 18f)
                         ) {
                             tagline.Draw(taglineText, 0.92f, Modifier)
                         }
@@ -175,7 +173,7 @@ internal fun NuvioCFeaturedTextYield(
                             formatHeroRuntime(item.runtime)
                         ).joinToString("  ·  ")
                     }
-                    val status = if (com.nuvio.tv.NuvioCFeatures.FEATURED_BADGES) NuvioCFeaturedBadgeRules.status(item, info) else null
+                    val status = NuvioCFeaturedBadgeRules.status(item, info)
                     if (meta.isNotBlank() || status != null) {
                         Spacer(Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -194,7 +192,7 @@ internal fun NuvioCFeaturedTextYield(
                         MDBListRatingsRow(
                             ratings = ratings,
                             order = ratingOrder,
-                            maxItems = if (com.nuvio.tv.NuvioCFeatures.FEATURED_TOP3_RATINGS) 3 else Int.MAX_VALUE
+                            maxItems = 3
                         )
                     } else if (com.nuvio.tv.ui.screens.detail.rememberNuvioCRatingsHold(ratingsPending, item.id)) {
                         Spacer(Modifier.height(8.dp))

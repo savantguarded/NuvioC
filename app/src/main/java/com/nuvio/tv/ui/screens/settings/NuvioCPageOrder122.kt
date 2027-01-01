@@ -88,7 +88,6 @@ internal fun nuvioCPageName(route: String): String = stringResource(
 
 @Composable
 internal fun NuvioCPageOrderRow122(calendar: CalendarSettingsViewModel = hiltViewModel(), explore: NuvioCExploreSettingsViewModel = hiltViewModel()) {
-    if (!NuvioCFeatures.PAGE_ORDER_122) return
     var open by remember { mutableStateOf(false) }
     SettingsActionRow(title = stringResource(R.string.nuvio_c_page_order), subtitle = stringResource(R.string.nuvio_c_page_order_sub), onClick = { open = true })
     if (!open) return

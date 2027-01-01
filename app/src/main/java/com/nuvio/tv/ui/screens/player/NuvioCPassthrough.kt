@@ -33,14 +33,14 @@ object NuvioCPassthrough {
 
     /** The stored key for [key] in the active profile (or the TV-wide key with the switch off). */
     internal fun key(key: String): String =
-        if (NuvioCFeatures.PASSTHROUGH_PER_PROFILE) "p${profileIdProvider()}_$key" else key
+        "p${profileIdProvider()}_$key"
 
     /**
      * One-time copy: a profile with no saved values of its own starts from what this TV had before round 53, so
      * nothing changes for anyone on the first launch; from then on each profile keeps its own.
      */
     internal fun migrate(p: android.content.SharedPreferences, profile: Int) {
-        if (!NuvioCFeatures.PASSTHROUGH_PER_PROFILE || p.getBoolean("p${profile}_migrated", false)) return
+        if (p.getBoolean("p${profile}_migrated", false)) return
         val e = p.edit()
         PROFILE_KEYS.split('|').forEach { k ->
             when (val v = p.all[k]) {
@@ -55,7 +55,7 @@ object NuvioCPassthrough {
 
     fun load(context: Context) {
         val profile = profileIdProvider()
-        if (loaded && (!NuvioCFeatures.PASSTHROUGH_PER_PROFILE || loadedFor == profile)) return
+        if (loaded && (loadedFor == profile)) return
         loaded = true
         loadedFor = profile
         extrasLoaded = false
@@ -118,7 +118,7 @@ object NuvioCPassthrough {
 
     @Volatile private var extrasLoaded = false
     private fun ensureExtras(context: Context) {
-        if (NuvioCFeatures.PASSTHROUGH_PER_PROFILE && loadedFor != profileIdProvider()) { load(context); return }
+        if (loadedFor != profileIdProvider()) { load(context); return }
         if (extrasLoaded) return
         extrasLoaded = true
         loadExtras(context)

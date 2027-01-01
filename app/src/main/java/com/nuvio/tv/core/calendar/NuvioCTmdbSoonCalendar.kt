@@ -47,8 +47,8 @@ class TmdbSoonClient @Inject constructor(
 
     /** Tomorrow to 30 days on, in popularity order; null when TMDB could not be read at all. */
     suspend fun items(today: LocalDate, region: String, filter: NuvioCSoonFilter = NuvioCSoonFilter()): List<TmdbSoonItem>? {
-        val all = if (com.nuvio.tv.NuvioCFeatures.TMDB_SOON_TOP20_RULES) top20Items(today) else round30Items(today, region)
-        if (all == null || !com.nuvio.tv.NuvioCFeatures.SOON_FILTERS_78) return all
+        val all = top20Items(today)
+        if (all == null) return all
         // [fork] round 78 SOON_FILTERS_78: the profile's filters; Big releases also asks Trakt what people await.
         val anticipated = if (filter.picky == NuvioCSoonPicky.BIG) anticipatedTmdbIds() else emptySet()
         return all.filter { item ->
@@ -122,10 +122,10 @@ class TmdbSoonClient @Inject constructor(
     private val checks = java.util.concurrent.ConcurrentHashMap<String, Checked>()
     // [fork] round 42 tmdb_soon_all: the yes / no checks survive a restart (the TV often kills the app), so every
     // candidate gets checked over a pass or two instead of the same 70 most popular each cold start.
-    private val checksFile by lazy { java.io.File(context.filesDir, if (com.nuvio.tv.NuvioCFeatures.SOON_FILTERS_78) "nuvio_c_tmdb_soon_checks78.txt" else "nuvio_c_tmdb_soon_checks.txt") } // [fork] round 78: levels, so one fresh pass
+    private val checksFile by lazy { java.io.File(context.filesDir, "nuvio_c_tmdb_soon_checks78.txt") } // [fork] round 78: levels, so one fresh pass
     @Volatile private var checksLoaded = false
     private fun loadChecks() {
-        if (checksLoaded || !com.nuvio.tv.NuvioCFeatures.TMDB_SOON_ALL) return
+        if (checksLoaded) return
         checksLoaded = true
         runCatching {
             if (!checksFile.exists()) return
@@ -139,7 +139,6 @@ class TmdbSoonClient @Inject constructor(
         }
     }
     private fun saveChecks() {
-        if (!com.nuvio.tv.NuvioCFeatures.TMDB_SOON_ALL) return
         runCatching {
             val now = System.currentTimeMillis()
             checksFile.writeText(checks.entries.filter { now - it.value.at < CHECK_TTL_MS }
@@ -149,13 +148,13 @@ class TmdbSoonClient @Inject constructor(
 
     private fun cached(key: String): Int? = checks[key]?.takeIf {
         // [fork] round 32 tmdb_soon_recheck: a show's "no" is kept 6 h (a new season can be dated later that day)
-        val ttl = if (com.nuvio.tv.NuvioCFeatures.TMDB_SOON_RECHECK && key.startsWith("s") && !it.keep) SHOW_NO_TTL_MS else CHECK_TTL_MS
+        val ttl = if (key.startsWith("s") && !it.keep) SHOW_NO_TTL_MS else CHECK_TTL_MS
         System.currentTimeMillis() - it.at < ttl
     }?.level
 
     private suspend fun top20Items(today: LocalDate): List<TmdbSoonItem>? = try {
         loadChecks()
-        val maxChecks = if (com.nuvio.tv.NuvioCFeatures.TMDB_SOON_ALL) TOP20_ALL_CHECKS else TOP20_MAX_CHECKS
+        val maxChecks = TOP20_ALL_CHECKS
         val from = today.plusDays(1)
         val to = today.plusDays(TMDB_SOON_DAYS)
         val films = mutableListOf<TmdbSoonItem>()
@@ -185,7 +184,7 @@ class TmdbSoonClient @Inject constructor(
             for (page in 1..TOP20_PAGES) {
                 val body = if (first) api.discoverSoonShows(apiKey, firstFrom = from.toString(), firstTo = to.toString(), withoutGenres = TMDB_SOON_SKIP_GENRES, page = page)
                 else api.discoverSoonShows(apiKey, airFrom = from.toString(), airTo = to.toString(), withoutGenres = TMDB_SOON_SKIP_GENRES, page = page,
-                    timezone = if (com.nuvio.tv.NuvioCFeatures.TMDB_SOON_ALL) java.time.ZoneId.systemDefault().id else null)
+                    timezone = java.time.ZoneId.systemDefault().id)
                 if (!body.isSuccessful) break
                 val results = body.body()?.results.orEmpty()
                 showRaw += results
@@ -204,7 +203,7 @@ class TmdbSoonClient @Inject constructor(
                 val details = api.getTvDetails(id, apiKey).takeIf { it.isSuccessful }?.body() ?: return@run null
                 top20KeepShow(details, today, from, to).also {
                     checks["s$id"] = Checked(System.currentTimeMillis(), it)
-                    if (!it && com.nuvio.tv.NuvioCFeatures.TMDB_SOON_RECHECK) Log.d(TAG, "Coming soon: left out ${details.name} (${top20ShowReason(details, today, from, to)})")
+                    if (!it) Log.d(TAG, "Coming soon: left out ${details.name} (${top20ShowReason(details, today, from, to)})")
                 }.let { if (it) NuvioCSoonLevel.NOTABLE else NuvioCSoonLevel.NO }
             } ?: continue
             if (level > NuvioCSoonLevel.NO) shows += item.copy(genreIds = raw.genreIds.orEmpty(), level = level)
@@ -332,8 +331,7 @@ internal fun top20KeepShow(details: com.nuvio.tv.data.remote.api.NuvioCCalendarT
     if (firstAir != null && firstAir.isAfter(today) && inWindow(firstAir)) return true // premiere
     // [fork] round 32 tmdb_soon_recheck: TMDB often leaves next_episode_to_air empty until days before a new season
     // (Dexter: Resurrection S2) while the season list already has its date.
-    if (com.nuvio.tv.NuvioCFeatures.TMDB_SOON_RECHECK &&
-        details.seasons.orEmpty().any { (it.seasonNumber ?: 0) >= 2 && inWindow(it.airDate.date()) }
+    if (details.seasons.orEmpty().any { (it.seasonNumber ?: 0) >= 2 && inWindow(it.airDate.date()) }
     ) return true
     val upcoming = listOfNotNull(last, next).firstOrNull { inWindow(it.airDate.date()) } ?: return false
     if (upcoming.episodeNumber == 1 && (upcoming.seasonNumber ?: 0) >= 2) return true // new season

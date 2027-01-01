@@ -61,7 +61,7 @@ object NuvioCLivePrefs {
         val p = p(c)
         fun set(key: String) = p.getString(k(key), "").orEmpty().split('\n').filter { it.isNotEmpty() }
         _config.value = NuvioCLiveConfig(
-            menu = p.getBoolean(k("menu"), true), sportsMenu = p.getBoolean(k("sports_menu"), p.getBoolean(k("menu"), true)), openGuide = p.getBoolean(k("guide"), false), openSports = com.nuvio.tv.NuvioCFeatures.LIVE_SPORTS_FIRST_126 && p.getBoolean(k("opensports"), false), startLast = p.getBoolean(k("last"), false),
+            menu = p.getBoolean(k("menu"), true), sportsMenu = p.getBoolean(k("sports_menu"), p.getBoolean(k("menu"), true)), openGuide = p.getBoolean(k("guide"), false), openSports = p.getBoolean(k("opensports"), false), startLast = p.getBoolean(k("last"), false),
             prefer = Prefer.entries.firstOrNull { it.name == p.getString(k("prefer"), null) } ?: Prefer.BEST,
             bigBuffer = p.getBoolean(k("buffer"), false), reverse = p.getBoolean(k("reverse"), false), matchRate = p.getBoolean(k("rate"), false),
             hideScores = p.getBoolean(k("scores"), false), remindEarly = p.getBoolean(k("early"), false), teamBells = p.getBoolean(k("teambells"), true),
@@ -77,7 +77,7 @@ object NuvioCLivePrefs {
     fun group(c: Context, v: String) = put(c) { putString(k("group"), v) }
     fun playlist(c: Context, v: String) = put(c) { putString(k("playlist"), v) }
     /** The chosen playlist, or null for all: also when it was removed, or it is the only one. */
-    fun shownPlaylist(): String? = _config.value.playlist.takeIf { com.nuvio.tv.NuvioCFeatures.LIVE_PLAYLISTS_116 && _providers.value.size > 1 && _providers.value.any { p -> p.id == it } }
+    fun shownPlaylist(): String? = _config.value.playlist.takeIf { _providers.value.size > 1 && _providers.value.any { p -> p.id == it } }
     fun list(c: Context, key: String, v: Collection<String>) { put(c) { putString(k(key), v.joinToString("\n")) }; if (key == "teams") clearTeamBells(c) }
 
     fun toggleFavourite(c: Context, key: String) = _config.value.favourites.let { f -> list(c, "fav", if (key in f) f - key else f + key) }

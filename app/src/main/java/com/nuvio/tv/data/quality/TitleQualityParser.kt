@@ -272,7 +272,7 @@ object TitleQualityParser {
 
     private fun editionsIn(raw: String, seeders: Int, title: String?, year: Int?): Set<QualityEdition> {
         if (seeders <= 0) return emptySet()
-        if (com.nuvio.tv.NuvioCFeatures.EDITIONS_BY_SEEDERS && FAN_EDIT.containsMatchIn(" " + words(raw) + " ")) return emptySet()
+        if (FAN_EDIT.containsMatchIn(" " + words(raw) + " ")) return emptySet()
         var t = SEEDERS.replace(raw, " ")
         if (CAM.containsMatchIn(t)) return emptySet()
         if (year != null) {
@@ -290,7 +290,7 @@ object TitleQualityParser {
         if (t.isBlank()) return emptySet()
         t = t.replace(Regex(" +"), " ")
         return EDITION_RULES
-            .filter { (e, _) -> !(com.nuvio.tv.NuvioCFeatures.EDITIONS_BY_SEEDERS && e == QualityEdition.CRITERION) } // round 65: media properties only
+            .filter { (e, _) -> !(e == QualityEdition.CRITERION) } // round 65: media properties only
             .filter { (_, re) -> re.containsMatchIn(t) }.mapTo(LinkedHashSet()) { it.first }
     }
 
@@ -310,8 +310,7 @@ object TitleQualityParser {
         val groups = HashMap<QualityEdition, HashSet<String>>() // [fork] round 66
         val seenIds = HashSet<String>()
         var total = 0 // [fork] round 66: every release's seeders, once per release
-        val v66 = com.nuvio.tv.NuvioCFeatures.EDITIONS_V66
-        val blocked = if (v66) NuvioCEditionBlocklist.blocked(title) else emptySet()
+        val blocked = NuvioCEditionBlocklist.blocked(title)
         streams.forEach { s ->
             val (found, seeders) = editionHit(s, title, year)
             val id = words(listOfNotNull(s.title?.substringBefore('\n'), s.filename).joinToString(" "))
@@ -328,7 +327,7 @@ object TitleQualityParser {
         }
         return releases.keys
             .filter { (releases[it]?.size ?: 0) >= EDITION_MIN_RELEASES && (seeds[it] ?: 0) >= EDITION_MIN_SEEDERS }
-            .filter { e -> !v66 || nuvioCEditionHoldsShare(seeds[e] ?: 0, total, groups[e]?.size ?: 0) }
+            .filter { e -> nuvioCEditionHoldsShare(seeds[e] ?: 0, total, groups[e]?.size ?: 0) }
             .sortedWith(compareByDescending<QualityEdition> { seeds[it] ?: 0 }.thenBy { it.ordinal })
             .take(max)
     }
@@ -351,10 +350,7 @@ object TitleQualityParser {
 
     /** Round 64: editions across all [streams], in priority order, at most [max]. */
     fun editions(streams: Iterable<QualityStreamText>, title: String? = null, year: Int? = null, max: Int = 2): List<QualityEdition> {
-        if (com.nuvio.tv.NuvioCFeatures.EDITIONS_BY_SEEDERS) return editionsBySeeders(streams, title, year, max)
-        val seen = HashSet<QualityEdition>()
-        streams.forEach { seen += editionsOf(it, title, year) }
-        return QualityEdition.entries.filter { it in seen }.take(max)
+        return editionsBySeeders(streams, title, year, max)
     }
 
     /** QualiCache tokens (one trusted release) to the same slots. Resolution capped at 4K. */

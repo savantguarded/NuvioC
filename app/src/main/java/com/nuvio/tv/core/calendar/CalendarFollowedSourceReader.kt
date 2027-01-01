@@ -263,7 +263,7 @@ class CalendarFollowedSourceReader @Inject constructor(
                 )
                 // [fork] round 86 CALENDAR_LOCAL_DROPPED (official beta.8 rule, ported): a show marked Dropped or
                 // On hold in the Nuvio library is left out like a dropped Trakt / Simkl / MDBList show (bell wins).
-                if (com.nuvio.tv.NuvioCFeatures.CALENDAR_LOCAL_DROPPED && type == CalendarTitleType.SERIES &&
+                if (type == CalendarTitleType.SERIES &&
                     (item.status == com.nuvio.tv.core.tracking.TrackingListStatus.DROPPED || item.status == com.nuvio.tv.core.tracking.TrackingListStatus.ON_HOLD)
                 ) candidates += CalendarTitleCandidate(CalendarIds.fromContentId(item.id), type, CalendarOrigin.DROPPED, null, item.name, item.id, item.poster)
             }
@@ -355,10 +355,10 @@ class CalendarFollowedSourceReader @Inject constructor(
         if (plan.reads(TrackingProviderId.MDBLIST)) unread.part("mdblist", *mdbListOrigins) {
             // [fork] calendar_library_wins: load MDBList's saved copy first, as Simkl does, so a refresh that runs before
             // MDBList has loaded reads it instead of keeping every title it gave last time (removed ones included).
-            if (com.nuvio.tv.NuvioCFeatures.CALENDAR_LIBRARY_WINS) mdbListSyncRepository.ensureLoaded()
+            mdbListSyncRepository.ensureLoaded()
             val snapshot = mdbListSyncRepository.currentSnapshot()
                 ?: return@part unread.notLoaded("mdblist", *mdbListOrigins)
-            if (com.nuvio.tv.NuvioCFeatures.CALENDAR_LIBRARY_WINS && mdbListLibrary && snapshot.library == null) {
+            if (mdbListLibrary && snapshot.library == null) {
                 unread.notLoaded("mdblist lists", CalendarOrigin.MDBLIST_WATCHLIST, CalendarOrigin.MDBLIST_LIST)
             }
             fun add(ids: MdbListIds, type: MdbListItemType, origin: CalendarOrigin, at: Instant?, name: String?, poster: String? = null, year: Int? = null) {

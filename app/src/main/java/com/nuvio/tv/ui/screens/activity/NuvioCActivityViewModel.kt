@@ -8,7 +8,6 @@ import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.calendar.CalendarWatchTarget
 import com.nuvio.tv.core.calendar.calendarEpisodeTarget
 import com.nuvio.tv.core.calendar.withMeta
@@ -191,7 +190,7 @@ class NuvioCActivityViewModel @Inject constructor(
         rebuild(loaded = true)
         topUpIfShort()
         // round 84b ACTIVITY_PREFETCH_84B: one month ahead is loaded at once, so the first scroll never waits
-        if (NuvioCFeatures.ACTIVITY_PREFETCH_84B) loadOlder()
+        loadOlder()
     }
 
     private suspend fun reloadTraktTop() {
@@ -208,7 +207,6 @@ class NuvioCActivityViewModel @Inject constructor(
         if (!trakt || showPlays != null || olderJob?.isActive == true || _ui.value.noOlder) return
         olderJob = viewModelScope.launch {
             // round 84b: no "Loading older" line while prefetching ahead (it made the list's end jump)
-            if (!NuvioCFeatures.ACTIVITY_PREFETCH_84B) _ui.update { it.copy(loadingOlder = true) }
             loadOneOlder()
             _ui.update { it.copy(loadingOlder = false) }
             topUpIfShort()
@@ -286,22 +284,17 @@ class NuvioCActivityViewModel @Inject constructor(
 
     fun onRowFocused(e: NuvioCActivityEntry) {
         lastFocusedKey = e.key
-        if (NuvioCFeatures.ACTIVITY_SMOOTH_84C) {
-            // round 84c: like Calendar's details, the side card (big still, logo) follows only once focus rests 120 ms,
-            // so holding Down does not load a card for every row passed
-            focusJob?.cancel()
-            if (_focused.value?.key == e.key) return
-            focusJob = viewModelScope.launch {
-                delay(FOCUS_REST_MS)
-                _focused.value = e
-                requestArt(e)
-                requestLogo(e)
-            }
-            return
+        // round 84c: like Calendar's details, the side card (big still, logo) follows only once focus rests 120 ms,
+        // so holding Down does not load a card for every row passed
+        focusJob?.cancel()
+        if (_focused.value?.key == e.key) return
+        focusJob = viewModelScope.launch {
+            delay(FOCUS_REST_MS)
+            _focused.value = e
+            requestArt(e)
+            requestLogo(e)
         }
-        _focused.value = e
-        requestArt(e)
-        if (NuvioCFeatures.ACTIVITY_CARD_84B) requestLogo(e)
+        return
     }
 
     /**
@@ -328,7 +321,7 @@ class NuvioCActivityViewModel @Inject constructor(
         viewModelScope.launch {
             val a = runCatching { repo.art(e) }.getOrNull()
             // round 84b: rows fetched ahead also warm the TV's image cache with the row's still
-            if (prefetch && NuvioCFeatures.ACTIVITY_PREFETCH_84B) repo.warmStill(a, e)
+            if (prefetch) repo.warmStill(a, e)
             _art.update { it + (e.key to a) }
             if (a?.runtimeMin != null) rebuildSoon()
         }
@@ -339,7 +332,6 @@ class NuvioCActivityViewModel @Inject constructor(
         if (rebuildJob?.isActive == true) return
         rebuildJob = viewModelScope.launch {
             delay(400)
-            if (!NuvioCFeatures.ACTIVITY_SMOOTH_84C) { rebuild(); return@launch }
             // round 84c: the sorting / grouping runs off the main thread; a newer rebuild meanwhile wins
             val snap = snapshot()
             val gen = ++generation
@@ -387,9 +379,9 @@ class NuvioCActivityViewModel @Inject constructor(
 
     // round 103 ACTIVITY_FAST_103: indexed merge / pairing (see NuvioCActivityRules.mergeFast)
     private fun mergeRows(f: List<NuvioCActivityEntry>, u: List<NuvioCActivityEntry>) =
-        if (NuvioCFeatures.ACTIVITY_FAST_103) NuvioCActivityRules.mergeFast(f, u) else NuvioCActivityRules.merge(f, u)
+        NuvioCActivityRules.mergeFast(f, u)
     private fun pairRows(e: List<NuvioCActivityEntry>, log: List<NuvioCPlayRecord>) =
-        if (NuvioCFeatures.ACTIVITY_FAST_103) NuvioCActivityRules.pairPlayLogFast(e, log) else NuvioCActivityRules.pairPlayLog(e, log)
+        NuvioCActivityRules.pairPlayLogFast(e, log)
 
     private fun build(s: Snapshot): Built {
         val zone = s.ui.zone

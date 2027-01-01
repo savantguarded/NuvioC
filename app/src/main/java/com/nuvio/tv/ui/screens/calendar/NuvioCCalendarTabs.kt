@@ -14,7 +14,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import com.nuvio.tv.NuvioCFeatures
 
 // [fork] Nuvio C round 17 `calendar_tab_focus`: the List / Week / Month buttons are easy to reach.
 // - Back from anywhere in the view jumps to the button of the view you're in; Back there leaves as before.
@@ -25,7 +24,7 @@ import com.nuvio.tv.NuvioCFeatures
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 /** On the row of view buttons. [selected] = the current view's button, [content] = the view below. */
 internal fun Modifier.nuvioCCalendarTabs(selected: FocusRequester, content: FocusRequester): Modifier =
-    if (!NuvioCFeatures.CALENDAR_TAB_FOCUS) this else this
+    this
         .focusProperties { enter = { selected } }
         .focusGroup()
         .onPreviewKeyEvent { event ->
@@ -39,7 +38,7 @@ internal fun Modifier.nuvioCCalendarTabs(selected: FocusRequester, content: Focu
 
 /** On the box holding the List / Week / Month view. */
 internal fun Modifier.nuvioCCalendarContent(content: FocusRequester, onFocus: (Boolean) -> Unit): Modifier =
-    if (!NuvioCFeatures.CALENDAR_TAB_FOCUS) this else this
+    this
         .onFocusChanged { onFocus(it.hasFocus) }
         .focusRequester(content)
         .focusRestorer()
@@ -48,7 +47,7 @@ internal fun Modifier.nuvioCCalendarContent(content: FocusRequester, onFocus: (B
 /** Back while a card has focus = go to the view buttons. */
 @Composable
 internal fun NuvioCCalendarBackToTabs(contentFocused: Boolean, busy: Boolean, selected: FocusRequester) {
-    BackHandler(enabled = NuvioCFeatures.CALENDAR_TAB_FOCUS && contentFocused && !busy) {
+    BackHandler(enabled = contentFocused && !busy) {
         runCatching { selected.requestFocus() }
     }
 }

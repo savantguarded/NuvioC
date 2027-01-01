@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 internal fun Density.nuvioCGlowPaint119(accent: Color): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -42,7 +41,7 @@ internal fun DrawScope.nuvioCDrawGlow119(outline: Outline, paint: Paint, dx: Flo
 /** Goes before the card's own background or clip. */
 @Composable
 internal fun Modifier.nuvioCGlow119(focused: Boolean, shape: Shape): Modifier {
-    if (!focused || !NuvioCFeatures.GLOW_MORE_119 || !NuvioCFeatures.POSTER_GLOW) return this
+    if (!focused) return this
     val accent = NuvioTheme.colors.FocusRing
     return drawWithCache {
         val paint = nuvioCGlowPaint119(accent)

@@ -76,7 +76,6 @@ import com.nuvio.tv.ui.components.NuvioCHeroSpec
 import com.nuvio.tv.ui.components.SynopsisDescription
 import com.nuvio.tv.ui.components.nuvioCFade122
 import com.nuvio.tv.ui.components.rememberNuvioCFade122
-import com.nuvio.tv.ui.theme.NuvioCWeightedFont
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.theme.nuvioCWeighted
 import com.nuvio.tv.ui.util.localizedGenreLabel
@@ -113,14 +112,13 @@ internal fun NuvioCHeroScope123(on: Boolean, content: @Composable () -> Unit) {
     if (!on) { content(); return }
     // round 126 HERO_LIGHT_126: no theme of its own any more. It drew everything a step bolder than the rest of the app, and
     // the first page opened had to load a copy of the font for each thickness.
-    if (NuvioCFeatures.HERO_LIGHT_126) { CompositionLocalProvider(LocalNuvioCHero123 provides true, content = content); return }
-    CompositionLocalProvider(LocalNuvioCHero123 provides true) { NuvioCWeightedFont { content() } }
+    CompositionLocalProvider(LocalNuvioCHero123 provides true, content = content); return
 }
 
 /** Round 126: the few words that stay a touch stronger than the text around them. One thickness, so one extra font to load. */
 @Composable
 internal fun TextStyle.nuvioCStrong126(): TextStyle =
-    if (!NuvioCFeatures.HERO_LIGHT_126) this else copy(fontFamily = nuvioCWeighted(fontFamily) ?: fontFamily, fontWeight = FontWeight.Medium)
+    copy(fontFamily = nuvioCWeighted(fontFamily) ?: fontFamily, fontWeight = FontWeight.Medium)
 
 // ---- buttons ----
 
@@ -228,7 +226,7 @@ internal fun NuvioCHeroText123(
             ageRating = meta.ageRating,
             seasons = if (seasons > 0) context.resources.getQuantityString(R.plurals.nuvio_c_hero_seasons, seasons, seasons) else null,
             length = nuvioCRuntimeHrMin(meta.runtime),
-            both = NuvioCFeatures.SHOW_LENGTH_126
+            both = true
         )
     }
     NuvioCQualityLine(meta = meta, nuvioCFacts = facts, modifier = Modifier.nuvioCFade(alpha).fillMaxWidth().padding(bottom = 10.dp))
@@ -352,7 +350,7 @@ internal class NuvioCHeroFocus123 { var play by mutableStateOf(false) }
 internal fun rememberNuvioCArrow123(focus: NuvioCHeroFocus123, trailerFull: Boolean, moreBelow: () -> Boolean): State<Float> {
     val full by rememberUpdatedState(trailerFull)
     val more by rememberUpdatedState(moreBelow)
-    val shown by remember(focus) { derivedStateOf { NuvioCFeatures.DETAILS_ARROW_123 && focus.play && !full && more() } }
+    val shown by remember(focus) { derivedStateOf { focus.play && !full && more() } }
     return animateFloatAsState(if (shown) 1f else 0f, tween(220), label = "nuvioCArrow123")
 }
 
@@ -373,7 +371,7 @@ internal fun Modifier.nuvioCArrow123(strength: () -> Float): Modifier = drawWith
 
 /** The picture's foot in the page colour, so the buttons and ratings read; [shade] is the left shade's strength. */
 internal fun Modifier.nuvioCFootFade123(page: Color, shade: () -> Float): Modifier =
-    if (!NuvioCFeatures.DETAILS_FOOT_FADE_123) this else drawWithCache {
+    drawWithCache {
         val h = size.height
         val light = Brush.verticalGradient(0f to page.copy(alpha = 0f), 1f to page.copy(alpha = 0.60f), startY = h - 150.dp.toPx(), endY = h)
         val still = Brush.verticalGradient(
@@ -394,8 +392,7 @@ internal fun Modifier.nuvioCFootFade123(page: Color, shade: () -> Float): Modifi
 internal fun nuvioCRowTitle123(): TextStyle {
     val today = MaterialTheme.typography.titleLarge
     if (!NuvioCFeatures.DETAILS_ROWS_TEXT_123) return today
-    if (NuvioCFeatures.HERO_LIGHT_126) return today.copy(fontSize = 17.sp).nuvioCStrong126()
-    return remember(today) { today.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = nuvioCWeighted(today.fontFamily) ?: today.fontFamily) }
+    return today.copy(fontSize = 17.sp).nuvioCStrong126()
 }
 
 private val heights = HashMap<Pair<TextStyle, Density>, Dp>()

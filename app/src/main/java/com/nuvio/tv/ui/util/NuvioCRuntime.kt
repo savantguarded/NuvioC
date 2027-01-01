@@ -1,6 +1,5 @@
 package com.nuvio.tv.ui.util
 
-import com.nuvio.tv.NuvioCFeatures
 
 // [fork] Nuvio C round 31 (switch `runtime_format`): add-ons write running times their own way
 // ("2hr37min", "2h37m", "157 min", "2 hours 37 minutes"). This reads the hours and minutes out of such
@@ -48,7 +47,6 @@ internal fun nuvioCRuntimeText(minutes: Int): String {
 /** [raw] written as "2h 37m" when it is a running time; otherwise [raw] unchanged. */
 fun nuvioCRuntime(raw: String?): String? {
     if (raw.isNullOrBlank()) return raw
-    if (!NuvioCFeatures.RUNTIME_FORMAT) return raw
     val minutes = nuvioCRuntimeMinutes(raw) ?: return raw
     return nuvioCRuntimeText(minutes)
 }

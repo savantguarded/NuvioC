@@ -82,8 +82,7 @@ internal object NuvioCSeekThumbUi {
 
 /** Seek bar: says where it is. */
 internal fun Modifier.nuvioCSeekThumbBar(): Modifier =
-    if (!NuvioCFeatures.SEEK_THUMBS_115) this
-    else onGloballyPositioned { c ->
+    onGloballyPositioned { c ->
         val at = c.positionInWindow()
         NuvioCSeekThumbUi.barLeft = at.x
         NuvioCSeekThumbUi.barTop = at.y
@@ -102,12 +101,11 @@ internal fun DrawScope.nuvioCSeekThumbMark(durationMs: Long, color: Color) {
 
 /** Hidden, not removed, while a picture is up: nothing moves and the subtitles stay where they are. */
 internal fun Modifier.nuvioCAsideForSeekThumb(): Modifier =
-    if (!NuvioCFeatures.SEEK_THUMBS_115) this else graphicsLayer { alpha = if (NuvioCSeekThumbUi.shown) 0f else 1f }
+    graphicsLayer { alpha = if (NuvioCSeekThumbUi.shown) 0f else 1f }
 
 /** With the controls hidden: the controls' own bottom shade behind the bar, only while a picture is up. */
 @Composable
 internal fun NuvioCSeekThumbShade(visible: Boolean, modifier: Modifier = Modifier) {
-    if (!NuvioCFeatures.SEEK_THUMBS_115) return
     AnimatedVisibility(visible && NuvioCSeekThumbUi.shown, modifier, enter = fadeIn(tween(150)), exit = fadeOut(tween(150))) {
         Box(Modifier.fillMaxWidth().height(NUVIO_C_OSD_BOTTOM_SHADE_HEIGHT).background(nuvioCOsdBottomBrush()))
     }
@@ -126,7 +124,6 @@ internal fun NuvioCSeekThumbHost(
     playing: Boolean,
     hdrDim: Boolean
 ) {
-    if (!NuvioCFeatures.SEEK_THUMBS_115) return
     val context = LocalContext.current
     val url = uiState.currentStreamUrl
     val usable = NuvioCSeekThumbRules.canUse(url, uiState.isLive, uiState.isTorrentStream)
@@ -149,12 +146,11 @@ internal fun NuvioCSeekThumbHost(
         }
     }
     if (thumbs == null) return
-    val fast = NuvioCFeatures.SEEK_FAST_118
     // round 118: a hold before the index is read waits in the picture box; only a file that has no pictures seeks as before
-    val able = if (fast) !thumbs.gaveUp else thumbs.usable
+    val able = !thumbs.gaveUp
     LaunchedEffect(thumbs, able) {
         NuvioCSeekThumbUi.ready = able
-        if (fast && !able) viewModel.controller.nuvioCEndLook117(play = true)
+        if (!able) viewModel.controller.nuvioCEndLook117(play = true)
     }
     LaunchedEffect(uiState.pendingPreviewSeekPosition == null) { // round 117: something else moved the film while looking
         if (uiState.pendingPreviewSeekPosition == null && viewModel.controller.pendingPreviewSeekPosition == null) viewModel.controller.nuvioCEndLook117(play = false)
@@ -162,15 +158,15 @@ internal fun NuvioCSeekThumbHost(
 
     LaunchedEffect(thumbs, playing) {
         if (!playing) return@LaunchedEffect
-        if (fast) withTimeoutOrNull(START_AT_MOST_MS) { // round 118: as soon as the film has some seconds in hand
+        withTimeoutOrNull(START_AT_MOST_MS) { // round 118: as soon as the film has some seconds in hand
             while (viewModel.playbackTimeline.value.let { it.bufferedPosition - it.currentPosition } < START_AHEAD_MS) delay(200)
-        } else delay(INDEX_AFTER_MS) // late enough that reading the index never slows the start
-        if (NuvioCFeatures.START_ORDER_131) nuvioCAfterSubtitles131(viewModel.controller) // round 131: never beside the film's own loading or the subtitle's
+        } // late enough that reading the index never slows the start
+        nuvioCAfterSubtitles131(viewModel.controller) // round 131: never beside the film's own loading or the subtitle's
         thumbs.prepare()
         NuvioCStart131.mark("seek index asked")
     }
 
-    if (NuvioCFeatures.SEEK_KEEP_130) LaunchedEffect(thumbs, playing) {
+    LaunchedEffect(thumbs, playing) {
         if (!playing) return@LaunchedEffect
         var told = false
         viewModel.playbackTimeline.collect { t ->
@@ -183,7 +179,7 @@ internal fun NuvioCSeekThumbHost(
 
     val pending = uiState.pendingPreviewSeekPosition
     // round 130: paused, nobody looking, enough of the film loaded: a few pictures, the next chapter's first
-    val resting = NuvioCFeatures.SEEK_PAUSED_130 && playing && pending == null && !uiState.isPlaying && !uiState.isBuffering && !uiState.playbackEnded
+    val resting = playing && pending == null && !uiState.isPlaying && !uiState.isBuffering && !uiState.playbackEnded
     LaunchedEffect(thumbs, resting) {
         if (!resting) return@LaunchedEffect
         try {
@@ -202,7 +198,7 @@ internal fun NuvioCSeekThumbHost(
         if (pending != null) {
             NuvioCSeekThumbUi.originMs = viewModel.controller.currentPlaybackPositionMs() ?: -1L
             NuvioCSeekThumbUi.cancelled = false
-            if (fast) { thumbs.prepare(); delay(EARLY_MS); early = true; delay(HOLD_MS - EARLY_MS) } else delay(HOLD_MS)
+            thumbs.prepare(); delay(EARLY_MS); early = true; delay(HOLD_MS - EARLY_MS)
             holding = true
         } else if (holding) {
             if (!NuvioCSeekThumbUi.cancelled) delay(LINGER_MS) // the film needs a moment to arrive at the same picture
@@ -214,7 +210,7 @@ internal fun NuvioCSeekThumbHost(
         if (pending != null) pointer = pending
         if ((holding || early) && pending != null) thumbs.want(pending)
     }
-    val looking = NuvioCFeatures.SEEK_OK_117 && able && pending != null
+    val looking = able && pending != null
     val shown = holding && barVisible && (thumbs.picture != null || looking) // round 117: a box with a spinner until the first one is there
     LaunchedEffect(shown) { NuvioCSeekThumbUi.shown = shown }
     LaunchedEffect(thumbs, holding) {
@@ -232,8 +228,8 @@ internal fun NuvioCSeekThumbHost(
     var last by remember(thumbs) { mutableStateOf<NuvioCSeekThumbs.Picture?>(null) }
     thumbs.picture?.let { last = it }
     // round 130: no spinner while a picture from close by stands in
-    val stands = NuvioCFeatures.SEEK_NEAR_130 && pending != null && thumbs.picture?.let { NuvioCRound130Rules.near(it.timeMs, pending) } == true
-    val waiting = NuvioCFeatures.SEEK_OK_117 && thumbs.loading && !stands
+    val stands = pending != null && thumbs.picture?.let { NuvioCRound130Rules.near(it.timeMs, pending) } == true
+    val waiting = thumbs.loading && !stands
     val clear by animateFloatAsState(if (waiting) 0.35f else 1f, tween(if (waiting) 400 else 120), label = "seekThumbWaits")
     val timeAtRight = rememberUpdatedState(uiState.showControls)
 
@@ -241,9 +237,9 @@ internal fun NuvioCSeekThumbHost(
         AnimatedVisibility(shown, Modifier.fillMaxSize(), enter = fadeIn(tween(120)), exit = fadeOut(tween(FADE_MS))) {
             val image = if (pending == null || thumbs.picture != null) last?.image else null // never one from an earlier hold
             // round 118: the film's own shape from the first moment: the file's index, else the player, else 16:9
-            val ratio = if (fast) thumbs.shape ?: NuvioCRound118Rules.ratio(viewModel.controller.currentVideoWidth, viewModel.controller.currentVideoHeight) else null
+            val ratio = thumbs.shape ?: NuvioCRound118Rules.ratio(viewModel.controller.currentVideoWidth, viewModel.controller.currentVideoHeight)
             // round 137: one size, whichever source a picture is from
-            val tall = if (NuvioCFeatures.SEEK_SIZE_137) com.nuvio.tv.core.nuvioc.NuvioCRound137Rules.SEEK_PICTURE_HEIGHT.dp else if (NuvioCFeatures.SEEK_OK_117) 180.dp else 135.dp
+            val tall = com.nuvio.tv.core.nuvioc.NuvioCRound137Rules.SEEK_PICTURE_HEIGHT.dp
             Box(Modifier.fillMaxSize()) {
                 val shape = RoundedCornerShape(10.dp)
                 Box(

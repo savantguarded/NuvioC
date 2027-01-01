@@ -109,10 +109,8 @@ class NuvioCRound69Test {
         assertFalse(NuvioCBadge69Spec.filled("1080P"))
         assertEquals("dts", NuvioCBadge69Spec.logo("DTS:X"))
         assertNull(NuvioCBadge69Spec.logo("WEB-DL"))
-        if (NuvioCFeatures.BADGES_V69) {
-            assertTrue("SDR" in nuvioCLabels64(listOf("1080P", "WEB-DL")))
-            assertFalse("SDR" in nuvioCLabels64(listOf("4K", "BLURAY", "HDR10")))
-        }
+        assertTrue("SDR" in nuvioCLabels64(listOf("1080P", "WEB-DL")))
+        assertFalse("SDR" in nuvioCLabels64(listOf("4K", "BLURAY", "HDR10")))
     }
 
     // ---- 12 on this day ----

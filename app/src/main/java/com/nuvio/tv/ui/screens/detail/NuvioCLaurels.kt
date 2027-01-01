@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,7 +73,6 @@ internal fun BoxScope.NuvioCDetailLaurels(
     fullScreenTrailer: Boolean,
     backgroundTrailer: Boolean
 ) {
-    if (!com.nuvio.tv.NuvioCFeatures.DETAIL_LAURELS) return
     val info by NuvioCDetailInfoStore.current.collectAsState()
     val isShow = meta.type == ContentType.SERIES || meta.type == ContentType.TV ||
         meta.apiType.equals("series", ignoreCase = true) || meta.apiType.equals("tv", ignoreCase = true)
@@ -123,7 +121,7 @@ private fun DrawScope.cornerShade() {
     withTransform({ scale(scaleX = w / h, scaleY = 1f, pivot = Offset(w, 0f)) }) {
         drawRect(
             brush = Brush.radialGradient(
-                0f to Color.Black.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.LAURELS_LEGIBLE) 0.72f else 0.62f), // [fork] laurels b: darker over bright backdrops
+                0f to Color.Black.copy(alpha = 0.72f), // [fork] laurels b: darker over bright backdrops
                 0.7f to Color.Transparent,
                 1f to Color.Transparent,
                 center = Offset(w, 0f),
@@ -140,9 +138,9 @@ private fun LaurelItem(laurel: NuvioCLaurelRules.Laurel) {
     val branch = Color.White.copy(alpha = 0.82f)
     Row(verticalAlignment = Alignment.CenterVertically) {
         LaurelBranch(branch, mirrored = false)
-        Spacer(Modifier.size(if (com.nuvio.tv.NuvioCFeatures.LAURELS_CLOSE_123) BRANCH_TEXT_GAP + 1.dp else BRANCH_TEXT_GAP))
+        Spacer(Modifier.size(BRANCH_TEXT_GAP + 1.dp))
         Column(
-            modifier = if (com.nuvio.tv.NuvioCFeatures.LAURELS_CLOSE_123) Modifier else Modifier.widthIn(min = TEXT_MIN_W), // [fork] round 123: as wide as its text
+            modifier = Modifier, // [fork] round 123: as wide as its text
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -165,7 +163,7 @@ private fun LaurelItem(laurel: NuvioCLaurelRules.Laurel) {
                 textAlign = TextAlign.Center
             )
         }
-        Spacer(Modifier.size(if (com.nuvio.tv.NuvioCFeatures.LAURELS_CLOSE_123) BRANCH_TEXT_GAP + 1.dp else BRANCH_TEXT_GAP))
+        Spacer(Modifier.size(BRANCH_TEXT_GAP + 1.dp))
         LaurelBranch(branch, mirrored = true)
     }
 }
@@ -178,11 +176,10 @@ private val LEAVES = listOf(
 
 /** [fork] laurels b LAURELS_LEGIBLE: soft dark shadow so the text holds over white backdrops. */
 private fun laurelTextShadow(): androidx.compose.ui.graphics.Shadow? =
-    if (com.nuvio.tv.NuvioCFeatures.LAURELS_LEGIBLE) androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.65f), Offset(0f, 1f), 6f) else null
+    androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.65f), Offset(0f, 1f), 6f)
 
 @Composable
 private fun LaurelBranch(color: Color, mirrored: Boolean) {
-    if (!com.nuvio.tv.NuvioCFeatures.LAURELS_LEGIBLE) { LaurelBranchShape(color, mirrored, Modifier); return }
     Box(Modifier.size(BRANCH_W, BRANCH_H)) {
         // blurred dark copy just below the branch (blur needs Android 12+; older TVs get no shadow, branch unchanged)
         LaurelBranchShape(

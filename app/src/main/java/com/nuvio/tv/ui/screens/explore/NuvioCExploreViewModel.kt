@@ -238,7 +238,6 @@ class NuvioCExploreViewModel @Inject constructor(
         rollJob?.cancel()
         token++
         rejected.clear()
-        if (!NuvioCFeatures.EXPLORE_FAN_STEADY_128) fanSeed = System.nanoTime() // round 128: onScreenHidden has set it with the posters
         fromGrid = false
         personalJob?.cancel(); personalJob = null
         _ui.update { fromPrefs(it).copy(phase = NuvioCExplorePhase.START, pick = null, spin = null, landed = false, allSeen = false, changed = false, focusTo = 1, focusTick = it.focusTick + 1) }
@@ -265,7 +264,7 @@ class NuvioCExploreViewModel @Inject constructor(
         if (!NuvioCFeatures.EXPLORE_FRESH_VISIT) return
         rollJob?.cancel(); gridJob?.cancel(); undoJob?.cancel()
         fromGrid = false
-        val f = _ui.value.filters.cleared().let { c -> if (NuvioCFeatures.EXPLORE_KEEP_POOL_94) c.copy(pool = _ui.value.filters.pool) else c } // [fork] round 94
+        val f = _ui.value.filters.cleared().let { c -> c.copy(pool = _ui.value.filters.pool) } // [fork] round 94
         if (f != _ui.value.filters) prefs.setFilters(f)
         _ui.update { it.copy(filters = f, inUse = prefs.config.value.inUse, undo = null, dropped = 0, allSeen = false, grid = emptyList(), pick = null, spin = null, landed = false, phase = NuvioCExplorePhase.START) }
     }
@@ -297,7 +296,7 @@ class NuvioCExploreViewModel @Inject constructor(
 
     private suspend fun fanOf(c: NuvioCExploreCount, key: String, seed: Long, p: NuvioCExplorePersonal?): List<NuvioCExploreTitle> {
         val kept = ArrayList<NuvioCExploreTitle>()
-        val pool = if (NuvioCFeatures.EXPLORE_FAN_RANDOM) c.fan.shuffled(java.util.Random(seed xor key.hashCode().toLong())) else c.fan
+        val pool = c.fan.shuffled(java.util.Random(seed xor key.hashCode().toLong()))
         for (t in pool) {
             if (kept.size >= 3) break
             if (p == null || keeps(t, p, _ui.value, spin = false)) kept += t
@@ -327,7 +326,7 @@ class NuvioCExploreViewModel @Inject constructor(
     private fun prepareNext(p: NuvioCExplorePersonal) {
         val u = _ui.value
         val f = if (!NuvioCFeatures.EXPLORE_FRESH_VISIT) u.filters
-            else u.filters.cleared().let { c -> if (NuvioCFeatures.EXPLORE_KEEP_POOL_94) c.copy(pool = u.filters.pool) else c }
+            else u.filters.cleared().let { c -> c.copy(pool = u.filters.pool) }
         val key = cacheKey(f, u.type, u.region)
         aheadJob?.cancel()
         nextFan = null
@@ -375,7 +374,6 @@ class NuvioCExploreViewModel @Inject constructor(
 
     /** The personal filters (and, for a spin, the seen memory) for one title. */
     private suspend fun keeps(t: NuvioCExploreTitle, p: NuvioCExplorePersonal, u: NuvioCExploreUi, spin: Boolean): Boolean {
-        if (!NuvioCFeatures.EXPLORE_PERSONAL_FILTERS) return !spin || (t.item.identity !in rejected && !repo.seenRecently(t.item))
         if (p.hidden(t)) return false
         if (u.filters.hideLibrary && p.inLibrary(t)) return false
         if (spin && (t.item.identity in rejected || repo.seenRecently(t.item))) return false
@@ -474,7 +472,7 @@ class NuvioCExploreViewModel @Inject constructor(
             _ui.update { it.copy(counts = it.counts + (u.type to c.total), counting = false, error = false) }
             refreshFan(c)
             // L8: one count per set filter with that filter removed, only at 0
-            if (c.total == 0 && NuvioCFeatures.EXPLORE_NO_MATCH_HINT) {
+            if (c.total == 0) {
                 val without = HashMap<NuvioCExploreFilterId, Int>()
                 for (id in NuvioCExploreRules.countable(u.filters, u.type)) {
                     repo.total(u.filters.without(id), u.type, u.region)?.let { without[id] = it }
@@ -487,23 +485,7 @@ class NuvioCExploreViewModel @Inject constructor(
 
     /** The fan: the first 3 of page 1 that pass the personal filters (no extra request). */
     private fun refreshFan(given: NuvioCExploreCount? = null) {
-        if (!NuvioCFeatures.EXPLORE_LIVE_FAN) return
-        if (NuvioCFeatures.EXPLORE_FAN_STEADY_128) { steadyFan(given); return }
-        val u = _ui.value
-        val c = given ?: countCache[cacheKey(u.filters, u.type, u.region)] ?: return
-        viewModelScope.launch {
-            val done = personalJob?.isCompleted == true
-            val p = if (done) personal() else null
-            val kept = ArrayList<NuvioCExploreTitle>()
-            // [fork] round 86 EXPLORE_FAN_RANDOM: three random matches (seeded per visit, so stable while you look)
-            val pool = if (NuvioCFeatures.EXPLORE_FAN_RANDOM) c.fan.shuffled(java.util.Random(fanSeed xor cacheKey(u.filters, u.type, u.region).hashCode().toLong())) else c.fan
-            for (t in pool) {
-                if (kept.size >= 3) break
-                if (p == null || keeps(t, p, _ui.value, spin = false)) kept += t
-            }
-            if (kept.isEmpty() && pool.isNotEmpty()) kept += pool.take(3)
-            _ui.update { if (it.filters == u.filters && it.type == u.type) it.copy(fan = kept) else it }
-        }
+        steadyFan(given); return
     }
 
     // ---- shuffling -----------------------------------------------------------------------------------
@@ -514,7 +496,7 @@ class NuvioCExploreViewModel @Inject constructor(
         val u = _ui.value
         if (u.count == 0) return
         if (u.phase == NuvioCExplorePhase.START) fromGrid = false
-        val quick = NuvioCFeatures.EXPLORE_QUICK_RESPIN && u.phase == NuvioCExplorePhase.RESULT
+        val quick = u.phase == NuvioCExplorePhase.RESULT
         val myToken = ++token
         val from = u.pick?.item?.poster ?: u.fan.getOrNull(1)?.item?.poster ?: u.fan.firstOrNull()?.item?.poster
         val fillers = (listOf(from) + lastStrip + u.fan.mapNotNull { it.item.poster }).filter { !it.isNullOrBlank() }.distinct().take(16)
@@ -554,7 +536,7 @@ class NuvioCExploreViewModel @Inject constructor(
         if (pick == null) {
             // L9 (or nothing at all): back to the start screen with the reason
             var limiting: NuvioCExploreFilterId? = null
-            if (NuvioCFeatures.EXPLORE_NO_MATCH_HINT) {
+            run {
                 val without = HashMap<NuvioCExploreFilterId, Int>()
                 for (id in NuvioCExploreRules.countable(u.filters, u.type)) repo.total(u.filters.without(id), u.type, u.region)?.let { without[id] = it }
                 limiting = NuvioCExploreRules.cuttingMost(without)?.first
@@ -585,7 +567,7 @@ class NuvioCExploreViewModel @Inject constructor(
     fun backFromResult() {
         rollJob?.cancel()
         token++
-        if (fromGrid && NuvioCFeatures.EXPLORE_BACK_TO_GRID && _ui.value.grid.isNotEmpty()) {
+        if (fromGrid && _ui.value.grid.isNotEmpty()) {
             fromGrid = false
             _ui.update { it.copy(phase = NuvioCExplorePhase.GRID, landed = false, spin = null, changed = false) }
             return
@@ -663,7 +645,6 @@ class NuvioCExploreViewModel @Inject constructor(
     // ---- See all (L7, L7b) -----------------------------------------------------------------------------
 
     fun openGrid() {
-        if (!NuvioCFeatures.EXPLORE_RESULTS_GRID) return
         gridJob?.cancel()
         val u = _ui.value
         pager = repo.pager(u.filters, u.type, u.region, u.sort)
@@ -704,7 +685,7 @@ class NuvioCExploreViewModel @Inject constructor(
             }
             // [fork] round 94 EXPLORE_GRID_MARKERS_94: watched tick on films (a started show is not "watched");
             // with the Watched chip every kept film is watched; with All titles they are looked up after the page shows
-            val ticked = if (NuvioCFeatures.EXPLORE_GRID_MARKERS_94 && u.watch == NuvioCWatchFilter.WATCHED) out.filter { !it.item.isShow }.map { it.key } else emptyList()
+            val ticked = if (u.watch == NuvioCWatchFilter.WATCHED) out.filter { !it.item.isShow }.map { it.key } else emptyList()
             if (pager !== pg) return@launch
             _ui.update {
                 val seen = it.grid.map { g -> g.key }.toHashSet()
@@ -715,7 +696,7 @@ class NuvioCExploreViewModel @Inject constructor(
                     gridLoading = false, gridEnd = end, gridError = error
                 )
             }
-            if (NuvioCFeatures.EXPLORE_GRID_MARKERS_94 && u.watch == NuvioCWatchFilter.ALL) for (t in out) {
+            if (u.watch == NuvioCWatchFilter.ALL) for (t in out) {
                 if (t.item.isShow || pager !== pg) continue
                 if (runCatching { repo.isWatched(t, p) }.getOrDefault(false)) _ui.update { it.copy(gridWatched = it.gridWatched + t.key) }
             }

@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.nuvio.tv.NuvioCFeatures
 
 // [fork] Nuvio C trailer preferences. Kept on this TV only, in their own file, so they never
 // enter official's settings or the settings that sync to the Nuvio account.
@@ -28,7 +27,7 @@ object NuvioCTrailerPrefs {
 
     /** Trailers: IMDb first, YouTube as the fallback (2026-10-11). Off by default. */
     fun preferImdb(context: Context): Boolean =
-        !com.nuvio.tv.NuvioCFeatures.NO_PREFER_IMDB && prefs(context).getBoolean(KEY_PREFER_IMDB, false) // [fork] no_prefer_imdb: YouTube first, IMDb only as the rate-limit backup
+        false // [fork] no_prefer_imdb: YouTube first, IMDb only as the rate-limit backup
 
     fun setPreferImdb(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_PREFER_IMDB, value).apply()
@@ -38,7 +37,6 @@ object NuvioCTrailerPrefs {
 /** Whether background trailers play muted. Always true when the switch is off (the old behaviour). */
 @Composable
 fun rememberNuvioCBackgroundTrailerMuted(): Boolean {
-    if (!NuvioCFeatures.BG_TRAILER_SOUND_TOGGLE) return true
     val context = LocalContext.current
     val prefs = remember(context) { NuvioCTrailerPrefs.prefs(context) }
     var muted by remember(prefs) {

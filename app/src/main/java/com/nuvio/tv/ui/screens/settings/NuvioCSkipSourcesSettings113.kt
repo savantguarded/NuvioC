@@ -45,7 +45,6 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.data.nuvioc.NuvioCSkipSources113
 import com.nuvio.tv.ui.components.TvReorderList
@@ -75,7 +74,6 @@ private fun sourceText(id: String) = when (id) {
 
 @Composable
 internal fun NuvioCSkipSourcesRow113() {
-    if (!NuvioCFeatures.SKIP_SOURCES_113) return
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
     var config by remember { mutableStateOf(NuvioCSkipSources113.read(context)) }

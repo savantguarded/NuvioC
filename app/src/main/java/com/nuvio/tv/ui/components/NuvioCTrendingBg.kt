@@ -54,7 +54,7 @@ object NuvioCTrendingBg {
     val catalogKeys = androidx.compose.runtime.mutableStateOf<List<String>>(emptyList())
 
     // ---- [fork] round 65 PROFILE_BG_PER_PROFILE: "from catalogs" and the chosen catalogs belong to each profile ----
-    private fun perProfile() = NuvioCFeatures.PROFILE_BG_PER_PROFILE
+    private fun perProfile() = true
     private fun activeId() = com.nuvio.tv.core.nuvioc.NuvioCActiveProfile.id()
     private fun pk(profile: Int, key: String) = if (perProfile()) "p$profile:$key" else key
 
@@ -68,7 +68,7 @@ object NuvioCTrendingBg {
     fun catalogOnFor(context: Context, profile: Int): Boolean {
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         migrate(p, profile)
-        return NuvioCFeatures.PROFILE_BG_CATALOGS && p.getBoolean(pk(profile, KEY_CATALOG_ON), false)
+        return p.getBoolean(pk(profile, KEY_CATALOG_ON), false)
     }
 
     fun catalogKeysFor(context: Context, profile: Int): List<String> {
@@ -170,7 +170,7 @@ object NuvioCTrendingBg {
         thread(name = TAG, isDaemon = true, priority = Thread.MIN_PRIORITY) {
             runCatching {
                 val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                if (pool.isEmpty() || (NuvioCFeatures.PROFILE_BG_POOL_WIDE && pool.size < 30) || System.currentTimeMillis() - prefs.getLong(KEY_FETCHED, 0L) > DAY_MS) {
+                if (pool.isEmpty() || (pool.size < 30) || System.currentTimeMillis() - prefs.getLong(KEY_FETCHED, 0L) > DAY_MS) {
                     val fresh = fetchPool()
                     if (fresh.isNotEmpty()) {
                         File(dir(app), POOL).writeText(JSONArray(fresh.map { it.toJson() }).toString())
@@ -180,7 +180,7 @@ object NuvioCTrendingBg {
                 }
                 // download every picture of the pool once, so the next cold start has them on disk
                 val saved = parse(runCatching { File(dir(app), POOL).readText() }.getOrDefault("[]"))
-                if (NuvioCFeatures.PROFILE_BG_POOL_WIDE) {
+                run {
                     // [fork] round 53: keep the folder to the pool, fetch what profiles show next, then up to 8 more a launch
                     val keep = (saved + (dir(app).listFiles()?.filter { it.name.startsWith("pool_catalogs") }?.flatMap { f -> parse(runCatching { f.readText() }.getOrDefault("[]")) }.orEmpty())) // [fork] round 65: every profile's pool
                         .plus(locked.values).map { fileFor(app, it).name }.toSet()
@@ -188,8 +188,7 @@ object NuvioCTrendingBg {
                     val heads = nextIds(app).toSet()
                     val missing = saved.filter { fileFor(app, it).length() == 0L }
                     (missing.filter { it.id in heads } + missing.filter { it.id !in heads }.take(8)).forEach { e -> download(e.backdrop, fileFor(app, e)) }
-                } else
-                saved.forEach { e -> fileFor(app, e).takeIf { it.length() == 0L }?.let { download(e.backdrop, it) } }
+                }
             }.onFailure { Log.w(TAG, "trending refresh failed: ${it.message}") }
         }
     }
@@ -197,20 +196,15 @@ object NuvioCTrendingBg {
     /** The picture for [profileId] this launch, never the one it had last launch. Null = use the profile's own. */
     fun entryFor(context: Context, profileId: Int, profileIndex: Int): Entry? {
         if (!NuvioCFeatures.PROFILE_BG_BUILTIN) return null
-        if (NuvioCFeatures.PROFILE_BG_LOCK_105) locked[profileId]?.let { return it }
+        locked[profileId]?.let { return it }
         val p = poolFor(context.applicationContext, profileId) // [fork] round 65: per profile
         if (p.isEmpty()) return null
         val index = picks.getOrPut(profileId) {
             val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            if (NuvioCFeatures.PROFILE_BG_POOL_WIDE) return@getOrPut nextFromDeck(prefs, profileId, p)
-            val last = prefs.getInt("last_$profileId", -1)
-            var i = (prefs.getInt("seed", 0) + profileIndex * 3) % p.size
-            if (i == last) i = (i + 1) % p.size
-            prefs.edit().putInt("last_$profileId", i).putInt("seed", prefs.getInt("seed", 0) + 1).apply()
-            i
+            return@getOrPut nextFromDeck(prefs, profileId, p)
         }
         val entry = p.getOrNull(index % p.size) ?: return null
-        return if (NuvioCFeatures.PROFILE_BG_LOCK_105) locked.putIfAbsent(profileId, entry) ?: entry else entry
+        return locked.putIfAbsent(profileId, entry) ?: entry
     }
 
     /**
@@ -264,11 +258,10 @@ object NuvioCTrendingBg {
     // web link), so the splash after a pick can show the same logo and genres line
     private val shownByUrl = java.util.concurrent.ConcurrentHashMap<String, Entry>()
     fun noteShown(context: Context, entry: Entry) {
-        if (!NuvioCFeatures.SPLASH_LOGO_GENRES) return
         shownByUrl[entry.backdrop] = entry
         fileFor(context.applicationContext, entry).takeIf { it.length() > 0 }?.let { shownByUrl[it.toURI().toString()] = entry }
     }
-    fun entryForUrl(url: String?): Entry? = if (url == null || !NuvioCFeatures.SPLASH_LOGO_GENRES) null else shownByUrl[url]
+    fun entryForUrl(url: String?): Entry? = if (url == null) null else shownByUrl[url]
 
     fun model(context: Context, entry: Entry): Any {
         val f = fileFor(context.applicationContext, entry)
@@ -280,11 +273,10 @@ object NuvioCTrendingBg {
 
     private fun fetchPool(): List<Entry> {
         val key = BuildConfig.TMDB_API_KEY.takeIf { it.isNotBlank() } ?: return emptyList()
-        val trending = if (NuvioCFeatures.PROFILE_BG_POOL_WIDE) widePool(key) else
-            getJson("https://api.themoviedb.org/3/trending/all/day?api_key=$key&language=en-US")?.optJSONArray("results") ?: return emptyList()
+        val trending = widePool(key)
         val genres = (genreMap(key, "movie") + genreMap(key, "tv"))
         val out = ArrayList<Entry>()
-        val limit = if (NuvioCFeatures.PROFILE_BG_POOL_WIDE) WIDE_POOL_SIZE else POOL_SIZE
+        val limit = WIDE_POOL_SIZE
         for (i in 0 until trending.length()) {
             if (out.size >= limit) break
             val r = trending.optJSONObject(i) ?: continue

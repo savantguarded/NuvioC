@@ -131,18 +131,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
     /** Which channels show which games: game id to channels, best first. */
     suspend fun findGames(games: List<LiveGame>): Map<String, List<LiveChannel>> = io {
         if (games.isEmpty()) return@io emptyMap()
-        if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125) return@io findGames125(games)
-        val m = NuvioCLiveSports.Matcher(games)
-        val shift = NuvioCLivePrefs.providers.value.associate { it.id to it.shiftMin * 60_000L }
-        db.eachOn(games.minOf { it.start } - 3_600_000L, games.maxOf { it.start } + 3_600_000L) { gid, s, e, t, d -> (shift[gid.substringBefore('|')] ?: 0L).let { x -> m.guide(gid, s + x, e + x, t, d) } }
-        db.eachKept(m::channel)
-        val hidden = NuvioCLivePrefs.config.value.hidden
-        val byGid = db.byGid(m.gids()).groupBy { it.gid }
-        val byKey = db.byKeys(m.keys() + games.mapNotNull { g -> NuvioCLivePrefs.note(context, "team", g.home.name).ifEmpty { null } }).associateBy { it.key }
-        games.associate { g ->
-            val own = byKey[NuvioCLivePrefs.note(context, "team", g.home.name)]
-            g.id to (listOfNotNull(own) + m.found(g.id).flatMap { h -> if (h.gid) byGid[h.id].orEmpty() else listOfNotNull(byKey[h.id]) }).distinctBy { it.key }.filter { it.key !in hidden }.take(12)
-        }
+        return@io findGames125(games)
     }
 
     // round 125 SPORTS_FAST_125: what was found is kept on the TV until channels or guide change, so a second visit asks nothing
@@ -206,7 +195,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
         val zone = java.time.ZoneId.systemDefault()
         for (d in if (tomorrow) 0L..1L else 0L..0L) {
             val games = leagues.flatMap { l -> scoreboard(l, java.time.LocalDate.now().plusDays(d), zone).orEmpty() }.filter { it.state != "post" }
-            if (d == 0L && com.nuvio.tv.NuvioCFeatures.SPORTS_BOARD_133) io { if (NuvioCLiveMore133.saved(context, java.time.LocalDate.now()).isEmpty()) NuvioCLiveMore133.save(context, java.time.LocalDate.now(), games) }
+            if (d == 0L) io { if (NuvioCLiveMore133.saved(context, java.time.LocalDate.now()).isEmpty()) NuvioCLiveMore133.save(context, java.time.LocalDate.now(), games) }
             if (games.isNotEmpty()) ringTeams(games, findGames(games))
         }
     }
@@ -214,7 +203,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
     /** Round 125 LIVE_TEAM_BELLS_125: a bell for every coming game of a followed team that has not had one. */
     fun ringTeams(games: List<LiveGame>, channels: Map<String, List<LiveChannel>>) {
         val cfg = NuvioCLivePrefs.config.value
-        if (!com.nuvio.tv.NuvioCFeatures.LIVE_TEAM_BELLS_125 || !cfg.teamBells || cfg.teams.isEmpty()) return
+        if (!cfg.teamBells || cfg.teams.isEmpty()) return
         com.nuvio.tv.core.nuvioc.NuvioCRound125Rules.bells(games, System.currentTimeMillis(), { it.start }, { it.state }, { NuvioCLiveSports.isMine(it, cfg.teams) }, { it.mark() }, NuvioCLivePrefs.teamBells(context))
             .forEach { g -> NuvioCLivePrefs.ringTeam(context, g, channels[g.id]?.firstOrNull()?.key.orEmpty()) }
     }
@@ -257,7 +246,7 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
             val list = NuvioCLivePrefs.providers.value
             list.filter { now - it.channelsMs > DAY }.forEach { runCatching { update(it.id, channels = true, guide = true) } }
             NuvioCLivePrefs.providers.value.filter { now - it.guideMs > DAY / 2 && now - it.channelsMs <= DAY }.forEach { runCatching { update(it.id, channels = false, guide = true) } }
-            if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125 && !playing) runCatching { gamesAhead(tomorrow = false) } // round 125
+            if (!playing) runCatching { gamesAhead(tomorrow = false) } // round 125
         }
     }
 

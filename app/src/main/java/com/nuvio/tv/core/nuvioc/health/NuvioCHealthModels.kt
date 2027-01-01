@@ -310,7 +310,7 @@ object NuvioCHealthRules {
             val on = line.startsWith("1|"); val off = line.startsWith("0|")
             if (!on && !off) return@mapNotNull null
             (checkSourceAddress(line.drop(2)) as? Checked.Ok)?.let { HealthSourceSetting(it.address, on) }
-        }.distinctBy { it.address }.take(MAX_SOURCES).let { if (com.nuvio.tv.NuvioCFeatures.HEALTH_CHAIN_V68) it else oneActive(it) }
+        }.distinctBy { it.address }.take(MAX_SOURCES)
 
     // ---- [fork] round 68: hold of 5 minutes and check order --------------------------------------------------------
     const val HOLD_MS = 5 * 60_000L

@@ -426,7 +426,7 @@ internal fun ModernSearchResults(
     // [fork] round 75 SEARCH_PEEK_75: Home's focus line for the card size (ModernHomeContent nuvioCFocusInset)
     val nuvioCMeasuredInsetPx = rememberModernRowHeaderFocusInsetPx()
     val nuvioCPeekDensity = androidx.compose.ui.platform.LocalDensity.current
-    val topInsetPx = if (com.nuvio.tv.NuvioCFeatures.SEARCH_PEEK_75 && com.nuvio.tv.ui.components.NuvioCCardSize.isBig(uiState.posterCardWidthDp)) {
+    val topInsetPx = if (com.nuvio.tv.ui.components.NuvioCCardSize.isBig(uiState.posterCardWidthDp)) {
         with(nuvioCPeekDensity) { com.nuvio.tv.ui.components.NuvioCCardSize.focusInset(uiState.posterCardWidthDp, com.nuvio.tv.ui.screens.home.MODERN_ROW_HEADER_FOCUS_INSET).toPx() }
     } else nuvioCMeasuredInsetPx
     val verticalRowBringIntoViewSpec = remember(topInsetPx, defaultBringIntoViewSpec, verticalRowListState) {
@@ -865,7 +865,7 @@ internal fun ModernSearchResults(
         }
         val onSearchRapidNavChange = remember { { _: Boolean -> } }
 
-        androidx.compose.runtime.CompositionLocalProvider(com.nuvio.tv.ui.components.LocalNuvioCSearchQuery77 provides uiState.query.takeIf { com.nuvio.tv.NuvioCFeatures.SEARCH_ROW_QUERY_77 }) { // [fork] round 77
+        androidx.compose.runtime.CompositionLocalProvider(com.nuvio.tv.ui.components.LocalNuvioCSearchQuery77 provides uiState.query.takeIf { true }) { // [fork] round 77
         ModernHomeRowsList(
             isVerticalRowsScrollingState = isVerticalRowsScrollingState,
             carouselRows = presentation.rows,
@@ -880,7 +880,7 @@ internal fun ModernSearchResults(
             onFastScrollingChanged = onFastScrollingChangedLambda,
             contentFocusRequester = resultsContentFocusRequester,
             rowsViewportHeight = metrics.rowsViewportHeight,
-            nuvioCCardWidthSetting = if (com.nuvio.tv.NuvioCFeatures.SEARCH_PEEK_75) uiState.posterCardWidthDp else 0, // [fork] round 75: Home's row gap / title spacing
+            nuvioCCardWidthSetting = uiState.posterCardWidthDp, // [fork] round 75: Home's row gap / title spacing
             catalogBottomPadding = NuvioTheme.spacing.none,
             verticalRowBringIntoViewSpec = verticalRowBringIntoViewSpec,
             onRowItemFocusedInternal = onRowItemFocusedInternalLambda,
@@ -1013,16 +1013,11 @@ internal fun ClassicSearchResults(
     scrollToTopTrigger: Int = 0
 ) {
     val classicCatalogPosterCardStyle = remember(posterCardStyle) {
-        if (com.nuvio.tv.NuvioCFeatures.SEARCH_DEFAULT_POSTERS_73) {
-            // [fork] round 73: Default keeps the cards search had before round 70 (official size, the user's corners)
-            com.nuvio.tv.ui.components.PosterCardStyle(
-                cornerRadius = posterCardStyle.cornerRadius,
-                focusedBorderWidth = com.nuvio.tv.ui.components.PosterCardDefaults.Style.focusedBorderWidth,
-                focusedScale = com.nuvio.tv.ui.components.PosterCardDefaults.Style.focusedScale
-            )
-        } else posterCardStyle.copy(
-            width = posterCardStyle.width * CLASSIC_SEARCH_POSTER_SCALE,
-            height = posterCardStyle.height * CLASSIC_SEARCH_POSTER_SCALE
+        // [fork] round 73: Default keeps the cards search had before round 70 (official size, the user's corners)
+        com.nuvio.tv.ui.components.PosterCardStyle(
+            cornerRadius = posterCardStyle.cornerRadius,
+            focusedBorderWidth = com.nuvio.tv.ui.components.PosterCardDefaults.Style.focusedBorderWidth,
+            focusedScale = com.nuvio.tv.ui.components.PosterCardDefaults.Style.focusedScale
         )
     }
     val globalLandscape = LocalLandscapePosterMode.current

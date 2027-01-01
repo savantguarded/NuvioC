@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
 
 // [fork] Nuvio C layer on top of official's background trailers ("Play in Background").
 // Everything the fork adds that doesn't have to live inside an official file sits here, so
-// official edits to the detail page rarely touch it. Switch: NuvioCFeatures.BACKGROUND_TRAILERS
+// official edits to the detail page rarely touch it. Switch: true
 // (off = official background trailers exactly as shipped).
 //
 // What the layer changes while official's background trailer plays:
@@ -70,7 +70,7 @@ internal data class NuvioCTrailerUi(
 )
 
 internal fun nuvioCLayerOn(playInBackground: Boolean): Boolean =
-    com.nuvio.tv.NuvioCFeatures.BACKGROUND_TRAILERS && playInBackground
+    playInBackground
 
 /**
  * Alpha without an offscreen buffer: each draw call is faded instead, so focus rings, scaled
@@ -131,14 +131,13 @@ internal fun NuvioCTrailerScreenLogo(
     modifier: Modifier = Modifier,
     awake: Boolean = false // [fork] round 125 TRAILER_LOGO_125: the seek bar shows, or the trailer is paused
 ) {
-    if (!com.nuvio.tv.NuvioCFeatures.TRAILER_SCREEN_LOGO) return
     val url = logo?.takeIf { it.isNotBlank() } ?: return
     var failed by remember(url) { mutableStateOf(false) }
     // [fork] round 125: there for the first five seconds, then only with the seek bar or a pause
     var greeting by remember(url) { mutableStateOf(true) }
     androidx.compose.runtime.LaunchedEffect(url, visible) {
         greeting = true
-        if (visible && com.nuvio.tv.NuvioCFeatures.TRAILER_LOGO_125) { kotlinx.coroutines.delay(5_000); greeting = false }
+        if (visible) { kotlinx.coroutines.delay(5_000); greeting = false }
     }
     val alpha by animateFloatAsState(
         targetValue = if (visible && !failed && (greeting || awake)) 1f else 0f,

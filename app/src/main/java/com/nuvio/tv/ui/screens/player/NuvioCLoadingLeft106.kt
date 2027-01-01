@@ -62,14 +62,14 @@ import com.nuvio.tv.ui.components.MDBListRatingsRow
 import com.nuvio.tv.ui.util.isRtlLayout
 
 private val LEFT = 40.dp
-private val BOLD get() = com.nuvio.tv.NuvioCFeatures.LOADING_BOLD_107 // [fork] round 107
-private val SLIDE get() = BOLD && com.nuvio.tv.NuvioCFeatures.LOADING_SLIDE_108 // [fork] round 108
+private val BOLD get() = true // [fork] round 107
+private val SLIDE get() = BOLD // [fork] round 108
 /** [fork] round 118 LOADING_CENTRE_118: the logo breathes in the middle again, the words stand under it, the file name along the bottom. */
-private val CENTRE get() = SLIDE && com.nuvio.tv.NuvioCFeatures.LOADING_CENTRE_118
+private val CENTRE get() = SLIDE
 /** The middle of the logo sits this much above the middle of the screen, so logo and words together are centred. */
 private val LIFT_118 = 40.dp
 /** [fork] round 119 LOADING_COMPACT_119: one compact block: the logo stands on a line, one line of facts with the ratings at its end right under it. */
-private val COMPACT get() = CENTRE && com.nuvio.tv.NuvioCFeatures.LOADING_COMPACT_119
+private val COMPACT get() = CENTRE
 private val FOOT_119 = 276.dp
 private val LOGO_W get() = if (COMPACT) 280.dp else if (BOLD) 320.dp else 225.dp
 private val LOGO_H get() = if (COMPACT) 90.dp else if (BOLD) 142.dp else 100.dp
@@ -256,7 +256,6 @@ private fun Words119(
 ) {
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(SLOW_MS_118); slow = true }
-    val small120 = com.nuvio.tv.NuvioCFeatures.LOADING_SMALL_120 // [fork] round 120
     val story = animateFloatAsState(if (slow) 1f else 0f, tween(700), label = "loadingStory119")
     Box(Modifier.fillMaxSize().graphicsLayer {
         this.alpha = NuvioCRound108Rules.ease(alpha())
@@ -265,7 +264,7 @@ private fun Words119(
         Column(Modifier.align(Alignment.TopCenter).padding(top = FOOT_119 + 16.dp).widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (line.isNotBlank()) Text(
-                    line, style = MaterialTheme.typography.labelMedium.copy(fontSize = if (small120) 10.5.sp else 13.sp, lineHeight = if (small120) 15.sp else 18.sp, fontWeight = FontWeight.Medium),
+                    line, style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium),
                     color = Color.White.copy(alpha = 0.92f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
                 )
                 androidx.compose.animation.AnimatedVisibility(
@@ -281,9 +280,9 @@ private fun Words119(
                 }
             }
             if (!synopsis.isNullOrBlank()) Text(
-                synopsis, Modifier.padding(top = if (small120) 8.dp else 11.dp).width(410.dp).graphicsLayer { this.alpha = story.value },
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = if (small120) 10.5.sp else 12.5.sp, lineHeight = if (small120) 15.5.sp else 18.sp),
-                color = Color.White.copy(alpha = 0.78f), maxLines = if (small120) 3 else 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
+                synopsis, Modifier.padding(top = 8.dp).width(410.dp).graphicsLayer { this.alpha = story.value },
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 15.5.sp),
+                color = Color.White.copy(alpha = 0.78f), maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
             )
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).widthIn(max = 720.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {

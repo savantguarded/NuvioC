@@ -20,14 +20,14 @@ fun nuvioCHoldStops(keyCode: Int, action: Int, repeatCount: Int, dir: NuvioCHold
 
 /** Stops a held [dir] press when [atEdge] is true. */
 fun Modifier.nuvioCHoldStop(dir: NuvioCHoldDir, atEdge: () -> Boolean): Modifier =
-    if (!com.nuvio.tv.NuvioCFeatures.EXPLORE_HOLD_STOPS) this else this.onPreviewKeyEvent { event ->
+    this.onPreviewKeyEvent { event ->
         val n = event.nativeKeyEvent
         nuvioCHoldStops(n.keyCode, n.action, n.repeatCount, dir, atEdge())
     }
 
 /** Stops held presses in every direction whose edge is reached ([edges] gives the edges focus is on now). */
 fun Modifier.nuvioCHoldStops(edges: () -> Set<NuvioCHoldDir>): Modifier =
-    if (!com.nuvio.tv.NuvioCFeatures.EXPLORE_HOLD_STOPS) this else this.onPreviewKeyEvent { event ->
+    this.onPreviewKeyEvent { event ->
         val n = event.nativeKeyEvent
         if (n.action != android.view.KeyEvent.ACTION_DOWN || n.repeatCount == 0) return@onPreviewKeyEvent false
         val dir = NuvioCHoldDir.entries.firstOrNull { it.keyCode == n.keyCode } ?: return@onPreviewKeyEvent false

@@ -27,7 +27,7 @@ internal object NuvioCStyledLift {
     @Volatile private var height = 0f
     @Volatile private var bottomInset = 0f
 
-    val enabled: Boolean get() = NuvioCFeatures.SUBTITLE_LIFT && NuvioCFeatures.SUBTITLE_STYLED_LIFT
+    val enabled: Boolean get() = NuvioCFeatures.SUBTITLE_LIFT
 
     internal fun reportGeometry(windowTop: Float, h: Float) { top = windowTop; height = h }
     internal fun reportInset(px: Float) { bottomInset = px }

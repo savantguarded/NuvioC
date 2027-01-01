@@ -42,7 +42,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -85,7 +84,7 @@ internal fun NuvioCProfileEditBadge(modifier: Modifier = Modifier) {
 }
 
 /** [fork] round 69b PROFILE_TOP_V69B: the left column starts this far from the top (heading, then the circles). */
-internal val NUVIO_C_PROFILE_TOP_69B: androidx.compose.ui.unit.Dp get() = if (NuvioCFeatures.PROFILE_ALIGN_V70) NUVIO_C_PROFILE_TOP_70 else 64.dp
+internal val NUVIO_C_PROFILE_TOP_69B: androidx.compose.ui.unit.Dp get() = NUVIO_C_PROFILE_TOP_70
 /**
  * [fork] round 70 PROFILE_ALIGN_V70: the top of the greeting's letters level with the top of the clock pill (20 dp from
  * the top): the 30 sp line keeps about 6 dp above its capitals, so the column starts 14 dp down.
@@ -136,7 +135,7 @@ internal fun NuvioCAddProfileButton(
 
 internal val LocalNuvioCProfileLeft = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-internal fun nuvioCProfileLeft(): Boolean = NuvioCFeatures.PROFILE_LEFT
+internal fun nuvioCProfileLeft(): Boolean = true
 
 /** Gap between an avatar and its name in the left column. */
 internal val NUVIO_C_SIDE_NAME_GAP = 18.dp
@@ -164,7 +163,7 @@ internal fun NuvioCProfileCardLayout(side: Boolean, modifier: Modifier, content:
 internal fun NuvioCProfileLeftColumn(itemCount: Int, content: @Composable () -> Unit) {
     // [fork] round 34 profile_block_centred: the list no longer fills (and centres itself in) the height left under
     // the heading; heading and list are centred together by the screen's column, with the list still scrolling.
-    Box(modifier = if (NuvioCFeatures.PROFILE_BLOCK_CENTRED) Modifier else Modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+    Box(modifier = Modifier, contentAlignment = Alignment.CenterStart) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
@@ -179,7 +178,7 @@ internal fun NuvioCProfileLeftColumn(itemCount: Int, content: @Composable () -> 
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 internal fun androidx.compose.ui.unit.Dp.nuvioCAvatar(): androidx.compose.ui.unit.Dp =
-    if (NuvioCFeatures.PROFILE_AVATAR_SMALL && LocalNuvioCProfileClean.current) this * 0.9f else this
+    if (LocalNuvioCProfileClean.current) this * 0.9f else this
 
 // ---- [fork] round 31 profile_check ----
 
@@ -221,8 +220,8 @@ internal fun NuvioCProfileHeading(subtitle: String, manageTitle: String? = null)
         modifier = Modifier.padding(
             start = 12.dp,
             // round 34 profile_block_centred: 2 dp + the list's 12 dp zoom room = 14 dp to the first ring
-            bottom = if (NuvioCFeatures.PROFILE_TOP_V69B) 14.dp else if (NuvioCFeatures.PROFILE_BLOCK_CENTRED) 2.dp else if (NuvioCFeatures.PROFILE_HEADING_TIGHT) 10.dp else 22.dp,
-            top = if (NuvioCFeatures.PROFILE_HEADING_DROP && !NuvioCFeatures.PROFILE_BLOCK_CENTRED) 40.dp else 0.dp
+            bottom = if (NuvioCFeatures.PROFILE_TOP_V69B) 14.dp else 2.dp,
+            top = 0.dp
         ) // [fork] round 32, round 33 profile_heading_tight
     ) {
         if (manageTitle != null) { // [fork] round 70: "Manage profiles" in the greeting's place
@@ -277,15 +276,7 @@ internal fun NuvioCProfileHeading(subtitle: String, manageTitle: String? = null)
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             maxLines = 1
         )
-        if (NuvioCFeatures.PROFILE_HEADING_TIGHT) return@Column // [fork] round 33: no "Select a profile to continue" line
-        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
-        androidx.tv.material3.Text(
-            text = subtitle,
-            color = com.nuvio.tv.ui.theme.NuvioTheme.colors.TextSecondary,
-            fontSize = 15.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-            maxLines = 1
-        )
+        return@Column
     }
 }
 
@@ -308,11 +299,10 @@ internal fun Modifier.nuvioCProfileGlow(color: Color, ring: androidx.compose.ui.
         drawWithCache {
             val ringR = ring.toPx() / 2f
             // [fork] round 77 PROFILE_GLOW_SUBTLE_77: peak 30%, 7 dp past the ring (was 55%, 10 dp)
-            val subtle = com.nuvio.tv.NuvioCFeatures.PROFILE_GLOW_SUBTLE_77
-            val outer = ringR + (if (subtle) 7.dp else 10.dp).toPx()
+            val outer = ringR + 7.dp.toPx()
             val brush = Brush.radialGradient(
                 0f to color.copy(alpha = 0f),
-                (ringR / outer) * 0.92f to color.copy(alpha = if (subtle) 0.30f else 0.55f),
+                (ringR / outer) * 0.92f to color.copy(alpha = 0.30f),
                 1f to color.copy(alpha = 0f),
                 center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f),
                 radius = outer
@@ -326,12 +316,11 @@ internal fun Modifier.nuvioCProfileGlow(color: Color, ring: androidx.compose.ui.
     val p = progress()
     if (p <= 0.01f) return@drawBehind
     val ringR = ring.toPx() / 2f
-    val subtle = com.nuvio.tv.NuvioCFeatures.PROFILE_GLOW_SUBTLE_77 // [fork] round 77
-    val outer = ringR + (if (subtle) 7.dp else 10.dp).toPx() // round 36c: 10 dp so the 1.04 focus zoom still stays inside the list's 12 dp room
+    val outer = ringR + 7.dp.toPx() // round 36c: 10 dp so the 1.04 focus zoom still stays inside the list's 12 dp room
     drawCircle(
         brush = Brush.radialGradient(
             0f to color.copy(alpha = 0f),
-            (ringR / outer) * 0.92f to color.copy(alpha = (if (subtle) 0.30f else 0.55f) * p),
+            (ringR / outer) * 0.92f to color.copy(alpha = 0.30f * p),
             1f to color.copy(alpha = 0f),
             center = center,
             radius = outer
@@ -354,52 +343,10 @@ internal fun Modifier.nuvioCProfileBgWhole(): Modifier = this
     .fillMaxHeight()
     // [fork] round 70 PROFILE_BG_V70: the picture's own left edge fades out (an alpha mask on the image), so no hard
     // line can show at the box edge on any picture, whatever the shade over it does
-    .then(if (NuvioCFeatures.PROFILE_BG_V70 && !NuvioCFeatures.PROFILE_SHADE_V73) Modifier // [fork] round 73: no second fade on the picture (it banded)
-        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-        .drawWithContent {
-            drawContent()
-            if (NuvioCFeatures.PROFILE_SHADE_DITHER) {
-                // [fork] round 71: the same mask drawn with a dithered native paint (the Compose brush banded on the TV)
-                val mask = android.graphics.Paint().apply {
-                    isDither = true
-                    xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
-                    shader = if (NuvioCFeatures.PROFILE_SHADE_V72) {
-                        // [fork] round 72: the same edge as one smooth curve (smootherstep, 0 to 44% of the box)
-                        val n = 24
-                        val pos = FloatArray(n + 1) { 0.44f * it / n }
-                        val col = IntArray(n + 1) { i -> val t = i / n.toFloat(); val a = t * t * t * (t * (t * 6f - 15f) + 10f); android.graphics.Color.argb((a * 255f + 0.5f).toInt(), 0, 0, 0) }
-                        android.graphics.LinearGradient(0f, 0f, size.width, 0f, col, pos, android.graphics.Shader.TileMode.CLAMP)
-                    } else android.graphics.LinearGradient(0f, 0f, size.width, 0f,
-                        intArrayOf(0x00000000, 0x1A000000, 0x73000000, 0xD1000000.toInt(), 0xFF000000.toInt()),
-                        floatArrayOf(0f, 0.10f, 0.22f, 0.34f, 0.44f), android.graphics.Shader.TileMode.CLAMP)
-                }
-                drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, mask) }
-            } else drawRect(
-                Brush.horizontalGradient(
-                    0f to Color.Transparent, 0.10f to Color.Black.copy(alpha = 0.10f), 0.22f to Color.Black.copy(alpha = 0.45f),
-                    0.34f to Color.Black.copy(alpha = 0.82f), 0.44f to Color.Black,
-                    startX = 0f, endX = size.width
-                ),
-                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
-            )
-        } else Modifier)
+    .then(Modifier)
     .drawWithContent {
         drawContent()
-        if (NuvioCFeatures.PROFILE_SHADE_V67) return@drawWithContent // [fork] round 67: the shade's own left ramp covers the box edge
-        val base = NUVIO_C_PROFILE_BG_BASE
-        val fadeW = size.width * 0.5f
-        drawRect(
-            Brush.horizontalGradient(
-                0f to base,
-                0.15f to base.copy(alpha = 0.93f),
-                0.35f to base.copy(alpha = 0.7f),
-                0.55f to base.copy(alpha = 0.4f),
-                0.75f to base.copy(alpha = 0.15f),
-                1f to base.copy(alpha = 0f),
-                startX = 0f, endX = fadeW
-            ),
-            size = androidx.compose.ui.geometry.Size(fadeW, size.height)
-        )
+        return@drawWithContent
     }
 
 // ---- [fork] round 66 PROFILE_BG_V66 ----------------------------------------------------------------------------
@@ -410,7 +357,7 @@ internal fun Modifier.nuvioCProfileBgWhole(): Modifier = this
 @androidx.compose.runtime.Composable
 internal fun NuvioCProfileShade() {
     if (!NuvioCFeatures.PROFILE_BG_TEXT_V2) return
-    if (NuvioCFeatures.PROFILE_SHADE_V67) {
+    run {
         // [fork] round 67: Netflix-style shade in three dithered layers, page colour, built once per size
         val boxStart = if (NuvioCFeatures.PROFILE_BG_WHOLE && nuvioCProfileLeft()) NUVIO_C_PROFILE_BOX_START else 0f
         val base = NUVIO_C_PROFILE_BG_BASE
@@ -424,7 +371,7 @@ internal fun NuvioCProfileShade() {
                     stops.map { shade(it.second) }.toIntArray(), stops.map { it.first }.toFloatArray(), android.graphics.Shader.TileMode.CLAMP)
             }
             val dim = android.graphics.Paint().apply { color = shade(NUVIO_C_PROFILE_DIM_67) }
-            val left = paint(if (NuvioCFeatures.PROFILE_SHADE_V73) nuvioCProfileShadeStops73(boxStart) else if (NuvioCFeatures.PROFILE_SHADE_V72) nuvioCProfileShadeStops72(boxStart) else nuvioCProfileShadeStops67(boxStart), true) // [fork] round 72: one smooth curve
+            val left = paint(nuvioCProfileShadeStops73(boxStart), true) // [fork] round 72: one smooth curve
             val top = paint(nuvioCProfileTopStops67(), false)
             val bottom = paint(nuvioCProfileBottomStops67(), false)
             onDrawBehind {
@@ -432,15 +379,13 @@ internal fun NuvioCProfileShade() {
                     val n = c.nativeCanvas
                     n.drawRect(0f, 0f, w, h, dim); n.drawRect(0f, 0f, w, h, left)
                     n.drawRect(0f, 0f, w, h, top); n.drawRect(0f, 0f, w, h, bottom)
-                    if (NuvioCFeatures.PROFILE_SHADE_V73) Unit // [fork] round 73: round 69 shade, no added noise
-                    else if (NuvioCFeatures.PROFILE_SHADE_V72) n.drawRect(0f, 0f, w, h, nuvioCDitherPaint72) // [fork] round 72: coarser noise the TV's noise reduction keeps
-                    else if (NuvioCFeatures.PROFILE_SHADE_DITHER) n.drawRect(0f, 0f, w, h, nuvioCDitherPaint) // [fork] round 71: fine noise breaks the banding
+                    Unit // [fork] round 71: fine noise breaks the banding
                 }
             }
         })
         return
     }
-    if (NuvioCFeatures.PROFILE_SHADE_V66C) {
+    run {
         // [fork] round 66c: page colour, S-curve ending at 30% of the width, dithered; the picture past it untouched
         val base = NUVIO_C_PROFILE_BG_BASE
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().drawWithCache {
@@ -465,33 +410,27 @@ internal fun NuvioCProfileShade() {
         })
         return
     }
-    if (NuvioCFeatures.PROFILE_SHADE_V66B) {
-        // [fork] round 66b: ~10% darker, more stops, drawn dithered so the dark steps never band
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().drawWithCache {
-            val w = size.width; val h = size.height
-            fun shade(a: Float) = android.graphics.Color.argb((a * 255f).toInt(), 5, 5, 7)
-            val left = android.graphics.Paint().apply {
-                isDither = true
-                shader = android.graphics.LinearGradient(0f, 0f, w, 0f,
-                    intArrayOf(shade(0.95f), shade(0.91f), shade(0.86f), shade(0.64f), shade(0.42f), shade(0.44f), shade(0.48f)),
-                    floatArrayOf(0f, 0.19f, 0.38f, 0.54f, 0.70f, 0.85f, 1f), android.graphics.Shader.TileMode.CLAMP)
-            }
-            val bottom = android.graphics.Paint().apply {
-                isDither = true
-                shader = android.graphics.LinearGradient(0f, 0f, 0f, h,
-                    intArrayOf(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT, android.graphics.Color.argb(115, 0, 0, 0), android.graphics.Color.argb(204, 0, 0, 0)),
-                    floatArrayOf(0f, 0.55f, 0.8f, 1f), android.graphics.Shader.TileMode.CLAMP)
-            }
-            onDrawBehind {
-                drawIntoCanvas { c -> c.nativeCanvas.drawRect(0f, 0f, w, h, left); c.nativeCanvas.drawRect(0f, 0f, w, h, bottom) }
-            }
-        })
-        return
-    }
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-        0f to Color(0xFF050507).copy(alpha = 0.92f), 0.38f to Color(0xFF050507).copy(alpha = 0.78f),
-        0.7f to Color(0xFF050507).copy(alpha = 0.25f), 1f to Color(0xFF050507).copy(alpha = 0.35f))))
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
+    // [fork] round 66b: ~10% darker, more stops, drawn dithered so the dark steps never band
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().drawWithCache {
+        val w = size.width; val h = size.height
+        fun shade(a: Float) = android.graphics.Color.argb((a * 255f).toInt(), 5, 5, 7)
+        val left = android.graphics.Paint().apply {
+            isDither = true
+            shader = android.graphics.LinearGradient(0f, 0f, w, 0f,
+                intArrayOf(shade(0.95f), shade(0.91f), shade(0.86f), shade(0.64f), shade(0.42f), shade(0.44f), shade(0.48f)),
+                floatArrayOf(0f, 0.19f, 0.38f, 0.54f, 0.70f, 0.85f, 1f), android.graphics.Shader.TileMode.CLAMP)
+        }
+        val bottom = android.graphics.Paint().apply {
+            isDither = true
+            shader = android.graphics.LinearGradient(0f, 0f, 0f, h,
+                intArrayOf(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT, android.graphics.Color.argb(115, 0, 0, 0), android.graphics.Color.argb(204, 0, 0, 0)),
+                floatArrayOf(0f, 0.55f, 0.8f, 1f), android.graphics.Shader.TileMode.CLAMP)
+        }
+        onDrawBehind {
+            drawIntoCanvas { c -> c.nativeCanvas.drawRect(0f, 0f, w, h, left); c.nativeCanvas.drawRect(0f, 0f, w, h, bottom) }
+        }
+    })
+    return
 }
 
 /** A profile with no picture: the page's own colour with a soft tint of the profile colour on the left, no grey. */

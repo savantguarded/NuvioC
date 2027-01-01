@@ -20,14 +20,13 @@ import androidx.tv.material3.ButtonGlow
 import androidx.tv.material3.ButtonScale
 import androidx.tv.material3.ButtonShape
 import androidx.tv.material3.ExperimentalTvMaterial3Api
-import com.nuvio.tv.NuvioCFeatures
 
 /** True inside any pop-up window. */
 @Composable
-internal fun inPopup134(): Boolean = NuvioCFeatures.POPUP_WIDTH_134 && LocalView.current.parent is DialogWindowProvider
+internal fun inPopup134(): Boolean = LocalView.current.parent is DialogWindowProvider
 
 /** How much a highlighted row of a pop-up grows: not at all, or [theirs] without the switch. */
-internal fun popupGrow134(theirs: Float): Float = if (NuvioCFeatures.POPUP_WIDTH_134) 1f else theirs
+internal fun popupGrow134(theirs: Float): Float = 1f
 
 @Composable
 fun PopupButton134(

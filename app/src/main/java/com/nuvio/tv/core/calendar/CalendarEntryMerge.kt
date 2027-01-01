@@ -26,12 +26,11 @@ private fun mergeSameRelease(candidates: List<CalendarEntry>, fetchedAtMs: Map<C
     val byPriority = candidates.sortedBy { it.source.priority }
     // [fork] round 52 calendar_sources: TheTVDB's time wins when it has one (key set), then Trakt's; a plain date comes
     // from TMDB before TVmaze's
-    val sources = com.nuvio.tv.NuvioCFeatures.CALENDAR_SOURCES
-    val base = (if (sources) byPriority.firstOrNull { it.timeKnown && it.source == CalendarSource.TVDB } else null)
+    val base = byPriority.firstOrNull { it.timeKnown && it.source == CalendarSource.TVDB }
         ?: byPriority.filter { it.timeKnown }.maxWithOrNull(
             compareBy<CalendarEntry> { fetchedAtMs[it.source] ?: 0L }.thenByDescending { it.source.priority }
         )
-        ?: (if (sources) byPriority.firstOrNull { it.airDate != null && it.source == CalendarSource.TMDB && byPriority.none { o -> o.source.isTrakt && o.airDate != null } } else null)
+        ?: byPriority.firstOrNull { it.airDate != null && it.source == CalendarSource.TMDB && byPriority.none { o -> o.source.isTrakt && o.airDate != null } }
         ?: byPriority.firstOrNull { it.airDate != null } ?: byPriority.first()
     val label = byPriority.firstOrNull { it.source.isTrakt }?.label
         ?: byPriority.firstOrNull { it.label != CalendarEpisodeLabel.NONE }?.label
@@ -107,13 +106,13 @@ fun applyAddonEntries(
  * keeps every date (the caller skips this).
  */
 fun nuvioCDropFilmReReleases(type: CalendarTitleType, entries: List<CalendarEntry>, tmdbFirstRelease: String? = null): List<CalendarEntry> {
-    if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_REREALEASES || type != CalendarTitleType.MOVIE) return entries
+    if (type != CalendarTitleType.MOVIE) return entries
     fun dateOf(e: CalendarEntry): java.time.LocalDate? = e.airDate?.let { runCatching { java.time.LocalDate.parse(it.take(10)) }.getOrNull() }
         ?: e.airInstantMs?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate() }
     val films = entries.filter { it.kind != CalendarEntryKind.EPISODE }
     // [fork] round 70 CALENDAR_NO_RERELEASES: compared with the film's real first release from TMDB too, so a film MDBList
     // lists only by its re-release date (The Thomas Crown Affair, Evangelion) is still dropped
-    if (com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_RERELEASES) {
+    run {
         val tmdbFirst = tmdbFirstRelease?.let { runCatching { java.time.LocalDate.parse(it.take(10)) }.getOrNull() }
         val known = films.mapNotNull(::dateOf).minOrNull()
         return entries.filter { e -> e.kind == CalendarEntryKind.EPISODE || (dateOf(e)?.let { !com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.isReRelease(it, known, tmdbFirst) } ?: true) }

@@ -42,7 +42,7 @@ interface NuvioCProfileBgEntryPoint {
 
 /** Reads the chosen catalogs and hands their pictures to the profile picker pool. */
 internal suspend fun nuvioCRefreshProfileBgCatalogs(context: Context) {
-    if (!com.nuvio.tv.NuvioCFeatures.PROFILE_BG_CATALOGS || !NuvioCTrendingBg.catalogOn.value) return
+    if (!NuvioCTrendingBg.catalogOn.value) return
     val ep = EntryPointAccessors.fromApplication(context.applicationContext, NuvioCProfileBgEntryPoint::class.java)
     val slides = runCatching { ep.ambientSlideLoader().load(NuvioCTrendingBg.catalogKeys.value) }.getOrDefault(emptyList())
     NuvioCTrendingBg.setCatalogPool(context, slides.map { s ->
@@ -60,7 +60,7 @@ internal suspend fun nuvioCRefreshProfileBgCatalogs(context: Context) {
 
 @Composable
 internal fun NuvioCProfileBgSettingsCard() {
-    if (!com.nuvio.tv.NuvioCFeatures.PROFILE_BG_CATALOGS || !com.nuvio.tv.NuvioCFeatures.PROFILE_BG_BUILTIN) return
+    if (!com.nuvio.tv.NuvioCFeatures.PROFILE_BG_BUILTIN) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { NuvioCTrendingBg.loadSettings(context) }
@@ -92,9 +92,8 @@ internal fun NuvioCProfileBgSettingsCard() {
             enabled = catalogs.isNotEmpty(),
             onClick = { showCatalogs = true }
         )
-        if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90 && !com.nuvio.tv.NuvioCFeatures.WEATHER_CARD_105) NuvioCWeatherSettingRows90() // [fork] round 90
     }
-    if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90 && com.nuvio.tv.NuvioCFeatures.WEATHER_CARD_105) SettingsGroupCard( // [fork] round 105: its own card, it isn't a background
+    if (com.nuvio.tv.NuvioCFeatures.PROFILE_WEATHER_90) SettingsGroupCard( // [fork] round 105: its own card, it isn't a background
         modifier = Modifier.fillMaxWidth(),
         title = "Weather",
         subtitle = "On the profile screen"
@@ -129,7 +128,7 @@ private fun NuvioCWeatherSettingRows90() {
     var city by remember { mutableStateOf(com.nuvio.tv.core.nuvioc.NuvioCWeather90.cityOverride(context)) }
     var editing by remember { mutableStateOf(false) }
     SettingsToggleRow(
-        title = if (com.nuvio.tv.NuvioCFeatures.WEATHER_CARD_105) "Show weather" else "Weather",
+        title = "Show weather",
         subtitle = "Temperature and sky beside the clock (Open-Meteo)",
         checked = weatherOn,
         onToggle = {
@@ -148,7 +147,7 @@ private fun NuvioCWeatherSettingRows90() {
             }
         )
         SettingsActionRow(
-            title = if (com.nuvio.tv.NuvioCFeatures.WEATHER_CARD_105) "City" else "Weather city",
+            title = "City",
             subtitle = "Empty: the city of your Calendar time zone",
             value = city.ifBlank { "Calendar city" },
             onClick = { editing = true }

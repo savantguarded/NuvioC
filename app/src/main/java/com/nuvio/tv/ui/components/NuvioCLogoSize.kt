@@ -8,7 +8,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
-import com.nuvio.tv.NuvioCFeatures
 import kotlin.math.max
 import kotlin.math.sqrt
 
@@ -38,7 +37,7 @@ data class NuvioCLogoBox(
         // 2026-10-15: equal area made square / tall logos look small (we judge them by height) and the
         // wide-logo height cap shrank them further. Below 1.6:1 the area grows up to +25% and the
         // height cap rises towards tallMaxHeight; wide logos are unchanged.
-        val t = if (NuvioCFeatures.LOGO_TALL_BOOST) ((TALL_FROM - aspect) / (TALL_FROM - 1f)).coerceIn(0f, 1f) else 0f
+        val t = ((TALL_FROM - aspect) / (TALL_FROM - 1f)).coerceIn(0f, 1f)
         val a = area * (1f + 0.25f * t)
         val capH = maxHeight.value + (tallMaxHeight.value - maxHeight.value).coerceAtLeast(0f) * t
         var w = sqrt(a * aspect)
@@ -54,7 +53,7 @@ data class NuvioCLogoBox(
 }
 
 object NuvioCLogoSize {
-    val enabled: Boolean get() = NuvioCFeatures.LOGO_WEIGHT
+    val enabled: Boolean get() = true
 
     val HOME = NuvioCLogoBox(area = 17_000f, maxWidth = 340.dp, maxHeight = 110.dp, tallMaxHeight = 140.dp) // 2026-10-12: was 12,500 dp² / 260 x 80; still capped by the free height above the text (NuvioCHeroStack)
     /** [fork] round 32 ambient_logo_size: the screensaver's logo, sized by area like Home (max 460 x 150). */
@@ -82,7 +81,7 @@ object NuvioCLogoSize {
 }
 
 /** Top clearance for the home title block, so a logo never runs into the top of the screen (the clock sits at 20 dp). */
-val NUVIO_C_HOME_HERO_TOP: Dp get() = if (com.nuvio.tv.NuvioCFeatures.LOGO_HIGHER_81) 12.dp else 24.dp // [fork] round 81: the clock is top right, so on the left the logo may rise to 12 dp
+val NUVIO_C_HOME_HERO_TOP: Dp get() = 12.dp // [fork] round 81: the clock is top right, so on the left the logo may rise to 12 dp
 
 /**
  * [fork] Home hero: the text part is measured first and always gets its full height; the logo gets

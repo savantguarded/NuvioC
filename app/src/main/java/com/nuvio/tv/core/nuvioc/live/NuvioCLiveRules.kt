@@ -41,7 +41,7 @@ object NuvioCLiveRules {
     }
 
     /** Lower case, no accents, letters and digits only, "&" and "+" kept as words. */
-    fun norm(raw: String): String = (if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125) plainNorm(raw) else null) ?: slowNorm(raw)
+    fun norm(raw: String): String = plainNorm(raw) ?: slowNorm(raw)
 
     /** Round 125: the same for text without accents, in one pass; a guide has tens of thousands of titles. Null when it has any. */
     internal fun plainNorm(raw: String): String? {

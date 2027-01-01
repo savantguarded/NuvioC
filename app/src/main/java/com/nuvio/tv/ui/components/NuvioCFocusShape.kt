@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.CardBorder
 import androidx.tv.material3.CardDefaults
-import com.nuvio.tv.NuvioCFeatures
 
 // [fork] Nuvio C focus ring shape (switch `focus_ring_shape`): the focus ring always has the
 // same shape as the thing it focuses.
@@ -25,7 +24,7 @@ import com.nuvio.tv.NuvioCFeatures
 //   rounded-square fill. That border now uses the theme ring in the button's own shape. Enabled
 //   buttons keep official's look.
 
-val nuvioCFocusRingShapeOn: Boolean get() = NuvioCFeatures.FOCUS_RING_SHAPE
+val nuvioCFocusRingShapeOn: Boolean get() = true
 
 /** No card borders at all: the swatch draws its own ring with [nuvioCSwatchRing]. */
 @Composable

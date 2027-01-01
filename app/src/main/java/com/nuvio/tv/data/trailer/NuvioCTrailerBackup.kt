@@ -118,7 +118,7 @@ class NuvioCTrailerBackup @Inject constructor(
     private suspend fun imdbFor(tmdbId: String?, type: String?): TrailerPlaybackSource? {
         // Round 14 (2026-10-21): no IMDb lookups while the full-screen player is open. The post-play
         // prefetch asks for trailers at ~80% of an episode; the YouTube result is used as is then.
-        if (com.nuvio.tv.NuvioCFeatures.IMDB_NO_BROWSER && com.nuvio.tv.core.NuvioCPlayback.active) {
+        if (com.nuvio.tv.core.NuvioCPlayback.active) {
             Log.i(TAG, "Player open: skipping the IMDb lookup, keeping YouTube")
             return null
         }

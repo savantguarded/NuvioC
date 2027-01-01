@@ -51,7 +51,7 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, playerState: PlayerUi
     val coming121 = playerState.nuvioCNext121 != null // [fork] round 121: the next episode's page, its source not known yet
     val uiState = if (coming121) remember(playerState) { playerState.nuvioCLoadingWords121() } else playerState
     val controller = viewModel.controller
-    if (NuvioCFeatures.LOADING_FILE_122) { // [fork] round 122: the logo and the file name, nothing to look up
+    run { // [fork] round 122: the logo and the file name, nothing to look up
         val file = remember(controller.currentFilename, controller.currentStreamDescription, coming121) {
             if (coming121) null else NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription)
         }
@@ -70,7 +70,7 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, playerState: PlayerUi
     val episodeRating = ratings.episodeRating(about.season, about.episode)
     val filmRatings = ratings.ratings.takeIf { !isEpisode }
     val ratingsKnown = episodeRating != null || filmRatings != null
-    val slide108 = NuvioCFeatures.LOADING_SLIDE_108 && NuvioCFeatures.LOADING_BOLD_107 && NuvioCFeatures.LOADING_LEFT_106
+    val slide108 = NuvioCFeatures.LOADING_LEFT_106
     var ready108 by remember { androidx.compose.runtime.mutableStateOf(false) } // [fork] round 108: ratings in, or 0.7 s gone
     if (slide108) LaunchedEffect(Unit) {
         kotlinx.coroutines.withTimeoutOrNull(700L) { info.state.first { it.ratings != null || it.allEpisodeRatings.isNotEmpty() } }
@@ -95,11 +95,11 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, playerState: PlayerUi
     if (NuvioCFeatures.LOADING_BAND) {
         // [fork] round 47 loading_status_band: official's "Show loading status" text, back in the band under the filename
         val status = uiState.loadingMessage?.takeIf {
-            NuvioCFeatures.LOADING_STATUS_BAND && it.isNotBlank() && (uiState.showPlayerLoadingStatus || uiState.isTorrentStream)
+            it.isNotBlank() && (uiState.showPlayerLoadingStatus || uiState.isTorrentStream)
         }
         if (NuvioCFeatures.LOADING_LEFT_106) { // [fork] round 106: the same facts in the left column, in small quiet text
             val filename = remember(controller.currentFilename, controller.currentStreamDescription, coming121) {
-                if (coming121) null else if (NuvioCFeatures.LOADING_FILENAME) NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription) else null
+                if (coming121) null else NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription)
             }
             NuvioCLoadingText106(line, episodeRating, filmRatings, ratings.order, about.synopsis, filename, NuvioCSkippedNote120.shown() ?: status) { if (slide108) steady108.value else alpha.value }
             return
@@ -139,7 +139,7 @@ internal fun NuvioCLoadingInfo(viewModel: PlayerViewModel, playerState: PlayerUi
             about.synopsis?.takeIf { it.isNotBlank() }?.let {
                 Text(
                     text = it,
-                    style = if (com.nuvio.tv.NuvioCFeatures.LOADING_TEXT_SMALLER) MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp) else MaterialTheme.typography.bodyMedium, // [fork] round 32
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp), // [fork] round 32
                     color = Color.White.copy(alpha = 0.62f),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -168,7 +168,7 @@ private fun NuvioCLoadingBand(
 ) {
     val controller = viewModel.controller
     val filename = remember(controller.currentFilename, controller.currentStreamDescription) {
-        if (NuvioCFeatures.LOADING_FILENAME) NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription) else null
+        NuvioCLoadingLaneText.filename(controller.currentFilename, controller.currentStreamDescription)
     }
     val shift = with(androidx.compose.ui.platform.LocalDensity.current) { 14.dp.toPx() }
     Box(Modifier.fillMaxSize()) {
@@ -176,7 +176,7 @@ private fun NuvioCLoadingBand(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = 48.dp, end = 48.dp, bottom = if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) 22.dp else 32.dp) // [fork] round 57 loading_quiet: lower
+                .padding(start = 48.dp, end = 48.dp, bottom = 22.dp) // [fork] round 57 loading_quiet: lower
                 .graphicsLayer {
                     this.alpha = alpha.value
                     translationY = (1f - alpha.value) * shift
@@ -184,8 +184,8 @@ private fun NuvioCLoadingBand(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
-            Column(Modifier.widthIn(max = if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) 520.dp else 470.dp), verticalArrangement = Arrangement.spacedBy(if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) 4.dp else 6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.graphicsLayer { this.alpha = if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET && !com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.62f else 1f }) {
+            Column(Modifier.widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.graphicsLayer { this.alpha = 1f }) {
                     if (line.isNotBlank()) {
                         Text(
                             text = line,
@@ -207,38 +207,38 @@ private fun NuvioCLoadingBand(
                 synopsis?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
-                        style = if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp) else MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp),
-                        color = Color.White.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.65f else if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) 0.42f else 0.62f),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
+                        color = Color.White.copy(alpha = 0.65f),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
             if (filename != null || status != null) Column(
-                modifier = Modifier.padding(start = 40.dp).widthIn(max = if (com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) 300.dp else 330.dp),
+                modifier = Modifier.padding(start = 40.dp).widthIn(max = 300.dp),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-            if (filename != null && com.nuvio.tv.NuvioCFeatures.LOADING_QUIET) {
+            if (filename != null) {
                 // [fork] round 57 loading_quiet: a FILENAME label, then the name on one line, cut in the middle so the
                 // release group and the extension stay; dim so it never competes with the logo
                 val (base, ext) = remember(filename) { NuvioCLoadingLaneText.splitExtension(filename) }
                 val text = remember(base, ext) {
                     androidx.compose.ui.text.buildAnnotatedString {
                         append(base)
-                        if (ext != null) withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = (if (com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.50f else 0.22f)))) { append(ext) }
+                        if (ext != null) withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.50f))) { append(ext) }
                     }
                 }
                 Text(
                     text = androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_loading_filename_label),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, lineHeight = 10.sp, letterSpacing = 1.2.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                    color = Color.White.copy(alpha = (if (com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.55f else 0.28f)) /* [fork] round 105: less faint, same size */,
+                    color = Color.White.copy(alpha = 0.55f) /* [fork] round 105: less faint, same size */,
                     maxLines = 1
                 )
                 Text(
                     text = text,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 13.sp, letterSpacing = 0.15.sp, fontFeatureSettings = "tnum"),
-                    color = Color.White.copy(alpha = (if (com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.70f else 0.38f)),
+                    color = Color.White.copy(alpha = 0.70f),
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     softWrap = false,
@@ -265,7 +265,7 @@ private fun NuvioCLoadingBand(
                 Text(
                     text = status,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 15.sp, fontFeatureSettings = "tnum"),
-                    color = Color.White.copy(alpha = (if (com.nuvio.tv.NuvioCFeatures.LOADING_CLEAR_105) 0.70f else 0.45f)),
+                    color = Color.White.copy(alpha = 0.70f),
                     textAlign = TextAlign.End,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis

@@ -5,7 +5,6 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import coil3.size.Size
 import coil3.transform.Transformation
-import com.nuvio.tv.NuvioCFeatures
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -27,7 +26,7 @@ import kotlin.math.sqrt
 object NuvioCLogoContrast {
     enum class Mode { NONE, LIFT, OUTLINE }
 
-    val enabled: Boolean get() = NuvioCFeatures.LOGO_DARK_LIFT
+    val enabled: Boolean get() = true
 
     private const val SOLID = 0.85f
     private const val DARK = 0.20f
@@ -100,7 +99,7 @@ object NuvioCLogoContrast {
         // Round 82 (2026-12-12, Dune): a black part boxed in by visible parts of the logo (the eclipse
         // inside its glowing ring) already has a visible edge on a dark screen; lifting it turned the
         // eclipse near-white. Only dark parts whose edges touch empty space (My Spy) are lifted.
-        if (NuvioCFeatures.LOGO_FRAMED_KEEP_82 && framedShare(px, w, h) >= FRAMED) return Mode.NONE
+        if (framedShare(px, w, h) >= FRAMED) return Mode.NONE
         return if (neutralDark.toFloat() / darkSolid >= NEUTRAL_SHARE) Mode.LIFT else Mode.OUTLINE
     }
 
@@ -326,8 +325,8 @@ object NuvioCLogoContrast {
 /** Coil step for clearlogos (see [NuvioCLogoContrast]). */
 class NuvioCLogoContrastTransformation : Transformation() {
     override val cacheKey: String = "nuvio_c_logo_contrast_v3" + // v3 (round 7): coloured letters with a dark stroke left alone
-        (if (NuvioCFeatures.LOGO_FRAMED_KEEP_82) "_framed82" else "") + // round 82: boxed-in black parts kept
-        (if (NuvioCFeatures.LOGO_DARK_LIFT) "_lift" else "") + (if (NuvioCFeatures.LOGO_TRIM) "_trim" else "")
+        "_framed82" + // round 82: boxed-in black parts kept
+        "_lift" + "_trim"
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
         var src = input
@@ -343,14 +342,12 @@ class NuvioCLogoContrastTransformation : Transformation() {
         src.getPixels(px, 0, w, 0, 0, w, h)
         // [fork] logo_trim (2026-10-12): drop transparent borders first, so sizing sees the real logo.
         var trimmed = false
-        if (NuvioCFeatures.LOGO_TRIM) {
-            NuvioCLogoContrast.trimBounds(px, w, h)?.let { (l, t, cw, ch) ->
-                val out = IntArray(cw * ch)
-                for (y in 0 until ch) System.arraycopy(px, (t + y) * w + l, out, y * cw, cw)
-                px = out; w = cw; h = ch; trimmed = true
-            }
+        NuvioCLogoContrast.trimBounds(px, w, h)?.let { (l, t, cw, ch) ->
+            val out = IntArray(cw * ch)
+            for (y in 0 until ch) System.arraycopy(px, (t + y) * w + l, out, y * cw, cw)
+            px = out; w = cw; h = ch; trimmed = true
         }
-        val mode = if (NuvioCFeatures.LOGO_DARK_LIFT) NuvioCLogoContrast.decide(px, w, h) else NuvioCLogoContrast.Mode.NONE
+        val mode = NuvioCLogoContrast.decide(px, w, h)
         return when (mode) {
             NuvioCLogoContrast.Mode.NONE ->
                 if (trimmed) Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(px, 0, w, 0, 0, w, h) } else input
@@ -372,4 +369,4 @@ class NuvioCLogoContrastTransformation : Transformation() {
 
 /** Adds the clearlogo step (dark lift and / or transparent-border trim) to a request when either switch is on. */
 fun ImageRequest.Builder.nuvioCLogoContrast(): ImageRequest.Builder =
-    if (NuvioCFeatures.LOGO_DARK_LIFT || NuvioCFeatures.LOGO_TRIM) transformations(NuvioCLogoContrastTransformation()) else this
+    transformations(NuvioCLogoContrastTransformation())

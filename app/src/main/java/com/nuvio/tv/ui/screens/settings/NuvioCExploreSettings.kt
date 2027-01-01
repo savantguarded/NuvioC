@@ -94,13 +94,13 @@ internal fun LayoutExploreSection(viewModel: NuvioCExploreSettingsViewModel = hi
         checked = config.menuVisible,
         onToggle = { viewModel.setMenuVisible(!config.menuVisible) }
     )
-    if (com.nuvio.tv.NuvioCFeatures.EXPLORE_REGION) SettingsActionRow(
+    SettingsActionRow(
         title = stringResource(R.string.nuvio_c_explore_setting_region),
         subtitle = stringResource(R.string.nuvio_c_explore_setting_region_sub),
         value = NuvioCExploreRegion.CHOICES.firstOrNull { it.first == config.region }?.second ?: config.region,
         onClick = { regionOpen = true }
     )
-    if (com.nuvio.tv.NuvioCFeatures.EXPLORE_RESET_105) {
+    run {
         val done by viewModel.reset.collectAsState()
         SettingsActionRow(
             title = stringResource(R.string.nuvio_c_explore_reset),
@@ -111,18 +111,6 @@ internal fun LayoutExploreSection(viewModel: NuvioCExploreSettingsViewModel = hi
         )
     }
     val status by viewModel.refresh.collectAsState()
-    if (!com.nuvio.tv.NuvioCFeatures.EXPLORE_RESET_105) SettingsActionRow(
-        title = stringResource(R.string.nuvio_c_explore_setting_refresh),
-        subtitle = stringResource(R.string.nuvio_c_explore_setting_refresh_sub),
-        value = when (val s = status) {
-            null -> null
-            -1 -> stringResource(R.string.nuvio_c_shuffle_refreshing)
-            -2 -> stringResource(R.string.nuvio_c_shuffle_refresh_failed)
-            else -> stringResource(R.string.nuvio_c_shuffle_refreshed, s)
-        },
-        trailingIcon = if ((status ?: 0) > 0) Icons.Default.Check else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-        onClick = { viewModel.refreshCounts() }
-    )
     if (regionOpen) {
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { first.requestFocusAfterFrames() }

@@ -159,13 +159,13 @@ class NuvioCDetailInfoViewModel @Inject constructor(
     fun load(meta: Meta) {
         if (!NuvioCFeatures.DETAIL_INFO_BLOCK && !NuvioCFeatures.DETAIL_NEXT_EP_BADGE) return
         NuvioCDetailInfoStore.cached(meta.id)?.let { NuvioCDetailInfoStore.publish(it); return }
-        if (NuvioCFeatures.INFO_RETURN_74) nuvioCLast[meta.id]?.let { last ->
+        nuvioCLast[meta.id]?.let { last ->
             NuvioCDetailInfoStore.publish(last)
             if (loadingFor == meta.id || last.loaded) return // still loading (it publishes when done) or finished this visit
         }
         // [fork] round 39 detail_info_polish: the block appears once, complete, instead of showing the add-on's two
         // or three lines first and then changing shape when TMDB answers (the add-on lines stay the fallback).
-        if (!(NuvioCFeatures.INFO_RETURN_74 && nuvioCLast.containsKey(meta.id))) NuvioCDetailInfoStore.publish(NuvioCDetailInfo(meta.id, rows = if (NuvioCFeatures.DETAIL_INFO_POLISH) emptyList() else localRows(meta), show = isShow(meta)))
+        if (!(nuvioCLast.containsKey(meta.id))) NuvioCDetailInfoStore.publish(NuvioCDetailInfo(meta.id, rows = emptyList(), show = isShow(meta)))
         if (loadingFor == meta.id) return
         loadingFor = meta.id
         viewModelScope.launch {
@@ -177,14 +177,12 @@ class NuvioCDetailInfoViewModel @Inject constructor(
                 // slot when they answer, so nothing moves.
                 var info = fetched.copy(show = isShow(meta), loaded = true)
                 com.nuvio.tv.core.nuvioc.NuvioCStill112.turn("info") // [fork] round 112
-                if (NuvioCFeatures.INFO_RETURN_74) {
-                    nuvioCLast[meta.id] = info
-                    // only over this title's own placeholder: another details page may be on screen now
-                    if (NuvioCDetailInfoStore.current.value?.metaId == meta.id) NuvioCDetailInfoStore.publish(info)
-                } else NuvioCDetailInfoStore.publish(info)
+                nuvioCLast[meta.id] = info
+                // only over this title's own placeholder: another details page may be on screen now
+                if (NuvioCDetailInfoStore.current.value?.metaId == meta.id) NuvioCDetailInfoStore.publish(info)
                 val imdb = meta.imdbId?.takeIf { it.startsWith("tt") } ?: meta.id.takeIf { it.startsWith("tt") } ?: fetched.imdbFromTmdb
                 val awardsJob = viewModelScope.async {
-                    if (!NuvioCFeatures.DETAIL_AWARDS_WINS || imdb == null) null
+                    if (imdb == null) null
                     else withTimeoutOrNull(15_000) { NuvioCWikidataAwards.awards(appContext, imdb) }
                 }
                 val awards = awardsJob.await()
@@ -192,16 +190,16 @@ class NuvioCDetailInfoViewModel @Inject constructor(
                 info = info.copy(awards = awards, awardsChecked = true)
                 // [fork] round 73 INFO_NO_FAILED_CACHE: a TMDB or Wikidata lookup that failed (timeout, 429, no answer)
                 // is shown but not kept for 6 h, so the next visit asks again instead of showing the thin version
-                val failed = fetchedOrNull == null || (awards == null && imdb != null && NuvioCFeatures.DETAIL_AWARDS_WINS)
-                if (!(NuvioCFeatures.INFO_NO_FAILED_CACHE && failed)) NuvioCDetailInfoStore.put(info)
-                if (NuvioCFeatures.INFO_RETURN_74) { nuvioCLast[meta.id] = info; if (loadingFor == meta.id) loadingFor = null }
+                val failed = fetchedOrNull == null || (awards == null && imdb != null)
+                if (!(failed)) NuvioCDetailInfoStore.put(info)
+                nuvioCLast[meta.id] = info; if (loadingFor == meta.id) loadingFor = null
                 if (NuvioCDetailInfoStore.current.value?.metaId == meta.id) NuvioCDetailInfoStore.publish(info)
                 return@launch
             }
             val info = fetched // [fork] round 47: OMDb awards removed
-            if (!(NuvioCFeatures.INFO_NO_FAILED_CACHE && fetchedOrNull == null)) NuvioCDetailInfoStore.put(info) // [fork] round 73
-            if (NuvioCFeatures.INFO_RETURN_74) { nuvioCLast[meta.id] = info; if (loadingFor == meta.id) loadingFor = null }
-            if (!NuvioCFeatures.INFO_RETURN_74 || NuvioCDetailInfoStore.current.value?.metaId == meta.id) NuvioCDetailInfoStore.publish(info)
+            if (!(fetchedOrNull == null)) NuvioCDetailInfoStore.put(info) // [fork] round 73
+            nuvioCLast[meta.id] = info; if (loadingFor == meta.id) loadingFor = null
+            if (NuvioCDetailInfoStore.current.value?.metaId == meta.id) NuvioCDetailInfoStore.publish(info)
         }
     }
 
@@ -231,13 +229,13 @@ class NuvioCDetailInfoViewModel @Inject constructor(
                     NuvioCFeatures.DETAIL_INFO_SLOTS -> "release_dates,credits,external_ids"
                     show -> "external_ids"
                     else -> "release_dates"
-                }.let { if (NuvioCFeatures.WHERE_TO_WATCH) "$it,watch/providers" else it } // [fork] round 70: no extra request
+                }.let { "$it,watch/providers" } // [fork] round 70: no extra request
             )
                 .takeIf { it.isSuccessful }?.body()?.use { it.string() }
         } ?: return null
         val o = json.parseToJsonElement(body).jsonObject
         val info = if (show) showInfo(meta, o) else filmInfo(meta, o)
-        return if (NuvioCFeatures.WHERE_TO_WATCH) info.copy(watch = watchProviders(o)) else info
+        return info.copy(watch = watchProviders(o))
     }
 
     /** [fork] round 70 WHERE_TO_WATCH: US streaming (subscription, free, with ads) first, then rent / buy. */
@@ -317,14 +315,14 @@ class NuvioCDetailInfoViewModel @Inject constructor(
             next?.at?.let { at ->
                 val local = at.atZone(ZoneId.systemDefault())
                 val day = local.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
-                add(NuvioCInfoRow(R.string.nuvio_c_info_airs, if (NuvioCFeatures.DETAIL_INFO_POLISH) "${day}s at ${local.format(TIME)}" else "${day}s, ${local.format(TIME)}"))
+                add(NuvioCInfoRow(R.string.nuvio_c_info_airs, "${day}s at ${local.format(TIME)}"))
             }
             status?.let { add(NuvioCInfoRow(R.string.nuvio_c_info_status, "\u0000$it")) } // resolved in the UI
             if (seasons != null) {
                 add(NuvioCInfoRow(R.string.nuvio_c_info_seasons, when {
                     // [fork] round 39 detail_info_polish: "3 seasons · 30 episodes", spelled out like the other values
-                    NuvioCFeatures.DETAIL_INFO_POLISH && episodes != null -> "$seasons ${if (seasons == 1) "season" else "seasons"} · $episodes ${if (episodes == 1) "episode" else "episodes"}"
-                    NuvioCFeatures.DETAIL_INFO_POLISH -> "$seasons ${if (seasons == 1) "season" else "seasons"}"
+                    episodes != null -> "$seasons ${if (seasons == 1) "season" else "seasons"} · $episodes ${if (episodes == 1) "episode" else "episodes"}"
+                    true -> "$seasons ${if (seasons == 1) "season" else "seasons"}"
                     episodes != null -> "$seasons · $episodes episodes"
                     else -> "$seasons"
                 }))
@@ -438,7 +436,7 @@ internal fun NuvioCDetailInfoBlock(metaId: String) {
     val info by NuvioCDetailInfoStore.current.collectAsState()
     if (NuvioCFeatures.DETAIL_INFO_SLOTS) { // [fork] round 43 detail_info_slots: fixed places, Awards
         // [fork] round 119 INFO_WAIT_119: the three tiles stand there from the start, at the height they will have
-        val current = info?.takeIf { it.metaId == metaId && (it.loaded || NuvioCFeatures.INFO_WAIT_119) } ?: if (NuvioCFeatures.INFO_WAIT_119) NuvioCDetailInfo(metaId) else return
+        val current = info?.takeIf { it.metaId == metaId } ?: NuvioCDetailInfo(metaId)
         // [fork] 47b info_end_scroll: once the stop has focus, the page glides on to its very end, however tall the
         // block is; the page's own scroll spec animates it.
         val end = androidx.compose.runtime.remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
@@ -446,7 +444,7 @@ internal fun NuvioCDetailInfoBlock(metaId: String) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .then(if (NuvioCFeatures.DETAIL_INFO_STOP && NuvioCFeatures.INFO_END_SCROLL) Modifier.onFocusChanged { f ->
+                .then(if (NuvioCFeatures.DETAIL_INFO_STOP) Modifier.onFocusChanged { f ->
                     if (f.isFocused) scope.launch { kotlinx.coroutines.delay(60); end.bringIntoView() }
                 } else Modifier)
                 // [fork] round 43b detail_info_stop: one quiet stop after the last row. Down from the logos lands here and
@@ -454,8 +452,7 @@ internal fun NuvioCDetailInfoBlock(metaId: String) {
                 .then(if (NuvioCFeatures.DETAIL_INFO_STOP) Modifier.focusable() else Modifier)
                 .padding(top = 20.dp, bottom = 36.dp)
         ) {
-            if (NuvioCFeatures.INFO_TILES_110) NuvioCInfoTiles110(current, com.nuvio.tv.ui.components.nuvioCDetailMargin) // [fork] round 110
-            else NuvioCInfoSlots(current, com.nuvio.tv.ui.components.nuvioCDetailMargin)
+            NuvioCInfoTiles110(current, com.nuvio.tv.ui.components.nuvioCDetailMargin)
             androidx.compose.foundation.layout.Spacer(
                 Modifier.fillMaxWidth().height(1.dp).bringIntoViewRequester(end)
             )
@@ -463,7 +460,7 @@ internal fun NuvioCDetailInfoBlock(metaId: String) {
         return
     }
     val rows = info?.takeIf { it.metaId == metaId }?.rows.orEmpty()
-        .filter { !com.nuvio.tv.NuvioCFeatures.DETAIL_INFO_TRIM || it.label !in NUVIO_C_INFO_TRIMMED } // [fork] round 32 detail_info_trim
+        .filter { it.label !in NUVIO_C_INFO_TRIMMED } // [fork] round 32 detail_info_trim
     if (rows.isEmpty()) return
     val margin = com.nuvio.tv.ui.components.nuvioCDetailMargin
     Column(
@@ -478,118 +475,8 @@ internal fun NuvioCDetailInfoBlock(metaId: String) {
             modifier = Modifier.padding(horizontal = margin).nuvioCSameHeight123()
         )
         Spacer(Modifier.height(14.dp))
-        if (NuvioCFeatures.DETAIL_INFO_POLISH) {
-            NuvioCInfoPolished(rows, margin)
-            return@Column
-        }
-        if (NuvioCFeatures.DETAIL_INFO_LEDGER) {
-            NuvioCInfoLedger(rows, margin)
-            return@Column
-        }
-        // Three across, rows of equal columns; long values ellipsize inside their column, never clip.
-        rows.chunked(3).forEach { line ->
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = margin, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp)
-            ) {
-                line.forEach { row ->
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(row.label),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = NuvioTheme.extendedColors.textTertiary,
-                            maxLines = 1
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        val value = if (row.value.startsWith("\u0000")) {
-                            row.value.drop(1).toIntOrNull()?.let { stringResource(it) }.orEmpty()
-                        } else row.value
-                        Text(
-                            text = value,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = NuvioTheme.colors.TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-/**
- * [fork] round 33 detail_info_ledger (option A): two columns of label left / value right, a hairline above
- * each line, read left to right. A long value ellipsizes inside its half; labels never shrink.
- */
-@Composable
-private fun NuvioCInfoLedger(rows: List<NuvioCInfoRow>, margin: androidx.compose.ui.unit.Dp) {
-    val hairline = NuvioTheme.colors.TextPrimary.copy(alpha = 0.08f)
-    // [fork] round 37 omdb_awards: Awards runs the full width on its own line, so it's rarely cut short
-    val awards = rows.firstOrNull { it.label == R.string.nuvio_c_info_awards }
-    val paired = if (awards != null) rows - awards else rows
-    Column(Modifier.fillMaxWidth().padding(horizontal = margin)) {
-        paired.chunked(2).forEach { line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(56.dp), modifier = Modifier.fillMaxWidth()) {
-                line.forEach { row ->
-                    val value = if (row.value.startsWith("\u0000")) {
-                        row.value.drop(1).toIntOrNull()?.let { stringResource(it) }.orEmpty()
-                    } else row.value
-                    Column(Modifier.weight(1f)) {
-                        androidx.compose.foundation.layout.Box(
-                            Modifier.fillMaxWidth().height(1.dp).then(Modifier.background(hairline))
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp),
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(row.label),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NuvioTheme.extendedColors.textTertiary,
-                                maxLines = 1
-                            )
-                            Spacer(Modifier.width(24.dp))
-                            Text(
-                                text = value,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NuvioTheme.colors.TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-                if (line.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-        if (awards != null) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).then(Modifier.background(hairline)))
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(awards.label),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NuvioTheme.extendedColors.textTertiary,
-                    maxLines = 1
-                )
-                Spacer(Modifier.width(24.dp))
-                Text(
-                    text = awards.value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NuvioTheme.colors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
+        NuvioCInfoPolished(rows, margin)
+        return@Column
     }
 }
 

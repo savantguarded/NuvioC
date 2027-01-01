@@ -11,14 +11,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ButtonScale
-import com.nuvio.tv.NuvioCFeatures
 
 // [fork] Nuvio C pill focus growth (switch `pill_focus_growth`, 2026-10-17). tv Button zooms 1.1x on
 // focus, so a ~200 dp pill (Play / Resume, Details) grew about 10 dp on each side and ate the 12 dp
 // gap to its neighbour; the round 48 dp buttons grow only 2.4 dp. Pills now grow by that same 2.4 dp
 // per side, so the gap next to any focused button is the same (~8 dp with the 2 dp ring).
 internal object NuvioCPillScale {
-    val enabled: Boolean get() = NuvioCFeatures.PILL_FOCUS_GROWTH
+    val enabled: Boolean get() = true
     /** Growth per side of a round 48 dp button at 1.1x. */
     val GROWTH_PER_SIDE = 2.4.dp
 }

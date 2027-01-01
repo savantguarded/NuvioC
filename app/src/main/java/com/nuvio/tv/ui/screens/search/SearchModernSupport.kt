@@ -193,13 +193,12 @@ internal fun rememberSearchModernMetrics(
     val portraitCatalogCardWidth = portraitBaseWidth * 0.84f * 1.08f
     val portraitCatalogCardHeight = portraitBaseHeight * 0.84f * 1.08f
     // [fork] round 75 SEARCH_PEEK_75: Home's card-size rules (landscape width, rows area), so the next row peeks in like on Home
-    val nuvioCPeek = com.nuvio.tv.NuvioCFeatures.SEARCH_PEEK_75
-    val landscapeCatalogCardWidth = (if (nuvioCPeek) com.nuvio.tv.ui.components.NuvioCCardSize.modernLandscapeBase(uiState.posterCardWidthDp).dp else portraitBaseWidth) * 1.24f * 1.34f
+    val landscapeCatalogCardWidth = com.nuvio.tv.ui.components.NuvioCCardSize.modernLandscapeBase(uiState.posterCardWidthDp).dp * 1.24f * 1.34f
     val landscapeCatalogCardHeight = landscapeCatalogCardWidth / 1.77f
-    val rowHorizontalPadding = if (com.nuvio.tv.NuvioCFeatures.SEARCH_HERO_MARGIN_79) com.nuvio.tv.ui.components.nuvioCHomeMargin else 52.dp // [fork] round 79: hero starts on the rows' edge, as Modern Home
+    val rowHorizontalPadding = com.nuvio.tv.ui.components.nuvioCHomeMargin // [fork] round 79: hero starts on the rows' edge, as Modern Home
     val rowsViewportHeightFraction = if (useLandscapePosters) 0.49f else 0.52f
     val rowsViewportHeight = remember(screenHeight, rowsViewportHeightFraction, useLandscapePosters, uiState.posterCardWidthDp, uiState.posterCardHeightDp) {
-        if (nuvioCPeek && com.nuvio.tv.NuvioCFeatures.CARD_SIZE_XL) com.nuvio.tv.ui.components.NuvioCCardSize.rowsViewport(screenHeight, useLandscapePosters, uiState.posterCardWidthDp, uiState.posterCardHeightDp)
+        if (com.nuvio.tv.NuvioCFeatures.CARD_SIZE_XL) com.nuvio.tv.ui.components.NuvioCCardSize.rowsViewport(screenHeight, useLandscapePosters, uiState.posterCardWidthDp, uiState.posterCardHeightDp)
         else screenHeight * rowsViewportHeightFraction
     }
     val rowTitleLineHeight = MaterialTheme.typography.titleMedium.lineHeight
@@ -226,7 +225,7 @@ internal fun rememberSearchModernMetrics(
     }
     // [fork] round 74 SEARCH_HERO_FIT_74: the same synopsis fit as Modern Home (ModernHomeContent: hero text width, then
     // the narrowest step that shows the whole synopsis, up to 6 lines)
-    val nuvioCFit = com.nuvio.tv.NuvioCFeatures.SEARCH_HERO_FIT_74 && com.nuvio.tv.NuvioCFeatures.HOME_SYNOPSIS_FIT &&
+    val nuvioCFit = com.nuvio.tv.NuvioCFeatures.HOME_SYNOPSIS_FIT &&
         com.nuvio.tv.ui.components.NuvioCHeroSpec.enabled
     val nuvioCHeroTextWidth = com.nuvio.tv.ui.components.NuvioCCardSize.heroTextWidth(landscapeCatalogCardWidth, NuvioTheme.spacing.md)
     val nuvioCScreenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
@@ -242,7 +241,7 @@ internal fun rememberSearchModernMetrics(
             .padding(
                 start = rowHorizontalPadding,
                 end = NuvioTheme.spacing.xxxl,
-                bottom = rowsViewportHeight + (if (com.nuvio.tv.NuvioCFeatures.SEARCH_HERO_GAP_81) NuvioTheme.spacing.sm else NuvioTheme.spacing.lg) // [fork] round 81: Home's round 80 gap
+                bottom = rowsViewportHeight + NuvioTheme.spacing.sm // [fork] round 81: Home's round 80 gap
             )
             .then(
                 if (nuvioCBlockMax != null) Modifier

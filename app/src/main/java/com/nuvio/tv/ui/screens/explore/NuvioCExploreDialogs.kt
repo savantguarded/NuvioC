@@ -89,8 +89,8 @@ internal fun ExploreFilterRow(
 ) {
     val applies = id.applies(type)
     val set = filters.isSet(id) && applies
-    val clear: (() -> Unit)? = if (com.nuvio.tv.NuvioCFeatures.EXPLORE_HOLD_CLEAR && set) ({ onChange(filters.without(id)) }) else null
-    val panel = exploreEditOf(id) == ExploreEdit.RANGE || (id == NuvioCExploreFilterId.GENRES && com.nuvio.tv.NuvioCFeatures.EXPLORE_GENRES_PANEL)
+    val clear: (() -> Unit)? = if (set) ({ onChange(filters.without(id)) }) else null
+    val panel = exploreEditOf(id) == ExploreEdit.RANGE || (id == NuvioCExploreFilterId.GENRES)
     when {
         panel -> ExploreFilterRowShell(
             label = exploreFilterName(id), value = exploreValue(id, filters, type), set = set, compact = compact, height = height,

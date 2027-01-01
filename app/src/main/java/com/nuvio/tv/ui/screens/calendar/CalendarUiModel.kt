@@ -147,7 +147,7 @@ fun calendarRow(
     // [fork] round 52 calendar_streaming_estimates: a dated episode with no time on Hulu / Peacock / Paramount+ gets the
     // service's usual hour, shown as an estimate ("~")
     val airDay = entry?.takeIf { !it.timeKnown }?.airDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-    val usual = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_STREAMING_ESTIMATES && time == null && kind == CalendarRowKind.EPISODE &&
+    val usual = if (time == null && kind == CalendarRowKind.EPISODE &&
         airDay != null && airDay == date && zone != null
     ) com.nuvio.tv.core.calendar.calendarUsualStreamingTime(calendarNetworkName(title.network), airDay, zone) else null
     return CalendarRow(
@@ -193,7 +193,7 @@ fun buildCalendarList(
         if (section.items.isEmpty()) return@forEach
         entries += CalendarHeaderEntry(section.kind, section.date)
         val built = section.items.map { item -> calendarRow(item.title, item.entry, item.date, item.time, section.kind, now, today, bells, watched, zone) }
-        val grouped = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_SEASON_DROP) calendarGroupSeasons(built) else built
+        val grouped = calendarGroupSeasons(built)
         grouped.forEach { base ->
             var key = base.key
             var n = 1
@@ -221,7 +221,7 @@ fun buildCalendarDays(
     val byDay = HashMap<LocalDate, MutableList<CalendarRow>>()
     titles.forEach { title ->
         title.entries.forEach { entry ->
-            if (com.nuvio.tv.NuvioCFeatures.CALENDAR_DATED_ONLY && entry.kind == CalendarEntryKind.MOVIE_THEATRICAL) return@forEach // [fork] calendar_dated_only
+            if (entry.kind == CalendarEntryKind.MOVIE_THEATRICAL) return@forEach // [fork] calendar_dated_only
             val date = entry.localDate(zone) ?: return@forEach
             val time = entry.airInstantMs?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalTime() }
             byDay.getOrPut(date) { mutableListOf() } +=
@@ -229,7 +229,7 @@ fun buildCalendarDays(
         }
     }
     return byDay.mapValues { (_, rows0) ->
-        val rows = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_SEASON_DROP) calendarGroupSeasons(rows0) else rows0
+        val rows = calendarGroupSeasons(rows0)
         rows.sortedWith(compareBy<CalendarRow> { it.time == null }.thenBy { it.time }.thenBy { it.name.orEmpty().lowercase() })
             .distinctBy { it.key }
     }

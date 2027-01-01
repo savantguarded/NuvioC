@@ -7,7 +7,6 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.CardGlow
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Glow
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 // [fork] Nuvio C round 51 `poster_glow`: the focused poster / card gets a light halo in the chosen accent colour.
@@ -19,7 +18,6 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun nuvioCPosterGlow(fallback: Glow = Glow.None): Glow {
-    if (!NuvioCFeatures.POSTER_GLOW) return fallback
     val accent = NuvioTheme.colors.FocusRing
     return remember(accent) { Glow(elevationColor = accent.copy(alpha = 0.42f), elevation = 12.dp) }
 }
@@ -28,7 +26,6 @@ fun nuvioCPosterGlow(fallback: Glow = Glow.None): Glow {
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun nuvioCPosterCardGlow(fallback: CardGlow = CardDefaults.glow()): CardGlow {
-    if (!NuvioCFeatures.POSTER_GLOW) return fallback
     val glow = nuvioCPosterGlow()
     return remember(glow) { CardDefaults.glow(focusedGlow = glow) }
 }

@@ -11,7 +11,6 @@ package com.nuvio.tv.data.nuvioc
 //   file per season (cacheDir); the show's backdrop when a still is missing. Films: TMDB movie details.
 // Nothing runs until the page is opened.
 
-import com.nuvio.tv.NuvioCFeatures
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import android.content.Context
@@ -188,12 +187,12 @@ class NuvioCActivityRepository @Inject constructor(
     /** The active tracker's (or Nuvio Sync's) watched items: the latest watch of each episode / film. */
     fun otherHistory(): Flow<List<NuvioCActivityEntry>> =
         progress.watchedItems.map { list -> list.mapNotNull(::fromWatched) }.distinctUntilChanged()
-            .let { if (NuvioCFeatures.ACTIVITY_FAST_103) it.flowOn(Dispatchers.Default) else it }
+            .let { it.flowOn(Dispatchers.Default) }
 
     /** Unfinished plays (Continue Watching's in-progress items). */
     fun unfinished(): Flow<List<NuvioCActivityEntry>> =
         progress.continueWatching.map { list -> list.mapNotNull(::fromProgress) }.distinctUntilChanged()
-            .let { if (NuvioCFeatures.ACTIVITY_FAST_103) it.flowOn(Dispatchers.Default) else it }
+            .let { it.flowOn(Dispatchers.Default) }
 
     // ---- TMDB art -------------------------------------------------------------------------------------------------
 

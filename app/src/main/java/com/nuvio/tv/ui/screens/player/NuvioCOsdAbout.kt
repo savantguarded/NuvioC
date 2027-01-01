@@ -133,7 +133,7 @@ internal fun NuvioCAboutCastTabs(
     if (tabs122) LaunchedEffect(over) { over?.let { o -> if (o != latestTab) { kotlinx.coroutines.delay(com.nuvio.tv.core.nuvioc.NuvioCRound122Rules.TAB_WAIT_MS); onTab(o) } } }
     val fill89 = p70 && nuvioCAboutFill89() // [fork] round 89: the About tile takes the whole frame
     Column(if (p70 && !fill89) Modifier.fillMaxWidth() else if (fill89) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(NuvioTheme.spacing.xl)) {
-        if (p70 && com.nuvio.tv.NuvioCFeatures.INFO_HEADING_121) Text(stringResource(R.string.nuvio_c_osd_details).uppercase(), style = nuvioCPanelHeadingStyle(), maxLines = 1, modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 8.dp)) // [fork] round 121
+        if (p70) Text(stringResource(R.string.nuvio_c_osd_details).uppercase(), style = nuvioCPanelHeadingStyle(), maxLines = 1, modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 8.dp)) // [fork] round 121
         Row(horizontalArrangement = Arrangement.spacedBy(if (p70) 6.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
             // [fork] round 122 PANEL_TABS_122: a tab opens as the highlight stays on it; OK goes into its list
             fun ok(t: Int) { if (tabs122 && tab == t) focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) else onTab(t) }
@@ -246,7 +246,7 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                if (com.nuvio.tv.NuvioCFeatures.OSD_ABOUT_SCROLL) {
+                run {
                     val held = event.nativeKeyEvent.repeatCount > 0
                     return@onPreviewKeyEvent when (event.key) {
                         Key.DirectionDown -> { if (scroll.value < scroll.maxValue) glide.move(scope, scroll, +1, held); true }
@@ -272,14 +272,14 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        if (com.nuvio.tv.NuvioCFeatures.ABOUT_LINES_127 && fill89) {
+        if (fill89) {
             val (facts, genres) = remember(about.line, about.genres) { com.nuvio.tv.core.nuvioc.NuvioCRound126Rules.aboutLines(about.line, about.genres) }
             if (facts != null || genres != null) Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 facts?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 2) }
                 genres?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary, maxLines = 2) }
             }
         }
-        val line = if (com.nuvio.tv.NuvioCFeatures.ABOUT_LINES_127 && fill89) null else if (fill89) remember(about.line, about.genres) { nuvioCAboutLine89(about.line, about.genres) } else about.line
+        val line = if (fill89) null else if (fill89) remember(about.line, about.genres) { nuvioCAboutLine89(about.line, about.genres) } else about.line
         line?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -294,7 +294,7 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
             }
         } else if (filmRatings != null && about.season == null) {
             MDBListRatingsRow(ratings = filmRatings, order = ratings.order, maxItems = 3)
-        } else if (com.nuvio.tv.NuvioCFeatures.OSD_ABOUT_SCROLL && about.contentId != null &&
+        } else if (about.contentId != null &&
             !nuvioCAboutRatingsGone(ratings, about.contentId, about.type)) {
             // [fork] round 39: the ratings line's room is kept while they load, so the synopsis never jumps under you.
             Spacer(Modifier.height(22.dp))
@@ -332,7 +332,7 @@ private fun NuvioCAboutContent(about: NuvioCAboutInfo) {
 private val NuvioCAboutFade89 = Color(0xFF09090C)
 
 private fun nuvioCAboutFill89(): Boolean =
-    com.nuvio.tv.NuvioCFeatures.OSD_ABOUT_FILL_89 && NuvioCPanels70.frame
+    NuvioCPanels70.frame
 
 /** [fork] round 89: "2024 · 2h 46m" plus up to three genres, so genres never sit under a long synopsis. */
 private fun nuvioCAboutLine89(line: String?, genres: List<String>): String? =
@@ -343,7 +343,7 @@ private fun nuvioCAboutLine89(line: String?, genres: List<String>): String? =
  * go. With nothing to show the line simply isn't drawn; while loading the space stays so the synopsis doesn't jump.
  */
 internal fun nuvioCAboutRatingsGone(ratings: NuvioCPlayerRatings, contentId: String?, type: String?): Boolean =
-    com.nuvio.tv.NuvioCFeatures.OSD_ABOUT_V68 && ratings.loaded && ratings.key == "${contentId?.takeIf { it.isNotBlank() }}|$type"
+    ratings.loaded && ratings.key == "${contentId?.takeIf { it.isNotBlank() }}|$type"
 
 /** [fork] round 39 osd_about_scroll: steady scrolling for the About tab (see NuvioCAboutContent). */
 internal class NuvioCAboutGlide {

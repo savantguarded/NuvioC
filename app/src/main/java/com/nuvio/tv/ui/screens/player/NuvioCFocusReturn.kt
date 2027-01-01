@@ -3,12 +3,11 @@ package com.nuvio.tv.ui.screens.player
 // [fork] Nuvio C: after a player panel closes (subtitles, audio, sources, episodes, speed…), focus
 // goes back to the button that opened it instead of Play/Pause. PlayerScreen.kt only gets a few
 // hook lines: ControlButton asks this for its FocusRequester and reports clicks; the official
-// "panel closed" focus step calls restore(). Switch: NuvioCFeatures.FOCUS_RETURN.
+// "panel closed" focus step calls restore(). Switch: true.
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.focus.FocusRequester
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames
 import kotlinx.coroutines.delay
 
@@ -23,7 +22,6 @@ internal class NuvioCFocusMemory {
 
     /** The requester a control button should use: its own if it has one, else one kept here. */
     fun requester(key: String, own: FocusRequester?): FocusRequester? {
-        if (!NuvioCFeatures.FOCUS_RETURN) return own
         if (own != null) {
             requesters[key] = own
             return own
@@ -32,7 +30,6 @@ internal class NuvioCFocusMemory {
     }
 
     fun onClick(key: String) {
-        if (!NuvioCFeatures.FOCUS_RETURN) return
         lastKey = key
         lastInMoreRow = moreRowOpen
     }
@@ -48,7 +45,7 @@ internal class NuvioCFocusMemory {
      */
     suspend fun restore(fallback: FocusRequester, reopenMoreRow: () -> Unit) {
         val target = lastKey?.let { requesters[it] }
-        if (!NuvioCFeatures.FOCUS_RETURN || target == null) {
+        if (target == null) {
             fallback.requestFocus()
             return
         }

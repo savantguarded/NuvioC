@@ -40,7 +40,7 @@ object NuvioCStartupQueue {
         if (afterMs > 0L) delay(afterMs)
         NuvioCPlayback.state.first { !it }
         // round 127 CW_OWN_LANE_127: a card waits for its rating before it shows its synopsis, so it must not stand behind Concierge
-        return (if (forCards && NuvioCFeatures.CW_OWN_LANE_127) cards else turn).withLock { withContext(Turn()) { block() } }
+        return (if (forCards) cards else turn).withLock { withContext(Turn()) { block() } }
     }
 
     /** Marks a coroutine whose job has its turn. */

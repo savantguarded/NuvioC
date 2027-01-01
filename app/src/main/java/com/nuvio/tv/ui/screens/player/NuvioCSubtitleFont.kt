@@ -8,7 +8,7 @@ package com.nuvio.tv.ui.screens.player
 // ASS / SSA subtitles keep the fonts their file asks for, and picture subtitles (PGS) are images, so
 // neither changes. Missing letters (other scripts) fall back to the system font as before.
 // Files: assets/nuvio_c_subfonts/<Name>-Regular.ttf / -Bold.ttf (Latin subsets of res/font).
-// Switch: NuvioCFeatures.SUBTITLE_FONT (off = official Roboto / system default).
+// Switch: true (off = official Roboto / system default).
 
 import android.content.Context
 import android.graphics.Typeface
@@ -51,7 +51,6 @@ internal object NuvioCSubtitleFont {
     private var loaded = false
 
     fun load(context: Context): Option {
-        if (!NuvioCFeatures.SUBTITLE_FONT) return options.first()
         if (!loaded) {
             loaded = true
             val id = NuvioCPrefs.subtitleFont(context)
@@ -82,7 +81,7 @@ internal object NuvioCSubtitleFont {
     /** [fork] round 27: a font picked while mpv is playing is added to its folder at once (nothing removed until mpv
      * next starts), so switching fonts mid-playback keeps working as before. */
     private fun stageForMpv(context: Context, option: Option) {
-        if (!NuvioCFeatures.MORE_FONTS || !NuvioCFeatures.SUBTITLE_FONT) return
+        if (!NuvioCFeatures.MORE_FONTS) return
         val file = option.file ?: return
         runCatching {
             val dir = File(context.filesDir, ASSET_DIR)
@@ -111,7 +110,6 @@ internal object NuvioCSubtitleFont {
 
     /** Folder libass reads the fonts from (copied from the APK once per app version). */
     fun mpvFontsDir(context: Context): File? {
-        if (!NuvioCFeatures.SUBTITLE_FONT) return null
         return runCatching {
             val dir = File(context.filesDir, ASSET_DIR)
             val stamp = File(dir, ".version")
@@ -162,7 +160,7 @@ internal object NuvioCSubtitleFont {
     fun attach(context: Context) { appContext = context.applicationContext }
 
     val officialIds: List<String> by lazy {
-        if (NuvioCFeatures.SUBTITLE_FONT) options.drop(1).map { PREFIX + it.id } else emptyList()
+        options.drop(1).map { PREFIX + it.id }
     }
 
     fun isNuvioCId(id: String): Boolean = id.startsWith(PREFIX)
@@ -195,7 +193,6 @@ internal object NuvioCSubtitleFont {
 
     /** Official id for the font picked before round 44 (app-wide Nuvio C pref), used while a profile has no official pick yet. */
     fun legacyOfficialId(context: Context): String? {
-        if (!NuvioCFeatures.SUBTITLE_FONT) return null
         val id = NuvioCPrefs.subtitleFont(context)
         return options.firstOrNull { it.id == id && it.file != null }?.let { PREFIX + it.id }
     }
@@ -215,7 +212,6 @@ internal object NuvioCSubtitleFont {
 
     /** Keeps the app-wide pref (mpv's sub-font and font folder) on the profile's official pick. */
     fun syncFromStyle(context: Context, fontId: String) {
-        if (!NuvioCFeatures.SUBTITLE_FONT) return
         load(context)
         val option = optionFor(fontId) ?: options.first()
         if (option == current) return

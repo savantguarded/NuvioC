@@ -122,9 +122,7 @@ class NuvioCComments69ViewModel @Inject constructor(
         _state.update { it.copy(key = key, loading = true) } // keep what's shown until the new answer starts (focus stays on the pills)
         job = viewModelScope.launch {
             // [fork] round 70 REVIEWS_STEADY: Trakt is fetched at once like official; only IMDb / TMDB wait for the batch
-            val steady = com.nuvio.tv.NuvioCFeatures.REVIEWS_STEADY
             val waitOthers = first
-            if (first && !steady) delay(1_200) // the existing deferred batch: the page settles first
             first = false
             val picked = if (com.nuvio.tv.NuvioCFeatures.COMMENTS_V69B) com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.load(appContext) else NuvioCCommentRules.let { setOf(it.TRAKT, it.IMDB, it.TMDB) }
             // [fork] round 70 REVIEWS_V70: the Trakt tick in "Review sources" is official's showMetaComments key itself
@@ -134,8 +132,8 @@ class NuvioCComments69ViewModel @Inject constructor(
             var fresh = true // the first answer replaces what was shown before; the rest join it
             val jobs = listOf(
                 NuvioCCommentRules.TRAKT to async { if (traktOn) traktPage(m, ep, 1) else null },
-                NuvioCCommentRules.IMDB to async { if (steady && waitOthers) delay(1_200); if (NuvioCCommentRules.IMDB in picked) imdbIdOf(m, ep)?.let { sources.imdb(it, null, imdbNewest) } else null },
-                NuvioCCommentRules.TMDB to async { if (steady && waitOthers) delay(1_200); if (NuvioCCommentRules.TMDB in picked && ep == null) sources.tmdb(m.id.takeIf { !it.startsWith("tt") } ?: (m.imdbId ?: m.id), isShow(m), null) else null }
+                NuvioCCommentRules.IMDB to async { if (waitOthers) delay(1_200); if (NuvioCCommentRules.IMDB in picked) imdbIdOf(m, ep)?.let { sources.imdb(it, null, imdbNewest) } else null },
+                NuvioCCommentRules.TMDB to async { if (waitOthers) delay(1_200); if (NuvioCCommentRules.TMDB in picked && ep == null) sources.tmdb(m.id.takeIf { !it.startsWith("tt") } ?: (m.imdbId ?: m.id), isShow(m), null) else null }
             )
             jobs.map { (s, j) -> launch {
                 val p = j.await()?.takeIf { it.items.isNotEmpty() } ?: return@launch

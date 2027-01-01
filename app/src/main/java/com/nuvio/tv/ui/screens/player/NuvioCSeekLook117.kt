@@ -4,7 +4,6 @@ package com.nuvio.tv.ui.screens.player
 // picture, Back returns. Only where seek pictures can be made; everywhere else letting go still jumps.
 
 import android.view.KeyEvent
-import com.nuvio.tv.NuvioCFeatures
 
 /** While looking: every key belongs to it. */
 internal val PlayerRuntimeController.nuvioCLooking117: Boolean
@@ -13,7 +12,7 @@ internal val PlayerRuntimeController.nuvioCLooking117: Boolean
 /** A second step without letting go is a held key. */
 internal fun PlayerRuntimeController.nuvioCStartLook117() {
     if (pendingPreviewSeekPosition == null) { nuvioCLook117 = false; return } // the first press
-    if (!NuvioCFeatures.SEEK_OK_117 || nuvioCLook117 || !NuvioCSeekThumbUi.ready) return
+    if (nuvioCLook117 || !NuvioCSeekThumbUi.ready) return
     nuvioCLook117 = true
     // a Watch Party plays on for everyone, so the film also plays on here
     nuvioCLookResumes117 = !isPartySynced && hasActivePlayIntent()
@@ -51,7 +50,7 @@ internal fun PlayerRuntimeController.nuvioCLookKey117(event: KeyEvent): Boolean 
             onEvent(PlayerEvent.OnPreviewSeekBy(PlayerScrubRates.deltaMsForKeyRepeat(repeatCount = event.repeatCount, forward = forward)))
         }
         // [fork] round 119 SEEK_CHAPTERS_119: up = the next chapter, down = the one before
-        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (down && event.repeatCount == 0 && NuvioCFeatures.SEEK_CHAPTERS_119) {
+        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (down && event.repeatCount == 0) {
             val at = pendingPreviewSeekPosition ?: return true
             val chapters = _uiState.value.chapters
             val to = if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) PlayerChapters.nextStartMs(chapters, at) else PlayerChapters.previousStartMs(chapters, at)

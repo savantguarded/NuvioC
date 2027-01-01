@@ -75,15 +75,14 @@ class NuvioCCloudSettings @Inject constructor(
     private var started = false
 
     fun start() {
-        if (!NuvioCFeatures.NUVIO_C_CLOUD_SETTINGS || started) return
+        if (started) return
         started = true
         scope.launch {
             runCatching {
                 profiles.activeProfileId.flatMapLatest { profile ->
                     combine(
                         factory.get(profile, LAYOUT).data.map { it[ENTRY] }.let { entry -> // [fork] round 69 shuffle_sync: + this profile's episode shuffle choices
-                            if (!NuvioCFeatures.SHUFFLE_SYNC) entry
-                            else combine(entry, factory.get(profile, SHUFFLE_STORE).data) { e, shuffle ->
+                            combine(entry, factory.get(profile, SHUFFLE_STORE).data) { e, shuffle ->
                                 shuffleEncoded = NuvioCRound69Rules.encodeShuffle(
                                     com.nuvio.tv.data.local.readShuffleSettings(shuffle).mapValues { (_, v) -> v.enabled to v.includeWatched }
                                 )
@@ -104,10 +103,10 @@ class NuvioCCloudSettings @Inject constructor(
     @Volatile private var loadedFor: Int? = null
 
     private suspend fun reconcile(profile: Int, remote: String?) = mutex.withLock {
-        if (NuvioCFeatures.CLOUD_SETTINGS_PER_PROFILE && loadedFor != profile) switchTo(profile, remote)
+        if (loadedFor != profile) switchTo(profile, remote)
         val cal = calendar.current(profile)
         val local = encode(localValues(cal))
-        if (NuvioCFeatures.CLOUD_SETTINGS_PER_PROFILE) prefs.edit { putString(localKey(profile), encode(localValues(cal) + localOnly())) }
+        prefs.edit { putString(localKey(profile), encode(localValues(cal) + localOnly())) }
         val lastKey = "cloud_last_p$profile"
         val last = prefs.getString(lastKey, null)
         when {
@@ -122,10 +121,8 @@ class NuvioCCloudSettings @Inject constructor(
                 val values = decode(remote) ?: return@withLock
                 prefs.edit { putString(lastKey, remote) }
                 apply(values)
-                if (NuvioCFeatures.CLOUD_SETTINGS_PER_PROFILE) {
-                    reloadCaches()
-                    prefs.edit { putString(localKey(profile), encode(localValues(calendar.current(profile)) + localOnly())) }
-                }
+                reloadCaches()
+                prefs.edit { putString(localKey(profile), encode(localValues(calendar.current(profile)) + localOnly())) }
                 Log.i(TAG, "p$profile: applied Nuvio C settings from the cloud")
             }
             remote != local -> {
@@ -197,8 +194,8 @@ class NuvioCCloudSettings @Inject constructor(
         "calendar_coming_up_row" to JsonPrimitive(cal.comingUpRow),
         "calendar_mdblist" to JsonPrimitive(cal.useMdbListCalendar),
         "calendar_tmdb_soon" to JsonPrimitive(cal.useTmdbSoonCalendar)
-    ) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) extraLocal() else emptyMap()) +
-        (if (NuvioCFeatures.SYNC_PILL_CLOUD_74) mapOf("sub_sync_pill" to JsonPrimitive(prefs.getBoolean("sub_sync_pill", true))) else emptyMap()) + // [fork] round 74
+    ) + extraLocal() +
+        mapOf("sub_sync_pill" to JsonPrimitive(prefs.getBoolean("sub_sync_pill", true))) + // [fork] round 74
         // [fork] round 105: the default subtitle source and the idle full-screen trailer
         mapOf("addon_subs_first" to JsonPrimitive(prefs.getBoolean("addon_subs_first", false)), "trailer_idle_full" to JsonPrimitive(prefs.getInt("trailer_idle_full", NuvioCPrefs.TRAILER_IDLE_DEFAULT))) +
         (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, false))) else emptyMap()) + // [fork] round 69
@@ -220,7 +217,7 @@ class NuvioCCloudSettings @Inject constructor(
         "night_persist" to JsonPrimitive(audioPrefs.getBoolean("night_persist", false)),
         "tvdb_key" to JsonPrimitive(keyPrefs.getString("tvdb", "") ?: ""),
         "seekr_key" to JsonPrimitive(keyPrefs.getString("seekr", "") ?: "") // [fork] round 136
-    ) + (if (NuvioCFeatures.CLOUD_SETTINGS_MORE) moreLocal() else emptyMap())
+    ) + moreLocal()
 
     // [fork] round 52 cloud_settings_more: the night mode schedule and this profile's Explore choices travel too (Roulette's until round 85)
     // [fork] round 85 EXPLORE: Explore's per-profile choices (Roulette's travelled the same way before)
@@ -239,7 +236,7 @@ class NuvioCCloudSettings @Inject constructor(
         "explore_type" to JsonPrimitive(ex("type")),
         "explore_watch" to JsonPrimitive(ex("watch")),
         "explore_filters" to JsonPrimitive(ex("filters"))
-    ) + (if (NuvioCFeatures.CLOUD_SETTINGS_65) syncLocal65() else emptyMap())
+    ) + syncLocal65()
 
     // [fork] round 65 cloud_settings_65: the profile background's "from catalogs" and catalogs, and Roulette's sidebar,
     // catalogs / Automatic and source weights (all per profile already on the TV) travel with the profile
@@ -252,9 +249,9 @@ class NuvioCCloudSettings @Inject constructor(
             "explore_menu" to JsonPrimitive(ex("").let { explorePrefs.getBoolean(rk("menu"), true) }),
             "explore_region" to JsonPrimitive(ex("region")),
             "explore_saved" to JsonPrimitive(ex("saved"))
-        ) + (if (NuvioCFeatures.SHUFFLE_SYNC) mapOf( // [fork] round 69: per-show episode shuffle on / off and include watched
+        ) + mapOf( // [fork] round 69: per-show episode shuffle on / off and include watched
             "episode_shuffle" to JsonPrimitive(shuffleEncoded)
-        ) else emptyMap()) + (if (NuvioCFeatures.ADDON_HEALTH) mapOf( // [fork] round 67: status source addresses and on / off only
+        ) + (if (NuvioCFeatures.ADDON_HEALTH) mapOf( // [fork] round 67: status source addresses and on / off only
             "health_sources" to JsonPrimitive(com.nuvio.tv.core.nuvioc.health.NuvioCHealthSources.encoded(context, p))
         ) else emptyMap()) + (if (NuvioCFeatures.ACTIVITY) mapOf( // [fork] round 84: Activity in the sidebar, rows hidden from it
             "activity_menu" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.menuFor(context, p)),
@@ -264,10 +261,10 @@ class NuvioCCloudSettings @Inject constructor(
             "concierge_menu" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.menuFor(context, p)),
             "concierge_adventure" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.adventureFor(context, p)),
             "concierge_leave_out" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.leaveOutFor(context, p))
-        ) else emptyMap()) + (if (NuvioCFeatures.QUEUE_120 || NuvioCFeatures.AUTO_SKIP_KEPT_120) mapOf( // [fork] round 120: the queue and Auto skip intro as chosen in the player
+        ) else emptyMap()) + mapOf( // [fork] round 120: the queue and Auto skip intro as chosen in the player
             "queues_128" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCQueue.queueEncoded(context, p)),
             "auto_intros_128" to JsonPrimitive(com.nuvio.tv.data.nuvioc.NuvioCQueue.introEncoded(context, p))
-        ).filterValues { it.content.isNotEmpty() } else emptyMap())
+        ).filterValues { it.content.isNotEmpty() }
     }
 
     private val queuePrefs: SharedPreferences by lazy { context.getSharedPreferences(com.nuvio.tv.data.nuvioc.NuvioCQueue.PREFS, Context.MODE_PRIVATE) } // [fork] round 120
@@ -299,7 +296,7 @@ class NuvioCCloudSettings @Inject constructor(
 
     private suspend fun applySynced65(v: Map<String, JsonPrimitive>) {
         val p = profiles.activeProfileId.value
-        if (NuvioCFeatures.SHUFFLE_SYNC) v["episode_shuffle"]?.contentOrNull?.let { applyShuffle(p, it) } // [fork] round 69
+        v["episode_shuffle"]?.contentOrNull?.let { applyShuffle(p, it) } // [fork] round 69
         if (NuvioCFeatures.ADDON_HEALTH) v["health_sources"]?.contentOrNull?.let { com.nuvio.tv.core.nuvioc.health.NuvioCHealthSources.applyEncoded(context, p, it) } // [fork] round 67
         if (NuvioCFeatures.ACTIVITY) com.nuvio.tv.data.nuvioc.NuvioCActivityPrefs.applySynced( // [fork] round 84
             context, p, v["activity_menu"]?.booleanOrNull, v["activity_hidden"]?.contentOrNull
@@ -307,7 +304,7 @@ class NuvioCCloudSettings @Inject constructor(
         if (NuvioCFeatures.CONCIERGE_109) com.nuvio.tv.data.nuvioc.NuvioCConciergePrefs.applySynced( // [fork] round 109
             context, p, v["concierge_home"]?.booleanOrNull, v["concierge_menu"]?.booleanOrNull, v["concierge_adventure"]?.contentOrNull, v["concierge_leave_out"]?.contentOrNull
         )
-        if (NuvioCFeatures.QUEUE_120 || NuvioCFeatures.AUTO_SKIP_KEPT_120) com.nuvio.tv.data.nuvioc.NuvioCQueue.applySynced(context, p, (v["queues_128"] ?: v["queue_120"])?.contentOrNull, (v["auto_intros_128"] ?: v["auto_intro_120"])?.contentOrNull) // [fork] round 120: the newest change wins
+        com.nuvio.tv.data.nuvioc.NuvioCQueue.applySynced(context, p, (v["queues_128"] ?: v["queue_120"])?.contentOrNull, (v["auto_intros_128"] ?: v["auto_intro_120"])?.contentOrNull) // [fork] round 120: the newest change wins
         com.nuvio.tv.ui.components.NuvioCTrendingBg.applySynced(
             context, p,
             v["profile_bg_catalogs_on"]?.booleanOrNull,
@@ -336,7 +333,7 @@ class NuvioCCloudSettings @Inject constructor(
             v["seek_thumbs"]?.booleanOrNull.let { if (it == null) remove("seek_thumbs") else putBoolean("seek_thumbs", it) } // [fork] round 115
             v["show_specials"]?.booleanOrNull.let { if (it == null) remove("show_specials") else putBoolean("show_specials", it) } // [fork] round 140
             com.nuvio.tv.ui.components.NuvioCFocusMove106.KEY.let { k -> v[k]?.booleanOrNull.let { if (it == null) remove(k) else putBoolean(k, it) } } // [fork] round 106
-            if (NuvioCFeatures.SYNC_PILL_CLOUD_74) v["sub_sync_pill"]?.booleanOrNull?.let { putBoolean("sub_sync_pill", it) } // [fork] round 74
+            v["sub_sync_pill"]?.booleanOrNull?.let { putBoolean("sub_sync_pill", it) } // [fork] round 74
             if (NuvioCFeatures.SIDEBAR_FADE) v["sidebar_fade"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, it) } // [fork] round 69
             if (NuvioCFeatures.SIDEBAR_PRISM) v["sidebar_prism"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY_PRISM, it) } // [fork] round 101
             if (NuvioCFeatures.COMMENTS_V69B) v["comment_sources"]?.contentOrNull?.let { putString(com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.KEY, it) } // [fork] round 69b
@@ -361,33 +358,29 @@ class NuvioCCloudSettings @Inject constructor(
         v["calendar_coming_up_row"]?.booleanOrNull?.let { if (it != cal.comingUpRow) calendar.setComingUpRow(it) }
         v["calendar_mdblist"]?.booleanOrNull?.let { if (it != cal.useMdbListCalendar) calendar.setUseMdbListCalendar(it) }
         v["calendar_tmdb_soon"]?.booleanOrNull?.let { if (it != cal.useTmdbSoonCalendar) calendar.setUseTmdbSoonCalendar(it) }
-        if (NuvioCFeatures.CLOUD_SETTINGS_ALL) {
-            osdPrefs.edit {
-                v["osd_style"]?.contentOrNull?.takeIf { it == "nuvio_c" || it == "clean" }?.let { putString("controls_style", it) }
-                v["osd_order"]?.contentOrNull?.let { if (it.isBlank()) remove("button_order") else putString("button_order", it) }
-                v["clean_order"]?.contentOrNull?.let { if (it.isBlank()) remove("clean_order") else putString("clean_order", it) }
-            }
-            audioPrefs.edit {
-                v["night_enabled"]?.booleanOrNull?.let { putBoolean("night_enabled", it) }
-                v["night_persist"]?.booleanOrNull?.let { putBoolean("night_persist", it) }
-            }
-            v["tvdb_key"]?.contentOrNull?.let { com.nuvio.tv.core.nuvioc.NuvioCApiKeys.setTvdb(context, it) }
-            v["seekr_key"]?.contentOrNull?.let { NuvioCApiKeys.setSeekr(context, it) } // [fork] round 136: a TV with an older build doesn't send it: this one stays
+        osdPrefs.edit {
+            v["osd_style"]?.contentOrNull?.takeIf { it == "nuvio_c" || it == "clean" }?.let { putString("controls_style", it) }
+            v["osd_order"]?.contentOrNull?.let { if (it.isBlank()) remove("button_order") else putString("button_order", it) }
+            v["clean_order"]?.contentOrNull?.let { if (it.isBlank()) remove("clean_order") else putString("clean_order", it) }
         }
-        if (NuvioCFeatures.CLOUD_SETTINGS_MORE) { // [fork] round 52: a key the entry doesn't have keeps this TV's value
-            audioPrefs.edit {
-                v["night_auto"]?.booleanOrNull?.let { putBoolean("night_auto", it) }
-                v["night_from_min"]?.intOrNull?.let { putInt("night_from_min", it.coerceIn(0, 24 * 60 - 1)) }
-                v["night_until_min"]?.intOrNull?.let { putInt("night_until_min", it.coerceIn(0, 24 * 60 - 1)) }
-                v["night_auto_level"]?.contentOrNull?.takeIf { it in setOf("light", "medium", "strong") }?.let { putString("night_auto_level", it) }
-            }
-            explorePrefs.edit {
-                listOf("type", "watch", "filters").forEach { key ->
-                    v["explore_$key"]?.contentOrNull?.let { if (it.isBlank()) remove(rk(key)) else putString(rk(key), it) }
-                }
-            }
-            if (NuvioCFeatures.CLOUD_SETTINGS_65) applySynced65(v) // [fork] round 65
+        audioPrefs.edit {
+            v["night_enabled"]?.booleanOrNull?.let { putBoolean("night_enabled", it) }
+            v["night_persist"]?.booleanOrNull?.let { putBoolean("night_persist", it) }
         }
+        v["tvdb_key"]?.contentOrNull?.let { com.nuvio.tv.core.nuvioc.NuvioCApiKeys.setTvdb(context, it) }
+        v["seekr_key"]?.contentOrNull?.let { NuvioCApiKeys.setSeekr(context, it) } // [fork] round 136: a TV with an older build doesn't send it: this one stays
+        audioPrefs.edit {
+            v["night_auto"]?.booleanOrNull?.let { putBoolean("night_auto", it) }
+            v["night_from_min"]?.intOrNull?.let { putInt("night_from_min", it.coerceIn(0, 24 * 60 - 1)) }
+            v["night_until_min"]?.intOrNull?.let { putInt("night_until_min", it.coerceIn(0, 24 * 60 - 1)) }
+            v["night_auto_level"]?.contentOrNull?.takeIf { it in setOf("light", "medium", "strong") }?.let { putString("night_auto_level", it) }
+        }
+        explorePrefs.edit {
+            listOf("type", "watch", "filters").forEach { key ->
+                v["explore_$key"]?.contentOrNull?.let { if (it.isBlank()) remove(rk(key)) else putString(rk(key), it) }
+            }
+        }
+        applySynced65(v) // [fork] round 65
     }
 
     companion object {
@@ -450,8 +443,8 @@ class NuvioCCloudSettings @Inject constructor(
                 "calendar_coming_up_row" to JsonPrimitive(CalendarSettings().comingUpRow),
                 "calendar_mdblist" to JsonPrimitive(CalendarSettings().useMdbListCalendar),
                 "calendar_tmdb_soon" to JsonPrimitive(CalendarSettings().useTmdbSoonCalendar)
-            ) + (if (NuvioCFeatures.SYNC_PILL_CLOUD_74) mapOf("sub_sync_pill" to JsonPrimitive(true)) else emptyMap()) +
-                (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(false)) else emptyMap()) + (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive("trakt,imdb,tmdb")) else emptyMap()) + (if (NuvioCFeatures.CLOUD_SETTINGS_ALL) mapOf(
+            ) + mapOf("sub_sync_pill" to JsonPrimitive(true)) +
+                (if (NuvioCFeatures.SIDEBAR_FADE) mapOf("sidebar_fade" to JsonPrimitive(false)) else emptyMap()) + (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive("trakt,imdb,tmdb")) else emptyMap()) + mapOf(
                 "osd_style" to JsonPrimitive("nuvio_c"),
                 "osd_order" to JsonPrimitive(""),
                 "clean_order" to JsonPrimitive(""),
@@ -459,7 +452,7 @@ class NuvioCCloudSettings @Inject constructor(
                 "night_persist" to JsonPrimitive(false),
                 "tvdb_key" to JsonPrimitive(""),
                 "seekr_key" to JsonPrimitive("") // [fork] round 136
-            ) else emptyMap()) + (if (NuvioCFeatures.CLOUD_SETTINGS_MORE) mapOf(
+            ) + mapOf(
                 "night_auto" to JsonPrimitive(false),
                 "night_from_min" to JsonPrimitive(18 * 60),
                 "night_until_min" to JsonPrimitive(8 * 60),
@@ -467,7 +460,7 @@ class NuvioCCloudSettings @Inject constructor(
                 "explore_type" to JsonPrimitive(""),
                 "explore_watch" to JsonPrimitive(""),
                 "explore_filters" to JsonPrimitive("")
-            ) else emptyMap())
+            )
         )
 
         private fun prefsTicks(p: SharedPreferences) = callbackFlow {

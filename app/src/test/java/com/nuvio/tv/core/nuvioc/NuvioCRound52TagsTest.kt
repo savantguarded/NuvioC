@@ -16,7 +16,7 @@ class NuvioCRound52TagsTest {
     // Round 69 TAG_NO_TIME_LEFT: the time-left line is gone, the next true line shows.
     @Test fun filmUpNextFirst() =
         assertEquals(
-            if (com.nuvio.tv.NuvioCFeatures.TAG_NO_TIME_LEFT) "NEW ON DIGITAL · 3 DAYS AGO" else "UP NEXT · 42 MIN LEFT",
+            "NEW ON DIGITAL · 3 DAYS AGO",
             tag(NuvioCTagFacts(false, resumeMinutesLeft = 42, digitalDate = today.minusDays(3)))
         )
 
@@ -27,7 +27,7 @@ class NuvioCRound52TagsTest {
     }
 
     @Test fun filmCinema() =
-        assertEquals(if (com.nuvio.tv.NuvioCFeatures.TAGS_NO_CINEMA) null else "IN CINEMAS NOW", tag(NuvioCTagFacts(false, cinemaDate = today.minusDays(20), digitalDate = today.plusDays(40))))
+        assertEquals(null, tag(NuvioCTagFacts(false, cinemaDate = today.minusDays(20), digitalDate = today.plusDays(40))))
 
     @Test fun filmPersonal() {
         assertEquals("YOU RATED THIS 9/10 · WATCHED 2023", tag(NuvioCTagFacts(false, userRating = 9, watchedYear = 2023)))
@@ -48,7 +48,7 @@ class NuvioCRound52TagsTest {
         assertEquals("YOU RATED THIS 8/10", tag(NuvioCTagFacts(true, userRating = 8)))
         assertEquals("COMPLETE · 4 SEASONS", tag(NuvioCTagFacts(true, ended = true, seasons = 4)))
         // round 66b: a started, ended show still gets a true line
-        assertEquals(if (com.nuvio.tv.NuvioCFeatures.TAGS_V66B) "COMPLETE SERIES · 4 SEASONS" else null, tag(NuvioCTagFacts(true, ended = true, started = true, seasons = 4)))
+        assertEquals("COMPLETE SERIES · 4 SEASONS", tag(NuvioCTagFacts(true, ended = true, started = true, seasons = 4)))
     }
 
     @Test fun airingBeatsPersonal() =

@@ -40,7 +40,7 @@ internal fun PlayerRuntimeController.nuvioCSyncToAudioNow(): NuvioCAudioSyncNow 
         if (com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.syncPressAction(synced, now, NuvioCAudioSyncHook.alreadyNoteUntil) == com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.SyncPress.SAY_ALREADY) {
             NuvioCAudioSyncHook.alreadyNoteUntil = now + com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.ALREADY_NOTE_MS
             // [fork] round 74 SYNC_NOTE_EMBEDDED_74: say what it was synced to; after an embedded-subtitle sync, offer the audio
-            val nuvioCNote = if (com.nuvio.tv.NuvioCFeatures.SYNC_NOTE_EMBEDDED_74 && NuvioCSyncBy.current() == NuvioCSyncBy.Source.EMBEDDED)
+            val nuvioCNote = if (NuvioCSyncBy.current() == NuvioCSyncBy.Source.EMBEDDED)
                 com.nuvio.tv.R.string.nuvio_c_sub_synced_embedded_press else com.nuvio.tv.R.string.nuvio_c_sub_already_synced
             NuvioCMessageSpot.post(NuvioCMessageSpot.Msg(false, NuvioCMessageSpot.Icon.OK, context.getString(nuvioCNote), com.nuvio.tv.core.nuvioc.NuvioCRound70Rules.ALREADY_NOTE_MS))
             return NuvioCAudioSyncNow.ALREADY_SYNCED

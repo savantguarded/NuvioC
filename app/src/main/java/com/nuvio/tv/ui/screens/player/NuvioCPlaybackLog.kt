@@ -72,7 +72,7 @@ internal class NuvioCPlaybackLog(
             append(" decoderDv=").append(if (decoderIsDolby(decoder)) "yes" else "no")
             // [fork] round 42: where playback started
             append(" | at=").append(eventTime.currentPlaybackPositionMs / 1000).append("s")
-            if (com.nuvio.tv.NuvioCFeatures.DV_LOG_MORE) {
+            run {
                 // [fork] round 43 dv_log_more: what to compare between a Dolby Vision start and a miss (read-only)
                 val described = runCatching(describe).getOrDefault("")
                 append(" | named=").append(if (namesDolbyVision(described)) "DV" else "-")

@@ -70,7 +70,6 @@ private fun AutoSyncState.phase(): SubSyncPhase? = when (this) {
  */
 @Composable
 internal fun NuvioCSubSyncPill(allowed: Boolean, lift: Dp, modifier: Modifier = Modifier, overBar: Boolean = false, barBottom: Dp = 0.dp) {
-    if (!com.nuvio.tv.NuvioCFeatures.SUB_SYNC_PILL) return
     val context = LocalContext.current
     if (!remember { com.nuvio.tv.core.nuvioc.NuvioCPrefs.subSyncPill(context) }) return
     var shown by remember { mutableStateOf<SubSyncPhase?>(null) }

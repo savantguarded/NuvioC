@@ -99,14 +99,7 @@ class CalendarUiModelTest {
         assertEquals(CalendarRowKind.EPISODE, finale.kind)
         assertFalse(finale.dimmed)
         // [fork] calendar_dated_only: cinema-only film rows are left out
-        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_DATED_ONLY) {
-            assertTrue(rows.none { it.kind == CalendarRowKind.FILM_CINEMA })
-        } else {
-            val film = rows.single { it.isFilm }
-            assertEquals(CalendarRowKind.FILM_CINEMA, film.kind)
-            assertNull(film.season)
-            assertEquals("movie", film.apiType)
-        }
+        assertTrue(rows.none { it.kind == CalendarRowKind.FILM_CINEMA })
     }
 
     @Test fun listHasOneHeadingPerSectionUniqueKeysAndOpensOnToday() {
@@ -119,16 +112,11 @@ class CalendarUiModelTest {
         val headings = list.entries.filterIsInstance<CalendarHeaderEntry>().map { it.kind }
         assertEquals(
             listOf(CalendarSectionKind.JUST_AIRED, CalendarSectionKind.TODAY, CalendarSectionKind.TOMORROW, CalendarSectionKind.LATER) +
-                (if (com.nuvio.tv.NuvioCFeatures.CALENDAR_DATED_ONLY) emptyList() else listOf(CalendarSectionKind.NO_DATE)), // [fork] calendar_dated_only
+                emptyList(), // [fork] calendar_dated_only
             headings
         )
         assertEquals(list.entries.size, list.entries.map { it.key }.distinct().size)
         assertEquals("series:imdb:tt1|S1E2", list.startRowKey)
-        if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_DATED_ONLY) { // [fork] calendar_dated_only: no "No date" rows
-            val noDate = list.entries.filterIsInstance<CalendarRowEntry>().last().row
-            assertEquals(CalendarRowKind.SHOW, noDate.kind)
-            assertEquals(CalendarRowStatus.BELL_OFF, noDate.status)
-        }
     }
 
     @Test fun aDayInTheListFindsItsFirstRowOrTheNextOne() {

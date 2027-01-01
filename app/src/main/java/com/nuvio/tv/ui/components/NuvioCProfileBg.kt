@@ -2,7 +2,6 @@ package com.nuvio.tv.ui.components
 
 import android.content.Context
 import android.util.Log
-import com.nuvio.tv.NuvioCFeatures
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -37,7 +36,7 @@ object NuvioCProfileBg {
 
     /** Called once from Application.onCreate: claim last launch's download, then fetch the next one. */
     fun onAppStart(context: Context) {
-        if (!NuvioCFeatures.PROFILE_BG_PRELOAD || started) return
+        if (started) return
         started = true
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -66,7 +65,7 @@ object NuvioCProfileBg {
      * [url] itself (official behaviour). Remembers [url] so the next launches can preload it.
      */
     fun model(context: Context, url: String): Any {
-        if (!NuvioCFeatures.PROFILE_BG_PRELOAD || !url.startsWith("http")) return url
+        if (!url.startsWith("http")) return url
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getString(KEY_URL, null) != url) {
@@ -82,8 +81,8 @@ object NuvioCProfileBg {
     // the rotating link don't fetch a new one when focus moves between them (the link answers no-store, so the image
     // cache can't keep it).
     private val held = java.util.concurrent.ConcurrentHashMap<String, android.graphics.Bitmap>()
-    fun held(url: String): android.graphics.Bitmap? = if (NuvioCFeatures.PROFILE_BG_V70) held[url] else null
-    fun hold(url: String, bitmap: android.graphics.Bitmap) { if (NuvioCFeatures.PROFILE_BG_V70) held.putIfAbsent(url, bitmap) }
+    fun held(url: String): android.graphics.Bitmap? = held[url]
+    fun hold(url: String, bitmap: android.graphics.Bitmap) { held.putIfAbsent(url, bitmap) }
 
     /** Cache key that changes with every launch's file, so a picture held in memory is never reused by mistake. */
     fun cacheKey(url: String): String? {

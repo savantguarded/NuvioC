@@ -193,7 +193,7 @@ internal fun NuvioCConciergePage112(
         }
     }
     // [fork] round 114: Back first goes to the row's beginning, as on Home; the next Back does what it did before
-    BackHandler(enabled = com.nuvio.tv.NuvioCFeatures.CONCIERGE_BACK_114 && deep && inside) {
+    BackHandler(enabled = deep && inside) {
         val line = spot.line ?: return@BackHandler
         deep = false
         scope.launch {
@@ -222,7 +222,7 @@ internal fun NuvioCConciergePage112(
     val watchedFilms = viewModel.watchedFilms.collectAsState()
     val watchedShows = viewModel.watchedShows.collectAsState()
 
-    if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_BACKDROP_114) front?.lead?.fact?.let { Backdrop114(it.backdrop) }
+    front?.lead?.fact?.let { Backdrop114(it.backdrop) }
     CompositionLocalProvider(LocalBringIntoViewSpec provides vertical) {
     LazyColumn(
         state = spot.column,
@@ -242,10 +242,10 @@ internal fun NuvioCConciergePage112(
         items(lines, key = { it.key }, contentType = { "row" }) { line ->
             Column(Modifier.fillMaxWidth().padding(top = LINE_TOP)) {
                 Row(Modifier.height(LINE_TITLE).padding(horizontal = margin), verticalAlignment = Alignment.CenterVertically) {
-                    Text(line.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
+                    Text(line.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
                     if (line.why.isNotEmpty()) Text(
                         line.why, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.padding(start = 12.dp).alignByBaseline() else Modifier.padding(start = 12.dp, top = 2.dp)
+                        modifier = Modifier.padding(start = 12.dp).alignByBaseline()
                     )
                 }
                 Spacer(Modifier.height(LINE_GAP))
@@ -274,7 +274,7 @@ internal fun NuvioCConciergePage112(
                 }
             }
         }
-        if (ui.filling && com.nuvio.tv.NuvioCFeatures.CONCIERGE_BUILDING_129) {
+        if (ui.filling) {
             // [fork] round 129: once the four doors stand, a line under the rows says that more follow
             if (front == null || front.doors.isNotEmpty()) item(key = "filling", contentType = "filling") {
                 Row(Modifier.padding(start = margin, top = LINE_TOP), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -320,11 +320,10 @@ private fun Front(
     onLead: () -> Unit, onDoor: (Int) -> Unit, lastDoor: () -> Int, keepDoor: (Int) -> Unit, onOpen: () -> Unit, onHold: (NuvioCConciergeCard) -> Unit, onGo: (Int) -> Unit
 ) {
     val shape = remember(corner) { RoundedCornerShape(corner) }
-    val named = com.nuvio.tv.NuvioCFeatures.CONCIERGE_TITLE_114 // [fork] round 114
     Box(Modifier.fillMaxWidth().height(HEAD + LEAD_H)) {
-        Text(if (named) androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_concierge) else hello, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.nuvio_c_concierge), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = margin, end = margin, top = 25.dp))
-        Text(if (named) (if (hello.endsWith("?")) "$hello $under" else "$hello. $under") else under, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 18.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text((if (hello.endsWith("?")) "$hello $under" else "$hello. $under"), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 18.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = margin, end = margin, top = 62.dp))
         Row(Modifier.fillMaxWidth().padding(start = margin, end = margin, top = HEAD)) {
             Lead(front, shape, Modifier.weight(500f).height(LEAD_H), lead, onLead, onOpen, { onHold(front.lead) }, toDoor = { front.doors.indices.lastOrNull()?.let { doors[lastDoor().coerceIn(0, it)] } })
@@ -339,7 +338,7 @@ private fun Front(
                         Door(d, shape, Modifier.focusRequester(doors[i]).focusProperties { left = lead }, { keepDoor(i); onDoor(i) }) { onGo(i) }
                     }
                 } }
-            } else if (filling && com.nuvio.tv.NuvioCFeatures.CONCIERGE_BUILDING_129) {
+            } else if (filling) {
                 Spacer(Modifier.width(GAP))
                 Building129(made, shape, Modifier.weight(368f).height(LEAD_H))
             } else if (filling) { // [fork] round 119: their places, so the pick doesn't change its size when they come
@@ -387,11 +386,8 @@ private fun Lead(
         Picture(f, 560.dp, LEAD_H, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(LEAD_SHADE))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 20.dp, bottom = 17.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_TEXT_120) LeadName120(f, c.role?.let(::nuvioCRoleName)) else { // [fork] round 120: the tag stands on the logo
-            c.role?.let { Text(nuvioCRoleName(it), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium), color = NuvioTheme.colors.Secondary, maxLines = 1) }
-            NuvioCConciergeName(f.name, f.logo, Modifier.width(270.dp).height(68.dp), Alignment.BottomStart, 24.sp)
-            }
-            Text(remember(front) { if (com.nuvio.tv.NuvioCFeatures.CONCIERGE_TEXT_120) bold120(front.sentence, c) else AnnotatedString(front.sentence) }, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            LeadName120(f, c.role?.let(::nuvioCRoleName))
+            Text(remember(front) { bold120(front.sentence, c) }, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val facts = remember(f) { NuvioCConciergeWords112.facts(f) }
             if (facts.isNotEmpty()) Text(facts, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp), color = Color.White.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -475,11 +471,8 @@ private fun Card(
         }
         if (row == "top") { Why140(c); return@Column } // [fork] round 140
         Spacer(Modifier.height(7.dp))
-        val v120 = com.nuvio.tv.NuvioCFeatures.CONCIERGE_TEXT_120 // [fork] round 120
-        Name(if (v120) remember(f) { NuvioCRound120Rules.titled(f.name, f.year) } else f.name, focused)
-        if (v120) { Under120(remember(c, row) { bold120(if (row == "today" || row == "also") listOfNotNull(c.role?.let(::nuvioCRoleName), c.reason).joinToString(" \u00B7 ") else NuvioCConciergeWords112.card120(row, f), c) }, focused); return@Column }
-        val under = remember(c, row) { if (row == "today") listOfNotNull(c.role?.let(::nuvioCRoleName), c.reason).joinToString(" \u00B7 ") else NuvioCConciergeWords112.card(row, f) }
-        Text(under, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp), color = NuvioTheme.colors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Name(remember(f) { NuvioCRound120Rules.titled(f.name, f.year) }, focused)
+        Under120(remember(c, row) { bold120(if (row == "today" || row == "also") listOfNotNull(c.role?.let(::nuvioCRoleName), c.reason).joinToString(" \u00B7 ") else NuvioCConciergeWords112.card120(row, f), c) }, focused); return@Column
     }
 }
 

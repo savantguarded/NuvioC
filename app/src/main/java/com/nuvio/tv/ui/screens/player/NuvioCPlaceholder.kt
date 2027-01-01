@@ -9,11 +9,10 @@ package com.nuvio.tv.ui.screens.player
 // A clip counts as a placeholder when it is under 3 minutes AND the title is clearly long:
 // its metadata runtime is 20 min+ and the clip is under a third of it, or the add-on said the file
 // is 1 GB+ (a 9 GB file that lasts 40 seconds is not the film). Without either, nothing is judged.
-// Switch: NuvioCFeatures.PLACEHOLDER_CHECK.
+// Switch: true.
 
 import android.util.Log
 import androidx.annotation.VisibleForTesting
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.domain.model.Meta
 import kotlinx.coroutines.delay
@@ -60,7 +59,6 @@ internal object NuvioCPlaceholder {
     }
 
     internal fun check(controller: PlayerRuntimeController, durationMs: Long): Boolean {
-        if (!NuvioCFeatures.PLACEHOLDER_CHECK) return false
         val url = controller.currentStreamUrl
         if (url.isBlank()) return false
         if (url == rejectedUrl) return true

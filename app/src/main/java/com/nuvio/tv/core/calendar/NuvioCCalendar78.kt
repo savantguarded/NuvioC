@@ -96,7 +96,6 @@ internal fun nuvioCSoonPasses(
  * MDBList calendar list and your own lists drop out. On, Films can still be turned off on its own.
  */
 internal fun nuvioCExtendedKeeps(candidate: CalendarTitleCandidate, extended: Boolean, films: Boolean): Boolean {
-    if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_EXTENDED_78) return true
     if (!extended) {
         if (candidate.type == CalendarTitleType.MOVIE) return false
         if (candidate.origin in NUVIO_C_EXTENDED_ORIGINS) return false

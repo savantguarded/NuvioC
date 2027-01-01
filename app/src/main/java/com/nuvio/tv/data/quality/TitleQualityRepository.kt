@@ -10,7 +10,6 @@ package com.nuvio.tv.data.quality
 
 import android.content.Context
 import com.nuvio.tv.BuildConfig
-import com.nuvio.tv.NuvioCFeatures
 import kotlinx.coroutines.launch
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
@@ -133,7 +132,7 @@ class TitleQualityRepository @Inject constructor(
         val mine = CompletableDeferred<SourceAnswer>()
         val existing = inFlight.putIfAbsent(key, mine)
         if (existing != null) return existing.await()
-        if (NuvioCFeatures.QUALITY_EDITIONS && !target.isEpisode) {
+        if (!target.isEpisode) {
             // round 64: the read runs on its own; the pick is handed over as soon as it is known and the rest of the
             // answer is then read for editions only (the page doesn't wait for that part)
             val editions = CompletableDeferred<List<QualityEdition>>()

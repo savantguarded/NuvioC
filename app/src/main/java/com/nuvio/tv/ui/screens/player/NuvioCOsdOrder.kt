@@ -18,7 +18,7 @@ internal enum class NuvioCOsdButton(val key: String, @StringRes val label: Int, 
     START_OVER("start_over", R.string.nuvio_c_start_over, false),
     NEXT("next", R.string.next_episode_label, false),
     SUBTITLES("subtitles", R.string.cd_subtitles, false),
-    AUDIO("audio", if (com.nuvio.tv.NuvioCFeatures.EDITOR_AUDIO_LABEL) R.string.nuvio_c_osd_btn_audio else R.string.cd_audio_tracks, false), // [fork] round 70: "Audio"
+    AUDIO("audio", R.string.nuvio_c_osd_btn_audio, false), // [fork] round 70: "Audio"
     CHAPTERS("chapters", R.string.player_chapters, false),
     CAST("cast", R.string.nuvio_c_osd_cast, false),
     SOURCES("sources", R.string.cd_sources, false),
@@ -34,8 +34,7 @@ internal enum class NuvioCOsdButton(val key: String, @StringRes val label: Int, 
     QUEUE("queue", R.string.nuvio_c_queue, false); // [fork] round 120 QUEUE_120: Modern controls only
 
     /** [fork] round 32: Play, Watch Party and Report are listed only with `osd_order_all`. */
-    val listed: Boolean get() = (NuvioCFeatures.OSD_ORDER_ALL || this !in NUVIO_C_ROUND32_BUTTONS) &&
-        (this != AUTO_SKIP || NuvioCFeatures.OSD_AUTO_SKIP) && this != QUEUE
+    val listed: Boolean get() = (NuvioCFeatures.OSD_ORDER_ALL || this !in NUVIO_C_ROUND32_BUTTONS) && this != QUEUE
 
     /** Play / Pause can move but never goes behind More. */
     val mainOnly: Boolean get() = this == PLAY

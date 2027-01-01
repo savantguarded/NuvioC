@@ -55,7 +55,7 @@ class NuvioCPlayerInfoViewModel @Inject constructor(
         val id = contentId.substringBefore(':').takeIf { it.isNotBlank() } ?: contentId
         val key = "$contentId|$type"
         if (_state.value.key == key) return
-        if (com.nuvio.tv.NuvioCFeatures.OSD_ABOUT_V68) done[key]?.let { cached ->
+        done[key]?.let { cached ->
             _state.value = cached.copy(addonEpisodeRatings = _state.value.addonEpisodeRatings)
             return
         }
@@ -96,10 +96,8 @@ class NuvioCPlayerInfoViewModel @Inject constructor(
                 }
             } } finally {
                 // [fork] round 68: mark the lookup finished even when it failed, so About drops the held space
-                if (com.nuvio.tv.NuvioCFeatures.OSD_ABOUT_V68) {
-                    _state.update { if (it.key == key) it.copy(loaded = true) else it }
-                    _state.value.takeIf { it.key == key && it.loaded }?.let { done[key] = it }
-                }
+                _state.update { if (it.key == key) it.copy(loaded = true) else it }
+                _state.value.takeIf { it.key == key && it.loaded }?.let { done[key] = it }
             }
         }
     }

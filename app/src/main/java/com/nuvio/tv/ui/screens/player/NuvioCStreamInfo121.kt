@@ -51,7 +51,7 @@ private fun PlayerViewModel.setStreamInfo(on: Boolean) {
 /** The Info button and the remote's Info key: opens it and lets the controls go, or closes it. */
 internal fun PlayerViewModel.nuvioCInfoPressed121(state: PlayerUiState) {
     if (!nuvioCStreamInfo121) { nuvioCToggleHud(state); return }
-    if (NuvioCFeatures.INFO_BACK_129 && state.playerStatsHudEnabled) { closeInfo129(); return }
+    if (state.playerStatsHudEnabled) { closeInfo129(); return }
     NuvioCInfoBack129.fromControls = state.showControls
     setStreamInfo(!state.playerStatsHudEnabled)
     if (!state.playerStatsHudEnabled) hideControls()
@@ -90,7 +90,7 @@ internal fun NuvioCInfoReturn129(memory: NuvioCFocusMemory?, button: () -> Strin
 /** Back while it is up with nothing over it closes it. True = there was something to close. */
 internal fun PlayerViewModel.nuvioCInfoBack121(state: PlayerUiState): Boolean {
     if (!nuvioCStreamInfo121 || !state.playerStatsHudEnabled || state.showControls || !state.error.isNullOrBlank() || state.showLoadingOverlay || state.showPauseOverlay) return false
-    if (NuvioCFeatures.INFO_BACK_129) closeInfo129() else setStreamInfo(false)
+    closeInfo129()
     return true
 }
 

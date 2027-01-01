@@ -162,7 +162,7 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
 
     fun controls() { over = NuvioCLiveOver.CONTROLS; button = 0; now = System.currentTimeMillis(); hideLater(8_000) }
     fun button(d: Int) { button = (button + d).coerceIn(0, BUTTONS - 1); hideLater(8_000) }
-    fun quickOpen() { hiding?.cancel(); quickList = list; quickName = listName; inGroups = false; quick = list.indexOfFirst { it.key == channel?.key }.coerceAtLeast(0); over = NuvioCLiveOver.QUICK; now = System.currentTimeMillis(); listings(if (com.nuvio.tv.NuvioCFeatures.LIVE_QUICK_131) 260 else 0) }
+    fun quickOpen() { hiding?.cancel(); quickList = list; quickName = listName; inGroups = false; quick = list.indexOfFirst { it.key == channel?.key }.coerceAtLeast(0); over = NuvioCLiveOver.QUICK; now = System.currentTimeMillis(); listings(260) }
     fun quick(d: Int) {
         if (!inGroups) { quick = (quick + d).coerceIn(0, maxOf(0, quickList.size - 1)); listings(); return }
         val to = (group + d).coerceIn(0, maxOf(0, groups.size - 1))
@@ -336,5 +336,5 @@ class NuvioCLivePlayerViewModel @Inject constructor(val repo: NuvioCLiveRepo, @A
         panes.forEach { it.engine?.release() }
     }
 
-    companion object { const val INFO = 9; val BUTTONS = if (com.nuvio.tv.NuvioCFeatures.LIVE_INFO_129) 10 else 9 }
+    companion object { const val INFO = 9; val BUTTONS = 10 }
 }

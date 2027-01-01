@@ -108,7 +108,7 @@ private val otherNames = WeakHashMap<PlayerRuntimeController, Pair<String, Set<S
  * under, and its details are only in memory, so after a restart nothing joined the two. Both ids are looked up instead.
  */
 private fun PlayerRuntimeController.lookUpNames128(w: Watch) {
-    if (w.named || !NuvioCFeatures.QUEUE_KEPT_128) return
+    if (w.named) return
     w.named = true
     val id = contentId?.trim()?.takeIf { it.isNotEmpty() } ?: return
     val ids = nuvioCTitleIds120().ifEmpty { return }
@@ -148,7 +148,6 @@ internal fun PlayerRuntimeController.nuvioCQueueFirst120(): NuvioCQueueItem? = N
 
 /** From the check that runs on every position update. True = the queue plays next, so no next episode and no recommendations. */
 internal fun PlayerRuntimeController.nuvioCQueueTick120(positionMs: Long, durationMs: Long): Boolean {
-    if (!NuvioCFeatures.QUEUE_120 && !NuvioCFeatures.AUTO_SKIP_KEPT_120) return false
     val w = synchronized(watches) { watches[this]?.takeIf { it.videoId == currentVideoId } ?: Watch(currentVideoId).also { watches[this] = it } }
     lookUpNames128(w)
     val ui = _uiState.value
@@ -163,7 +162,6 @@ internal fun PlayerRuntimeController.nuvioCQueueTick120(positionMs: Long, durati
             nuvioCTitleIds120().takeIf { it.isNotEmpty() }?.let { NuvioCQueue.playedAMinute(context, it, currentSeason, currentEpisode) }
         }
     }
-    if (!NuvioCFeatures.QUEUE_120) return false
     val next = if (w.notNow || NuvioCQueue.empty(context) || party.state.value.party != null) null
         else NuvioCQueue.items(context, w.names(now) { nuvioCTitleIds120() }).firstOrNull()
     if (next == null) { nuvioCQueueEnd120.value = NuvioCQueueEnd120(); return false }
@@ -222,7 +220,6 @@ internal fun PlayerRuntimeController.nuvioCQueueNotNow120(): Boolean {
 
 @Composable
 internal fun NuvioCQueueCard120(viewModel: PlayerViewModel, uiState: PlayerUiState, hdrDim: Boolean, onPlay: (PostPlayRecommendation) -> Unit, onGone: () -> Unit, modifier: Modifier) {
-    if (!NuvioCFeatures.QUEUE_120 && !NuvioCFeatures.AUTO_SKIP_KEPT_120) return
     val context = LocalContext.current
     DisposableEffect(Unit) { NuvioCQueue.playerOpen(); onDispose { NuvioCQueue.playerClosed(context) } }
     val controller = viewModel.controller

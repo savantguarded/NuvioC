@@ -59,7 +59,7 @@ class NuvioCWatchedLibrary @Inject constructor(
 
     init {
         // [fork] round 73 LIBRARY_NAMES_73: one TMDB find per nameless IMDb ID, kept on the TV
-        if (NuvioCFeatures.LIBRARY_NAMES_73) NuvioCTitleNames.install(context) { imdb, show ->
+        NuvioCTitleNames.install(context) { imdb, show ->
             val r = tmdbApi.findByExternalId(imdb, com.nuvio.tv.BuildConfig.TMDB_API_KEY, "imdb_id").takeIf { it.isSuccessful }?.body()
             val hit = if (show) r?.tvResults?.firstOrNull() ?: r?.movieResults?.firstOrNull() else r?.movieResults?.firstOrNull() ?: r?.tvResults?.firstOrNull()
             hit?.title ?: hit?.name

@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -80,7 +79,7 @@ private const val BRAKE_HOLD_MS = 700L
 
 /** On a parent of the whole view: sees every key before the view's own handlers. */
 internal fun Modifier.nuvioCBrakeTrack(brake: NuvioCEdgeBrake): Modifier =
-    if (!NuvioCFeatures.CALENDAR_EDGE_BRAKE) this else onPreviewKeyEvent { event ->
+    onPreviewKeyEvent { event ->
         val native = event.nativeKeyEvent
         if (native.action == AndroidKeyEvent.ACTION_DOWN) {
             brake.lastKey = native.keyCode
@@ -94,7 +93,7 @@ internal fun Modifier.nuvioCBrakeTrack(brake: NuvioCEdgeBrake): Modifier =
  * stops too; a press after a short pause (or onto an item reached any other way) goes on to the sidebar.
  */
 internal fun Modifier.nuvioCBrakeEdge(brake: NuvioCEdgeBrake): Modifier =
-    if (!NuvioCFeatures.CALENDAR_EDGE_BRAKE) this else this
+    this
         .onFocusChanged { state ->
             if (state.hasFocus) {
                 val now = SystemClock.uptimeMillis()

@@ -31,7 +31,7 @@ internal object NuvioCPanels69 {
     val RADIUS = 18.dp
     private val FILL_69 = Color(0xC70E0F13) // rgba(14,15,19,.78)
     private val FILL_74 = Color(0xE60E0F13) // [fork] round 74 PANEL_READABLE_74: rgba(14,15,19,.90), option B
-    val FILL: Color get() = if (com.nuvio.tv.NuvioCFeatures.PANEL_READABLE_74) FILL_74 else FILL_69
+    val FILL: Color get() = FILL_74
     val BORDER = Color.White.copy(alpha = 0.10f)
     val SHAPE = RoundedCornerShape(RADIUS)
 

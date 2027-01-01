@@ -4,10 +4,9 @@ package com.nuvio.tv.ui.screens.player
 // preferred language by itself, an embedded SDH track (hearing impaired: sound descriptions and
 // speaker names) wins over the plain one. Embedded tracks only; add-on subtitles are untouched.
 // Forced subtitles keep priority (they are picked before this runs). No SDH track = official pick.
-// Switch: NuvioCFeatures.PREFER_SDH (the in-app setting, off by default, turns it on).
+// Switch: true (the in-app setting, off by default, turns it on).
 
 import androidx.media3.common.C
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCPrefs
 import java.util.Locale
 
@@ -31,7 +30,7 @@ internal fun PlayerRuntimeController.nuvioCPreferSdhIndex(
     candidates: List<Int>,
     normalizedTarget: String
 ): Int? {
-    if (!NuvioCFeatures.PREFER_SDH || candidates.isEmpty()) return null
+    if (candidates.isEmpty()) return null
     if (!runCatching { NuvioCPrefs.preferSdh(context) }.getOrDefault(false)) return null
     val roleSdhIds = runCatching {
         _exoPlayer?.currentTracks?.groups.orEmpty()

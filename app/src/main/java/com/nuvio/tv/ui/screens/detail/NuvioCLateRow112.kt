@@ -81,10 +81,9 @@ internal fun NuvioCLateRow112(
     var held by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().then(if (ready) Modifier.onSizeChanged { heights[key] = it.height } else Modifier)) {
         // [fork] round 122 DETAILS_FADE_122: the cards come up over the plain ones they replace
-        val fade = NuvioCFeatures.DETAILS_FADE_122
-        val strength = com.nuvio.tv.ui.components.rememberNuvioCFade122(ready || !fade)
+        val strength = com.nuvio.tv.ui.components.rememberNuvioCFade122(ready)
         val coming by remember(strength) { androidx.compose.runtime.derivedStateOf { strength.value < 1f } }
-        if (ready && fade && coming) Box(Modifier.matchParentSize()) { PlainCards(key, title, corner, false) }
+        if (ready && coming) Box(Modifier.matchParentSize()) { PlainCards(key, title, corner, false) }
         if (ready) Box(if (coming) Modifier.fillMaxWidth().nuvioCFade122 { strength.value } else Modifier.fillMaxWidth()) { content() }
         if (!ready || held) Box(
             Modifier
@@ -121,8 +120,7 @@ private fun PlainCards(key: String, title: String, corner: Dp, focused: Boolean)
         ) {
             items(CARDS) { i ->
                 Column {
-                    if (NuvioCFeatures.LATE_ROWS_119) NuvioCWaitBox119(Modifier.width(260.dp).height(146.dp).then(if (focused && i == 0) Modifier.border(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape) else Modifier), shape, card)
-                    else Box(Modifier.width(260.dp).height(146.dp).background(card, shape).then(if (focused && i == 0) Modifier.border(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape) else Modifier))
+                    NuvioCWaitBox119(Modifier.width(260.dp).height(146.dp).then(if (focused && i == 0) Modifier.border(NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape) else Modifier), shape, card)
                     Box(Modifier.padding(top = 11.dp).width(150.dp).height(10.dp).background(card, RoundedCornerShape(5.dp)))
                 }
             }

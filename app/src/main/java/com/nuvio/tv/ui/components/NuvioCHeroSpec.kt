@@ -4,7 +4,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nuvio.tv.NuvioCFeatures
 
 // [fork] Nuvio C hero spec (switch `hero_spec`): one size and scale for the title block on
 // Home / collection folders (Modern layout) and on the details page.
@@ -22,7 +21,7 @@ import com.nuvio.tv.NuvioCFeatures
 //
 // Switch off: everything here falls back to the official values at each call site.
 object NuvioCHeroSpec {
-    val enabled: Boolean get() = NuvioCFeatures.HERO_SPEC
+    val enabled: Boolean get() = true
 
     val logoMaxWidth: Dp = 260.dp
     val logoHeight: Dp = 90.dp

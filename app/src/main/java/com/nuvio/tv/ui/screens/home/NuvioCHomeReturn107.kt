@@ -19,7 +19,6 @@ import kotlinx.coroutines.delay
 
 /** True once per press of the sidebar's Home. */
 internal fun nuvioCTopWanted107(trigger: Int, handled: MutableIntState): Boolean {
-    if (!NuvioCFeatures.HOME_RETURN_107) return trigger > 0
     val wanted = NuvioCRound107Rules.topWanted(trigger, handled.intValue)
     handled.intValue = trigger
     return wanted
@@ -35,7 +34,7 @@ internal fun NuvioCHomeFocusRetry107(returning: Boolean, waiting: () -> Boolean,
     val stillWaiting by rememberUpdatedState(waiting)
     val rowsShown by rememberUpdatedState(rowsUp)
     LaunchedEffect(Unit) {
-        if (!NuvioCFeatures.HOME_RETURN_107 || !returning) return@LaunchedEffect
+        if (!returning) return@LaunchedEffect
         delay(360) // the page change takes 300 ms
         repeat(if (NuvioCFeatures.HOME_RETURN_HOLD_120) 12 else 8) {
             if (!stillWaiting() || !rowsShown()) return@LaunchedEffect

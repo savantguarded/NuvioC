@@ -5,7 +5,7 @@ package com.nuvio.tv.ui.screens.player
 // back, so the remote seems dead until a few presses land somewhere. Here, if the button had focus
 // when it hid, focus goes to the player itself (controls closed) or to Play/Pause (controls open),
 // unless the next-episode card is up (it takes focus on its own).
-// Switch: NuvioCFeatures.SKIP_INTRO_FOCUS.
+// Switch: true.
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,7 +15,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import com.nuvio.tv.NuvioCFeatures
 
 internal class NuvioCSkipFocusState {
     var focused: Boolean = false
@@ -26,7 +25,7 @@ internal fun rememberNuvioCSkipFocus(): NuvioCSkipFocusState = remember { NuvioC
 
 /** Put on the Skip Intro button's modifier: remembers whether it holds focus. */
 internal fun Modifier.nuvioCSkipFocusTracker(state: NuvioCSkipFocusState): Modifier =
-    if (!NuvioCFeatures.SKIP_INTRO_FOCUS) this else onFocusChanged { state.focused = it.hasFocus }
+    onFocusChanged { state.focused = it.hasFocus }
 
 /**
  * Runs when the button's visibility flips. The button reports "hidden" while its exit animation is
@@ -41,7 +40,6 @@ internal fun NuvioCSkipFocusEffect(
     container: FocusRequester,
     playPause: FocusRequester
 ) {
-    if (!NuvioCFeatures.SKIP_INTRO_FOCUS) return
     val currentControls by rememberUpdatedState(controlsVisible)
     val currentNextCard by rememberUpdatedState(nextEpisodeCardUp)
     LaunchedEffect(skipVisible) {

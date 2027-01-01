@@ -70,7 +70,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -79,9 +78,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.layout
@@ -93,7 +90,6 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.nuvio.tv.domain.model.AppTheme
-import com.nuvio.tv.domain.model.MemberTier
 import com.nuvio.tv.sidebar.render.SidebarGpuMaterial
 import com.nuvio.tv.sidebar.render.sidebarGpuBackdrop
 import com.nuvio.tv.ui.theme.NuvioMotion
@@ -101,9 +97,6 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.theme.accentBrush
 import com.nuvio.tv.ui.components.BrandWordmark
 import com.nuvio.tv.ui.components.ProfileAvatarCircle
-import com.nuvio.tv.ui.components.badgeStyle
-import com.nuvio.tv.ui.components.rememberMemberBadgeGradientBrush
-import com.nuvio.tv.ui.membership.Membership
 import com.nuvio.tv.ui.util.rememberRawSvgPainter
 
 // Independent implementation using measured reference geometry at 1920x1080.
@@ -117,10 +110,10 @@ internal const val PRISM_COMPACT_HEIGHT = 60f
 internal const val PRISM_PILL_INSET = 59f
 
 // [fork] round 110 SIDEBAR_COMPACT_110: the menu's rows, in the same units (2 = 1 dp): 33 dp apart instead of 38, and closer to the profile
-internal val PRISM_ROW_110 get() = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_110) 56f else 66f
+internal val PRISM_ROW_110 get() = 56f
 internal val PRISM_ROW_PITCH_110 get() = PRISM_ROW_110 + 10f
-internal val PRISM_DISC_110 get() = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_110) 40f else 44f
-internal val PRISM_LIST_GAP_110 get() = if (com.nuvio.tv.NuvioCFeatures.SIDEBAR_COMPACT_110) 24f else 54f
+internal val PRISM_DISC_110 get() = 40f
+internal val PRISM_LIST_GAP_110 get() = 24f
 
 internal fun prismCompactIndicatorWidth(pillWidth: Float, circleProgress: Float): Float =
     lerpFloat(pillWidth, PRISM_COMPACT_HEIGHT, circleProgress.coerceIn(0f, 1f))
@@ -648,32 +641,8 @@ private fun PrismProfileLabel(
                 textAlign = textAlignment,
                 modifier = Modifier.fillMaxWidth()
             )
-        } else if (!com.nuvio.tv.NuvioCFeatures.PRISM_NO_BADGE_102) { // [fork] round 102: no Supporter+ badge
-            Membership.tier?.let { tier ->
-                PrismMemberBadge(tier, referenceScale)
-            }
-        }
+        } 
     }
-}
-
-@Composable
-private fun PrismMemberBadge(tier: MemberTier, referenceScale: Float) {
-    val badge = remember(tier) { tier.badgeStyle() }
-    var size by remember(tier) { mutableStateOf(IntSize.Zero) }
-    val brush = rememberMemberBadgeGradientBrush(badge, size)
-    Text(
-        text = badge.label,
-        style = TextStyle(
-            brush = brush,
-            fontSize = (19 * referenceScale).sp,
-            lineHeight = (23 * referenceScale).sp,
-            fontWeight = FontWeight.SemiBold,
-            textDirection = TextDirection.Ltr
-        ),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.onSizeChanged { size = it }
-    )
 }
 
 /** A second content state of the same glass surface; no new account system. */
@@ -688,13 +657,11 @@ internal const val PRISM_PICKER_ROW_GAP = 28f
 internal const val PRISM_PICKER_NAME_GAP = 24f
 internal fun prismProfileGridWidth(count: Int): Float {
     val cols = minOf(count.coerceAtLeast(1), 2)
-    return if (com.nuvio.tv.NuvioCFeatures.PRISM_PICKER_RING_102) 2f * PRISM_PICKER_PAD + 160f * cols + PRISM_PICKER_COL_GAP * (cols - 1)
-    else 48f + 160f * cols + 16f * (cols - 1)
+    return 2f * PRISM_PICKER_PAD + 160f * cols + PRISM_PICKER_COL_GAP * (cols - 1)
 }
 internal fun prismProfileGridHeight(count: Int): Float {
     val rows = (count.coerceAtLeast(1) + 1) / 2
-    return if (com.nuvio.tv.NuvioCFeatures.PRISM_PICKER_RING_102) 2f * PRISM_PICKER_PAD + 4f + (190f + PRISM_PICKER_NAME_GAP) * rows + PRISM_PICKER_ROW_GAP * (rows - 1)
-    else 24f + 160f * rows + 68f + 58f * (rows - 1)
+    return 2f * PRISM_PICKER_PAD + 4f + (190f + PRISM_PICKER_NAME_GAP) * rows + PRISM_PICKER_ROW_GAP * (rows - 1)
 }
 
 internal fun Modifier.prismProfileNavigation(
@@ -740,17 +707,16 @@ internal fun PrismProfilePicker(
         entries.mapIndexed { index, _ -> if (index == initialFocusIndex) focusRequester else FocusRequester() }
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val ring102 = com.nuvio.tv.NuvioCFeatures.PRISM_PICKER_RING_102
     var focusedIndex by remember { mutableStateOf(-1) }
     val ringBrush = NuvioTheme.palette.accentBrush()
     Column(
         Modifier.fillMaxSize().onFocusChanged { onGridFocusChanged(it.hasFocus) }
-            .focusGroup().padding(horizontal = ((if (ring102) PRISM_PICKER_PAD else 24f) * referenceScale).dp,
-                vertical = ((if (ring102) PRISM_PICKER_PAD else 24f) * referenceScale).dp),
-        verticalArrangement = Arrangement.spacedBy(((if (ring102) PRISM_PICKER_ROW_GAP else 18f) * referenceScale).dp)
+            .focusGroup().padding(horizontal = (PRISM_PICKER_PAD * referenceScale).dp,
+                vertical = (PRISM_PICKER_PAD * referenceScale).dp),
+        verticalArrangement = Arrangement.spacedBy((PRISM_PICKER_ROW_GAP * referenceScale).dp)
     ) {
         entries.chunked(2).forEachIndexed { row, pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(((if (ring102) PRISM_PICKER_COL_GAP else 16f) * referenceScale).dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy((PRISM_PICKER_COL_GAP * referenceScale).dp)) {
                 pair.forEachIndexed { column, profile ->
                     val index = row * 2 + column
                     key(profile?.id ?: -1) {
@@ -759,14 +725,14 @@ internal fun PrismProfilePicker(
                             targetValue = if (focused) 1.08f else 1f,
                             animationSpec = NuvioMotion.focusSpring(), label = "profileAvatarZoom"
                         )
-                        val dimTarget = if (ring102 && focusedIndex >= 0 && focusedIndex != index) (if (com.nuvio.tv.NuvioCFeatures.PRISM_PICKER_BRIGHT_105) 0.85f else 0.4f) else 1f
+                        val dimTarget = if (focusedIndex >= 0 && focusedIndex != index) (0.85f) else 1f
                         val dim by animateFloatAsState(dimTarget, tween(160), label = "profileDim")
-                        val ringAmount by animateFloatAsState(if (ring102 && focused) 1f else 0f, tween(if (focused) 120 else 180), label = "profileRing")
+                        val ringAmount by animateFloatAsState(if (focused) 1f else 0f, tween(if (focused) 120 else 180), label = "profileRing")
                         val previous = if (column == 1) requesters[index - 1] else FocusRequester.Cancel
                         val next = if (column == 0 && index + 1 < entries.size) requesters[index + 1] else FocusRequester.Cancel
                         Box(
                             modifier = Modifier.width((160 * referenceScale).dp)
-                                .height(((if (ring102) 190f + PRISM_PICKER_NAME_GAP else 200f) * referenceScale).dp)
+                                .height(((190f + PRISM_PICKER_NAME_GAP) * referenceScale).dp)
                                 .focusRequester(requesters[index])
                                 .onFocusChanged {
                                     focused = it.hasFocus
@@ -860,10 +826,10 @@ internal fun PrismProfilePicker(
                                         }
                                     }
                                 }
-                                Spacer(Modifier.height(((if (ring102) PRISM_PICKER_NAME_GAP else 10f) * referenceScale).dp))
-                                val accentName = ring102 && focused
+                                Spacer(Modifier.height((PRISM_PICKER_NAME_GAP * referenceScale).dp))
+                                val accentName = focused
                                 Text(profile?.name ?: stringResource(R.string.profile_add),
-                                    color = if (accentName) Color.Unspecified else if (focused) Color.White else Color.White.copy(alpha = if (com.nuvio.tv.NuvioCFeatures.PRISM_PICKER_BRIGHT_105) 1f else 0.5f),
+                                    color = if (accentName) Color.Unspecified else if (focused) Color.White else Color.White.copy(alpha = 1f),
                                     fontSize = (23 * referenceScale).sp,
                                     fontWeight = if (accentName) FontWeight.SemiBold else FontWeight.Medium,
                                     style = LocalTextStyle.current.copy(brush = if (accentName) ringBrush else null, shadow = if (focused) Shadow(

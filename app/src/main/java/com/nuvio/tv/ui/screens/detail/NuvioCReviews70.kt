@@ -155,21 +155,20 @@ internal fun NuvioCReviews70Row(
     var tab by remember(meta.id) { mutableStateOf(NuvioCRound70Rules.TRAKT) }
     // [fork] round 121 REVIEWS_FIRST_TAB_121: without Trakt the source that answered first stayed open, also as the second tab
     var picked by remember(meta.id) { mutableStateOf(false) }
-    val follows = com.nuvio.tv.NuvioCFeatures.REVIEWS_FIRST_TAB_121 && !picked
+    val follows = !picked
     val shownSource = if (tab in answered && !follows) tab else NuvioCRound70Rules.SOURCE_ORDER.firstOrNull { it in answered } ?: tab
     LaunchedEffect(shownSource) { tab = shownSource }
     var newest by remember { mutableStateOf(false) }
     // [fork] round 122 DETAILS_FADE_122: the first source in order gets a moment to answer before anything is shown, so the row
     // comes in once, and every expected tab has its place from the start
-    val fade122 = com.nuvio.tv.NuvioCFeatures.DETAILS_FADE_122 && com.nuvio.tv.NuvioCFeatures.REVIEWS_STEADY
     val due122 = st.expected?.let { e -> NuvioCRound70Rules.SOURCE_ORDER.firstOrNull { it in e } }
-    var settled122 by remember(meta.id) { mutableStateOf(!fade122 || (answered.isNotEmpty() && !st.loading)) }
+    var settled122 by remember(meta.id) { mutableStateOf((answered.isNotEmpty() && !st.loading)) }
     val here122 = remember(meta.id) { settled122 } // back on a page that has its reviews: no fade
     if (!settled122) LaunchedEffect(due122 != null && due122 in answered, st.loading, answered.isNotEmpty()) {
         if ((due122 != null && due122 in answered) || (!st.loading && st.expected != null)) settled122 = true
         else if (answered.isNotEmpty()) { kotlinx.coroutines.delay(900); settled122 = true }
     }
-    val places122 = if (fade122 && st.loading) NuvioCRound70Rules.reviewTabs(answered + st.expected.orEmpty()) else tabs
+    val places122 = if (st.loading) NuvioCRound70Rules.reviewTabs(answered + st.expected.orEmpty()) else tabs
     val list = remember(st, shownSource, newest, settled122) {
         if (!settled122) emptyList() else st.sources[shownSource]?.items?.let { items ->
             NuvioCRound70Rules.sortReviews(shownSource, items, newest, likes = { it.likes }, date = { it.createdAt ?: it.updatedAt })
@@ -232,7 +231,6 @@ internal fun NuvioCReviews70Row(
 
     // [fork] round 76 REVIEWS_TAB_START_76: a new tab shows its first review (the row kept the old tab's scroll) and Down lands there
     LaunchedEffect(shownSource) {
-        if (!com.nuvio.tv.NuvioCFeatures.REVIEWS_TAB_START_76) return@LaunchedEffect
         lastFocused.remove(shownSource)
         runCatching { listState.scrollToItem(0) }
     }
@@ -278,8 +276,7 @@ internal fun NuvioCReviews70Row(
                 .then(
                     // [fork] round 76 REVIEWS_ENTRY_76: a request made inside onEnter could be dropped, and the move then went by
                     // position (the second tab, e.g. TMDB); the group's entry target is now the open control itself
-                    if (com.nuvio.tv.NuvioCFeatures.REVIEWS_ENTRY_76) Modifier.nuvioCEnterOn(selectedControl).focusGroup()
-                    else if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V72) Modifier.focusProperties { onEnter = { runCatching { selectedControl.requestFocus() } } }.focusGroup() else Modifier)
+                    Modifier.nuvioCEnterOn(selectedControl).focusGroup())
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (e.key) {
@@ -303,7 +300,7 @@ internal fun NuvioCReviews70Row(
                 }
             }
             NuvioCRound70Rules.SOURCE_ORDER.forEach { t ->
-                if (fade122) {
+                run {
                     val label = when (t) { NuvioCRound70Rules.TRAKT -> "Trakt"; NuvioCRound70Rules.IMDB -> "IMDb"; else -> "TMDB" }
                     AnimatedVisibility(
                         visible = t in places122, enter = fadeIn(tween(300)) + androidx.compose.animation.expandHorizontally(tween(300)),
@@ -321,9 +318,6 @@ internal fun NuvioCReviews70Row(
                             }
                         }
                     }
-                } else AnimatedVisibility(visible = t in tabs, enter = fadeIn(tween(220)), exit = fadeOut(tween(120))) {
-                    val label = when (t) { NuvioCRound70Rules.TRAKT -> "Trakt"; NuvioCRound70Rules.IMDB -> "IMDb"; else -> "TMDB" }
-                    ReviewPill(label, t == shownSource, listOfNotNull(tabReq(t), rowEntryFocusRequester.takeIf { !v71 && tabs.isNotEmpty() && t == tabs.first() })) { tab = t; picked = true }
                 }
             }
             Box {
@@ -346,10 +340,10 @@ internal fun NuvioCReviews70Row(
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().height(REVIEW_CARD_H + 12.dp)) {
             // [fork] round 122: the cards come up over their places; another tab's cards come up a little quicker
-            val cards122 = remember(meta.id, shownSource) { androidx.compose.animation.core.Animatable(if (!fade122 || here122) 1f else 0f) }
+            val cards122 = remember(meta.id, shownSource) { androidx.compose.animation.core.Animatable(if (here122) 1f else 0f) }
             var first122 by remember(meta.id) { mutableStateOf(true) }
             val behind122 by remember(cards122) { androidx.compose.runtime.derivedStateOf { cards122.value < 1f } }
-            if (fade122 && list.isNotEmpty()) LaunchedEffect(cards122) {
+            if (list.isNotEmpty()) LaunchedEffect(cards122) {
                 cards122.animateTo(1f, tween(if (first122) com.nuvio.tv.ui.components.NUVIO_C_FADE_MS_122 else 240, easing = androidx.compose.animation.core.FastOutSlowInEasing))
                 first122 = false
             }
@@ -397,7 +391,7 @@ internal fun NuvioCReviews70Row(
                             modifier = Modifier
                                 .then(if (cardsFocusRequester != null && r.id == entryId) Modifier.focusRequester(cardsFocusRequester) else Modifier)
                                 .focusRequester(req)
-                                .focusProperties { up = selectedControl; if (i == 0 && com.nuvio.tv.NuvioCFeatures.REVIEWS_LEFT_STOP_73) left = FocusRequester.Cancel } // [fork] round 73: Left on the first card stays put
+                                .focusProperties { up = selectedControl; if (i == 0) left = FocusRequester.Cancel } // [fork] round 73: Left on the first card stays put
                                 .onFocusChanged { if (it.isFocused) { focusedIndex = i; lastFocused[shownSource] = r.id } },
                             onClick = { readerDir = 0; reader = i }
                         )
@@ -429,7 +423,7 @@ internal fun NuvioCReviews70Row(
             list.getOrNull(idx)?.id?.let { id -> scope.launch { runCatching { listState.scrollToItem(idx) }; withFrameNanos { }; cardReqs[id]?.let { runCatching { it.requestFocus() } } } }
             Unit
         }
-        if (NuvioCFeatures.REVIEW_READER_V70) NuvioCReviewReader70(
+        NuvioCReviewReader70(
             review = r,
             titleName = meta.name,
             episode = target,
@@ -440,12 +434,6 @@ internal fun NuvioCReviews70Row(
             direction = readerDir,
             onPrevious = { readerDir = -1; reader = (idx - 1).coerceAtLeast(0) },
             onNext = { readerDir = 1; reader = (idx + 1).coerceAtMost(list.lastIndex); if (idx + 1 >= list.size - com.nuvio.tv.data.nuvioc.NuvioCCommentRules.LOAD_MORE_WITHIN) vm.loadMore(shownSource) },
-            onDismiss = dismiss
-        ) else CommentOverlay(
-            review = r, episode = target, canNavigatePrevious = idx > 0, canNavigateNext = idx < list.lastIndex,
-            isLoadingNext = false, transitionDirection = readerDir,
-            onPrevious = { readerDir = -1; reader = (idx - 1).coerceAtLeast(0) },
-            onNext = { readerDir = 1; reader = (idx + 1).coerceAtMost(list.lastIndex) },
             onDismiss = dismiss
         )
     }
@@ -519,17 +507,14 @@ internal fun ReviewSourceLogo(source: String, height: Dp) {
             com.nuvio.tv.ui.util.rememberRawSvgPainter(R.raw.imdb_logo_2016, height * 2), contentDescription = "IMDb",
             modifier = Modifier.height(height).aspectRatio(575f / 289.83f)
         )
-        NuvioCRound70Rules.TMDB -> if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V72) Box(Modifier.height(height), contentAlignment = Alignment.Center) {
+        NuvioCRound70Rules.TMDB -> Box(Modifier.height(height), contentAlignment = Alignment.Center) {
             // [fork] round 72: the wordmark's letters fill its whole height, so at full height it looked bigger than
             // the IMDb block and the Trakt word; 62% matches their letter height
             Image(
                 com.nuvio.tv.ui.util.rememberRawSvgPainter(R.raw.nuvio_c_tmdb_long, height * 3), contentDescription = "TMDB",
                 modifier = Modifier.height(height * 0.62f).aspectRatio(273.42f / 35.52f)
             )
-        } else Image(
-            com.nuvio.tv.ui.util.rememberRawSvgPainter(R.raw.nuvio_c_tmdb_long, height * 4), contentDescription = "TMDB",
-            modifier = Modifier.height(height).aspectRatio(273.42f / 35.52f) // [fork] round 71: official TMDB wordmark
-        )
+        }
         else -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(height * 0.22f)) {
             Image(com.nuvio.tv.ui.util.rememberRawSvgPainter(R.raw.trakt_tv_favicon, height), contentDescription = null, modifier = Modifier.size(height))
             Image(
@@ -566,7 +551,7 @@ private fun ReviewCard70(review: TraktCommentReview, modifier: Modifier, onClick
                 review.title?.let { Text(it, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NuvioTheme.colors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     val hide = review.hasSpoilerContent
-                    if (hide && com.nuvio.tv.NuvioCFeatures.SPOILER_BARS_112) SpoilerBars112(if (review.title != null) 4 else 5) // [fork] round 112: nothing to blur on every frame
+                    if (hide) SpoilerBars112(if (review.title != null) 4 else 5) // [fork] round 112: nothing to blur on every frame
                     else Text(
                         text = if (hide && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) "Spoiler hidden" else review.comment,
                         fontSize = 14.sp, lineHeight = 21.sp,

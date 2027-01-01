@@ -62,7 +62,6 @@ class NuvioCDetailBellViewModel @Inject constructor(
     // [fork] round 39 bell_sync: the details page often only knows the IMDb id while the Calendar may follow the
     // title under TMDB / TVDB, so the target borrows the Calendar's ids for the same title before matching.
     private fun withCalendarIds(target: NuvioCBellTarget): NuvioCBellTarget {
-        if (!NuvioCFeatures.BELL_SYNC) return target
         val record = refresher.state.value.titles.firstOrNull { it.type == target.type && it.ids.sharesIdWith(target.ids) }
             ?: return target
         return target.copy(ids = target.ids.merged(record.ids))
@@ -97,7 +96,7 @@ data class NuvioCBellHandle(val available: Boolean, val on: Boolean, val toggle:
 
 @Composable
 fun rememberNuvioCDetailBell(meta: Meta): NuvioCBellHandle {
-    if (!NuvioCFeatures.DETAIL_BELL || !NuvioCFeatures.LIBRARY_CALENDAR || !NuvioCFeatures.CALENDAR_BELLS) {
+    if (!NuvioCFeatures.LIBRARY_CALENDAR || !NuvioCFeatures.CALENDAR_BELLS) {
         return NuvioCBellHandle(false, false) {}
     }
     val target = remember(meta.id, meta.imdbId, meta.type, meta.apiType) { meta.nuvioCBellTarget() }

@@ -223,7 +223,7 @@ class NuvioCTasteRepository @Inject constructor(
             _state.value = _state.value.copy(loading = false)
             // [fork] round 107 INSIGHTS_107: the kept numbers show at once, and are counted again behind them. Before, whatever
             // was watched or rated stayed out of Insights for up to a day while the app kept running.
-            if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_107 && System.currentTimeMillis() - saved!!.builtAt > 5 * 60_000L) build(profile, quiet = true)
+            if (System.currentTimeMillis() - saved!!.builtAt > 5 * 60_000L) build(profile, quiet = true)
         }
     }
 
@@ -250,14 +250,10 @@ class NuvioCTasteRepository @Inject constructor(
     private suspend fun compute(profile: Int, quiet: Boolean): NuvioCTasteState {
         val history = withTimeoutOrNull(8_000) { watchProgress.watchedItems.first() }.orEmpty()
         val localOnly = !watchProgress.hasActiveTrackingProgressProvider() && history.none { it.trackingProviderId != null }
-        val scores: Map<String, Int> = if (com.nuvio.tv.NuvioCFeatures.RATINGS_ALL_107) com.nuvio.tv.core.nuvioc.NuvioCRound107Rules.scoresOf(ratings.allRated()) // [fork] round 107
-        else HashMap<String, Int>().apply {
-            putAll(runCatching { ratings.traktScores() }.getOrDefault(emptyMap()))
-            putAll(ratings.localScores()) // sent from this TV wins
-        }
+        val scores: Map<String, Int> = com.nuvio.tv.core.nuvioc.NuvioCRound107Rules.scoresOf(ratings.allRated())
         // [fork] round 42 taste_profile_strict: history and ratings are read for the active profile; if that changed
         // since this build started, the result would belong to another profile, so drop it.
-        if (com.nuvio.tv.NuvioCFeatures.TASTE_PROFILE_STRICT && profiles.activeProfileId.value != profile) {
+        if (profiles.activeProfileId.value != profile) {
             throw IllegalStateException("profile changed during the Taste build")
         }
         val wanted = history.mapNotNull { titleRef(it) }.distinctBy { it.first }
@@ -265,7 +261,7 @@ class NuvioCTasteRepository @Inject constructor(
         val fresh = wanted.filter { (key, _) -> cache[key]?.let { System.currentTimeMillis() - it.fetchedAt < REFETCH_MS } != true }
         // [fork] round 40 taste_insights: titles cached before studios / language / collections were kept are read
         // again in quiet batches (300 a build), so the new cards fill in without one long first wait.
-        val upgrade = if (com.nuvio.tv.NuvioCFeatures.TASTE_INSIGHTS) wanted.filter { (key, _) -> cache[key]?.let { it.schema < TASTE_SCHEMA } == true }.take(300) else emptyList()
+        val upgrade = wanted.filter { (key, _) -> cache[key]?.let { it.schema < TASTE_SCHEMA } == true }.take(300)
         val missing = fresh + upgrade
         val firstBuild = _state.value.all.isEmpty()
         if (!quiet) _state.value = _state.value.copy(pending = missing.size, progressTotal = if (firstBuild) wanted.size else 0)
@@ -274,12 +270,12 @@ class NuvioCTasteRepository @Inject constructor(
         val zone = ZoneId.systemDefault()
         val all = NuvioCTasteRange.entries.associateWith {
             // [fork] round 50 taste_compute_lean: one range at a time, letting other work run in between
-            if (quiet && com.nuvio.tv.NuvioCFeatures.TASTE_COMPUTE_LEAN) kotlinx.coroutines.yield()
+            if (quiet) kotlinx.coroutines.yield()
             computeTasteStats(history, cache, scores, it, now, zone, localOnly)
         }
         // [fork] round 40: inputs kept in memory for every scope and card page (nothing re-read per press)
         TasteInputs(profile, history, scores, localOnly).let { lastInputs = it; inputsByProfile[profile] = it }
-        val months = if (com.nuvio.tv.NuvioCFeatures.TASTE_MONTH) tasteHistoryMonths(history, zone) else emptyList()
+        val months = tasteHistoryMonths(history, zone)
         return NuvioCTasteState(
             profileId = profile, loading = false, pending = 0, all = all, builtAt = now, months = months
         )
@@ -301,7 +297,7 @@ class NuvioCTasteRepository @Inject constructor(
         wantedKeys: List<String>? = null
     ) = coroutineScope {
         // [fork] round 50 taste_compute_lean: the quiet daily refresh reads titles one at a time
-        val gate = Semaphore(if (quiet && com.nuvio.tv.NuvioCFeatures.TASTE_COMPUTE_LEAN) 1 else 4)
+        val gate = Semaphore(if (quiet) 1 else 4)
         var left = refs.size
         refs.chunked(40).forEach { batch ->
             batch.map { (key, show) ->
@@ -313,7 +309,7 @@ class NuvioCTasteRepository @Inject constructor(
             }.awaitAll()
             left -= batch.size
             if (!quiet) {
-                if (wantedKeys != null && com.nuvio.tv.NuvioCFeatures.TASTE_BUILD_ANIM) {
+                if (wantedKeys != null) {
                     val known = synchronized(cache) { wantedKeys.mapNotNull { cache[it] } }
                     val genres = known.flatMap { it.genres.distinct() }.groupingBy { it }.eachCount()
                         .entries.sortedByDescending { it.value }.take(6).map { it.key to it.value }
@@ -395,7 +391,7 @@ class NuvioCTasteRepository @Inject constructor(
     private val inputsByProfile = java.util.concurrent.ConcurrentHashMap<Int, TasteInputs>()
     @Volatile private var lastInputs: TasteInputs? = null
     private val inputs: TasteInputs?
-        get() = if (com.nuvio.tv.NuvioCFeatures.TASTE_PROFILE_STRICT) inputsByProfile[profiles.activeProfileId.value] else lastInputs
+        get() = inputsByProfile[profiles.activeProfileId.value]
 
     // ---- [fork] round 52 taste_tabs: the tabs' extra numbers, from the kept inputs (active profile only) --------
 
@@ -500,25 +496,22 @@ class NuvioCTasteRepository @Inject constructor(
     /** [fork] round 42 taste_seen_rated: TMDB ids you've seen, films and shows apart. */
     internal class TasteSeen(val movies: Set<Int>, val shows: Set<Int>) {
         fun has(type: String, id: Int): Boolean =
-            if (!com.nuvio.tv.NuvioCFeatures.TASTE_SEEN_RATED) id in movies || id in shows
-            else if (type == "tv") id in shows else id in movies
+            if (type == "tv") id in shows else id in movies
     }
 
     private fun tasteSeen(i: TasteInputs, cache: Map<String, NuvioCTasteTitle>): TasteSeen {
         val movies = HashSet<Int>()
         val shows = HashSet<Int>()
         i.history.map(::tasteKeyOf).toSet().forEach { k -> cache[k]?.let { if (it.isShow) shows += it.tmdbId else movies += it.tmdbId } }
-        if (com.nuvio.tv.NuvioCFeatures.TASTE_SEEN_RATED) {
-            // Anything you've rated counts as seen (you rate what you've watched), even when it isn't in this
-            // profile's watch history (watched before Nuvio sync, or on another app). Keys: "movie:tt…",
-            // "movie:tmdb123", "show:tt…", "show:tmdb123".
-            i.scores.keys.forEach { key ->
-                val show = key.startsWith("show:")
-                val raw = key.substringAfter(':')
-                val tmdb = raw.removePrefix("tmdb").takeIf { raw.startsWith("tmdb") }?.toIntOrNull()
-                    ?: cache[(if (show) "tv:" else "movie:") + raw]?.tmdbId
-                tmdb?.let { if (show) shows += it else movies += it }
-            }
+        // Anything you've rated counts as seen (you rate what you've watched), even when it isn't in this
+        // profile's watch history (watched before Nuvio sync, or on another app). Keys: "movie:tt…",
+        // "movie:tmdb123", "show:tt…", "show:tmdb123".
+        i.scores.keys.forEach { key ->
+            val show = key.startsWith("show:")
+            val raw = key.substringAfter(':')
+            val tmdb = raw.removePrefix("tmdb").takeIf { raw.startsWith("tmdb") }?.toIntOrNull()
+                ?: cache[(if (show) "tv:" else "movie:") + raw]?.tmdbId
+            tmdb?.let { if (show) shows += it else movies += it }
         }
         return TasteSeen(movies, shows)
     }
@@ -581,7 +574,7 @@ class NuvioCTasteRepository @Inject constructor(
         } ?: return null
         val items = discoverItems(body, if (seed.isShow) "tv" else "movie", watched).shuffled(random).take(15)
         rowPrefs.edit().putLong("p${i.profile}:seed:${seed.tmdbId}", now).apply()
-        val title = (if (com.nuvio.tv.NuvioCFeatures.TASTE_V3) tasteBecauseTitle(seed.name, lovedScore[seed.tmdbId]) else null)
+        val title = tasteBecauseTitle(seed.name, lovedScore[seed.tmdbId])
             ?: "Because you loved ${seed.name}"
         return NuvioCTasteRow("because:${seed.tmdbId}", title, items)
     }

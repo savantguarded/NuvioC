@@ -190,7 +190,7 @@ private fun DrawScope.glidingRing(glide: NuvioCGlide106, border: androidx.compos
 @Composable
 private fun rememberNuvioCGlide107(steady: Boolean = false): NuvioCGlide106? {
     val glide = rememberNuvioCGlide106(steady)
-    return if (NuvioCFeatures.FOCUS_GLIDE_MORE_107) glide else null
+    return glide
 }
 
 /**
@@ -213,7 +213,7 @@ internal fun NuvioCGlideRow107(margin: androidx.compose.ui.unit.Dp, steady: Bool
 @kotlin.OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun rememberNuvioCRowSpec107(margin: androidx.compose.ui.unit.Dp): androidx.compose.foundation.gestures.BringIntoViewSpec {
-    val gliding = NuvioCFeatures.FOCUS_GLIDE_106 && NuvioCFeatures.FOCUS_GLIDE_MORE_107 && NuvioCFocusMove106.gliding.collectAsState().value
+    val gliding = NuvioCFeatures.FOCUS_GLIDE_106 && NuvioCFocusMove106.gliding.collectAsState().value
     val official = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -241,8 +241,7 @@ internal fun NuvioCGlideRow108(margin: androidx.compose.ui.unit.Dp, content: @Co
 /** [fork] round 112 CAST_FIXED_112: Cast always moves the Fixed way; a held key could leave the travelling ring behind on circles. */
 @Composable
 internal fun NuvioCCastRow112(margin: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
-    if (NuvioCFeatures.CAST_FIXED_112) androidx.compose.runtime.CompositionLocalProvider(LocalNuvioCGlide106 provides null, content = content)
-    else NuvioCGlideRow108(margin, content)
+    androidx.compose.runtime.CompositionLocalProvider(LocalNuvioCGlide106 provides null, content = content)
 }
 
 /** True when the card should leave its own ring and zoom out: [nuvioCGlideCard108] draws the travelling ring. */
@@ -254,7 +253,7 @@ internal val nuvioCGlideCards108: Boolean
 internal fun Modifier.nuvioCGlideCard108(border: androidx.compose.foundation.BorderStroke, shape: Shape, glow: Boolean = false, poster: androidx.compose.ui.unit.Dp? = null): Modifier {
     val glide = LocalNuvioCGlide106.current
     val accent = com.nuvio.tv.ui.theme.NuvioTheme.colors.FocusRing
-    val halo = glow && NuvioCFeatures.GLOW_MORE_119 && NuvioCFeatures.POSTER_GLOW
+    val halo = glow
     val density = androidx.compose.ui.platform.LocalDensity.current
     val paint = remember(accent, density) { density.nuvioCGlowPaint119(accent) }
     if (glide == null || !NuvioCFeatures.GLIDE_REST_108) return this
@@ -295,7 +294,7 @@ internal fun NuvioCGlideGrid107(enabled: Boolean = true, content: @Composable ()
 /** On a row / grid item that holds more than the card (a year under it): the focused one is drawn above its neighbours. */
 @Composable
 internal fun Modifier.nuvioCGlideItem107(): Modifier {
-    if (LocalNuvioCGlide106.current == null || !NuvioCFeatures.FOCUS_GLIDE_MORE_107) return this
+    if (LocalNuvioCGlide106.current == null) return this
     val focused = remember { androidx.compose.runtime.mutableStateOf(false) }
     return this.onFocusChanged { focused.value = it.hasFocus }.then(if (focused.value) Modifier.zIndex(1f) else Modifier)
 }
@@ -304,6 +303,5 @@ internal fun Modifier.nuvioCGlideItem107(): Modifier {
 @Composable
 internal fun Modifier.nuvioCGlideExit107(): Modifier {
     val glide = LocalNuvioCGlide106.current ?: return this
-    if (!NuvioCFeatures.FOCUS_GLIDE_MORE_107) return this
     return this.onFocusChanged { if (!it.hasFocus) glide.clear() }
 }

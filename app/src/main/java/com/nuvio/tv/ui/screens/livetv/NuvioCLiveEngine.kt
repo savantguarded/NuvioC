@@ -125,7 +125,7 @@ class NuvioCLiveEngine(private val context: Context, private val repo: NuvioCLiv
                 val waiting = player.playWhenReady && (player.playbackState == Player.STATE_BUFFERING || (player.playbackState == Player.STATE_READY && pos == last))
                 stuck = if (waiting) stuck + 1 else 0
                 last = pos
-                val still = com.nuvio.tv.NuvioCFeatures.LIVE_HOLD_129 && stuck >= 2 && _state.value.playing
+                val still = stuck >= 2 && _state.value.playing
                 if (still != _state.value.stalled) _state.value = _state.value.copy(stalled = still)
                 if (stuck >= 12) { stuck = 0; next(LiveFail.SLOW) }
                 if (goodSince > 0 && System.currentTimeMillis() - goodSince > 20_000 && at > 0) replan() // steady again: a later drop starts from what works
@@ -160,7 +160,7 @@ class NuvioCLiveEngine(private val context: Context, private val repo: NuvioCLiv
     private fun open(wait: Long = 0) {
         job?.cancel()
         // round 129: a stream being brought back keeps its last picture: the view holds it, and the decoder stays with its surface
-        val hold = com.nuvio.tv.NuvioCFeatures.LIVE_HOLD_129 && _state.value.dropped
+        val hold = _state.value.dropped
         onHold?.invoke(hold)
         player.setForegroundMode(hold)
         player.stop(); player.clearMediaItems() // the old connection goes first: many providers allow only one

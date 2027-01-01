@@ -26,7 +26,7 @@ class NuvioCRound64Test {
         assertEquals(listOf("4K", "BLURAY", "DOLBY VISION", "ATMOS"), nuvioCLabels64(listOf("4K", "DOLBY VISION", "ATMOS", "REMUX")))
         assertEquals(listOf("4K", "BLURAY", "TRUEHD", "DOLBY VISION"), nuvioCLabels64(listOf("4K", "DOLBY VISION", "TRUEHD", "BLURAY")))
         assertEquals(listOf("1080P", "BLURAY", "HDR10", "DTS"), nuvioCLabels64(listOf("1080P", "HDR10", "DTS", "BLURAY")))
-        assertEquals(listOfNotNull("1080P", "WEB-DL", "SDR".takeIf { com.nuvio.tv.NuvioCFeatures.BADGES_V69 }, "DOLBY DIGITAL PLUS"), nuvioCLabels64(listOf("1080P", "DOLBY DIGITAL PLUS", "WEB-DL")))
+        assertEquals(listOfNotNull("1080P", "WEB-DL", "SDR".takeIf { true }, "DOLBY DIGITAL PLUS"), nuvioCLabels64(listOf("1080P", "DOLBY DIGITAL PLUS", "WEB-DL")))
         assertEquals(listOf("1080P", "BLURAY", "HDR10+", "ATMOS"), nuvioCLabels64(listOf("1080P", "HDR10+", "ATMOS", "BLURAY")))
     }
 
@@ -83,11 +83,11 @@ class NuvioCRound64Test {
         val all = TitleQualityParser.editions(fixture("apocalypse_now"), "Apocalypse Now", 1979, max = 10)
         assertTrue(QualityEdition.REDUX in all)
         // round 66: Final Cut holds 14% of this film's seeders, under the 15% share, so only Redux is left
-        assertEquals(!NuvioCFeatures.EDITIONS_V66, QualityEdition.FINAL_CUT in all)
+        assertEquals(false, QualityEdition.FINAL_CUT in all)
         assertTrue(QualityEdition.CRITERION !in all) // only named by a pack of another film
         // round 65: ordered by seeders across releases; Redux has the most here
         assertEquals(QualityEdition.REDUX, TitleQualityParser.editions(fixture("apocalypse_now"), "Apocalypse Now", 1979).first())
-        assertEquals(if (NuvioCFeatures.EDITIONS_V66) 1 else 2, TitleQualityParser.editions(fixture("apocalypse_now"), "Apocalypse Now", 1979).size)
+        assertEquals(1, TitleQualityParser.editions(fixture("apocalypse_now"), "Apocalypse Now", 1979).size)
         // the live answer still gives one usable release, and the early read agrees with the full read
         val full = TitleQualityParser.best(fixture("apocalypse_now"), 1979)
         val early = TitleQualityParser.bestEarly(fixture("apocalypse_now").asSequence(), 1979)

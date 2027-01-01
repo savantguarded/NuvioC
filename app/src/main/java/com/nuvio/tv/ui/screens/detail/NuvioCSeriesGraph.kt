@@ -286,9 +286,8 @@ internal fun NuvioCSeriesGraphOverlay(
 
             run {
             // ---- grid ----
-            val v66 = com.nuvio.tv.NuvioCFeatures.GRAPH_V66
-            val noGrid = seasons.isEmpty() || (loading && imdb.isEmpty() && !mineOn) || (v66 && !loading && model.average == null)
-            if (noGrid && v66) { // [fork] round 66: one centred line, nothing else
+            val noGrid = seasons.isEmpty() || (loading && imdb.isEmpty() && !mineOn) || (!loading && model.average == null)
+            if (noGrid) { // [fork] round 66: one centred line, nothing else
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(stringResource(if (loading && seasons.isNotEmpty()) R.string.nuvio_c_graph_loading else R.string.ratings_unavailable), fontSize = 14.sp, color = Mid)
                 }
@@ -301,7 +300,7 @@ internal fun NuvioCSeriesGraphOverlay(
                 val visSeasons = seasons.drop(firstSeason).take(NUVIO_C_GRAPH_SEASONS)
                 val epRows = (firstEpisode until (firstEpisode + NUVIO_C_GRAPH_EPISODES).coerceAtMost(model.maxEpisodes)).toList()
                 Row(Modifier.offset(x = 40.dp, y = 104.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Column(Modifier.padding(top = if (v66) 29.dp else 22.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(Modifier.padding(top = 29.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         epRows.forEach { e ->
                             Box(Modifier.height(22.dp).width(28.dp), contentAlignment = Alignment.CenterStart) { Text("E${e + 1}", fontSize = 10.sp, color = Dim, maxLines = 1) }
                         }
@@ -312,9 +311,9 @@ internal fun NuvioCSeriesGraphOverlay(
                     visSeasons.forEachIndexed { vi, s ->
                         val sIndex = firstSeason + vi
                         Column(Modifier.width(56.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Column(Modifier.height(if (v66) 26.dp else 19.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (v66) Arrangement.spacedBy(2.dp) else Arrangement.Top) { // [fork] round 66: room for the year
-                                Text("S${s.number}", fontSize = 11.sp, lineHeight = if (v66) 13.sp else 11.sp, color = Light, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                Text(s.year.orEmpty(), fontSize = 8.sp, lineHeight = if (v66) 10.sp else 8.sp, color = Dim, maxLines = 1)
+                            Column(Modifier.height(26.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) { // [fork] round 66: room for the year
+                                Text("S${s.number}", fontSize = 11.sp, lineHeight = 13.sp, color = Light, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(s.year.orEmpty(), fontSize = 8.sp, lineHeight = 10.sp, color = Dim, maxLines = 1)
                             }
                             epRows.forEach { e ->
                                 val cell = s.cells.getOrNull(e)
@@ -334,22 +333,11 @@ internal fun NuvioCSeriesGraphOverlay(
                         }
                     }
                 }
-                if (!v66 && (seasons.size > NUVIO_C_GRAPH_SEASONS || model.maxEpisodes > NUVIO_C_GRAPH_EPISODES)) {
-                    val lastS = (firstSeason + NUVIO_C_GRAPH_SEASONS).coerceAtMost(seasons.size)
-                    val lastE = (firstEpisode + NUVIO_C_GRAPH_EPISODES).coerceAtMost(model.maxEpisodes)
-                    Text(
-                        stringResource(
-                            R.string.nuvio_c_graph_window,
-                            seasons[firstSeason].number, seasons[lastS - 1].number, seasons.size, firstEpisode + 1, lastE, model.maxEpisodes
-                        ),
-                        fontSize = 10.sp, color = Mid, maxLines = 1, modifier = Modifier.offset(x = 40.dp, y = 500.dp)
-                    )
-                }
             }
 
             // ---- right panel ----
-            val (panelX, panelW) = if (com.nuvio.tv.NuvioCFeatures.GRAPH_V66) nuvioCGraphPanel() else 480 to 440 // [fork] round 66: after the grid's real edge
-            val panelHidden = com.nuvio.tv.NuvioCFeatures.GRAPH_V66 && (seasons.isEmpty() || (loading && imdb.isEmpty() && !mineOn) || (!loading && model.average == null))
+            val (panelX, panelW) = nuvioCGraphPanel() // [fork] round 66: after the grid's real edge
+            val panelHidden = (seasons.isEmpty() || (loading && imdb.isEmpty() && !mineOn) || (!loading && model.average == null))
             if (!panelHidden) Column(Modifier.offset(x = panelX.dp, y = 104.dp).width(panelW.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 val panel = RoundedCornerShape(12.dp)
                 Column(
@@ -370,17 +358,9 @@ internal fun NuvioCSeriesGraphOverlay(
                         }
                         Text(c?.let { compareLine(it, seasons) } ?: "", fontSize = 12.sp, color = Mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (com.nuvio.tv.NuvioCFeatures.GRAPH_V66) Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) { // [fork] round 66: no separators, no marks legend
+                    Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) { // [fork] round 66: no separators, no marks legend
                         model.best?.let { Text(stringResource(R.string.nuvio_c_graph_best, "S${it.season} E${it.episode} · ${fmt(it.rating!!)}"), fontSize = 11.sp, color = Light, maxLines = 1) }
                         model.lowest?.let { Text(stringResource(R.string.nuvio_c_graph_lowest, "S${it.season} E${it.episode} · ${fmt(it.rating!!)}"), fontSize = 11.sp, color = Light, maxLines = 1) }
-                    } else Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val best = model.best?.let { stringResource(R.string.nuvio_c_graph_best, "S${it.season} E${it.episode} · ${fmt(it.rating!!)}") } ?: ""
-                        val low = model.lowest?.let { stringResource(R.string.nuvio_c_graph_lowest, "S${it.season} E${it.episode} · ${fmt(it.rating!!)}") } ?: ""
-                        Text(best, fontSize = 11.sp, color = Light, maxLines = 1)
-                        Text("|", fontSize = 11.sp, color = Color(0xFF555555))
-                        Text(low, fontSize = 11.sp, color = Light, maxLines = 1)
-                        Text("|", fontSize = 11.sp, color = Color(0xFF555555))
-                        Text(stringResource(R.string.nuvio_c_graph_marks), fontSize = 11.sp, color = Light, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 Column(
@@ -389,8 +369,7 @@ internal fun NuvioCSeriesGraphOverlay(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        if (seasons.size > NUVIO_C_GRAPH_SEASONS && !com.nuvio.tv.NuvioCFeatures.GRAPH_AVG_PLAIN) stringResource(R.string.nuvio_c_graph_averages_all, seasons.size)
-                        else stringResource(R.string.nuvio_c_graph_averages),
+                        stringResource(R.string.nuvio_c_graph_averages),
                         fontSize = 11.sp, letterSpacing = 1.5.sp, color = Mid, fontWeight = FontWeight.SemiBold, maxLines = 1
                     )
                     SeasonBars(seasons, firstSeason, focusedSeason = si)
@@ -464,14 +443,13 @@ private fun GraphCell(cell: NuvioCGraphCell?, mine: Boolean, focused: Boolean, n
 
 @Composable
 private fun SeasonBars(seasons: List<NuvioCGraphSeason>, firstVisible: Int, focusedSeason: Int = -1) {
-    val v66 = com.nuvio.tv.NuvioCFeatures.GRAPH_V66
     val avgs = seasons.mapNotNull { it.average }
     val lo = ((avgs.minOrNull() ?: 5.0) - 0.5).coerceAtMost(9.0)
     val few = seasons.size <= 10
     val tickEvery = if (few) 1 else ((seasons.size + 9) / 10)
     Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(if (few) 14.dp else 2.dp), verticalAlignment = Alignment.Bottom) {
         seasons.forEachIndexed { i, s ->
-            val onScreen = if (v66) i == focusedSeason else i in firstVisible until firstVisible + NUVIO_C_GRAPH_SEASONS // [fork] round 66: only the focused season
+            val onScreen = i == focusedSeason // [fork] round 66: only the focused season
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (few) Text(s.average?.let(::fmt) ?: "—", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEDEDED), maxLines = 1)
                 val frac = s.average?.let { ((it - lo) / (10.0 - lo)).toFloat().coerceIn(0.05f, 1f) } ?: 0.03f
@@ -480,7 +458,7 @@ private fun SeasonBars(seasons: List<NuvioCGraphSeason>, firstVisible: Int, focu
                         .clip(RoundedCornerShape(topStart = if (few) 4.dp else 2.dp, topEnd = if (few) 4.dp else 2.dp))
                         .background((s.average?.let(::nuvioCGraphColor) ?: Color(0xFF34343E)).copy(alpha = if (onScreen) 1f else 0.35f))
                 )
-                if (!v66 || few) Text(
+                if (few) Text(
                     if (few) "S${s.number}" else if (i % tickEvery == 0) "${s.number}" else "",
                     fontSize = if (few) 10.sp else 7.sp, color = Color(0xFF8A8A92), maxLines = 1, textAlign = TextAlign.Center,
                     modifier = Modifier.heightIn(min = if (few) 12.dp else 9.dp)
@@ -488,12 +466,12 @@ private fun SeasonBars(seasons: List<NuvioCGraphSeason>, firstVisible: Int, focu
             }
         }
     }
-    if (v66 && !few && com.nuvio.tv.NuvioCFeatures.BAR_TICKS_V69) { // [fork] round 69: exact bar centres, 8 sp, thinned so neighbours never touch
+    if (!few) { // [fork] round 69: exact bar centres, 8 sp, thinned so neighbours never touch
         com.nuvio.tv.ui.components.NuvioCBarTicks(
             labels = seasons.map { "${it.number}" }, gap = 2.dp, color = Color(0xFF8A8A92),
             highlight = focusedSeason, modifier = Modifier.fillMaxWidth().height(12.dp)
         )
-    } else if (v66 && !few) { // [fork] round 66: tick labels in their own row, centred under their bar, never cut to one bar's width
+    } else if (!few) { // [fork] round 66: tick labels in their own row, centred under their bar, never cut to one bar's width
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(12.dp)) {
             val n = seasons.size
             val slot = (maxWidth + 2.dp) / n

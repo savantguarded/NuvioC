@@ -143,7 +143,6 @@ class NuvioCExplorePrefs @Inject constructor(
 
         /** Once per profile: Roulette's choices become Explore's (plan A6). Safe to call often. */
         fun migrate(context: Context, profile: Int) {
-            if (!com.nuvio.tv.NuvioCFeatures.EXPLORE_MIGRATE_ROULETTE) return
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             if (prefs.getBoolean(k(profile, KEY_MIGRATED), false)) return
             val old = context.getSharedPreferences(ROULETTE_PREFS, Context.MODE_PRIVATE)

@@ -46,7 +46,7 @@ fun NuvioCStartupStatic(logoRes: Int, contentDescription: String?, modifier: Mod
     }
 }
 
-private val MARK_HEIGHT get() = if (NuvioCFeatures.STARTUP_LOGO_SMALLER) 76.dp else 84.dp // [fork] round 29 icon-only start-up screen; round 37b: 10% smaller
+private val MARK_HEIGHT get() = 76.dp // [fork] round 29 icon-only start-up screen; round 37b: 10% smaller
 
 /**
  * The wordmark image is the triangle icon followed by the "Nuvio" lettering. Keeps only the icon: everything up to
@@ -122,12 +122,12 @@ fun rememberNuvioCStartupSettled(key: Any, ready: Boolean): Boolean {
             last = now
             val elapsed = (now - start) / 1_000_000L
             // startup_settle_sync: on a cold start the full watched-history sync is what freezes Home, so wait it out.
-            val syncing = NuvioCFeatures.STARTUP_SETTLE_SYNC && com.nuvio.tv.core.nuvioc.NuvioCStartup.syncRunning.value
+            val syncing = com.nuvio.tv.core.nuvioc.NuvioCStartup.syncRunning.value
             val images = NuvioCFeatures.STARTUP_SETTLE_IMAGES // [fork] round 33: also wait for the first rows' pictures
             val cap = when {
-                images && NuvioCFeatures.STARTUP_SETTLE_SYNC -> SETTLE_IMAGES_SYNC_CAP_MS
+                images -> SETTLE_IMAGES_SYNC_CAP_MS
                 images -> SETTLE_IMAGES_CAP_MS
-                NuvioCFeatures.STARTUP_SETTLE_SYNC -> SETTLE_SYNC_CAP_MS
+                true -> SETTLE_SYNC_CAP_MS
                 else -> SETTLE_CAP_MS
             }
             val pictures = !images || com.nuvio.tv.core.nuvioc.NuvioCStartup.imagesQuiet()
@@ -136,7 +136,7 @@ fun rememberNuvioCStartupSettled(key: Any, ready: Boolean): Boolean {
                 else -> nuvioCStartupSettled(gaps)
             }
             // [fork] beta.7 SPLASH_SHORT_B7: official's launch animation now plays first, so our screen's minimum hold is halved
-            val minMs = (if (images) SETTLE_IMAGES_MIN_MS else SETTLE_MIN_MS).let { if (NuvioCFeatures.SPLASH_SHORT_B7) it / 2 else it }
+            val minMs = (if (images) SETTLE_IMAGES_MIN_MS else SETTLE_MIN_MS).let { it / 2 }
             if (elapsed >= cap || (elapsed >= minMs && !syncing && pictures && steady)) break
         }
         android.util.Log.i(

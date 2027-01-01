@@ -6,11 +6,10 @@ package com.nuvio.tv.core.calendar
 // loses to any clean name (your Library, TVmaze, TMDB), and a title stored with one is looked up again on the next
 // refresh, which puts the right name in the List and Month views, the day panel and reminders.
 
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.ui.screens.home.NuvioCNameGuard
 
 internal fun nuvioCCalendarReleaseName(name: String?): Boolean =
-    NuvioCFeatures.CALENDAR_NAME_GUARD && NuvioCNameGuard.looksLikeRelease(name)
+    NuvioCNameGuard.looksLikeRelease(name)
 
 /** [preferred] unless it is missing or release text and [fallback] is a clean name. */
 internal fun nuvioCCalendarBetterName(preferred: String?, fallback: String?): String? {

@@ -188,7 +188,7 @@ internal fun ExploreMenu(expanded: Boolean, options: List<ExploreOpt>, minWidth:
         modifier = Modifier.widthIn(min = minWidth).heightIn(max = 360.dp)
             .then(Modifier.onPreviewKeyEvent { e ->
                 val n = e.nativeKeyEvent
-                com.nuvio.tv.NuvioCFeatures.EXPLORE_HOLD_STOPS && n.action == android.view.KeyEvent.ACTION_DOWN && n.repeatCount > 0 &&
+                n.action == android.view.KeyEvent.ACTION_DOWN && n.repeatCount > 0 &&
                     ((n.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP && focusedIndex == firstEnabled) ||
                         (n.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN && focusedIndex == lastEnabled))
             }),

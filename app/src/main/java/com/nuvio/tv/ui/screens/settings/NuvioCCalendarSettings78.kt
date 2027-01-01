@@ -41,15 +41,6 @@ internal fun NuvioCCalendarExtendedRows(
         checked = current.includePersonalLists,
         onToggle = { viewModel.setIncludePersonalLists(!current.includePersonalLists) }
     )
-    if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST && !com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_MDBLIST_SWITCH && viewModel.mdbListSignedIn()) {
-        SettingsToggleRow(
-            title = stringResource(R.string.nuvio_c_calendar_mdblist),
-            subtitle = stringResource(R.string.nuvio_c_calendar_mdblist_sub),
-            checked = current.useMdbListCalendar,
-            onToggle = { viewModel.setUseMdbListCalendar(!current.useMdbListCalendar) }
-        )
-    }
-    if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_TMDB_SOON) return
     val count by viewModel.soonCount.collectAsState()
     val soonSub = stringResource(R.string.nuvio_c_calendar_soon_sub_78)
     SettingsToggleRow(
@@ -60,7 +51,7 @@ internal fun NuvioCCalendarExtendedRows(
         checked = current.useTmdbSoonCalendar,
         onToggle = { viewModel.setUseTmdbSoonCalendar(!current.useTmdbSoonCalendar) }
     )
-    if (!current.useTmdbSoonCalendar || !com.nuvio.tv.NuvioCFeatures.SOON_FILTERS_78) return
+    if (!current.useTmdbSoonCalendar) return
     val filter = current.soonFilter
     SettingsActionRow(
         title = stringResource(R.string.nuvio_c_soon_picky),

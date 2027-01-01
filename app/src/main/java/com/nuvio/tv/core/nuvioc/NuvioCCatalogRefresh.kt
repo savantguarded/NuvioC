@@ -14,7 +14,6 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import android.util.Log
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.domain.repository.AddonRepository
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +41,6 @@ class NuvioCCatalogRefresh @Inject constructor(
     @Volatile private var running = false
 
     fun start(app: Application) {
-        if (!NuvioCFeatures.CATALOG_REFRESH) return
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 started++

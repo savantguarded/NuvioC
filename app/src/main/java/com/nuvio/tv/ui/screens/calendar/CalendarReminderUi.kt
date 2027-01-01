@@ -237,7 +237,7 @@ private fun CalendarReminderDialog(
         title = calendarReminderTitle(card.items, card.total),
         width = if (card.single) 640.dp else 700.dp
     ) {
-        if (card.single && com.nuvio.tv.NuvioCFeatures.CALENDAR_REMINDER_BUTTONS) { // [fork] calendar_reminder_buttons: full-width button row, labels never cut off
+        if (card.single) { // [fork] calendar_reminder_buttons: full-width button row, labels never cut off
             val reminder = card.items.first()
             Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)) {
                 CalendarPoster(url = reminder.title.poster, width = 96.dp, height = 144.dp, name = reminder.title.name)
@@ -345,7 +345,7 @@ private fun CalendarReminderDialog(
                         reminder = reminder,
                         aired = calendarAiredText(reminder, formats, card.zone, card.now),
                         focusRequester = if (index == 0) first else null,
-                        onWatch = if (com.nuvio.tv.NuvioCFeatures.REMINDER_ROWS_78) ({ onOpenTitle(reminder) }) else ({ onWatch(reminder) }), // [fork] round 78: OK opens details
+                        onWatch = ({ onOpenTitle(reminder) }), // [fork] round 78: OK opens details
                         onOpenTitle = { onOpenTitle(reminder) }
                     )
                 }
@@ -359,7 +359,7 @@ private fun CalendarReminderDialog(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
-                if (!com.nuvio.tv.NuvioCFeatures.REMINDER_ROWS_78 || card.more > 0) DialogButton( // [fork] round 78: only when titles did not fit
+                if (card.more > 0) DialogButton( // [fork] round 78: only when titles did not fit
                     text = stringResource(R.string.calendar_reminder_see_all),
                     onClick = onSeeAll,
                     isPrimary = false
@@ -440,15 +440,6 @@ private fun CalendarReminderRow(
                 }
             }
         }
-        if (!com.nuvio.tv.NuvioCFeatures.REMINDER_ROWS_78) DialogButton( // [fork] round 78: the row itself opens the title
-            text = stringResource(
-                if (reminder.title.type == CalendarTitleType.MOVIE) R.string.calendar_reminder_row_film
-                else R.string.calendar_reminder_row_show
-            ),
-            onClick = onOpenTitle,
-            isPrimary = false,
-            modifier = if (com.nuvio.tv.NuvioCFeatures.CALENDAR_REMINDER_BUTTONS) Modifier.widthIn(min = 96.dp) else Modifier // [fork] calendar_reminder_buttons
-        )
     }
 }
 

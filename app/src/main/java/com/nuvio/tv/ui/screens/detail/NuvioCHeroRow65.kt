@@ -13,7 +13,7 @@ import com.nuvio.tv.ui.theme.NuvioTheme
  * Round 123: 36 dp inside the new details hero and carousel ([LocalNuvioCHero123]).
  */
 internal object NuvioCHeroRow65 {
-    val on: Boolean get() = com.nuvio.tv.NuvioCFeatures.HERO_ROW_V65
+    val on: Boolean get() = true
 
     /** Pill padding: 12 dp above / below a 20 dp line = 44 dp. */
     val pillPadding: PaddingValues
@@ -28,7 +28,7 @@ internal object NuvioCHeroRow65 {
     val gap: Dp @Composable get() = if (LocalNuvioCHero123.current) NuvioCHero123.BUTTON_GAP else if (on) 8.dp else NuvioTheme.spacing.md
 
     /** [fork] round 67 PILL_GAP_V67: two or more pills side by side (Roulette result, Library Random pick) sit 14 dp apart; round buttons next to a pill keep [gap]. */
-    val pillGap: Dp @Composable get() = if (com.nuvio.tv.NuvioCFeatures.PILL_GAP_V67) PILL_GAP_67 else gap
+    val pillGap: Dp @Composable get() = PILL_GAP_67
 }
 
 /** [fork] round 67: the gap between side-by-side pills (the carousel's Play / Details gap since round 66c). */

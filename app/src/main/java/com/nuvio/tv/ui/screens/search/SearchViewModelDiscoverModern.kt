@@ -170,7 +170,7 @@ internal fun SearchViewModel.ensureDiscoverModernObserversPipeline() {
         layoutPreferenceDataStore.modernLandscapePostersEnabled,
         layoutPreferenceDataStore.alwaysShowLandscapeClearlogo,
         // [fork] round 71: beta.4 had one poster-labels setting; round 75 SEARCH_MODERN_LABELS_75: Modern Home's own setting (beta.5)
-        if (com.nuvio.tv.NuvioCFeatures.SEARCH_MODERN_LABELS_75) layoutPreferenceDataStore.modernPosterLabelsEnabled else layoutPreferenceDataStore.posterLabelsEnabled,
+        layoutPreferenceDataStore.modernPosterLabelsEnabled,
         layoutPreferenceDataStore.modernHeroFullScreenBackdropEnabled,
         layoutPreferenceDataStore.heroDescriptionAutoScrollEnabled
     ) { landscape, alwaysLogo, labels, fullScreen, autoScroll ->
@@ -608,7 +608,7 @@ private fun MetaPreview.mergeDiscoverTmdbEnrichment(
         merged = merged.copy(nuvioCCast = enrichment.castMembers.take(6).map { it.name })
     }
     // [fork] round 81 SEARCH_LANGUAGE_81: the hero language from TMDB when the add-on gave none (as Home, round 70)
-    if (com.nuvio.tv.NuvioCFeatures.SEARCH_LANGUAGE_81 && merged.language.isNullOrBlank()) {
+    if (merged.language.isNullOrBlank()) {
         enrichment.language?.takeIf { it.isNotBlank() }?.let { merged = merged.copy(language = it) }
     }
     return merged

@@ -105,10 +105,7 @@ object NuvioCQueue {
             val rest = NuvioCQueueRules.without(q.items, ids, season, episode)
             if (rest.size != q.items.size) keepQueues(context, Q.put(queues(context), q.copy(at = now, items = rest)))
         }
-        if (NuvioCFeatures.QUEUE_KEPT_128) return
-        fun other(k: com.nuvio.tv.core.nuvioc.NuvioCKept) = k.live && k.ids.none { it in ids }
-        keepQueues(context, queues(context).map { if (other(it)) it.copy(at = now, items = emptyList()) else it })
-        keepIntros(context, intros(context).map { if (other(it)) it.copy(at = now, on = null) else it })
+        return
     }
 
     /** Taken out of Continue Watching. */

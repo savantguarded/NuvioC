@@ -62,7 +62,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -113,7 +112,7 @@ internal fun Modifier.tasteOpen65(
     hintLabel: Boolean = true,
     action: (() -> Unit)? = null
 ): Modifier {
-    if (!com.nuvio.tv.NuvioCFeatures.TASTE_CARDS_OPEN || !enabled) return this
+    if (!enabled) return this
     val open = LocalTasteOpen65.current ?: return this
     if (card == null && action == null) return this
     var focused by remember { mutableStateOf(false) }
@@ -137,16 +136,10 @@ internal fun Modifier.tasteOpen65(
                 val r = CornerRadius(radius.dp.toPx())
                 drawRoundRect(Color.White.copy(alpha = 0.08f), cornerRadius = r)
                 val w = 2.dp.toPx()
-                drawRoundRect(accent, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w), cornerRadius = if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_107) CornerRadius((radius.dp.toPx() - w / 2).coerceAtLeast(0f)) else r, style = Stroke(w)) // [fork] round 107: the ring follows the card's own corner
-                if (hintLabel && !com.nuvio.tv.NuvioCFeatures.TASTE_V66) { // [fork] round 66: no "Open ›" over the card's content
-                    val text = tm.measure("Open ›", TextStyle(fontSize = 10.sp, color = accent, fontWeight = FontWeight.SemiBold))
-                    drawText(text, topLeft = Offset(size.width - text.size.width - 12.dp.toPx(), 10.dp.toPx()))
-                }
+                drawRoundRect(accent, topLeft = Offset(w / 2, w / 2), size = Size(size.width - w, size.height - w), cornerRadius = CornerRadius((radius.dp.toPx() - w / 2).coerceAtLeast(0f)), style = Stroke(w)) // [fork] round 107: the ring follows the card's own corner
             }
         }
 }
-
-private fun scopeChip(open: NuvioCTasteViewModel.NuvioCCardOpen) = open.scopeLabel
 
 @Composable
 internal fun NuvioCTastePage65(viewModel: NuvioCTasteViewModel, onOpenTitle: (String, String) -> Unit) {
@@ -161,7 +154,7 @@ internal fun NuvioCTastePage65(viewModel: NuvioCTasteViewModel, onOpenTitle: (St
         onOpenTitle(id, type)
     }
     Column(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 24.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (com.nuvio.tv.NuvioCFeatures.INSIGHTS_107) Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             // [fork] round 107 INSIGHTS_107: the card's name in the same look as every page title, with the range named under it
             page?.photo?.let { FacePhoto68(it) }
             Column(Modifier.weight(1f)) {
@@ -170,24 +163,6 @@ internal fun NuvioCTastePage65(viewModel: NuvioCTasteViewModel, onOpenTitle: (St
                 Text(listOf(open.rangeName, page?.summary.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 12.sp, lineHeight = 17.sp, color = P_MUTE, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, style = TextStyle(fontFeatureSettings = "tnum"))
             }
-        } else if (com.nuvio.tv.NuvioCFeatures.TASTE_V66) Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // [fork] round 66: crumb, title, summary and the scope chip share one baseline, centred in the row
-            Text("${open.crumb} ›", fontSize = 12.sp, color = P_MUTE, maxLines = 1, modifier = Modifier.alignByBaseline())
-            page?.photo?.takeIf { com.nuvio.tv.NuvioCFeatures.TASTE_V68 }?.let { FacePhoto68(it) } // [fork] round 68: the face's photo
-            Text(page?.title ?: open.card.title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, modifier = Modifier.alignByBaseline())
-            Text(page?.summary.orEmpty(), fontSize = 12.sp, color = P_MUTE, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.weight(1f).alignByBaseline())
-            Text(scopeChip(open), fontSize = 12.sp, color = Color.White, maxLines = 1,
-                modifier = Modifier.alignByBaseline().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 12.dp, vertical = 4.dp))
-        } else Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${open.crumb} ›", fontSize = 12.sp, color = P_MUTE, maxLines = 1)
-            Spacer(Modifier.width(10.dp))
-            Text(page?.title ?: open.card.title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
-            Spacer(Modifier.width(10.dp))
-            Text(page?.summary.orEmpty(), fontSize = 12.sp, color = P_MUTE, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.weight(1f))
-            Text(scopeChip(open), fontSize = 12.sp, color = Color.White, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 12.dp, vertical = 4.dp))
         }
         val p = page
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -209,8 +184,8 @@ private fun PanelCard(modifier: Modifier, title: String, dot: Color, aside: Stri
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(7.dp).background(dot, RoundedCornerShape(4.dp)))
             Text(title.uppercase(Locale.US), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp, color = P_MUTE, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).then(if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier))
-            if (aside != null) Text(aside, fontSize = 10.sp, color = P_MUTE, maxLines = 1, modifier = if (com.nuvio.tv.NuvioCFeatures.SUBHEADS_131) Modifier.alignByBaseline() else Modifier)
+                modifier = Modifier.weight(1f).then(Modifier.alignByBaseline()))
+            if (aside != null) Text(aside, fontSize = 10.sp, color = P_MUTE, maxLines = 1, modifier = Modifier.alignByBaseline())
         }
         content()
     }
@@ -220,7 +195,7 @@ private fun PanelCard(modifier: Modifier, title: String, dot: Color, aside: Stri
 @Composable
 private fun WholeRows(content: @Composable (rows: Int) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val room = if (com.nuvio.tv.NuvioCFeatures.TASTE_V66) FOCUS_ROOM_66 * 2 else 0
+        val room = FOCUS_ROOM_66 * 2
         val rows = ((maxHeight.value - room) / ROW).toInt().coerceAtLeast(1)
         Box(Modifier.fillMaxWidth().height((rows * ROW + room).dp)) { content(rows) }
     }
@@ -229,7 +204,7 @@ private fun WholeRows(content: @Composable (rows: Int) -> Unit) {
 /** [fork] round 66: dp of focus room above the first and below the last row of every list. */
 private const val FOCUS_ROOM_66 = 3
 private val listPad66: androidx.compose.foundation.layout.PaddingValues
-    get() = androidx.compose.foundation.layout.PaddingValues(vertical = if (com.nuvio.tv.NuvioCFeatures.TASTE_V66) FOCUS_ROOM_66.dp else 0.dp)
+    get() = androidx.compose.foundation.layout.PaddingValues(vertical = FOCUS_ROOM_66.dp)
 
 /**
  * [fork] round 66 taste_v66: a held Up / Down moves one row at a time at the list's pace (repeats closer than 110 ms
@@ -237,7 +212,6 @@ private val listPad66: androidx.compose.foundation.layout.PaddingValues
  */
 @Composable
 private fun Modifier.heldListKeys66(): Modifier {
-    if (!com.nuvio.tv.NuvioCFeatures.TASTE_V66) return this
     val state = remember { longArrayOf(0L, 0L) } // [0] last move time, [1] 1 = the key is held
     return this
         .onPreviewKeyEvent { e ->
@@ -380,8 +354,7 @@ private fun Timeline65(p: NuvioCTasteCardPage, onOpen: (String, String, String) 
     LaunchedEffect(p) { if (NuvioCTasteReturn.key?.startsWith("page|") != true) runCatching { chartReq.requestFocusAfterFrames(3) } }
     val max = p.bars.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PanelCard(Modifier.fillMaxWidth().height(190.dp), p.barsTitle, teal, aside = if (com.nuvio.tv.NuvioCFeatures.TASTE_V66) null else "Left / Right walks the bars · Down lists the titles", horizontal = 16) {
-            val ticks69 = com.nuvio.tv.NuvioCFeatures.BAR_TICKS_V69 // [fork] round 69: labels in their own row, centred on their bars
+        PanelCard(Modifier.fillMaxWidth().height(190.dp), p.barsTitle, teal, aside = null, horizontal = 16) {
             val barGap = if (p.bars.size > 24) 3.dp else 4.dp
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
@@ -409,12 +382,10 @@ private fun Timeline65(p: NuvioCTasteCardPage, onOpen: (String, String, String) 
                                 .background(if (b.minutes == 0) Color(0xFF2A2B33) else if (on) teal else teal.copy(alpha = 0.55f))
                                 .then(if (on && chartFocused) Modifier.border(2.dp, accent, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)) else Modifier)
                         )
-                        if (!ticks69) Text(b.tick, fontSize = 9.sp, lineHeight = 11.sp, color = if (on) Color.White else Color.White.copy(alpha = 0.5f), maxLines = 1,
-                            textAlign = TextAlign.Center, style = TextStyle(fontFeatureSettings = "tnum"), modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
-            if (ticks69) com.nuvio.tv.ui.components.NuvioCBarTicks(
+            com.nuvio.tv.ui.components.NuvioCBarTicks(
                 labels = p.bars.map { it.tick }, gap = barGap, color = Color.White.copy(alpha = 0.5f),
                 highlight = focus, modifier = Modifier.fillMaxWidth()
             )

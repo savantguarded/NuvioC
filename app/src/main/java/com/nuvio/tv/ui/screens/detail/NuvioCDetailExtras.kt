@@ -117,7 +117,7 @@ internal object NuvioCAwardBodies {
             if (body == NuvioCAwardBody.FESTIVALS) cats.joinToString(", ")
             else "${names[body]}: ${cats.joinToString(", ")}"
         }
-        return parts.joinToString(if (com.nuvio.tv.NuvioCFeatures.AWARDS_BY_LINE) "\n" else " · ").takeIf { it.isNotBlank() } // [fork] round 63: one award body per line
+        return parts.joinToString("\n").takeIf { it.isNotBlank() } // [fork] round 63: one award body per line
     }
 
     /**
@@ -243,12 +243,10 @@ internal fun NuvioCInfoSlots(info: NuvioCDetailInfo, margin: Dp) {
     val hairline = NuvioTheme.colors.TextPrimary.copy(alpha = 0.08f)
     Column(Modifier.fillMaxWidth().padding(horizontal = margin)) {
         Heading(stringResource(R.string.nuvio_c_info_title))
-        val full = com.nuvio.tv.NuvioCFeatures.INFO_FULL_ROWS // [fork] round 44: Based on gets the full width
-        val slots = (if (info.show) NUVIO_C_SHOW_SLOTS else NUVIO_C_FILM_SLOTS).let { if (full) it - R.string.nuvio_c_info_based_on else it }
+        val slots = (if (info.show) NUVIO_C_SHOW_SLOTS else NUVIO_C_FILM_SLOTS).let { it - R.string.nuvio_c_info_based_on }
         val byLabel = info.rows.associateBy { it.label }
         // [fork] round 52: empty slots were left out; round 53 detail_info_slots: every slot back in its fixed place with a dash
-        val hideEmpty = com.nuvio.tv.NuvioCFeatures.DETAIL_INFO_HIDE_EMPTY && !com.nuvio.tv.NuvioCFeatures.DETAIL_INFO_DASHES
-        val shownSlots = if (hideEmpty) slots.filter { l -> !byLabel[l]?.value.isNullOrBlank() } else slots
+        val shownSlots = slots
         shownSlots.chunked(2).forEach { pair ->
             Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
             Row(horizontalArrangement = Arrangement.spacedBy(48.dp), modifier = Modifier.fillMaxWidth()) {
@@ -261,10 +259,8 @@ internal fun NuvioCInfoSlots(info: NuvioCDetailInfo, margin: Dp) {
                 if (pair.size == 1) Spacer(Modifier.weight(1f)) // a lone slot keeps half the width
             }
         }
-        if (full && (!hideEmpty || !byLabel[R.string.nuvio_c_info_based_on]?.value.isNullOrBlank())) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
-            SlotLine(stringResource(R.string.nuvio_c_info_based_on), byLabel[R.string.nuvio_c_info_based_on]?.value?.takeIf { it.isNotBlank() }, Modifier.fillMaxWidth(), maxLines = 2)
-        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
+        SlotLine(stringResource(R.string.nuvio_c_info_based_on), byLabel[R.string.nuvio_c_info_based_on]?.value?.takeIf { it.isNotBlank() }, Modifier.fillMaxWidth(), maxLines = 2)
         val nuvioCAwardNames = mapOf(
                 NuvioCAwardBody.OSCARS to stringResource(R.string.nuvio_c_award_oscars),
                 NuvioCAwardBody.EMMYS to stringResource(R.string.nuvio_c_award_emmys),
@@ -272,17 +268,15 @@ internal fun NuvioCInfoSlots(info: NuvioCDetailInfo, margin: Dp) {
                 NuvioCAwardBody.BAFTA to stringResource(R.string.nuvio_c_award_bafta)
             )
         val nuvioCWins = NuvioCAwardBodies.winsText(info.awards, nuvioCAwardNames)
-        if (com.nuvio.tv.NuvioCFeatures.DETAIL_AWARDS_WINS && (!hideEmpty || !nuvioCWins.isNullOrBlank())) { // [fork] round 47: major wins only, full width, wraps
-            Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
-            if (com.nuvio.tv.NuvioCFeatures.AWARDS_NAME_BOLD_83) { // [fork] round 83: award name white and bold, categories grey
-                val festivals = stringResource(R.string.nuvio_c_award_festivals)
-                val lines = androidx.compose.runtime.remember(info.awards, nuvioCAwardNames, festivals) {
-                    NuvioCAwardBodies.winsLines(info.awards, nuvioCAwardNames + (NuvioCAwardBody.FESTIVALS to festivals))
-                }
-                AwardsLine(stringResource(R.string.nuvio_c_info_awards), lines, Modifier.fillMaxWidth())
-            } else SlotLine(stringResource(R.string.nuvio_c_info_awards), nuvioCWins, Modifier.fillMaxWidth(), maxLines = Int.MAX_VALUE)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
+        run { // [fork] round 83: award name white and bold, categories grey
+            val festivals = stringResource(R.string.nuvio_c_award_festivals)
+            val lines = androidx.compose.runtime.remember(info.awards, nuvioCAwardNames, festivals) {
+                NuvioCAwardBodies.winsLines(info.awards, nuvioCAwardNames + (NuvioCAwardBody.FESTIVALS to festivals))
+            }
+            AwardsLine(stringResource(R.string.nuvio_c_info_awards), lines, Modifier.fillMaxWidth())
         }
-        if (com.nuvio.tv.NuvioCFeatures.WHERE_TO_WATCH && info.loaded) { // [fork] round 70: Where to watch, full width, after Awards
+        if (info.loaded) { // [fork] round 70: Where to watch, full width, after Awards
             Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
             WhereToWatchLine(info.watch.orEmpty())
         }
@@ -315,20 +309,12 @@ private fun WhereToWatchLine(providers: List<com.nuvio.tv.core.nuvioc.NuvioCRoun
         ) {
             providers.forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (com.nuvio.tv.NuvioCFeatures.WATCH_LOGO_107) WatchLogo107(p.name, p.logoPath, iconPx) // [fork] round 107
-                    else if (p.logoPath != null) coil3.compose.AsyncImage(
-                        model = coil3.request.ImageRequest.Builder(context).data("https://image.tmdb.org/t/p/w92" + p.logoPath).size(iconPx, iconPx).build(),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                    )
+                    WatchLogo107(p.name, p.logoPath, iconPx)
                     Spacer(Modifier.width(7.dp))
                     Text(p.name, style = style, color = NuvioTheme.colors.TextPrimary, maxLines = 1)
-                    if (p.rentBuy && !com.nuvio.tv.NuvioCFeatures.WATCH_NO_RENT_TAG_83) Text("  Rent · Buy", style = style.copy(fontSize = 11.sp), color = NuvioTheme.extendedColors.textTertiary, maxLines = 1)
                 }
             }
         }
-        if (!com.nuvio.tv.NuvioCFeatures.WATCH_NO_CREDIT) Text("US · JustWatch", style = style.copy(fontSize = 10.sp), color = NuvioTheme.extendedColors.textTertiary.copy(alpha = 0.8f), maxLines = 1,
-            modifier = Modifier.padding(start = 12.dp, top = 4.dp))
     }
 }
 
@@ -430,5 +416,4 @@ private fun SlotLine(label: String, value: String?, modifier: Modifier, maxLines
 /** [fork] round 44 info_full_rows: Information labels and values at 13 sp (were 14). */
 @Composable
 private fun slotStyle(): androidx.compose.ui.text.TextStyle =
-    if (com.nuvio.tv.NuvioCFeatures.INFO_FULL_ROWS) MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp)
-    else MaterialTheme.typography.bodyMedium
+    MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp)

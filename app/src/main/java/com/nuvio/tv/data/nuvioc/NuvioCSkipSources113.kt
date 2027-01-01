@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCRound113Rules
 import com.nuvio.tv.data.repository.SkipInterval
 import com.nuvio.tv.ui.components.NuvioCSidebarStyle
@@ -107,7 +106,7 @@ class NuvioCSkipSources113 @Inject constructor(@ApplicationContext private val c
     /** A source that said "too many" rests until then (elapsed time). */
     private val restUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
-    val on: Boolean get() = NuvioCFeatures.SKIP_SOURCES_113
+    val on: Boolean get() = true
     fun config(): Config = read(context)
 
     /** [block]'s answer, or nothing when the source is off, slow or fails. */

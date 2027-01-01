@@ -1,6 +1,5 @@
 package com.nuvio.tv.ui.screens.home
 
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.domain.model.MetaPreview
 
 // [fork] Nuvio C hero pool (switch `hero_pool_shuffle`, 2026-10-15). Official takes 7 hero titles in
@@ -12,13 +11,13 @@ object NuvioCHeroPool {
     private const val OFFICIAL_SIZE = 7
     private const val SIZE = 18
 
-    val size: Int get() = if (NuvioCFeatures.HERO_POOL_SHUFFLE) SIZE else OFFICIAL_SIZE
+    val size: Int get() = SIZE
 
     /** Per process: a new value each app launch, 0 (official order) with the switch off. */
-    val seed: Int = if (NuvioCFeatures.HERO_POOL_SHUFFLE) kotlin.random.Random.nextInt() else 0
+    val seed: Int = kotlin.random.Random.nextInt()
 
     fun order(items: List<MetaPreview>, currentOrder: List<String>): List<MetaPreview> {
-        if (!NuvioCFeatures.HERO_POOL_SHUFFLE || items.size < 2) return items
+        if (items.size < 2) return items
         val existing = HashMap<String, Int>(currentOrder.size * 2)
         currentOrder.forEachIndexed { i, id -> existing.putIfAbsent(id, i) }
         return items.sortedWith(
@@ -44,7 +43,6 @@ object NuvioCHeroSource {
     private val entries = java.util.concurrent.ConcurrentHashMap<String, Entry>()
 
     fun record(items: List<MetaPreview>, rows: List<com.nuvio.tv.domain.model.CatalogRow>) {
-        if (!NuvioCFeatures.FEATURED_BADGES) return
         items.forEach { item ->
             for (row in rows) {
                 val index = row.items.indexOfFirst { it.id == item.id }

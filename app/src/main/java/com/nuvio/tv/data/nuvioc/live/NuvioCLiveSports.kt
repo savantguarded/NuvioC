@@ -44,7 +44,7 @@ object NuvioCLiveSports {
         League("soccer/ksa.1", "Saudi Pro League", "Football"), League("soccer/usa.1", "MLS", "Football"),
         League("basketball/nba", "NBA", "Basketball"), League("basketball/wnba", "WNBA", "Basketball"), League("football/nfl", "NFL", "American football"),
         League("baseball/mlb", "MLB", "Baseball"), League("hockey/nhl", "NHL", "Ice hockey"), League("racing/f1", "Formula 1", "Racing"), League("mma/ufc", "UFC", "Fighting")
-    ) + if (com.nuvio.tv.NuvioCFeatures.SPORTS_MORE_133) NuvioCLiveMore133.LEAGUES else emptyList()
+    ) + NuvioCLiveMore133.LEAGUES
     val DEFAULT = setOf("soccer/eng.1", "soccer/uefa.champions", "soccer/esp.1", "soccer/ita.1", "soccer/caf.nations", "soccer/caf.champions", "soccer/fifa.friendly", "basketball/nba", "racing/f1", "mma/ufc")
 
     /**
@@ -166,7 +166,7 @@ object NuvioCLiveSports {
 
         /** Games whose two sides are both in [text]. */
         private fun both(text: String): Set<LiveGame> {
-            if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125 && !maybe(text)) return emptySet()
+            if (!maybe(text)) return emptySet()
             val words = NuvioCLiveRules.norm(text).split(' ')
             var home: MutableSet<LiveGame>? = null; var away: MutableSet<LiveGame>? = null
             words.forEachIndexed { i, w ->
@@ -184,7 +184,7 @@ object NuvioCLiveSports {
         private fun keep(g: LiveGame, hit: Hit) { hits.getOrPut(g.id) { HashMap() }.let { m -> if ((m[hit.id]?.score ?: 0) < hit.score) m[hit.id] = hit } }
 
         fun guide(gid: String, start: Long, end: Long, title: String, text: String) {
-            if (com.nuvio.tv.NuvioCFeatures.SPORTS_FAST_125 && kickOffs.none { start <= it + AFTER && start >= it - BEFORE && end > it + 20 * 60_000L }) return
+            if (kickOffs.none { start <= it + AFTER && start >= it - BEFORE && end > it + 20 * 60_000L }) return
             fun fits(g: LiveGame) = if (g.allDay) kotlin.math.abs(start - g.start) <= 12 * 3_600_000L && end > start + 20 * 60_000L else start <= g.start + 45 * 60_000L && start >= g.start - 150 * 60_000L && end > g.start + 20 * 60_000L
             val inTitle = both(title).filter(::fits)
             val old = listOf("highlights", "replay", "classic", "review", "repeat").any { it in title.lowercase() }

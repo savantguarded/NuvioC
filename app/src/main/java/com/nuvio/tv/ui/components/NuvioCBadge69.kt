@@ -77,22 +77,21 @@ object NuvioCBadge69Spec {
 @Composable
 fun NuvioCBadge69(label: String, color: Color = Color.White, logo: String? = NuvioCBadge69Spec.logo(label), suffix: String? = NuvioCBadge69Spec.dtsSuffix(label), softFill: Boolean = false, softFillAlpha: Float = 0.17f, large: Boolean = false, dim: Float = 1f) {
     val s = NuvioCBadge69Spec
-    val big = large && com.nuvio.tv.NuvioCFeatures.BADGES_V70 && !com.nuvio.tv.NuvioCFeatures.BADGES_SIZE_69 // [fork] round 71: back to 12 dp
-    val height = if (big) 14.dp else s.HEIGHT
-    val textSp = if (big) 10f else s.TEXT_SP
-    val style = TextStyle(fontSize = textSp.sp, lineHeight = (textSp * 1.15f).sp, fontWeight = if (big) FontWeight.SemiBold else FontWeight.Bold, letterSpacing = 0.3.sp)
+    val height = s.HEIGHT
+    val textSp = s.TEXT_SP
+    val style = TextStyle(fontSize = textSp.sp, lineHeight = (textSp * 1.15f).sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp)
     val filled = logo == null && !softFill && s.filled(label)
     val outline = color.copy(alpha = color.alpha * s.BORDER_ALPHA)
     val box = when {
-        filled -> Modifier.background(if (com.nuvio.tv.NuvioCFeatures.OSD_4K_DIM_72 && dim < 1f) Color(dim, dim, dim, s.FILL_ALPHA) else Color.White.copy(alpha = s.FILL_ALPHA * dim), s.SHAPE) // [fork] round 72: dimmed like the OSD's other whites
+        filled -> Modifier.background(if (dim < 1f) Color(dim, dim, dim, s.FILL_ALPHA) else Color.White.copy(alpha = s.FILL_ALPHA * dim), s.SHAPE) // [fork] round 72: dimmed like the OSD's other whites
         softFill -> Modifier.background(color.copy(alpha = color.alpha * softFillAlpha), s.SHAPE)
         else -> Modifier.border(s.BORDER, outline, s.SHAPE)
     }
     // round 70: a logo scales to fit inside a box exactly as tall as the word badges (2 dp clear above and below)
-    val logoH = if (com.nuvio.tv.NuvioCFeatures.BADGES_V70) height - 4.dp else s.LOGO
+    val logoH = height - 4.dp
     Box(Modifier.height(height).then(box).padding(horizontal = s.PAD), contentAlignment = Alignment.Center) {
         if (logo == null) {
-            Text(nuvioCBadgeText(label.uppercase()), style = style, color = if (filled) (if (com.nuvio.tv.NuvioCFeatures.OSD_4K_DIM_72) s.DARK else s.DARK.copy(alpha = if (dim < 1f) 0.4f + 0.6f * dim else 1f)) else color, maxLines = 1, softWrap = false)
+            Text(nuvioCBadgeText(label.uppercase()), style = style, color = if (filled) (s.DARK) else color, maxLines = 1, softWrap = false)
         } else {
             val painter = painterResource(s.logoRes(logo))
             val ratio = painter.intrinsicSize.let { if (it.height > 0f) it.width / it.height else 2.5f }
@@ -112,6 +111,6 @@ fun NuvioCBadge69(label: String, color: Color = Color.White, logo: String? = Nuv
 
 /** [fork] round 74 BADGE_LOWER_P_74: resolutions read 1080p / 720p / 480p (display only; saved badge results keep their labels). */
 fun nuvioCBadgeText(label: String): String =
-    if (!com.nuvio.tv.NuvioCFeatures.BADGE_LOWER_P_74) label else NUVIO_C_RES_P.replace(label) { it.groupValues[1] + "p" }
+    NUVIO_C_RES_P.replace(label) { it.groupValues[1] + "p" }
 
 private val NUVIO_C_RES_P = Regex("""\b(\d{3,4})P\b""")

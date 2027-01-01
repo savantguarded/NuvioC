@@ -3,7 +3,7 @@ package com.nuvio.tv.ui.screens.player
 // [fork] Nuvio C: while the loading screen is up, the release filename sits bottom centre (same
 // place as the first version) in a soft pill, in full (wraps after dots / underscores, extension
 // dimmed), so a wrong pick can be spotted before it starts. Official loading screen untouched.
-// Switch: NuvioCFeatures.LOADING_FILENAME.
+// Switch: true.
 
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.AnimatedVisibility
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,7 +39,6 @@ internal fun NuvioCLoadingLane(
     uiState: PlayerUiState,
     modifier: Modifier = Modifier
 ) {
-    if (!NuvioCFeatures.LOADING_FILENAME) return
     if (NuvioCFeatures.LOADING_BAND && NuvioCFeatures.LOADING_SYNOPSIS) return // [fork] round 36: the filename is in the bottom band
     val controller = viewModel.controller
     // Round 6 (2026-10-12): filename only (no add-on / debrid line), shown in full, never shortened.
@@ -57,7 +55,7 @@ internal fun NuvioCLoadingLane(
         val (base, ext) = remember(name) { NuvioCLoadingLaneText.splitExtension(name) }
         val text = remember(base, ext) {
             buildAnnotatedString {
-                append(if (com.nuvio.tv.NuvioCFeatures.LOADING_FILENAME_LINE) base else NuvioCLoadingLaneText.wrapFriendly(base)) // [fork] round 33: one line, no break points
+                append(base) // [fork] round 33: one line, no break points
                 if (ext != null) withStyle(SpanStyle(color = Color.White.copy(alpha = 0.45f))) { append(ext) }
             }
         }
@@ -70,26 +68,15 @@ internal fun NuvioCLoadingLane(
                     .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 16.dp, vertical = 9.dp)
             ) {
-                if (com.nuvio.tv.NuvioCFeatures.LOADING_FILENAME_LINE) {
-                    // [fork] round 33 loading_filename_line: one line, a notch smaller, cut in the middle so the
-                    // title / episode at the start and the tags, group and extension at the end stay readable
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.3.sp, fontFeatureSettings = "tnum"),
-                        color = Color.White.copy(alpha = 0.86f),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis,
-                        textAlign = TextAlign.Center
-                    )
-                } else Text(
+                // [fork] round 33 loading_filename_line: one line, a notch smaller, cut in the middle so the
+                // title / episode at the start and the tags, group and extension at the end stay readable
+                Text(
                     text = text,
-                    style = (if (com.nuvio.tv.NuvioCFeatures.LOADING_TEXT_SMALLER) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge).copy( // [fork] round 32
-                        fontFeatureSettings = "tnum",
-                        lineHeight = if (com.nuvio.tv.NuvioCFeatures.LOADING_TEXT_SMALLER) 17.sp else 20.sp,
-                        lineBreak = LineBreak.Paragraph
-                    ),
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.3.sp, fontFeatureSettings = "tnum"),
                     color = Color.White.copy(alpha = 0.86f),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis,
                     textAlign = TextAlign.Center
                 )
             }

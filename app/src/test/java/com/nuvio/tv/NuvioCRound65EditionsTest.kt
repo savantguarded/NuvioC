@@ -59,7 +59,7 @@ class NuvioCRound65EditionsTest {
     @Test fun mcuFanEditFixture() {
         // Extended only in fan edits, Criterion named twice, Director's Cut once: only IMAX survives
         // round 66: Endgame is on the no-Extended list and the fixture's IMAX releases name no release group
-        assertEquals(if (NuvioCFeatures.EDITIONS_V66) emptyList() else listOf(QualityEdition.IMAX), TitleQualityParser.editions(fixture("mcu_fan_edits"), "Avengers Endgame", 2019))
+        assertEquals(emptyList(), TitleQualityParser.editions(fixture("mcu_fan_edits"), "Avengers Endgame", 2019))
     }
 
     @Test fun cacheEntriesBeforeRound65AreReadAgain() {

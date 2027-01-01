@@ -34,7 +34,7 @@ object NuvioCRound83Rules {
         val profileRowDp: Float, val avatarDp: Float
     )
 
-    fun fadeSizes(compact: Boolean = com.nuvio.tv.NuvioCFeatures.FADE_COMPACT_83, names74: Boolean = com.nuvio.tv.NuvioCFeatures.FADE_NAMES_74): FadeSizes =
+    fun fadeSizes(compact: Boolean = true, names74: Boolean = true): FadeSizes =
         if (compact) FadeSizes(FADE_PAGE_SP_83, FADE_PROFILE_SP_83, FADE_ICON_DP_83, FADE_ROW_DP_83, FADE_PAGE_GAP_DP_83, FADE_PROFILE_ROW_DP_83, FADE_AVATAR_DP_83)
         else FadeSizes(if (names74) 16 else 14, if (names74) 18 else 16, 22f, 40f, NuvioCRound72Rules.FADE_PAGE_GAP_DP, 54f, 38f)
 

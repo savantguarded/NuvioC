@@ -83,7 +83,7 @@ internal fun rememberNuvioCHdrDim(viewModel: PlayerViewModel, uiState: PlayerUiS
             runCatching { nuvioCApplySubtitleDim(controller, latestUiState, if (now) NuvioCHdrDim.FACTOR else 1f) }
             // [fork] round 106 SYNC_NOTE_SOFT_106: read often until the first seconds of picture are past, so nothing shows bright first
             if (firstFrameAt == 0L && controller.hasRenderedFirstFrame) firstFrameAt = android.os.SystemClock.elapsedRealtime()
-            val settling = NuvioCFeatures.SYNC_NOTE_SOFT_106 && !now && (firstFrameAt == 0L || android.os.SystemClock.elapsedRealtime() - firstFrameAt < 4_000L)
+            val settling = !now && (firstFrameAt == 0L || android.os.SystemClock.elapsedRealtime() - firstFrameAt < 4_000L)
             delay(if (settling) 150L else NuvioCHdrDim.pollMs())
         }
     }
@@ -120,7 +120,7 @@ private fun nuvioCIsHdrNow(controller: PlayerRuntimeController, uiState: PlayerU
     if (!controller.hasRenderedFirstFrame) return false
     // [fork] round 34 hdr_official_detect: official's decoder-input reading (beta.10, read only: track formats,
     // HEVC transfer SEI, mpv video params) comes first; the badge tag stays as the fallback.
-    if (NuvioCFeatures.HDR_OFFICIAL_DETECT && uiState.isHdrVideo) return true
+    if (uiState.isHdrVideo) return true
     if (controller.currentInternalPlayerEngine == InternalPlayerEngine.MVP_PLAYER &&
         controller.mpvView?.nuvioCIsHdrVideo() == true
     ) return true
@@ -156,7 +156,7 @@ internal fun Modifier.nuvioCHdrDim(active: Boolean, overflow: Dp = 0.dp, isolate
     // also multiplied everything already drawn under it: the OSD fading out behind a panel (and the
     // subtitles) went from 60% to 36% mid-fade. Isolated = the host draws into its own layer first,
     // so the dim only touches its own pixels. Costs one layer, only while such a host is on screen.
-    val base = if (isolated && NuvioCFeatures.HDR_DIM_ISOLATED) this.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else this
+    val base = if (isolated) this.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else this
     return base.drawWithContent {
         drawContent()
         val o = overflow.toPx()

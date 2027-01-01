@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
@@ -67,13 +66,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.R
 import com.nuvio.tv.data.nuvioc.NuvioCExploreFilterId
 import com.nuvio.tv.data.nuvioc.NuvioCExploreFilters
@@ -102,7 +99,7 @@ fun NuvioCExploreScreen(
 ) {
     val ui by viewModel.ui.collectAsState()
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
-    if (NuvioCFeatures.EXPLORE_FAN_STEADY_128) androidx.compose.runtime.DisposableEffect(Unit) { onDispose { viewModel.onScreenHidden() } } // [fork] round 128
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { viewModel.onScreenHidden() } } // [fork] round 128
     BackHandler(enabled = ui.phase == NuvioCExplorePhase.SPIN || ui.phase == NuvioCExplorePhase.RESULT) { viewModel.backFromResult() }
     BackHandler(enabled = ui.phase == NuvioCExplorePhase.GRID) { viewModel.backFromGrid() }
     var allFilters by remember { mutableStateOf(false) }
@@ -151,7 +148,7 @@ fun NuvioCExploreScreen(
         ExploreNotices(ui, viewModel, Modifier.align(Alignment.BottomCenter))
     }
 
-    if (allFilters && NuvioCFeatures.EXPLORE_ALL_FILTERS) ExploreAllFiltersPage(
+    if (allFilters) ExploreAllFiltersPage(
         filters = ui.filters, type = ui.type, region = ui.region,
         undoClear = ui.undo?.kind == NuvioCExploreUndo.Kind.CLEARED,
         onChange = viewModel::setFilters,
@@ -177,7 +174,7 @@ fun NuvioCExploreScreen(
             onDismiss = { searchFor = null }
         )
     }
-    if (savedOpen && NuvioCFeatures.EXPLORE_SAVED) {
+    if (savedOpen) {
         val any = stringResource(R.string.nuvio_c_explore_no_filters)
         ExploreSavedDialog(
             saved = ui.saved,
@@ -251,16 +248,12 @@ private fun ExploreStart(
     }
     var shuffleFocused by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
-        if (NuvioCFeatures.BACKDROP_SMOOTH) ExploreBlurBackdrop(ui.fan.getOrNull(1)?.item?.poster ?: ui.fan.firstOrNull()?.item?.poster)
+        ExploreBlurBackdrop(ui.fan.getOrNull(1)?.item?.poster ?: ui.fan.firstOrNull()?.item?.poster)
         Column(Modifier.fillMaxSize().padding(start = EDGE, end = EDGE, top = 24.dp, bottom = 24.dp)) {
             // header: title, sub line, top-right chips
             var topIndex by remember { mutableStateOf(0) }
             // [fork] round 86 EXPLORE_START_TIGHT: no icon and no sub line, so everything sits higher and fits
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(36.dp)) {
-                if (!NuvioCFeatures.EXPLORE_START_TIGHT) {
-                    Icon(Icons.Default.Explore, contentDescription = null, tint = NuvioTheme.colors.TextPrimary, modifier = Modifier.size(30.dp))
-                    Spacer(Modifier.width(12.dp))
-                }
                 Text(stringResource(R.string.nuvio_c_explore_title), style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary, maxLines = 1)
                 Spacer(Modifier.weight(1f))
                 Row(
@@ -268,7 +261,7 @@ private fun ExploreStart(
                     modifier = Modifier.nuvioCHoldStops { setOfNotNull(NuvioCHoldDir.LEFT.takeIf { topIndex == 0 }, NuvioCHoldDir.RIGHT.takeIf { topIndex == 2 }, NuvioCHoldDir.UP) }
                 ) {
                     ExploreWatchChip(ui.watch, vm::setWatch, Modifier.onFocusChanged { if (it.hasFocus) topIndex = 0 })
-                    if (NuvioCFeatures.EXPLORE_SAVED) ExploreToggleChip(
+                    ExploreToggleChip(
                         ui.inUse?.let { stringResource(R.string.nuvio_c_explore_saved_named, it) } ?: stringResource(R.string.nuvio_c_explore_saved), on = ui.inUse != null, onClick = onOpenSaved, plain = true,
                         modifier = Modifier.widthIn(max = 220.dp).onFocusChanged { if (it.isFocused) topIndex = 1 }
                     )
@@ -278,12 +271,7 @@ private fun ExploreStart(
                     )
                 }
             }
-            if (!NuvioCFeatures.EXPLORE_START_TIGHT) Text(
-                stringResource(R.string.nuvio_c_explore_sub),
-                style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)
-            )
-            Spacer(Modifier.height(if (NuvioCFeatures.EXPLORE_START_TIGHT) 12.dp else 16.dp))
+            Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 // ---- shuffle card (left, where focus lands) ----
                 val cardShape = RoundedCornerShape(24.dp)
@@ -301,7 +289,7 @@ private fun ExploreStart(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.nuvioCHoldStops { setOfNotNull(NuvioCHoldDir.LEFT.takeIf { typeIndex == 0 }, NuvioCHoldDir.RIGHT.takeIf { typeIndex == 1 }) }
                             // [fork] round 91 EXPLORE_DOWN_FROM_TYPE: Down goes back to the button Up came from (the fan is not focusable)
-                            .focusProperties { if (NuvioCFeatures.EXPLORE_DOWN_FROM_TYPE) down = if (btnIndex == 1 || noMatch) secondFocus else shuffleFocus }
+                            .focusProperties { down = if (btnIndex == 1 || noMatch) secondFocus else shuffleFocus }
                     ) {
                         NuvioCExploreType.entries.forEachIndexed { i, t ->
                             ExploreToggleChip(exploreTypeLabel(t), on = ui.type == t, onClick = { vm.setType(t) },
@@ -322,7 +310,7 @@ private fun ExploreStart(
                         verticalAlignment = Alignment.CenterVertically,
                         // [fork] round 86 EXPLORE_UP_TO_TYPE: Up from Shuffle / See all goes to Movies / Shows (the fan is not focusable)
                         modifier = Modifier.nuvioCHoldStops { setOfNotNull(NuvioCHoldDir.LEFT.takeIf { btnIndex == 0 }, NuvioCHoldDir.RIGHT.takeIf { btnIndex == 1 }, NuvioCHoldDir.DOWN) }
-                            .focusProperties { if (NuvioCFeatures.EXPLORE_UP_TO_TYPE) up = typeFocus }
+                            .focusProperties { up = typeFocus }
                     ) {
                         when {
                             ui.error && count == null -> ExplorePill(
@@ -348,8 +336,8 @@ private fun ExploreStart(
                                 if (noMatch && cut != null) ExplorePill(
                                     stringResource(R.string.nuvio_c_explore_loosen, exploreFilterName(cut.first)), onClick = { vm.removeFilter(cut.first) },
                                     modifier = Modifier.focusRequester(secondFocus).onFocusChanged { if (it.isFocused) btnIndex = 1 }
-                                ) else if (NuvioCFeatures.EXPLORE_RESULTS_GRID) ExplorePill(
-                                    if (!NuvioCFeatures.EXPLORE_START_TIGHT && count != null && count > 0) stringResource(R.string.nuvio_c_explore_see_all_n, exploreNumber(count)) else stringResource(R.string.nuvio_c_explore_see_all),
+                                ) else ExplorePill(
+                                    stringResource(R.string.nuvio_c_explore_see_all),
                                     onClick = { if ((count ?: 0) > 0) vm.openGrid() },
                                     modifier = Modifier.focusRequester(secondFocus).onFocusChanged { if (it.isFocused) btnIndex = 1 }
                                 )
@@ -358,7 +346,7 @@ private fun ExploreStart(
                     }
                 }
                 // ---- filter list (right) ----
-                if (NuvioCFeatures.EXPLORE_FILTERS_PAGE) ExploreFilterColumn(ui, vm, secondFocus, onOpenFilters, onOpenRange, onSearch, dialogOpen)
+                ExploreFilterColumn(ui, vm, secondFocus, onOpenFilters, onOpenRange, onSearch, dialogOpen)
             }
         }
     }
@@ -381,7 +369,7 @@ private fun ExploreFilterColumn(
         Modifier.width(292.dp).fillMaxHeight()
             .nuvioCHoldStops { setOfNotNull(NuvioCHoldDir.UP.takeIf { rowIndex == 0 }, NuvioCHoldDir.DOWN.takeIf { rowIndex == lastIndex }, NuvioCHoldDir.RIGHT, NuvioCHoldDir.LEFT) },
         // [fork] round 94 EXPLORE_START_ALIGN_94 (S-A): header on the card top, More filters on the card bottom
-        verticalArrangement = if (NuvioCFeatures.EXPLORE_START_ALIGN_94) Arrangement.SpaceBetween else Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
         val undo = ui.undo?.takeIf { (it.kind == NuvioCExploreUndo.Kind.CLEARED || it.kind == NuvioCExploreUndo.Kind.REMOVED) && it.where == NuvioCExplorePhase.START }
         val undoFocus = remember { FocusRequester() }
@@ -428,8 +416,8 @@ private fun ExploreCountLines(ui: NuvioCExploreUi, noMatch: Boolean) {
     // [fork] round 86 EXPLORE_COUNT_HOLD: the last number stays (dimmed) while a new count loads, no "Counting…" flash
     var last by remember { mutableStateOf<Int?>(null) }
     if (count != null) last = count
-    val shown = if (NuvioCFeatures.EXPLORE_COUNT_HOLD) last else null
-    val dim = NuvioCFeatures.EXPLORE_COUNT_HOLD && (ui.counting || count == null) && shown != null
+    val shown = last
+    val dim = (ui.counting || count == null) && shown != null
     val main: androidx.compose.ui.text.AnnotatedString
     var sub: String? = null
     var subAccent: String? = null
@@ -496,13 +484,13 @@ private fun ExploreFan(posters: List<String>, width: Dp, height: Dp, spread: () 
         // [fork] round 86b EXPLORE_FAN_FIT: with one or two matches only those posters show (no blank cards);
         // one sits alone in the middle, two fan out to the sides
         val slots = when {
-            !NuvioCFeatures.EXPLORE_FAN_FIT || posters.size >= 3 -> listOf(0 to -1f, 2 to 1f, 1 to 0f)
+            posters.size >= 3 -> listOf(0 to -1f, 2 to 1f, 1 to 0f)
             posters.size == 2 -> listOf(0 to -0.6f, 1 to 0.6f)
             posters.size == 1 -> listOf(0 to 0f)
             else -> listOf(0 to -1f, 2 to 1f, 1 to 0f)
         }
         // [fork] round 128: the first three of a start fade in together; loaded pictures have no fade of their own
-        val up = animateFloatAsState(if (posters.isEmpty() && NuvioCFeatures.EXPLORE_FAN_STEADY_128) 0f else 1f, tween(240), label = "fanUp")
+        val up = animateFloatAsState(if (posters.isEmpty()) 0f else 1f, tween(240), label = "fanUp")
         slots.forEach { (index, side) ->
             val url = posters.getOrNull(index)
             val request = remember(url, wPx, hPx) { url?.let { ImageRequest.Builder(context).data(it).size(wPx, hPx).crossfade(180).build() } }
@@ -552,7 +540,7 @@ internal fun ExploreBlurBackdrop(url: String?) {
 /** Undo pill (6 s) and the "filter couldn't be loaded" line. */
 @Composable
 private fun ExploreNotices(ui: NuvioCExploreUi, vm: NuvioCExploreViewModel, modifier: Modifier) {
-    val undo = ui.undo.takeIf { !NuvioCFeatures.EXPLORE_INLINE_UNDO }
+    val undo = ui.undo.takeIf { false }
     val dropped = ui.dropped
     if (undo == null && dropped == 0) return
     val undoFocus = remember { FocusRequester() }
@@ -645,19 +633,18 @@ private fun ExploreStage(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (!NuvioCFeatures.EXPLORE_START_TIGHT) Icon(Icons.Default.Explore, contentDescription = null, tint = NuvioTheme.colors.TextPrimary, modifier = Modifier.size(26.dp))
             Text(stringResource(R.string.nuvio_c_explore_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = NuvioTheme.colors.TextPrimary, modifier = Modifier.padding(end = 8.dp))
             ExploreDropdownChip(
                 value = exploreTypeLabel(ui.type),
-                options = NuvioCExploreType.entries.map { t -> ExploreOpt(exploreTypeLabel(t), picked = t == ui.type) { vm.setType(t) } }, solid = NuvioCFeatures.EXPLORE_SOLID_PILLS_128
+                options = NuvioCExploreType.entries.map { t -> ExploreOpt(exploreTypeLabel(t), picked = t == ui.type) { vm.setType(t) } }, solid = true
             )
-            ExploreWatchChip(ui.watch, vm::setWatch, solid = NuvioCFeatures.EXPLORE_SOLID_PILLS_128)
+            ExploreWatchChip(ui.watch, vm::setWatch, solid = true)
             ExploreToggleChip(
                 if (ui.setCount > 0) stringResource(R.string.nuvio_c_explore_filters_n, ui.setCount) else stringResource(R.string.nuvio_c_explore_filters),
-                on = ui.setCount > 0, onClick = onOpenFilters, icon = Icons.Default.Tune, plain = true, solid = NuvioCFeatures.EXPLORE_SOLID_PILLS_128
+                on = ui.setCount > 0, onClick = onOpenFilters, icon = Icons.Default.Tune, plain = true, solid = true
             )
             Spacer(Modifier.weight(1f))
-            ExploreToggleChip(stringResource(R.string.nuvio_c_spins_button), on = false, onClick = onOpenHistory, plain = true, icon = Icons.Default.History, solid = NuvioCFeatures.EXPLORE_SOLID_PILLS_128)
+            ExploreToggleChip(stringResource(R.string.nuvio_c_spins_button), on = false, onClick = onOpenHistory, plain = true, icon = Icons.Default.History, solid = true)
         }
 
         val pick = ui.pick
@@ -690,16 +677,15 @@ private fun ExploreStage(
                 }
                 if (ui.extrasFor == item.id) ui.starring?.let { com.nuvio.tv.ui.components.NuvioCStarringLine77(it, Modifier.fillMaxWidth()) }
                 ui.ratings?.let { r -> com.nuvio.tv.ui.components.MDBListRatingsRow(ratings = r, order = ui.ratingOrder, fitOneLine = true, modifier = Modifier.fillMaxWidth()) }
-                if (NuvioCFeatures.EXPLORE_MATCHED_LINE) ExploreMatchedLine(ui.spunWith ?: ui.filters, ui.type, pick.title)
+                ExploreMatchedLine(ui.spunWith ?: ui.filters, ui.type, pick.title)
                 val nuvioCPill = com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.pillGap
                 Row(Modifier.padding(top = 6.dp).wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(nuvioCPill), verticalAlignment = Alignment.Top) {
-                    if (NuvioCFeatures.EXPLORE_AGAIN_FIRST_138) ExplorePill(stringResource(R.string.nuvio_c_shuffle_again), onClick = { if (landed) vm.shuffle() }, icon = painterResource(R.drawable.nuvio_c_ic_shuffle), sidePadding = 18.dp, dot = ui.changed, modifier = Modifier.focusRequester(playFocus)) // [fork] round 138
+                    ExplorePill(stringResource(R.string.nuvio_c_shuffle_again), onClick = { if (landed) vm.shuffle() }, icon = painterResource(R.drawable.nuvio_c_ic_shuffle), sidePadding = 18.dp, dot = ui.changed, modifier = Modifier.focusRequester(playFocus)) // [fork] round 138
                     // [fork] round 86b: films say Play; shows keep Play episode (S1 E1)
-                    ExplorePill(stringResource(if (item.isShow) R.string.nuvio_c_episode_play else R.string.nuvio_c_explore_play), onClick = { if (landed) onPlay() }, iconVector = Icons.Default.PlayArrow, sidePadding = 18.dp, modifier = if (NuvioCFeatures.EXPLORE_AGAIN_FIRST_138) Modifier else Modifier.focusRequester(playFocus))
+                    ExplorePill(stringResource(if (item.isShow) R.string.nuvio_c_episode_play else R.string.nuvio_c_explore_play), onClick = { if (landed) onPlay() }, iconVector = Icons.Default.PlayArrow, sidePadding = 18.dp, modifier = Modifier)
                     ExplorePill(stringResource(R.string.nuvio_c_random_open), onClick = { if (landed) onOpen() }, iconVector = Icons.Default.Info, sidePadding = 18.dp)
-                    if (!NuvioCFeatures.EXPLORE_AGAIN_FIRST_138) ExplorePill(stringResource(R.string.nuvio_c_shuffle_again), onClick = { if (landed) vm.shuffle() }, icon = painterResource(R.drawable.nuvio_c_ic_shuffle), sidePadding = 18.dp, dot = ui.changed)
                     val n = ui.count
-                    if (NuvioCFeatures.EXPLORE_RESULTS_GRID && n != null && n > 0) ExplorePill(if (NuvioCFeatures.EXPLORE_START_TIGHT) stringResource(R.string.nuvio_c_explore_see_all) else stringResource(R.string.nuvio_c_explore_see_all_n, exploreNumber(n)), onClick = { if (landed) vm.openGrid() }, iconVector = Icons.Default.ViewModule, sidePadding = 18.dp)
+                    if (n != null && n > 0) ExplorePill(stringResource(R.string.nuvio_c_explore_see_all), onClick = { if (landed) vm.openGrid() }, iconVector = Icons.Default.ViewModule, sidePadding = 18.dp)
                     if (item.tmdbId != null) ExploreRoundButton(stringResource(R.string.nuvio_c_spin_similar), painterResource(R.drawable.nuvio_c_ic_spin_similar)) { if (landed) vm.spinSimilar() }
                 }
             }

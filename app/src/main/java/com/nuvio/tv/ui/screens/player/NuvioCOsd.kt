@@ -222,12 +222,12 @@ private const val BADGE_CAP_HEIGHT_EM = 0.72f // cap height of the UI fonts, as 
 
 @Composable
 private fun NuvioCBadgeView(part: NuvioCBadge) {
-    if (NuvioCFeatures.BADGES_V69 && part.kind != NuvioCBadgeKind.PLAIN) { // [fork] round 69: the shared badge look
+    if (part.kind != NuvioCBadgeKind.PLAIN) { // [fork] round 69: the shared badge look
         val white = nuvioCOsd(Color.White)
         when (part.kind) {
             NuvioCBadgeKind.LOGO -> com.nuvio.tv.ui.components.NuvioCBadge69(part.logo ?: "", white, logo = part.logo ?: "dts", suffix = part.text)
             NuvioCBadgeKind.FILLED -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null, softFill = true, softFillAlpha = 0.24f) // file size: soft fill, never like 4K
-            else -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null, dim = if (NuvioCFeatures.OSD_4K_DIM_72) (if (LocalNuvioCHdrDim.current && NuvioCFeatures.HDR_DIM) NuvioCHdrDim.FACTOR else 1f) else if (NuvioCFeatures.OSD_BLOCK_V70) white.alpha else 1f) // round 70: 4K follows HDR dim; round 72: the dim keeps alpha, so pass the factor itself
+            else -> com.nuvio.tv.ui.components.NuvioCBadge69(part.text, white, logo = null, suffix = null, dim = (if (LocalNuvioCHdrDim.current && NuvioCFeatures.HDR_DIM) NuvioCHdrDim.FACTOR else 1f)) // round 70: 4K follows HDR dim; round 72: the dim keeps alpha, so pass the factor itself
         }
         return
     }
@@ -361,31 +361,14 @@ private fun buildBadgeParts(controller: PlayerRuntimeController, uiState: Player
     nuvioCLogVisualInputs(controller, uiState, visual)
     val audio = uiState.audioTracks.firstOrNull { it.isSelected }
     val audioLabel = NuvioCOsdBadges.audioLabel(audio?.codec, audio?.channelCount, names)
-    if (NuvioCFeatures.OSD_BADGES_V64) { // [fork] round 64: same order and logos as the details page
-        return NuvioCOsdBadges.order64(
-            resolution = NuvioCOsdBadges.resolutionLabel(width, height) ?: NuvioCOsdBadges.resolutionFromName(names),
-            source = NuvioCOsdBadges.sourceFromName(names),
-            visual = visual,
-            audioTile = audioLabel?.let { NuvioCOsdBadges.audioTile(it, names) },
-            imax = NuvioCOsdBadges.isImax(names),
-            size = NuvioCOsdBadges.sizeLabel(controller.currentVideoSize)
-        )
-    }
-    return buildList {
-        (NuvioCOsdBadges.resolutionLabel(width, height) ?: NuvioCOsdBadges.resolutionFromName(names))
-            ?.let { add(NuvioCBadge(it)) }
-        if (visual != "SDR") add(NuvioCBadge(NuvioCOsdBadges.visualTile(visual))) // SDR: no HDR badge; "DV" shown as DOLBY VISION (round 27)
-        addAll(nuvioCAudioBadges(audioLabel, names))
-        if (NuvioCFeatures.OSD_BADGE_NAMES && NuvioCOsdBadges.isImax(names)) add(NuvioCBadge("IMAX")) // [fork] round 27
-        NuvioCOsdBadges.sourceFromName(names)?.let { add(NuvioCBadge(it, NuvioCBadgeKind.OUTLINED)) }
-        NuvioCOsdBadges.sizeLabel(controller.currentVideoSize)?.let { add(NuvioCBadge(it, if (NuvioCFeatures.OSD_BADGES_LEFT) NuvioCBadgeKind.FILLED else NuvioCBadgeKind.PLAIN)) }
-    }.let { parts -> // [fork] round 31 dolby_full_names, only while the badge line stays short enough to fit
-        if (!NuvioCFeatures.DOLBY_FULL_NAMES) parts
-        else {
-            val full = parts.map { it.copy(text = NuvioCOsdBadges.dolbyFull(it.text)) }
-            if (full.sumOf { it.text.length + 2 } <= NuvioCOsdBadges.FULL_NAMES_MAX_CHARS) full else parts
-        }
-    }
+    return NuvioCOsdBadges.order64(
+        resolution = NuvioCOsdBadges.resolutionLabel(width, height) ?: NuvioCOsdBadges.resolutionFromName(names),
+        source = NuvioCOsdBadges.sourceFromName(names),
+        visual = visual,
+        audioTile = audioLabel?.let { NuvioCOsdBadges.audioTile(it, names) },
+        imax = NuvioCOsdBadges.isImax(names),
+        size = NuvioCOsdBadges.sizeLabel(controller.currentVideoSize)
+    )
 }
 
 /** Audio tile: "ATMOS 7.1", "DTS:X 7.1", "DTS-HD MA 7.1", "DD+ 5.1"… (one outlined tile, round 4). */
@@ -417,7 +400,7 @@ internal fun nuvioCVisualTag(controller: PlayerRuntimeController, uiState: Playe
             controller.isManualDv81Mode2ActiveForCurrentPlayback).let { armed ->
                 // [fork] round 107 DV_REAL_107: on Auto the converter is armed for every file; it only makes a file Dolby Vision
                 // once it has converted something. HDR10 and HDR10+ files said DOLBY VISION before.
-                armed && (!com.nuvio.tv.NuvioCFeatures.DV_REAL_107 || com.nuvio.tv.core.player.DoviBridge.getConversionSuccessCount() > 0L ||
+                armed && (com.nuvio.tv.core.player.DoviBridge.getConversionSuccessCount() > 0L ||
                     com.nuvio.tv.core.player.DolbyVisionConversionStats.getCodecStringRewriteCount() > 0L)
             },
         names = names,
@@ -550,7 +533,7 @@ internal object NuvioCOsdBadges {
             has("""\bhdtv(rip)?\b""") -> "HDTV"
             has("""\bdvd(rip|r|5|9)?\b""") -> "DVD"
             has("""\bhdcam\b|\bcamrip\b|\btelesync\b|\bhdts\b""") -> "CAM" // not bare "cam": film titles use it
-            has("""(\b|[._ ])web(\b|[._ ])""") -> if (NuvioCFeatures.WEB_DL_131) "WEB-DL" else "WEB" // [fork] round 131: scene releases say only WEB for an untouched download
+            has("""(\b|[._ ])web(\b|[._ ])""") -> "WEB-DL" // [fork] round 131: scene releases say only WEB for an untouched download
             else -> null
         }
     }
@@ -564,7 +547,7 @@ internal object NuvioCOsdBadges {
             "e-ac-3-joc" -> "Atmos"
             // [fork] round 64c: MKV can't flag DD+ Atmos (JOC), so the track reads plain E-AC-3; trust the release name
             // as for TrueHD
-            "eac3", "e-ac-3" -> if (NuvioCFeatures.OSD_DDP_ATMOS_NAME && atmosInName) "Atmos" else "DD+"
+            "eac3", "e-ac-3" -> if (atmosInName) "Atmos" else "DD+"
             "ac3", "ac-3" -> "DD"
             // TrueHD Atmos isn't flagged by the decoder; trust the release name
             "truehd", "mlp" -> if (atmosInName) "Atmos" else "TrueHD"
@@ -630,11 +613,11 @@ internal object NuvioCOsdBadges {
     // stay short because the HDR dim and the badge rules read them.
     /** Visual tile text: Dolby Vision spelled out, everything else as tagged. */
     fun visualTile(tag: String): String =
-        if (NuvioCFeatures.OSD_BADGE_NAMES && tag == "DV") "DOLBY VISION" else tag
+        if (tag == "DV") "DOLBY VISION" else tag
 
     /** Audio tile text: Atmos spelled out ("DOLBY ATMOS 7.1"), everything else unchanged. */
     fun audioDisplay(tile: String): String =
-        if (NuvioCFeatures.OSD_BADGE_NAMES && tile.startsWith("ATMOS")) "DOLBY $tile" else tile
+        if (tile.startsWith("ATMOS")) "DOLBY $tile" else tile
 
     /** [fork] round 31 dolby_full_names: "DD+ 5.1" -> "DOLBY DIGITAL PLUS 5.1", "DD 5.1" -> "DOLBY DIGITAL 5.1". */
     fun dolbyFull(tile: String): String = when {
@@ -667,7 +650,7 @@ internal object NuvioCOsdBadges {
             resolution?.let { add(NuvioCBadge(it.uppercase(Locale.ROOT))) }
             source?.let { add(NuvioCBadge(it)) }
             if (visual != null && visual != "SDR" && visual != "DV") add(NuvioCBadge(visual))
-            else if (NuvioCFeatures.BADGES_V69 && (visual == null || visual == "SDR")) add(NuvioCBadge("SDR")) // [fork] round 69: SDR in the visual slot
+            else if (visual == null || visual == "SDR") add(NuvioCBadge("SDR")) // [fork] round 69: SDR in the visual slot
             soundBadge?.let { add(it) }
             if (visual == "DV") add(NuvioCBadge("", NuvioCBadgeKind.LOGO, "dolby_vision"))
             if (sound == "ATMOS") add(NuvioCBadge("", NuvioCBadgeKind.LOGO, "dolby_atmos"))
@@ -711,7 +694,7 @@ internal fun NuvioCSubtitleLiftEffect(
     val usePause by rememberUpdatedState(!osdShown && pauseShown)
     val progress = animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = if (NuvioCFeatures.OSD_LIFT_SNAP) androidx.compose.animation.core.snap() else tween(LIFT_ANIM_MS), // round 14 osd_lift_snap: one step (a 200 ms slide redrew the full-screen subtitle frame twice per frame)
+        animationSpec = androidx.compose.animation.core.snap(), // round 14 osd_lift_snap: one step (a 200 ms slide redrew the full-screen subtitle frame twice per frame)
         label = "nuvioCSubtitleLift"
     )
     val style by rememberUpdatedState(subtitleStyle)
@@ -837,7 +820,7 @@ internal class NuvioCOsdAnchor {
 internal val LocalNuvioCOsdAnchor = staticCompositionLocalOf<NuvioCOsdAnchor?> { null }
 
 internal fun Modifier.nuvioCSeekBarAnchor(anchor: NuvioCOsdAnchor?, overhang: Boolean = false): Modifier =
-    if (anchor == null || !NuvioCFeatures.SKIP_ABOVE_SEEK) this
+    if (anchor == null) this
     // [fork] round 48b: Clean's time may hang above the bar without a row of its own; things anchored above the bar clear it too
     else onGloballyPositioned { anchor.barTop = it.positionInWindow().y; anchor.seekBarTop = it.positionInWindow().y - (if (overhang) NuvioCTimeOverhang.px else 0f) }
 
@@ -857,10 +840,10 @@ private val SKIP_SEEK_GAP = 16.dp
  */
 @Composable
 internal fun nuvioCAboveSeekBar(anchor: NuvioCOsdAnchor, controlsVisible: Boolean, official: Dp, leftSide: Boolean = false): Dp {
-    if (!NuvioCFeatures.SKIP_ABOVE_SEEK || !controlsVisible) return official
+    if (!controlsVisible) return official
     // [fork] round 54 skip_at_bar: Skip Intro sits on the left, where the time / chapter block never reaches (the
     // title block hides while it shows), so it clears the bar only; it had been lifted by the right-hand block's height
-    val top = if (leftSide && NuvioCFeatures.SKIP_AT_BAR && !anchor.barTop.isNaN()) anchor.barTop else anchor.seekBarTop
+    val top = if (leftSide && !anchor.barTop.isNaN()) anchor.barTop else anchor.seekBarTop
     if (top.isNaN()) return official
     val windowHeight = LocalView.current.rootView.height
     if (windowHeight <= 0) return official
@@ -879,16 +862,16 @@ internal fun nuvioCAboveSeekBar(anchor: NuvioCOsdAnchor, controlsVisible: Boolea
 internal fun Modifier.nuvioCFocusLabel(
     focused: Boolean,
     label: String,
-    enabled: Boolean = NuvioCFeatures.OSD_FOCUS_LABEL,
+    enabled: Boolean = true,
     above: Boolean = false, // [fork] round 27: details page draws it over the button
     osdDim: Boolean = true // HDR dim only applies in the player
 ): Modifier {
     if (!enabled) return this
     // round 14: only the focused button carries a text measurer, fade timer and draw step; the other
     // buttons of the row add nothing (the label already vanished at once on focus loss).
-    if (!focused && NuvioCFeatures.OSD_FOCUS_LABEL_SHARED) return this
+    if (!focused) return this
     val measurer = rememberTextMeasurer()
-    val low120 = !above && osdDim && NuvioCFeatures.CONTROLS_LOWER_120 && NuvioCOsdStyle.style.value == NuvioCOsdStyle.CLEAN // [fork] round 120: smaller and closer, so it stays whole with the controls lower
+    val low120 = !above && osdDim && NuvioCOsdStyle.style.value == NuvioCOsdStyle.CLEAN // [fork] round 120: smaller and closer, so it stays whole with the controls lower
     val style = MaterialTheme.typography.labelSmall.copy(
         fontSize = if (low120) NUVIO_C_LABEL_SP_120.sp else if (!above && !osdDim) 10.5.sp else 10.sp, // [fork] round 123: details, below the button
         lineHeight = if (low120) NUVIO_C_LABEL_LINE_120.sp else MaterialTheme.typography.labelSmall.lineHeight,
@@ -1008,7 +991,6 @@ private fun nuvioCRe(pattern: String): Regex = nuvioCRegexCache.getOrPut(pattern
  */
 @Composable
 internal fun NuvioCOsdWarmup() {
-    if (!NuvioCFeatures.OSD_WARMUP) return
     var count by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(OSD_WARMUP_DELAY_MS)

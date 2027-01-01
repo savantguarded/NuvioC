@@ -163,7 +163,6 @@ object NuvioCExploreQuery {
      * need nothing extra. The pool's own floor still applies when it is higher. 0 = no extra floor.
      */
     fun trustVotes(f: NuvioCExploreFilters, movie: Boolean, old: Boolean, sort: Sort = Sort.POPULAR): Int {
-        if (!com.nuvio.tv.NuvioCFeatures.EXPLORE_RATING_TRUST_100) return 0
         val bar = f.ratingFrom ?: if (sort == Sort.RATED) RATED_SORT_BAR else return 0
         val mean = if (movie) 6.3f else 7.0f
         val enough = (if (movie) 100 else 60) / (if (old) 2 else 1)

@@ -22,14 +22,12 @@ object NuvioCPerf {
      * release build shows where a screen opened / the OSD toggled / a key was handled (names are obfuscated there).
      */
     fun mark(label: String) {
-        if (!com.nuvio.tv.NuvioCFeatures.TRACE_LABELS) return
         android.os.Trace.beginSection("NuvioC " + label.take(100))
         android.os.Trace.endSection()
     }
 
     /** Round 64b: [block] as a named slice in a trace. */
     inline fun <T> section(label: String, block: () -> T): T {
-        if (!com.nuvio.tv.NuvioCFeatures.TRACE_LABELS) return block()
         android.os.Trace.beginSection("NuvioC " + label.take(100))
         try { return block() } finally { android.os.Trace.endSection() }
     }

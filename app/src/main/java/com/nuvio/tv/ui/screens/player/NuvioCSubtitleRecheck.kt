@@ -12,7 +12,6 @@ package com.nuvio.tv.ui.screens.player
 // It never overrides a choice; forced-subtitle rules stay official (the official pick decides).
 
 import android.util.Log
-import com.nuvio.tv.NuvioCFeatures
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -26,7 +25,6 @@ internal object NuvioCSubtitleRecheck {
 
     /** Called when the player is ready; the re-check runs at most once per loaded stream. */
     fun schedule(controller: PlayerRuntimeController) {
-        if (!NuvioCFeatures.SUBTITLE_RECHECK) return
         synchronized(this) {
             val key = controller.currentStreamUrl
             if (done[controller] == key || jobs[controller]?.isActive == true) return

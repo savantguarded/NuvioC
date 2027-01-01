@@ -102,7 +102,7 @@ internal const val NUVIO_C_LABEL_LINE_120 = 12
 internal const val NUVIO_C_LABEL_GAP_120 = 3
 internal const val NUVIO_C_CONTROLS_FOOT_DP_120 = 16
 /** Room under the Modern controls' row. */
-internal val NUVIO_C_CONTROLS_FOOT get() = if (NuvioCFeatures.CONTROLS_LOWER_120) NUVIO_C_CONTROLS_FOOT_DP_120.dp else 24.dp
+internal val NUVIO_C_CONTROLS_FOOT get() = NUVIO_C_CONTROLS_FOOT_DP_120.dp
 
 internal object NuvioCQueueOpen120 { var open by mutableStateOf(false) }
 
@@ -112,7 +112,7 @@ internal val nuvioCSideOpen120: Boolean get() = NuvioCQueueOpen120.open
 /** What the button does; null where there is no queue (Live TV, files without a title, a Watch Party). */
 @Composable
 internal fun nuvioCQueueOpener120(viewModel: PlayerViewModel, party: Boolean): (() -> Unit)? {
-    if (!NuvioCFeatures.QUEUE_120 || party) return null
+    if (party) return null
     val known = remember(viewModel) { viewModel.controller.nuvioCTitleIds120().isNotEmpty() }
     return if (known) OPEN else null
 }
@@ -156,7 +156,7 @@ internal class NuvioCEpisodeQueue121(private val context: android.content.Contex
 
 @Composable
 internal fun rememberNuvioCEpisodeQueue121(viewModel: PlayerViewModel): NuvioCEpisodeQueue121? {
-    if (!NuvioCFeatures.QUEUE_120 || !NuvioCFeatures.QUEUE_EPISODE_121 || !NuvioCPanels70.on) return null
+    if (!NuvioCPanels70.on) return null
     val context = LocalContext.current
     val controller = viewModel.controller
     return remember(controller) { if (controller.party.state.value.party != null || controller.nuvioCTitleIds120().isEmpty()) null else NuvioCEpisodeQueue121(context, controller) }

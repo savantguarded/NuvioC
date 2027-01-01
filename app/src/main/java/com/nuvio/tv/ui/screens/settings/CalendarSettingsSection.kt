@@ -254,12 +254,6 @@ internal fun LayoutCalendarSection(viewModel: CalendarSettingsViewModel = hiltVi
         checked = current.cornerMessage,
         onToggle = { viewModel.setCornerMessage(!current.cornerMessage) }
     )
-    if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_EXTENDED_78) SettingsToggleRow(
-        title = stringResource(R.string.calendar_setting_lists),
-        subtitle = stringResource(R.string.calendar_setting_lists_sub),
-        checked = current.includePersonalLists,
-        onToggle = { viewModel.setIncludePersonalLists(!current.includePersonalLists) }
-    )
     val librarySource by produceState<TrackingProviderId?>(null, viewModel) { value = viewModel.librarySource() }
     SettingsToggleRow(
         title = stringResource(R.string.calendar_setting_other_services),
@@ -268,26 +262,7 @@ internal fun LayoutCalendarSection(viewModel: CalendarSettingsViewModel = hiltVi
         checked = current.followOtherServices,
         onToggle = { viewModel.setFollowOtherServices(!current.followOtherServices) }
     )
-    if (com.nuvio.tv.NuvioCFeatures.CALENDAR_EXTENDED_78) { // [fork] round 78: Extended calendar and what it adds
-        NuvioCCalendarExtendedRows(viewModel, current) { dialog = it }
-    } else {
-        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_MDBLIST && !com.nuvio.tv.NuvioCFeatures.CALENDAR_NO_MDBLIST_SWITCH && viewModel.mdbListSignedIn()) { // [fork] round 51: no switch, always on when connected // [fork] calendar_mdblist: only on profiles connected to MDBList
-            SettingsToggleRow(
-                title = stringResource(R.string.nuvio_c_calendar_mdblist),
-                subtitle = stringResource(R.string.nuvio_c_calendar_mdblist_sub),
-                checked = current.useMdbListCalendar,
-                onToggle = { viewModel.setUseMdbListCalendar(!current.useMdbListCalendar) }
-            )
-        }
-        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_TMDB_SOON) { // [fork] calendar_tmdb_soon
-            SettingsToggleRow(
-                title = stringResource(R.string.nuvio_c_calendar_tmdb_soon),
-                subtitle = stringResource(R.string.nuvio_c_calendar_tmdb_soon_sub),
-                checked = current.useTmdbSoonCalendar,
-                onToggle = { viewModel.setUseTmdbSoonCalendar(!current.useTmdbSoonCalendar) }
-            )
-        }
-    }
+    NuvioCCalendarExtendedRows(viewModel, current) { dialog = it }
     val hiddenCount = current.hiddenTitleKeys.size
     SettingsActionRow(
         title = stringResource(R.string.calendar_setting_hidden),
@@ -297,7 +272,7 @@ internal fun LayoutCalendarSection(viewModel: CalendarSettingsViewModel = hiltVi
         onClick = { dialog = "hidden" }
     )
 
-    if (com.nuvio.tv.NuvioCFeatures.CALENDAR_ZONE_SUGGEST_90) LaunchedEffect(Unit) { com.nuvio.tv.core.nuvioc.NuvioCZoneSuggest90.warm() } // [fork] round 90
+    LaunchedEffect(Unit) { com.nuvio.tv.core.nuvioc.NuvioCZoneSuggest90.warm() } // [fork] round 90
     when (dialog) {
         "start" -> SettingsSingleChoiceDialog( // [fork] calendar_start_view
             title = stringResource(R.string.nuvio_c_calendar_start_in),
@@ -355,7 +330,7 @@ private fun CalendarZoneDialog(
     // [fork] round 90 CALENDAR_ZONE_SUGGEST_90: the connection's zone, looked up beside the list (2.5 s at most)
     var suggested by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(locale, regionNames) {
-        if (com.nuvio.tv.NuvioCFeatures.CALENDAR_ZONE_SUGGEST_90) suggested = com.nuvio.tv.core.nuvioc.NuvioCZoneSuggest90.get()
+        suggested = com.nuvio.tv.core.nuvioc.NuvioCZoneSuggest90.get()
         zones = viewModel.zoneOptions(locale, regionNames)
     }
     val loaded = zones ?: return
@@ -378,7 +353,7 @@ private fun CalendarZoneDialog(
         )
         loaded.forEach { add(SettingsPickerOption(it.id, it.city, it.region, it.offset)) }
     }
-    val focusIndex = if (!com.nuvio.tv.NuvioCFeatures.CALENDAR_ZONE_SUGGEST_90) null else remember(options, selected) {
+    val focusIndex = remember(options, selected) {
         val now = viewModel.now()
         com.nuvio.tv.core.nuvioc.NuvioCRound90Rules.zoneFocusIndex(
             ids = options.map { it.value },

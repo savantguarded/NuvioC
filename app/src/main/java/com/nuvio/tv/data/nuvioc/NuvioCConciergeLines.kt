@@ -86,7 +86,7 @@ object NuvioCConciergeLines {
             val rest = kind(NuvioCConciergeRows119.Kind.EVERGREEN)
             // round 124: a page made ahead may be used a day later than meant, so the moods are the ones it holds
             val held = NuvioCConciergeRows119.moods(day)
-            val moods = if (!NuvioCFeatures.CONCIERGE_AHEAD_124) held else (films.rows + shows.rows).map { it.id }.distinct().filter { it in NuvioCConciergeRows119.ALL_MOODS && (it != "short" || it in held) }
+            val moods = (films.rows + shows.rows).map { it.id }.distinct().filter { it in NuvioCConciergeRows119.ALL_MOODS && (it != "short" || it in held) }
             if (NuvioCFeatures.CONCIERGE_PAGE_140) {
                 // round 140: the day's picks in a row of their own, in their own order; what was chosen after them stands further
                 // down; the rows made for you between the day's subjects; titles to rate last

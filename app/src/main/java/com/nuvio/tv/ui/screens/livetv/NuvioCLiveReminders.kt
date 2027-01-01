@@ -52,7 +52,7 @@ fun BoxScope.NuvioCLiveReminders(onOpen: (NuvioCLiveSession.Start) -> Unit = {},
                 val channel = found?.name
                 text = part[1] + (if (start > now) " starts at ${nuvioCLiveClock(start)}" else " is on now") + (channel?.let { ", $it" } ?: "")
                 // round 129 LIVE_BELL_OPEN_129: OK switches to it; over a film OK stays Pause, so there it only tells
-                val opens = com.nuvio.tv.NuvioCFeatures.LIVE_BELL_OPEN_129 && found != null && !com.nuvio.tv.core.NuvioCPlayback.active
+                val opens = found != null && !com.nuvio.tv.core.NuvioCPlayback.active
                 if (opens && found != null) {
                     val list = runCatching { repo().channels(com.nuvio.tv.core.nuvioc.live.LiveGroup(found.group, 1)) }.getOrDefault(emptyList()).let { l -> if (l.any { it.key == found.key }) l else listOf(found) }
                     text += ". OK to watch"
@@ -66,7 +66,7 @@ fun BoxScope.NuvioCLiveReminders(onOpen: (NuvioCLiveSession.Start) -> Unit = {},
         }
     }
     // round 125 LIVE_TEAM_BELLS_125: today's and tomorrow's games of the teams you follow, looked up a while after the start and every six hours
-    if (com.nuvio.tv.NuvioCFeatures.LIVE_TEAM_BELLS_125) LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         var who = -1; var at = 0L
         while (true) {
             delay(90_000)
@@ -84,7 +84,7 @@ fun BoxScope.NuvioCLiveReminders(onOpen: (NuvioCLiveSession.Start) -> Unit = {},
         }
     }
     // round 129 LIVE_FRESH_129: channels a day old and a guide half a day old are brought in without a visit, in a quiet moment
-    if (com.nuvio.tv.NuvioCFeatures.LIVE_FRESH_129) LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         delay(4 * 60_000L)
         while (true) {
             val quiet = android.os.SystemClock.elapsedRealtime() - NuvioCLiveBell129.lastKey > 60_000L

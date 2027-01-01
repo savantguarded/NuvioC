@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.LocalContext
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.data.local.StreamAutoPlayMode
 import com.nuvio.tv.ui.screens.detail.episodeOverlayBackdropUrl
 import kotlinx.coroutines.delay
@@ -26,7 +25,7 @@ internal val PlayerUiState.nuvioCNextCard121: Boolean
 
 /** This press gets the page: a source will be picked by itself and loading pages are on. Holds the film. */
 internal fun PlayerRuntimeController.nuvioCNextPage121(userInitiated: Boolean): Boolean {
-    if (!NuvioCFeatures.NEXT_FADE_121 || !userInitiated || !hasObservedPlayerSettings || !_uiState.value.loadingOverlayEnabled) return false
+    if (!userInitiated || !hasObservedPlayerSettings || !_uiState.value.loadingOverlayEnabled) return false
     val s = currentPlayerSettingsForReport
     if (s.streamAutoPlayMode == StreamAutoPlayMode.MANUAL && !s.streamAutoPlayNextEpisodeEnabled && !s.streamAutoPlayPreferBingeGroupForNextEpisode) return false
     if (party.state.value.party == null && hasActivePlayIntent()) {
@@ -50,7 +49,6 @@ internal fun PlayerRuntimeController.nuvioCNextBlocks121(event: PlayerEvent): Bo
 /** The page's picture: the episode's still from the press until the page has faded away; null = the show's own. */
 @Composable
 internal fun rememberNuvioCNextStill121(uiState: PlayerUiState, onUp: () -> Unit): String? {
-    if (!NuvioCFeatures.NEXT_FADE_121) return null
     val context = LocalContext.current
     val held = remember { arrayOfNulls<String>(1) }
     val next = uiState.nuvioCNext121

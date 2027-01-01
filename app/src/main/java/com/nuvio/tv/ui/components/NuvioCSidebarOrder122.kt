@@ -5,7 +5,6 @@ package com.nuvio.tv.ui.components
 
 import android.content.Context
 import androidx.core.content.edit
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCRound122Rules
 import com.nuvio.tv.ui.navigation.Screen
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +23,7 @@ object NuvioCSidebarOrder122 {
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(NuvioCSidebarStyle.PREFS, Context.MODE_PRIVATE)
 
     fun reload(context: Context) {
-        _order.value = if (NuvioCFeatures.PAGE_ORDER_122) NuvioCRound122Rules.pages(NuvioCRound122Rules.decode(prefs(context).getString(KEY, null)), STANDARD) else STANDARD
+        _order.value = NuvioCRound122Rules.pages(NuvioCRound122Rules.decode(prefs(context).getString(KEY, null)), STANDARD)
     }
 
     fun save(context: Context, order: List<String>) {

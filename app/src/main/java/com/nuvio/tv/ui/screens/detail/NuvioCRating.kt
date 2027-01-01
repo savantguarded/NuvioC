@@ -3,19 +3,16 @@ package com.nuvio.tv.ui.screens.detail
 // [fork] Nuvio C "Rate" on the details page (2026-10-10): star button next to Watched, and a
 // dialog in the app's own style (same as the library list picker): 1-10, which trackers get it
 // (Trakt / MDBList, only the connected ones), Save, Remove rating. One way only, nothing is read
-// back from the trackers; see NuvioCRatingService. Switch: NuvioCFeatures.DETAIL_RATING.
+// back from the trackers; see NuvioCRatingService. Switch: true.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +26,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -133,7 +129,7 @@ class NuvioCRatingViewModel @Inject constructor(
                 _state.update { if (it.open) it.copy(trakt = trakt) else it.copy(trakt = trakt, saved = trakt) }
             }
             // [fork] rating_simkl: Simkl's copy fills in when Trakt has no score for this title
-            if (trakt == null && NuvioCFeatures.RATING_SIMKL) {
+            if (trakt == null) {
                 val simkl = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { service.simklScore(target) }
                 if (simkl != null && _state.value.target == target) {
                     _state.update { if (it.open) it.copy(simkl = simkl) else it.copy(simkl = simkl, saved = it.saved ?: simkl) }
@@ -169,7 +165,7 @@ class NuvioCRatingViewModel @Inject constructor(
         }
         // [fork] rate_connected_only: the list of services was read when the page opened; a service
         // signed out since then (or on another profile) kept its "Sync to" line. Checked again on open.
-        if (NuvioCFeatures.RATE_CONNECTED_ONLY) viewModelScope.launch {
+        viewModelScope.launch {
             val now = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { service.connected().forTarget(_state.value.target) }
             _state.update { s ->
                 if (!s.open || now == s.connected) s
@@ -216,35 +212,23 @@ class NuvioCRatingHandle(
 
 @Composable
 internal fun rememberNuvioCRating(meta: Meta, starFocusRequester: FocusRequester): NuvioCRatingHandle {
-    if (!NuvioCFeatures.DETAIL_RATING) return NuvioCRatingHandle(false, false, {})
     val viewModel: NuvioCRatingViewModel = hiltViewModel()
     val target = remember(meta.id, meta.imdbId, meta.type) { meta.nuvioCRatingTarget() }
     val media = remember(meta) { meta.ratingReference() } // [fork] beta.3 merge: for the MDBList score
     LaunchedEffect(target) { viewModel.bind(target, media) }
     val state by viewModel.state.collectAsState()
     // [fork] round 28 post_play_rating: back on the details page of the movie you just finished
-    if (NuvioCFeatures.POST_PLAY_RATING) {
-        if (NuvioCFeatures.RATING_RELIABLE) {
-            // [fork] round 47 rating_reliable: once matched, the page stays "just finished" even when its ids fill in
-            // later (an IMDb id arriving with the full meta no longer cancels the ask); look-ups get 3 s at most.
-            var matched by remember { androidx.compose.runtime.mutableStateOf(false) }
-            LaunchedEffect(meta.id, meta.imdbId) {
-                if (!matched && com.nuvio.tv.data.nuvioc.NuvioCJustFinished.take(listOf(meta.id, meta.imdbId))) matched = true
-            }
-            if (matched) LaunchedEffect(Unit) {
-                kotlinx.coroutines.withTimeoutOrNull(3_000) { viewModel.state.first { it.checked } }
-                kotlinx.coroutines.delay(500) // let the page settle first
-                viewModel.openAfterFinish()
-            }
-        } else {
-        val finished = remember(meta.id) { com.nuvio.tv.data.nuvioc.NuvioCJustFinished.take(listOf(meta.id, meta.imdbId)) }
-        if (finished) {
-            LaunchedEffect(state.checked) {
-                if (!state.checked) return@LaunchedEffect
-                kotlinx.coroutines.delay(500) // let the page settle first
-                viewModel.openAfterFinish()
-            }
+    run {
+        // [fork] round 47 rating_reliable: once matched, the page stays "just finished" even when its ids fill in
+        // later (an IMDb id arriving with the full meta no longer cancels the ask); look-ups get 3 s at most.
+        var matched by remember { androidx.compose.runtime.mutableStateOf(false) }
+        LaunchedEffect(meta.id, meta.imdbId) {
+            if (!matched && com.nuvio.tv.data.nuvioc.NuvioCJustFinished.take(listOf(meta.id, meta.imdbId))) matched = true
         }
+        if (matched) LaunchedEffect(Unit) {
+            kotlinx.coroutines.withTimeoutOrNull(3_000) { viewModel.state.first { it.checked } }
+            kotlinx.coroutines.delay(500) // let the page settle first
+            viewModel.openAfterFinish()
         }
     }
     if (state.open && NuvioCFeatures.RATINGS_MULTI) {
@@ -336,82 +320,25 @@ private fun NuvioCRatingDialog(
 
     // round 20 rate_dialog_fit: md gaps (was lg) so three trackers and the buttons fit on a 1080p TV
     NuvioDialog(onDismiss = onDismiss, title = title, subtitle = subtitle, width = 520.dp,
-        contentSpacing = if (NuvioCFeatures.RATE_DIALOG_FIT) NuvioTheme.spacing.md else NuvioTheme.spacing.lg) {
-        if (NuvioCFeatures.RATING_STARS) {
-            // [fork] rating_stars (round 19): five stars with half steps, one focus stop
-            NuvioCStarBar(
-                score = state.score,
-                cursorStart = startScore,
-                enabled = !state.saving,
-                onPick = onPick,
-                modifier = Modifier.focusRequester(firstFocus)
-            )
-        } else {
-        // 2026-10-11: circles sized from the row width (10 circles, 9 gaps of at least 8 dp), no
-        // zoom on focus (the 1.1x zoom made neighbours overlap); focus = white fill + ring inside.
-        androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val circle = ((maxWidth - 8.dp * 9) / 10).coerceIn(28.dp, 44.dp)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            for (v in 1..10) {
-                val selected = state.score == v
-                Button(
-                    onClick = { onPick(v) },
-                    enabled = !state.saving,
-                    shape = ButtonDefaults.shape(shape = CircleShape),
-                    scale = ButtonDefaults.scale(focusedScale = 1f),
-                    border = ButtonDefaults.border(
-                        focusedBorder = androidx.tv.material3.Border(
-                            border = androidx.compose.foundation.BorderStroke(2.dp, NuvioTheme.colors.TextPrimary),
-                            inset = 2.dp,
-                            shape = CircleShape
-                        )
-                    ),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                    modifier = Modifier
-                        .size(circle)
-                        .then(if (v == startScore) Modifier.focusRequester(firstFocus) else Modifier),
-                    colors = ButtonDefaults.colors(
-                        containerColor = if (selected) NuvioTheme.colors.FocusBackground else NuvioTheme.colors.BackgroundCard,
-                        contentColor = NuvioTheme.colors.TextPrimary,
-                        focusedContainerColor = Color.White,
-                        focusedContentColor = Color.Black
-                    )
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = v.toString(),
-                            textAlign = TextAlign.Center,
-                            style = if (selected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
-        }
-        } // BoxWithConstraints
-        } // rating_stars else
+        contentSpacing = NuvioTheme.spacing.md) {
+        // [fork] rating_stars (round 19): five stars with half steps, one focus stop
+        NuvioCStarBar(
+            score = state.score,
+            cursorStart = startScore,
+            enabled = !state.saving,
+            onPick = onPick,
+            modifier = Modifier.focusRequester(firstFocus)
+        ) // rating_stars else
 
         val nuvioCYourScore = state.trakt ?: state.simkl ?: state.saved // 2026-10-12: "You rated this 8/10" (Trakt copy is the fresher one, then Simkl, then this TV)
-        if (nuvioCYourScore != null && !NuvioCFeatures.RATING_STARS) { // rating_stars: the stars open on it and show it
-            Text(
-                text = stringResource(R.string.nuvio_c_rate_trakt_score, nuvioCYourScore),
-                style = MaterialTheme.typography.bodySmall,
-                color = NuvioTheme.colors.TextSecondary
-            )
-        }
 
         // 2026-10-11 round 4: one settings-style toggle row per tracker ("Sync to Trakt").
         // round 20 rate_dialog_fit: rows exactly as tall as their content (48 dp; the settings row's 62 dp
         // minimum left the label and switch sitting high), and if a fourth tracker ever arrives this list
         // scrolls instead of pushing Save off the dialog.
         Column(
-            verticalArrangement = Arrangement.spacedBy(if (NuvioCFeatures.RATE_DIALOG_FIT) 6.dp else 8.dp),
-            modifier = if (NuvioCFeatures.RATE_DIALOG_FIT) {
-                // 4 dp inside the scroll: the focus ring sits just outside a row and the scroll clips at its edges
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 4.dp)
-            } else Modifier
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 4.dp)
         ) {
             state.connected.forEach { tracker ->
                 com.nuvio.tv.ui.screens.settings.SettingsToggleRow(
@@ -420,7 +347,7 @@ private fun NuvioCRatingDialog(
                     checked = tracker in state.ticked,
                     onToggle = { onToggle(tracker) },
                     enabled = !state.saving,
-                    modifier = if (NuvioCFeatures.RATE_DIALOG_FIT) Modifier.height(48.dp) else Modifier
+                    modifier = Modifier.height(48.dp)
                 )
             }
         }

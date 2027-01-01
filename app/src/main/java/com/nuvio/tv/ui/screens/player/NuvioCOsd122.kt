@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCRound108Rules
 import com.nuvio.tv.core.nuvioc.NuvioCRound122Rules
 import com.nuvio.tv.data.nuvioc.NuvioCQueue
@@ -76,7 +75,6 @@ private fun Coming(text: String, style: TextStyle, ms: Float, strength: Float, o
 /** How many titles wait behind the one on screen; 0 hides the mark. */
 @Composable
 internal fun nuvioCQueueCount122(viewModel: PlayerViewModel): Int {
-    if (!NuvioCFeatures.QUEUE_COUNT_122 || !NuvioCFeatures.QUEUE_120) return 0
     val context = LocalContext.current
     val turn by NuvioCQueue.turn.collectAsState()
     return remember(turn, viewModel) { if (NuvioCQueue.empty(context)) 0 else NuvioCQueue.items(context, viewModel.controller.nuvioCTitleIds120()).size }
@@ -104,7 +102,6 @@ private val WAIT_BOX = Color(0xFF1B1C22)
 /** The rows' places with a light passing over them; a quick answer never shows them. [wide]: an episode's picture, else a poster. */
 @Composable
 internal fun NuvioCQueueWaiting122(wide: Boolean, row: Dp) {
-    if (!NuvioCFeatures.QUEUE_WAIT_122) return
     var late by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(150); late = true }
     if (!late) return

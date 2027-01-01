@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.LayoutDirection
-import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCRound132Rules
 import com.nuvio.tv.ui.components.artwork.ArtworkBackgroundPainter
 
@@ -26,7 +25,7 @@ private const val TRAILER = 0.40f
 /** [alpha]: how much of the page's own shades is there; none while a trailer has the whole screen or the page is scrolled. */
 @Composable
 internal fun NuvioCRatingsShade132(painter: ArtworkBackgroundPainter?, trailer: Boolean, alpha: () -> Float) {
-    if (painter == null || !NuvioCFeatures.RATINGS_SHADE_132) return
+    if (painter == null) return
     val dark by animateFloatAsState(NuvioCRound132Rules.shade(if (trailer) TRAILER else painter.nuvioCCorner), tween(500), label = "ratingsShade")
     Spacer(Modifier.fillMaxSize().drawWithCache {
         val corner = Offset(if (layoutDirection == LayoutDirection.Rtl) 0f else size.width, size.height)
