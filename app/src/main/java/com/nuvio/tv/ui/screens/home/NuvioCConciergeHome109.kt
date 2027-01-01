@@ -290,7 +290,6 @@ private fun Slice(s: NuvioCConciergeStripItem, first: Boolean, last: Boolean, sl
     }
     val v140 = NuvioCFeatures.CONCIERGE_BAR_140
     val up = if (v140) animateFloatAsState(if (chosen()) 1f else 0f, tween(450), label = "conciergeLit") else null
-    val accent = NuvioTheme.focusRing.solidColor
     val shade by animateFloatAsState(if (lit()) 0f else if (v140) 0.45f else DIM, tween(450), label = "conciergeSlice")
     Box(modifier.clip(shape).background(NuvioTheme.colors.BackgroundCard)) {
         val picture = remember(context, s.backdrop) {
@@ -299,19 +298,14 @@ private fun Slice(s: NuvioCConciergeStripItem, first: Boolean, last: Boolean, sl
         }
         AsyncImage(model = picture, contentDescription = s.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(NUVIO_C_CONCIERGE_SHADE))
-        if (up != null) Column( // [fork] round 140: what kind of pick it is, over its logo; the lit one a little larger
-            Modifier.align(Alignment.BottomCenter).padding(start = if (first) 8.dp else 4.dp, end = if (last) 8.dp else slant, bottom = 15.dp).fillMaxWidth(0.76f)
+        if (up != null) NuvioCConciergeName( // [fork] round 140: the lit one a little larger; what kind of pick it is stands in the hero only
+            s.name, s.logo,
+            Modifier.align(Alignment.BottomCenter).padding(start = if (first) 8.dp else 4.dp, end = if (last) 8.dp else slant, bottom = 14.dp).fillMaxWidth(0.76f).height(36.dp)
                 .graphicsLayer { val k = 1f + 0.10f * up.value; scaleX = k; scaleY = k; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) },
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Role.entries.firstOrNull { it.name == s.role }?.let {
-                Text(nuvioCRoleName(it), style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.86f), maxLines = 1)
-            }
-            NuvioCConciergeName(s.name, s.logo, Modifier.fillMaxWidth().height(36.dp), Alignment.BottomCenter)
-        }
+            Alignment.BottomCenter
+        )
         else NuvioCConciergeName(s.name, s.logo, Modifier.align(Alignment.BottomCenter).padding(start = if (first) 8.dp else 4.dp, end = if (last) 8.dp else slant, bottom = 13.dp).fillMaxWidth(0.72f).height(36.dp), Alignment.BottomCenter)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = shade }.background(Color.Black))
-        if (up != null) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).graphicsLayer { alpha = up.value; scaleX = up.value }.background(accent)) // [fork] round 140
     }
 }
 

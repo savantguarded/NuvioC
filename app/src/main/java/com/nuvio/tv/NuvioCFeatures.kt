@@ -973,8 +973,6 @@ object NuvioCFeatures {
     const val LOADING_LEFT_106 = true
     /** Default add-on subtitle: starts on the first match in your first language, and the built-in subtitle stays on screen until the add-on one is loaded and synced. Off = waits for every add-on, with a gap at the swap. */
     const val SUB_HOLD_106 = true
-    /** Settings: every description ends with a full stop. Off = as written. */
-    const val SETTINGS_STOPS_106 = true
     /** Home rows: a "Focus movement" setting, Fixed (the row slides under the focus, default) or Gliding (the focus moves to the next poster, the row only at the edge); per profile, synced. Off = Fixed, no setting. */
     const val FOCUS_GLIDE_106 = true
     /** Home: watched marks are worked out off the main thread, and only rows that changed are replaced. Off = on the main thread. */
@@ -1235,6 +1233,6 @@ object NuvioCFeatures {
     const val CONCIERGE_PICKS_140 = true
     /** Concierge, the page: today's top picks in a row of their own, ways in as picture tiles, titles to rate last, no gap under the last row. */
     const val CONCIERGE_PAGE_140 = true
-    /** Concierge's bar on Home: each pick's kind over its logo, a line under the lit one, Left and Right move between them. */
+    /** Concierge's bar on Home: Left and Right move between the picks, the lit logo a little larger. */
     const val CONCIERGE_BAR_140 = true
 }

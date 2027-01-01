@@ -360,7 +360,7 @@ internal fun Modifier.nuvioCArrow123(strength: () -> Float): Modifier = drawWith
     val a = strength()
     if (a <= 0f) return@drawWithContent
     val half = 8.dp.toPx()
-    val top = size.height - 18.5.dp.toPx()
+    val top = size.height - 10.5.dp.toPx() // [fork] round 141: under the buttons' labels, which used to run into it (was 18.5)
     val path = Path().apply {
         moveTo(size.width / 2f - half, top)
         lineTo(size.width / 2f, top + 5.5.dp.toPx())

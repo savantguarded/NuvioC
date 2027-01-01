@@ -11,22 +11,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class NuvioCRound106Test {
-    private fun stop(s: String) = NuvioCRound106Rules.fullStop(s)
-
-    @Test
-    fun descriptionsEndWithOneFullStop() {
-        assertEquals("Order of the player's buttons.", stop("Order of the player's buttons"))
-        assertEquals("Already has one.", stop("Already has one."))
-        assertEquals("Is it on right now?", stop("Is it on right now?"))
-        assertEquals("Classic, Modern or Fade (no box).", stop("Classic, Modern or Fade (no box)"))
-        assertEquals("A closing note (like this.)", stop("A closing note (like this.)"))
-        assertEquals("Wait a little while…", stop("Wait a little while…"))
-        assertEquals("Not set", stop("Not set"))
-        assertEquals("Signed in as me@example.com", stop("Signed in as me@example.com"))
-        assertEquals("Get a key at https://example.com/api", stop("Get a key at https://example.com/api"))
-        assertEquals("", stop(""))
-    }
-
     @Test
     fun glidingRowMovesOnlyPastAnEdge() {
         fun g(offset: Float, size: Float = 200f, rtl: Boolean = false) = NuvioCRound106Rules.glideScroll(offset, size, 1920f, 80f, rtl)

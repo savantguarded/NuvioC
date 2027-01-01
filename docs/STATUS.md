@@ -2,9 +2,10 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2027-01-01. Round 140 is the newest build. The full suite has 12 failures in official's own tests; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2027-01-01. Round 141 is the newest build. The full suite has 12 failures in official's own tests; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- Round 141: fixes to 140 from TV screenshots. Full stops were ADDED while drawing (`SETTINGS_STOPS_106`, gone; the wording check now looks for such code). Concierge landing page: new ideas drawn, nothing chosen.
 - Round 140 (project doc `round140-plan`; `_140`, `NuvioCRound140Test.kt`). First subtitle add-on taken when it answers (the order counted add-ons without subtitles); cloud files numbered from their names; specials can be hidden; episode search above the seasons, off the ratings page; Concierge picks, page and bar. 545 switches only the fork's own files used are gone (script-made, no behaviour change meant): a new fault in something old may come from there, compare with the commit before.
 - Settings texts: `scripts/nuvio-c-wording.py --check` runs in CI and fails on a full stop. Run the script after every upstream merge.
 - Round 139 (project doc `round139-plan`; `_139`, `NuvioCRound139Test.kt`). Owner uses threshold 100% and wants no ending marker to skip or start anything (can be wrong, or a scene follows); the Skip Ending button stays.
@@ -20,7 +21,7 @@ Updated: 2027-01-01. Round 140 is the newest build. The full suite has 12 failur
 - Poster ring 3 wide (`POSTER_RING_134`); a dark line inside it was tried and disliked.
 - Largest screen function 9,493 of Android's 10,000 (details package): new code there goes in its own part.
 - Round 116, causes NOT PROVEN: the skipped first source, the pause after a few seconds.
-- Releases are made on official `1.2.0` (= beta.11, new number only). `sort -V` puts it BEFORE its betas: look for it by name. Branch `nuvio-c` = `1.2.0-beta.11` + every fork round through 140.
+- Releases are made on official `1.2.0` (= beta.11, new number only). `sort -V` puts it BEFORE its betas: look for it by name. Branch `nuvio-c` = `1.2.0-beta.11` + every fork round through 141.
 - Older rounds: switches end in the round's number (`NuvioCFeatures.kt`); rules and tests `NuvioCRound<number>*`.
 - Prism is called Modern on screen; official's Modern sidebar code stays, unreachable.
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Rerun.
@@ -40,16 +41,8 @@ Updated: 2027-01-01. Round 140 is the newest build. The full suite has 12 failur
 ## Still to check on the TV (round 139)
 - Episode with an ending marker, 100%: plays to its last second, then the next; "Still watching" still asks. Recap skips with the intro. Warnings 6 s, 2 s after the controls.
 
-## Still to check on the TV (round 138)
-- Opening: black, profiles fade in, nothing flashes; logo after the pick. One profile without a PIN: logo while Home loads.
-- Auto skip On for a show, close, resume, next episode: skips each time, note for 2.5 s, no button; Off stays Off. Also recap, a party, mpv.
-- Next: one page to the picture, no flash, Back while it searches. Second play of a file with frame rate matching: quicker.
-- Open episode reviews (menu, and from the ratings graph): highlight on Episode, then the first review. Seekr, TVDB: Back lands on their row.
-- Emoji in HDR dimmed, with and without styled subtitles.
-- Default source Add-on, 4K file: built-in lines (text, picture) show until the add-on one takes over, never both. No early pause. Next episode: synced soon after the picture.
-
 ## Still to check on the TV (earlier builds: see this file at the commit)
-- Rounds 133, 134, 137: `e24463f`. Rounds 131, 136: `47742cd`. Round 132: `0e057d7`. Round 130: `b6e4f7c`. Rounds 128 and 129: `d5a427b`. Rounds 125 and 126: `86f6715`. Round 124: `012b795`. Round 123: `28645b1`. Round 122: `65cd0e0`. Round 121: `34fde22`. Round 120: `1eea0e7`. Round 119, beta.10: `7ad0cbb`. Rounds 112 to 118: `4c851cd`.
+- Rounds 133, 134, 137, 138: `e24463f`. Rounds 131, 136: `47742cd`. Round 132: `0e057d7`. Round 130: `b6e4f7c`. Rounds 128 and 129: `d5a427b`. Rounds 125 and 126: `86f6715`. Round 124: `012b795`. Round 123: `28645b1`. Round 122: `65cd0e0`. Round 121: `34fde22`. Round 120: `1eea0e7`. Round 119, beta.10: `7ad0cbb`. Rounds 112 to 118: `4c851cd`.
 - Rounds 104 to 106 and beta.9: see this file at commit `d5b60db`. DV Profile 7 remuxes on Auto are the riskiest.
 
 ## Open ideas (not approved)

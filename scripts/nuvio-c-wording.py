@@ -123,6 +123,11 @@ if "--check" in sys.argv:
                 for s in re.findall(r'"((?:[^"\\]|\\.)*)"', line.split(" // ")[0]):
                     if " " in s and "Mr. Robot" not in s and re.search(r"[a-z]{2}[)\u201d%]?\.( [A-Z]|$)", s):
                         wrong.append(f"{f.split('/')[-1]}:{n}: {s[:80]}")
+    # round 141: and code that adds a full stop while drawing (round 106 did, on every row, so the texts alone looked right)
+    for f in sorted(glob.glob("app/src/main/java/com/nuvio/tv/**/*.kt", recursive=True)):
+        for n, line in enumerate(open(f, encoding="utf-8"), 1):
+            if "/ui/screens/settings/" in f and re.search(r'\}\."|\+ *"\."|\$\w+\."|append\(.\..\)', line) or re.search(r"fun \w*(fullStop|Stop106)\b", line):
+                wrong.append(f"{f.split('/')[-1]}:{n} adds a full stop: {line.strip()[:80]}")
     print("wording up to date" if not wrong else "No full stops in Settings texts (use \" \u00b7 \"):\n  " + "\n  ".join(wrong))
     sys.exit(1 if wrong else 0)
 import os

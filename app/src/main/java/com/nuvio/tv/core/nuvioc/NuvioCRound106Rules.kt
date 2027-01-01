@@ -3,24 +3,6 @@ package com.nuvio.tv.core.nuvioc
 // [fork] Nuvio C round 106: small rules kept apart from the screens so they can be tested.
 object NuvioCRound106Rules {
     /**
-     * SETTINGS_STOPS_106: a settings description with its closing full stop. Short labels (under three words), links,
-     * addresses and text that already ends in a mark stay as they are; Chinese and Japanese get their own stop.
-     */
-    fun fullStop(text: String): String {
-        val t = text.trimEnd()
-        val last = t.lastOrNull() ?: return text
-        val cjk = last.code in 0x3040..0x30FF || last.code in 0x4E00..0x9FFF
-        if (cjk) return if (t.length >= 6) "$t。" else text
-        if (!last.isLetterOrDigit() && last !in ")]\"'”’»%") return text
-        // a stop already inside the closing bracket or quote is enough
-        if (last in ")]\"'”’»" && t.dropLast(1).lastOrNull()?.let { it in ".!?…" } == true) return text
-        if (t.split(' ').count { it.isNotBlank() } < 3) return text
-        val end = t.substringAfterLast(' ')
-        if ('/' in end && '.' in end || '@' in end || "://" in end) return text
-        return "$t."
-    }
-
-    /**
      * FOCUS_GLIDE_106: how far a row scrolls for a card at [offset] (from the row's left edge), [size] wide, in a row
      * [container] wide with [margin] on both sides. Nothing while the card is in full view, so only the focus moves; past
      * an edge, just enough to bring it in. A card wider than the space lines up with the side reading starts from.

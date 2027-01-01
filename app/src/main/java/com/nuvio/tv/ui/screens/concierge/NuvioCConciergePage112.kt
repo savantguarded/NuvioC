@@ -469,7 +469,7 @@ private fun Card(
             if (row == "top") TopName140(f, c.role?.let(::nuvioCRoleName))
             Marks(f, watched(), Modifier.align(Alignment.TopEnd).padding(NuvioTheme.spacing.sm))
         }
-        if (row == "top") { Why140(c); return@Column } // [fork] round 140
+        if (row == "top") { Spacer(Modifier.height(11.dp)); Why140(c); return@Column } // [fork] round 140
         Spacer(Modifier.height(7.dp))
         Name(remember(f) { NuvioCRound120Rules.titled(f.name, f.year) }, focused)
         Under120(remember(c, row) { bold120(if (row == "today" || row == "also") listOfNotNull(c.role?.let(::nuvioCRoleName), c.reason).joinToString(" \u00B7 ") else NuvioCConciergeWords112.card120(row, f), c) }, focused); return@Column
@@ -480,12 +480,23 @@ private fun Card(
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.TopName140(f: Fact, tag: String?) {
     Box(Modifier.fillMaxSize().background(TOP_SHADE))
-    Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         tag?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold), color = lerp(NuvioTheme.colors.Secondary, Color.White, 0.55f), maxLines = 1) }
-        NuvioCConciergeName(f.name, f.logo, Modifier.width(170.dp).height(44.dp), Alignment.BottomStart, 17.sp)
+        // as tall as the logo really is: in a box of one height a wide, low logo left a gap under the tag
+        var aspect by remember(f.logo) { mutableStateOf(NuvioCLogoSize.known(f.logo)) }
+        var failed by remember(f.logo) { mutableStateOf(false) }
+        if (!f.logo.isNullOrBlank() && !failed) {
+            val context = LocalContext.current
+            val model = remember(context, f.logo) { ImageRequest.Builder(context).data(f.logo).crossfade(true).nuvioCLogoContrast().build() }
+            val a = aspect?.takeIf { it > 0f } ?: (TOP_LOGO_W / TOP_LOGO_H)
+            val size = if (a >= TOP_LOGO_W / TOP_LOGO_H) DpSize(TOP_LOGO_W, TOP_LOGO_W / a) else DpSize(TOP_LOGO_H * a, TOP_LOGO_H)
+            AsyncImage(model, f.name, Modifier.size(size), contentScale = ContentScale.Fit, alignment = Alignment.BottomStart, onError = { failed = true }, onSuccess = { s -> NuvioCLogoSize.aspectOf(s)?.let { aspect = it } })
+        } else Text(f.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge.copy(fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold), color = Color.White)
     }
 }
 
+private val TOP_LOGO_W = 170.dp
+private val TOP_LOGO_H = 44.dp
 private val TOP_SHADE = Brush.verticalGradient(0.30f to Color.Transparent, 0.95f to Color.Black.copy(alpha = 0.88f))
 
 /** [fork] round 140: why it was picked, two lines under a top pick. */

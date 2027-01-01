@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail: the comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). Round 140 retired 545 switches that only the fork's own files used: a name in a comment without a switch is one of those. History: git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 471 switches, 0 off. Check: `git diff --stat 1.2.0-beta.11 HEAD`.
+Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 470 switches, 0 off. Check: `git diff --stat 1.2.0-beta.11 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, beside official. Branding: CI (`.github/workflows/nuvio-c.yml`).
@@ -101,7 +101,7 @@ Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Cale
 - New every day: tomorrow's whole page is made today, and one still being made shows its rows as they come (`CONCIERGE_READY_119`); four rows with a subject (`core/nuvioc/NuvioCConciergeRows119.kt`).
 - On this day, Watch it again, From the people behind; quiet and famous titles mixed, two of a film series at most (`core/nuvioc/NuvioCConciergeRows124.kt`).
 - Recent taste counts a little more, anime only for who watches it, one wildcard a day a side; what was in front of you rests 30 days, longer each time; two links in a reason (`CONCIERGE_PICKS_140`, `core/nuvioc/NuvioCConcierge140.kt`).
-- Top picks in a larger row of their own, four ways in as pictures, up to four "Because" rows, Blind spots, What your best scores share, titles to rate last (`CONCIERGE_PAGE_140`). Home bar: kind over the logo, Left / Right move between picks (`CONCIERGE_BAR_140`).
+- Top picks in a larger row of their own, four ways in as pictures, up to four "Because" rows, Blind spots, What your best scores share, titles to rate last (`CONCIERGE_PAGE_140`). Home bar: Left / Right move between picks (`CONCIERGE_BAR_140`).
 - Quality floor, no TV movies or films under 40 minutes, a second rating for little-known titles. Every profile draws its own.
 - Learns from Insights and ratings, history alone, or five picks on a first visit. Settings > Layout > Concierge, synced per profile.
 
