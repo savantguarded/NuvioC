@@ -1193,6 +1193,7 @@ internal fun nuvioCAutoTypes113(set: Set<com.nuvio.tv.data.local.AutoSkipSegment
 /** [fork] round 113: Auto skip intro on or off until the player closes; the next episodes keep it. Nothing is saved. */
 internal fun PlayerRuntimeController.nuvioCSetAutoIntro113(on: Boolean) {
     nuvioCAutoIntro113.value = on
+    if (com.nuvio.tv.NuvioCFeatures.AUTO_SKIP_SURE_138 && on) { autoSkippedIntervalKeys.clear(); nuvioCSkipTry138 = null } // [fork] round 138: switched on inside an intro it was shown for already
     if (com.nuvio.tv.NuvioCFeatures.AUTO_SKIP_KEPT_120) com.nuvio.tv.data.nuvioc.NuvioCQueue.setIntro(context, nuvioCTitleIds120(), on) // [fork] round 120: kept with the title
     autoSkipSegmentTypes = nuvioCAutoTypes113(autoSkipSegmentTypes, on)
     if (on && !skipIntroEnabled) {

@@ -1793,6 +1793,7 @@ internal fun PlayerRuntimeController.switchToEpisodeStream(
     _uiState.update {
         it.clearFrameRateDetection().copy(
             isBuffering = true,
+            showLoadingOverlay = if (com.nuvio.tv.NuvioCFeatures.NEXT_ONE_PAGE_138) it.loadingOverlayEnabled else it.showLoadingOverlay, // [fork] round 138: in the same frame the last page goes
             error = null,
             currentSeason = currentSeason,
             currentEpisode = currentEpisode,
@@ -1828,7 +1829,7 @@ internal fun PlayerRuntimeController.switchToEpisodeStream(
             isNextEpisodeMetadataResolved = false,
         )
     }
-    if (!isAutoPlay) showStreamSourceIndicator(stream)
+    if (!isAutoPlay && !(com.nuvio.tv.NuvioCFeatures.NEXT_ONE_PAGE_138 && forcedTargetVideo != null)) showStreamSourceIndicator(stream) // [fork] round 138: not for Next
     recomputeNextEpisode(resetVisibility = true)
 
     updateEpisodeDescription()

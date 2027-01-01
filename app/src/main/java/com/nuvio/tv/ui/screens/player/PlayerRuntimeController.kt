@@ -623,6 +623,8 @@ class PlayerRuntimeController(
     internal var skipIntroFetchedKey: String? = null
     internal val autoSkippedIntervalKeys: MutableSet<String> = mutableSetOf()
     internal var lastActiveSkipType: String? = null
+    internal var nuvioCSkipTry138: NuvioCSkipTry138? = null // [fork] round 138 AUTO_SKIP_SURE_138: a jump under way
+    internal val nuvioCSkipped138 = kotlinx.coroutines.flow.MutableStateFlow<NuvioCSkipped138?>(null) // [fork] round 138 SKIPPED_NOTE_138
     internal var autoSubtitleSelected: Boolean = false
     internal var nuvioCAutoInternalUrl: String? = null // [fork] round 105 SUB_SOURCE_105: the stream whose built-in subtitle was picked by itself
     @Volatile internal var nuvioCFileDim131 = 1f // [fork] round 131 HDR_FILE_COLORS_131: what a subtitle file's own colours are drawn at

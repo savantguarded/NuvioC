@@ -1741,6 +1741,19 @@ fun PlayerScreen(
                 .nuvioCHdrDim(nuvioCHdr, overflow = 16.dp) // [fork] room for the focus zoom (no clipped edges)
                 .nuvioCSkipFocusTracker(nuvioCSkipFocus) // [fork]
         )
+        NuvioCSkippedNote138( // [fork] round 138: only after an automatic skip
+            controller = viewModel.controller,
+            allowed = uiState.activeSkipInterval == null && !uiState.showPauseOverlay && !uiState.showLoadingOverlay && uiState.error == null && !nuvioCSideOpen120 &&
+                !uiState.showSubtitleOverlay && !uiState.showAudioOverlay && !uiState.showMoreDialog && !uiState.showEpisodesPanel && !uiState.showSourcesPanel &&
+                !uiState.showChaptersPanel && !uiState.showPartyPanel && !uiState.showSubtitleDelayOverlay && !uiState.showSubtitleStylePanel && !nuvioCCast.open,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = NuvioTheme.spacing.xxl)
+                .offset { IntOffset(0, -skipButtonBottomPaddingState.value.roundToPx()) }
+                .zIndex(2.1f)
+                .then(playerControlsDim)
+                .nuvioCHdrDim(nuvioCHdr)
+        )
         NuvioCSkipFocusEffect( // [fork] focus back to the player when the focused skip button hides
             state = nuvioCSkipFocus,
             skipVisible = skipButtonActuallyVisible,

@@ -142,10 +142,10 @@ Paths are under `src/` unless they start with `app/`.
 | Subtitle sync | `player/autosync/`, `player/audiosync/`, `NuvioCSyncPanelB7.kt`, `NuvioCSyncMemory.kt`, `NuvioCSync138.kt`, `PlayerRuntimeControllerAutomaticSubtitleSync.kt` |
 | Audio, passthrough, night mode | `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`, `AudioSelectionOverlay.kt` |
 | HDR / Dolby Vision dim | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
-| Next episode ready early, its loading page | `player/NuvioCNextUp76.kt`, `player/NuvioCNext121.kt`, hooks in `PlayerRuntimeControllerStreams.kt` |
+| Next episode ready early, its loading page, frame rates | `player/NuvioCNextUp76.kt`, `player/NuvioCNext121.kt`, `player/NuvioCRate138.kt`, hooks in `PlayerRuntimeControllerStreams.kt` |
 | First seconds: retry, skipped source, calm start | `ui/screens/player/NuvioCStart116.kt`, rules `core/nuvioc/NuvioCRound116Rules.kt` |
 | Queue in the player | panel `ui/screens/player/NuvioCQueuePanel120.kt`, tabs' sources `NuvioCQueueViewModel120.kt`, end of the film and the card `NuvioCQueueEnd120.kt`, kept per title and synced `data/nuvioc/NuvioCQueue.kt`, rules `core/nuvioc/NuvioCQueueRules.kt` (`NuvioCShelf`: one per title, found under any of its ids) |
-| Skip times, auto skip | `data/repository/SkipIntroRepository.kt`, `data/nuvioc/NuvioCSkipSources113.kt`, `ui/screens/player/NuvioCSkip120.kt` |
+| Skip times, auto skip | `data/repository/SkipIntroRepository.kt`, `data/nuvioc/NuvioCSkipSources113.kt`, settings `NuvioCSkipSourcesSettings113.kt`, `ui/screens/player/NuvioCSkip120.kt`, auto skip and its note `NuvioCAutoSkip138.kt` |
 | Seek thumbnails | drawing `ui/screens/player/NuvioCSeekThumbs115.kt`, keys while looking `NuvioCSeekLook117.kt`, worker `core/nuvioc/NuvioCSeekThumbs.kt`, kept on the TV `core/nuvioc/NuvioCSeekStore130.kt`, rules `core/nuvioc/NuvioCSeekThumbRules.kt`, `NuvioCRound130Rules.kt`, engine `native/seekthumbs/`; from Seekr `core/nuvioc/NuvioCSeekr136.kt`, rules `NuvioCRound136Rules.kt` |
 | Playback start, sources | `PlayerRuntimeControllerStreams.kt`, `…Initialization.kt`, `StreamSourcesSidePanel.kt`, `ui/screens/stream/` |
 | Stream info, HUD, message spot | `player/NuvioCStreamInfo121.kt` (panel), `NuvioCStatsPanel.kt` (numbers), `NuvioCPlayerInfo.kt`, `NuvioCMessageSpot.kt` |
@@ -186,7 +186,6 @@ Paths are under `src/` unless they start with `app/`.
 | Details data that arrives late | add it to `ui/screens/detail/NuvioCLate119.kt` and read it inside the row, never as a parameter of `MetaDetailsContent` |
 | Boxes that hold a place | `ui/components/NuvioCWaitBox119.kt` (one light per `NuvioCWaitGroup119`) |
 | Details rows that arrive late | `core/nuvioc/NuvioCStill112.kt` (when they may load and draw), `ui/screens/detail/NuvioCLateRow112.kt` |
-| Skip times | `data/repository/SkipIntroRepository.kt`, `data/nuvioc/NuvioCSkipSources113.kt`, settings `NuvioCSkipSourcesSettings113.kt` |
 | Short messages | `ui/components/NuvioCMessage112.kt` (use it, not `Toast.makeText`) |
 | Profile screen, weather | `ui/screens/profile/NuvioCProfile*.kt`, `ui/components/NuvioCProfileBg.kt`, `core/nuvioc/NuvioCWeather90.kt`, `NuvioCZoneSuggest90.kt` |
 | Start-up, splash | `MainActivity.kt`, `core/nuvioc/NuvioCStartup*.kt`, `ui/components/StartupSplashScreen.kt`, `NuvioCOpening.kt`, `core/NuvioCPerf.kt` |

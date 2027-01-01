@@ -117,7 +117,7 @@ object NuvioCQueue {
         Q.find(queues(context), setOf(id))?.takeIf { it.live }?.let {
             keepQueues(context, Q.put(queues(context), it.copy(at = now, items = emptyList())))
         }
-        I.find(intros(context), setOf(id))?.takeIf { it.live }?.let { keepIntros(context, I.put(intros(context), it.copy(at = now, on = null))) }
+        if (!NuvioCFeatures.AUTO_SKIP_SURE_138) I.find(intros(context), setOf(id))?.takeIf { it.live }?.let { keepIntros(context, I.put(intros(context), it.copy(at = now, on = null))) }
     }
 
     // ---- the profile's synced settings ----

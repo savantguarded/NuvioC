@@ -102,7 +102,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
                 SettingsActionRow("Copy setup to another TV", "From your phone, on the same Wi-Fi.", onClick = { open = "copy" })
             }
         }
-        SettingsGroupCard(title = "Watching", subtitle = "This profile only, except DNS.") {
+        SettingsGroupCard(title = "Watching", subtitle = "This profile only, except DNS") {
             SettingsActionRow("Open on", "What Live TV shows first.", if (config.openGuide) "Guide" else if (config.openSports) "Sports" else "Channels", onClick = { open = "first" })
             SettingsToggleRow("Start with the last channel", "Plays it full screen when you open Live TV.", config.startLast, onToggle = { NuvioCLivePrefs.flag(context, "last", !config.startLast) })
             SettingsActionRow("Preferred quality", "Which version of a channel plays first.", quality(config.prefer), onClick = { open = "quality" })
@@ -111,7 +111,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             SettingsToggleRow("Match frame rate", "Smoother sport on TVs that can switch. The screen goes black for a moment when a channel starts.", config.matchRate, onToggle = { NuvioCLivePrefs.flag(context, "rate", !config.matchRate) })
             SettingsActionRow("DNS", "Live TV only. Try another if channels do not open.", remember(small) { dns(NuvioCLivePrefs.dns(context)) }, onClick = { open = "dns" })
         }
-        SettingsGroupCard(title = "Sports", subtitle = "This profile only.") {
+        SettingsGroupCard(title = "Sports", subtitle = "This profile only") {
             SettingsActionRow("Leagues", "Which games the Sports page shows.", config.leagues.size.toString(), onClick = { open = "leagues" })
             SettingsActionRow("Teams", "They come first on the Sports page.", config.teams.size.toString(), onClick = { open = "teams" })
             SettingsToggleRow("Hide scores", "Scores stay hidden on the Sports page.", config.hideScores, onToggle = { NuvioCLivePrefs.flag(context, "scores", !config.hideScores) })
@@ -139,7 +139,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             LaunchedEffect(Unit) { names = repo.byKeys(config.hidden.toList()).map { SettingsPickerOption(it.key, it.name, it.group) } }
             names?.let { list -> SettingsMultiChoiceDialog("Hidden channels", list, list.map { it.value }, { NuvioCLivePrefs.list(context, "hidden", it); saved("Hidden channels saved") }, close, "Untick a channel to bring it back.") }
         }
-        "copy" -> NuvioDialog(onDismiss = close, title = "Copy setup to another TV", subtitle = "Keep this open until your phone says it is done.", width = 420.dp) {
+        "copy" -> NuvioDialog(onDismiss = close, title = "Copy setup to another TV", subtitle = "Keep this open until your phone says it is done", width = 420.dp) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LivePhoneCode(providers, "Scan this with your phone", "Then type in the address shown on the other TV when you add a provider there.") {} }
             Done(close)
         }

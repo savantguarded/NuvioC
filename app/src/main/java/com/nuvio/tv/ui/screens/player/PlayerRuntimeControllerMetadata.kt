@@ -480,6 +480,7 @@ internal fun PlayerRuntimeController.showStreamSourceIndicator(stream: Stream) {
 }
 
 internal fun PlayerRuntimeController.updateActiveSkipInterval(positionMs: Long) {
+    nuvioCSkipArrived138(positionMs) // [fork] round 138
     if (skipIntervals.isEmpty()) {
         if (_uiState.value.activeSkipInterval != null) {
             _uiState.update { it.copy(activeSkipInterval = null, skipIntervalDismissed = false) }
@@ -496,6 +497,7 @@ internal fun PlayerRuntimeController.updateActiveSkipInterval(positionMs: Long) 
     val currentActive = _uiState.value.activeSkipInterval
 
     if (active != null) {
+        if (nuvioCAutoSkip138(active)) return // [fork] round 138 AUTO_SKIP_SURE_138: skipped by itself, no button
         val targetsPostCredits = active.followingPostCreditsScene(skipIntervals, currentPlaybackDurationMs()) != null
         if (currentActive != active || targetsPostCredits != _uiState.value.activeSkipTargetsPostCredits) {
             val keepDismissed = currentActive != null &&
@@ -510,7 +512,7 @@ internal fun PlayerRuntimeController.updateActiveSkipInterval(positionMs: Long) 
         val segmentType = AutoSkipSegmentType.fromSkipIntervalType(active.type)
         val activeKey = active.autoSkipKey()
         if (
-            segmentType != null &&
+            !com.nuvio.tv.NuvioCFeatures.AUTO_SKIP_SURE_138 && segmentType != null &&
             segmentType in autoSkipSegmentTypes &&
             activeKey !in autoSkippedIntervalKeys &&
             !isPartyControlLocked
@@ -540,7 +542,7 @@ internal fun PlayerRuntimeController.updateActiveSkipInterval(positionMs: Long) 
     }
 }
 
-private fun SkipInterval.autoSkipKey(): String =
+internal fun SkipInterval.autoSkipKey(): String =
     "$provider:$type:$startTime:$endTime"
 
 internal fun PlayerRuntimeController.tryShowParentalGuide() {

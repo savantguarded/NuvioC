@@ -2,23 +2,23 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2027-01-01. Round 137 is the newest BUILD; subtitle sync of round 138 is pushed, NOT built or compiled yet (owner starts the release). The full suite has 12 failures in official's own tests; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2027-01-01. Round 138 is the newest build. The full suite has 12 failures in official's own tests; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Round 138, subtitle sync (project doc `subtitle-sync-speed-plan`; 4 switches ending in `_138`, tests `NuvioCSync138Test.kt`, `NuvioCSyncRetry138Test.kt`). The rest (`round138-plan`) is a proposal.
-- Round 137 (switches ending in `_137`, tests `NuvioCRound137Test.kt`). Seekr's logo in Integrations is cut from the owner's picture. Line between Featured and the rows: it was the upper edge of the rows page, whose picture rose with it; it stands still now. Normal fades as one picture too. Continue Watching left scrolled after playback: cause not found by reading, `CW_FIRST_137` corrects the row whatever the cause.
-- Round 136 (`SEEKR_136`, project doc `seek-pictures-ahead-plan`): seek pictures from Seekr, own key under Integrations, per profile. Used within 2 s of the film's length; where the TV can make none, up to 10 s. Its library `tv.seekr:seekr-core` does the lookup on purpose: it signs requests. Not yet tried with a real key. Limit: nothing made while a film plays, playback never slowed.
-- Round 134: the owner did not like the Settings and pop-up overhaul of rounds 131 to 133. Settings files, wording and reorder lists are those of commit `5b50bf4`, the code of the overhaul is gone (in git before this round). Don't bring it back unasked. Kept on purpose: the Background mode row, Diagnostics without our lines, Sign Out not growing, player windows (`PLAYER_WINDOWS_132`).
-- Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): switches ending in `_133`, tests `NuvioCRound133Test.kt`. Owner disliked the Sports page of its own: off behind `LIVE_TABS_133`. Owner's rule: Diagnostics shows official's lines only, add none. Darts comes from TheSportsDB's free key: the day's session, no time or scores.
-- Round 131: beta.11 merged. Official's Background Mode and sidebar glass are in, defaults keep our look. The library mark looks at every connected list on the details page only.
+- Round 138 (project docs `round138-plan`, `subtitle-sync-speed-plan`): 14 switches ending in `_138`, tests `NuvioCRound138Test.kt`, `NuvioCSync138Test.kt`, `NuvioCSyncRetry138Test.kt`. Owner: auto skip failed while the Skip Intro button showed; which fault he met is not proven. The player's switch is per show on purpose, Settings is for all shows. Loading the film WHILE the frame rate is read was left for later: needs timings from the TV.
+- Round 137 (switches ending in `_137`, tests `NuvioCRound137Test.kt`). Continue Watching left scrolled after playback: cause not found by reading, `CW_FIRST_137` corrects the row whatever the cause.
+- Round 136 (`SEEKR_136`, project doc `seek-pictures-ahead-plan`): seek pictures from Seekr, own key under Integrations, per profile. Used within 2 s of the film's length; where the TV can make none, up to 10 s. Not yet tried with a real key. Limit: nothing made while a film plays, playback never slowed.
+- Round 134: the owner did not like the Settings and pop-up overhaul of rounds 131 to 133. Settings files, wording and reorder lists are those of commit `5b50bf4`, the code of the overhaul is gone (in git before this round). Don't bring it back unasked.
+- Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): switches ending in `_133`, tests `NuvioCRound133Test.kt`. Owner disliked the Sports page of its own: off behind `LIVE_TABS_133`. Owner's rule: Diagnostics shows official's lines only, add none.
+- Round 131: beta.11 merged. The library mark looks at every connected list on the details page only.
 - Rounds 129 to 132: `_129`, `_131`, `_132`. Live TV's decoder is kept over a stall (`setForegroundMode`). NEVER copy the video picture (PixelCopy): it froze this TV in round 82.
-- Round 128 (canvas "Nuvio C: Round 128"): 6 switches ending in `_128`, tests `NuvioCRound128Test.kt`. Owner's rule for the queue, new: playing something else never clears it; every title keeps its own (ten at most), synced under `queues_128` / `auto_intros_128` (the old single copies are still read). A title is found under any of its ids, IMDb and TMDB looked up once in the player: that a changed id lost queues after a restart is reasoned, not seen. Carousel: only the synopsis comes from the add-on; logo, pictures, facts and context line as before.
+- Round 128 (canvas "Nuvio C: Round 128"): 6 switches ending in `_128`, tests `NuvioCRound128Test.kt`. Owner's rule for the queue, new: playing something else never clears it; every title keeps its own (ten at most), synced under `queues_128` / `auto_intros_128` (the old single copies are still read). A title is found under any of its ids, IMDb and TMDB looked up once in the player: that a changed id lost queues after a restart is reasoned, not seen.
 - Round 125 (canvas "Nuvio C: Round 125"): 15 switches ending in `_125`, tests `NuvioCRound125Test.kt`. The thicker " · " has no switch: it is drawn in the font files (`res/font`), so a font added or updated later needs it again. IntroHater passes on other sources' times too: only `community` rows count, or a source would agree with itself.
 - Keep `NOTICE.md` (credits the licences need).
 - Poster ring 3 wide (`POSTER_RING_134`); a dark line inside it was tried and disliked.
 - Largest screen function 9,493 of Android's 10,000 (details package): new code there goes in its own part.
 - Round 116, causes NOT PROVEN: the skipped first source, the pause after a few seconds.
-- Branch `nuvio-c` = official `1.2.0-beta.11` (merged 2026-12-29) + every fork round through 137, and 138's subtitle sync.
+- Branch `nuvio-c` = official `1.2.0-beta.11` (merged 2026-12-29) + every fork round through 138.
 - Older rounds: switches end in the round's number, each with what it does in `NuvioCFeatures.kt`; rules and tests `NuvioCRound<number>*`.
 - Prism is called Modern on screen; official's Modern sidebar code stays, unreachable.
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Rerun.
@@ -31,6 +31,11 @@ Updated: 2027-01-01. Round 137 is the newest BUILD; subtitle sync of round 138 i
 - Search lacks upstream's in-memory MDBList ratings shortcut.
 
 ## Still to check on the TV (round 138)
+- Opening: black, profiles fade in, nothing flashes; logo after the pick. One profile without a PIN: logo while Home loads.
+- Auto skip On for a show, close, resume, next episode: skips each time, note for 2.5 s, no button; Off stays Off. Also recap, a party, mpv.
+- Next: one page to the picture, no flash, Back while it searches. Second play of a file with frame rate matching: quicker.
+- Open episode reviews (menu, and from the ratings graph): highlight on Episode, then the first review. Seekr, TVDB: Back lands on their row.
+- Emoji in HDR dimmed, with and without styled subtitles.
 - Default source Add-on, 4K file: built-in lines (text, picture) show until the add-on one takes over, never both. No early pause, else `SYNC_SOON_138` off. Next episode: synced soon after the picture.
 
 ## Still to check on the TV (round 137)

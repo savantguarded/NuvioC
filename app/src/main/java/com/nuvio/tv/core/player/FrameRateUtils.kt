@@ -867,6 +867,14 @@ object FrameRateUtils {
             // run on a warmed origin/connection instead of racing the preflight budget.
             warmHttpOriginForAfrProbe(targetUrl, headers, isCancelled)
 
+            // [fork] round 138 RATE_SMALL_HEAD_138: an MKV names its rate near the beginning
+            if (com.nuvio.tv.NuvioCFeatures.RATE_SMALL_HEAD_138 && isMkvSource(targetUrl, mimeType, filename)) {
+                val small = fetchHttpRangeToFile(targetUrl, headers, "bytes=0-1048575", 1_048_576L, tempFile, fileOffset = 0L, isCancelled = isCancelled)
+                if (isCancelled()) return null
+                if (small.success) nuvioCRateFromHead138(context, tempFile)?.let { return it }
+                java.io.RandomAccessFile(tempFile, "rw").use { it.setLength(0L) }
+            }
+
             // Pass 1: Head Range Probe (first 4 MB - bytes=0-4194303)
             val headMaxBytes = 4_194_304L + 65_536L
             val headResult = fetchHttpRangeToFile(
@@ -1008,6 +1016,17 @@ object FrameRateUtils {
         }
         return null
     }
+
+    /** [fork] round 138: the rate from the first megabyte of an MKV, only when its tracks are whole there and say so themselves. */
+    private fun nuvioCRateFromHead138(context: Context, file: java.io.File): FrameRateDetection? = runCatching {
+        val layout = MatroskaAfrProbe.analyzeHead(file)?.takeIf { it.tracksCompleteInPrefix } ?: return@runCatching null
+        val head = file.readBytes()
+        val kept = MatroskaAfrProbe.truncateToSafePrefix(file, layout) ?: return@runCatching null
+        if (!layout.clusterInPrefix && MatroskaAfrProbe.appendStubClusterForHeadProbe(file = file, layout = layout, contentEnd = kept) == null) return@runCatching null
+        detectFrameRateFromLocalFile(context = context, file = file, allowTimestampSampling = false)
+            ?.takeIf { com.nuvio.tv.core.nuvioc.NuvioCRound138Rules.declares(head, it.raw) }
+            ?.also { Log.d(TAG, "AFR: rate from the first megabyte, FPS=${it.snapped}") }
+    }.getOrNull()
 
     /**
      * MKV OkHttp path:

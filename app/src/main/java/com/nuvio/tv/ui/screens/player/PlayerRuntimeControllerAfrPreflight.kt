@@ -81,6 +81,8 @@ internal suspend fun PlayerRuntimeController.runAfrPreflightIfEnabled(
 
     try {
         val cached = FrameRateUtils.getCachedFrameRate(url, headers, filename)
+            ?: nuvioCKnownRate138(url, filename, currentVideoSize)?.also { FrameRateUtils.cacheFrameRate(url, headers, it, filename) } // [fork] round 138
+        if (isStale()) return
         if (cached != null) {
             Log.d(PlayerRuntimeController.TAG, "AFR preflight: cache hit! Using cached FPS=${cached.snapped}")
             _uiState.update {
@@ -220,6 +222,7 @@ internal suspend fun PlayerRuntimeController.runAfrPreflightIfEnabled(
 
         FrameRateUtils.cacheFrameRate(url, headers, detection, currentFilename)
         if (isStale()) return
+        nuvioCKeepRate138(url, filename, currentVideoSize, detection) // [fork] round 138
 
         _uiState.update {
             it.copy(

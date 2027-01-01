@@ -5,8 +5,20 @@ Official writes "addon" and "series". Editing its strings.xml would clash on eve
 "full" build's own file, which wins over the main one. Run after an upstream merge: python3 scripts/nuvio-c-wording.py
 With --check it only says whether the file is up to date (exit 1 when not).
 """
+import glob
 import re
 import sys
+
+# Round 138: in Settings a description of one sentence has no full stop; two or more sentences keep theirs.
+PAGES = ["settings", "addon", "plugin"]
+DESCRIPTION = re.compile(r"_(sub|subtitle|desc|description|hint|summary)(_|$)")
+MORE = re.compile(r"[.!?](\s|\\n)")
+
+
+def one_sentence(t):
+    t = t.rstrip()
+    return t.endswith(".") and not t.endswith("..") and not MORE.search(t[:-1])
+
 
 SRC = "app/src/main/res/values/strings.xml"
 OUT = "app/src/full/res/values/nuvio_c_wording.xml"
@@ -21,6 +33,8 @@ PHRASES = {
 }
 
 text = open(SRC, encoding="utf-8").read()
+code = "".join(open(f, encoding="utf-8").read() for p in PAGES for f in sorted(glob.glob(f"app/src/main/java/com/nuvio/tv/ui/screens/{p}/*.kt")))
+in_settings = set(re.findall(r"R\.string\.(\w+)", code))
 rows = []
 for name, attrs, value in re.findall(r'<string name="([^"]+)"([^>]*)>(.*?)</string>', text, re.S):
     if "translatable" in attrs:
@@ -29,6 +43,8 @@ for name, attrs, value in re.findall(r'<string name="([^"]+)"([^>]*)>(.*?)</stri
     if name in PHRASES:
         new = new.replace(*PHRASES[name])
     new = re.sub(r"\b([Aa])ddon(s?)\b(?![/_]|\.\w)", r"\1dd-on\2", new)
+    if name in in_settings and DESCRIPTION.search(name) and one_sentence(new):
+        new = new.rstrip()[:-1]
     if new != value:
         rows.append(f'    <string name="{name}"{attrs}>{new}</string>')
 out = ('<?xml version="1.0" encoding="utf-8"?>\n<!-- Nuvio C: written by scripts/nuvio-c-wording.py, don\'t edit by hand -->\n'

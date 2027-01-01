@@ -131,6 +131,10 @@ private fun PlayerRuntimeController.lookUpNames128(w: Watch) {
         synchronized(otherNames) { otherNames[this@lookUpNames128] = id to found }
         NuvioCQueue.learn(context, nuvioCTitleIds120())
         nuvioCLoadIntro120()
+        if (NuvioCFeatures.AUTO_SKIP_SURE_138 && playerSettingsInitialized && !skipIntroEnabled && nuvioCAutoIntro113.value == true) { // round 138: found late, so the times were never asked for
+            skipIntroEnabled = true
+            fetchSkipIntervals(contentId, currentSeason, currentEpisode)
+        }
     }
 }
 

@@ -217,6 +217,7 @@ internal fun PlayerRuntimeController.skipInterval(interval: SkipInterval): Boole
     val seekMs = if (targetTime == Double.MAX_VALUE) {
         duration
     } else {
+        if (com.nuvio.tv.NuvioCFeatures.AUTO_SKIP_SURE_138) com.nuvio.tv.core.nuvioc.NuvioCRound138Rules.landing(targetTime) else // [fork] round 138
         (targetTime * 1000).toLong()
     }
     val seekParameters = if (postCredits != null || interval.type == "movie-credits") {

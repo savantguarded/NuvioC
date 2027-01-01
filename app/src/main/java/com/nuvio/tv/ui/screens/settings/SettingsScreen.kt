@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens.settings
 
+import com.nuvio.tv.ui.screens.detail.requestFocusAfterFrames as nuvioCFocusAfterFrames // [fork] round 138
 import com.nuvio.tv.ui.util.nuvioCListGate
 
 import com.nuvio.tv.ui.util.isRtlLayout
@@ -1123,6 +1124,7 @@ private fun IntegrationSettingsContent(
     }
     val nuvioCTvdbFocusRequester = remember { FocusRequester() } // [fork] round 37 api_keys
     val nuvioCSeekrFocusRequester = remember { FocusRequester() } // [fork] round 136
+    val integrationHubState = rememberLazyListState() // [fork] round 138: up here it keeps its place while a page is open
     val hubEntryFocusRequester = when (hubReturnSection) {
         IntegrationSettingsSection.Hub ->
             initialFocusRequester ?: hubFocusRequester
@@ -1150,6 +1152,13 @@ private fun IntegrationSettingsContent(
             IntegrationSettingsSection.Tvdb -> nuvioCTvdbFocusRequester
             IntegrationSettingsSection.Seekr -> nuvioCSeekrFocusRequester // [fork] round 136
             }
+        if (com.nuvio.tv.NuvioCFeatures.INTEGRATIONS_BACK_138 && selectedSection == IntegrationSettingsSection.Hub) { // [fork] round 138: a row further down isn't placed yet
+            if (!requester.nuvioCFocusAfterFrames() && hubReturnSection != IntegrationSettingsSection.Hub) {
+                integrationHubState.scrollToItem((integrationHubState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+                requester.nuvioCFocusAfterFrames()
+            }
+            return@LaunchedEffect
+        }
         runCatching { requester.requestFocus() }
     }
 
@@ -1169,7 +1178,6 @@ private fun IntegrationSettingsContent(
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
-                    val integrationHubState = rememberLazyListState()
                     Box(modifier = Modifier.fillMaxSize()) {
                         LazyColumn(
                             state = integrationHubState,

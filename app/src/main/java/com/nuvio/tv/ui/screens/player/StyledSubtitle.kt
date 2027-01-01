@@ -153,6 +153,9 @@ internal fun StyledSubtitleText(
         } else {
             layout
         }
+        // [fork] round 138 EMOJI_DIM_138: colour pictures take no text colour, so their places are dimmed after drawing (not over a background box, which is dimmed already)
+        val dim138 = style.fileColorBrightness
+        val emoji138 = if (com.nuvio.tv.NuvioCFeatures.EMOJI_DIM_138 && dim138 < 1f && Color(style.backgroundColor).alpha == 0f) com.nuvio.tv.core.nuvioc.NuvioCRound138Rules.emoji(text.text) else emptyList()
         val lineLeft = (0 until layout.lineCount).minOfOrNull { layout.getLineLeft(it) } ?: 0f
         val lineRight = (0 until layout.lineCount).maxOfOrNull { layout.getLineRight(it) } ?: 0f
         val lineWidth = (0 until layout.lineCount).maxOfOrNull { layout.getLineRight(it) - layout.getLineLeft(it) } ?: 0f
@@ -209,6 +212,10 @@ internal fun StyledSubtitleText(
                     Shadow.None
                 }
             )
+            emoji138.forEach { r -> // [fork] round 138
+                val place = androidx.compose.ui.graphics.Path().apply { addPath(layout.getPathForRange(r.first, r.last + 1), origin) }
+                drawPath(place, Color(dim138, dim138, dim138, 1f), blendMode = androidx.compose.ui.graphics.BlendMode.Modulate)
+            }
         }
     }
 }

@@ -2284,4 +2284,26 @@ object NuvioCFeatures {
     const val SYNC_RETRY_138 = true
     /** The next episode's subtitle index is read ahead, with the link that is already readied (NEXT_EARLY_76), while this episode has plenty loaded. */
     const val SYNC_NEXT_138 = true
+
+    // ---- round 138: the rest (project doc round138-plan) ----
+    /** Opening the app: plain black, then the profile screen fades in; no Android icon, no launch animation. The logo comes after a profile is picked. */
+    const val STARTUP_PLAIN_138 = true
+    /** Auto skip: decided from the very value the player's button shows, tried again when the jump didn't take, ended just past the part. A choice stays with the show (100 shows) until it is changed. */
+    const val AUTO_SKIP_SURE_138 = true
+    /** "Intro skipped" for 2.5 s where the Skip Intro button sits, only after an automatic skip. Nothing is composed otherwise. */
+    const val SKIPPED_NOTE_138 = true
+    /** Next: one loading page from the press to the picture; the new episode's page is up in the same frame and no Source label shows. */
+    const val NEXT_ONE_PAGE_138 = true
+    /** HDR dim reaches emoji in subtitles (ExoPlayer and styled subtitles). */
+    const val EMOJI_DIM_138 = true
+    /** Frame rate matching: known rates are kept on the TV, and the next episode's is read ahead. */
+    const val RATE_KEPT_138 = true
+    /** Frame rate matching, MKV: the first megabyte is read first, the usual four only when the rate doesn't stand there. */
+    const val RATE_SMALL_HEAD_138 = true
+    /** Open episode reviews: the highlight goes to the reviews, and onto the first one once they are in. */
+    const val REVIEWS_FOCUS_138 = true
+    /** Integrations: Back from a page returns to its row, also one further down the list. */
+    const val INTEGRATIONS_BACK_138 = true
+    /** Explore result: Shuffle again stands first and has the highlight. */
+    const val EXPLORE_AGAIN_FIRST_138 = true
 }

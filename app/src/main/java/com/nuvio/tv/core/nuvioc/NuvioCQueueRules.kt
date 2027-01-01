@@ -35,7 +35,7 @@ data class NuvioCIntroSaved(override val owner: String, override val at: Long, v
 }
 
 /** [fork] round 128 QUEUE_KEPT_128: one of these for every title, side by side. Pure, tests in NuvioCRound128Test. */
-class NuvioCShelf<T : NuvioCKept>(private val named: (T, Set<String>) -> T, private val write: (T) -> String, private val read: (String) -> T?) {
+class NuvioCShelf<T : NuvioCKept>(private val named: (T, Set<String>) -> T, private val write: (T) -> String, private val read: (String) -> T?, private val titles: Int = TITLES) {
     fun find(all: List<T>, ids: Set<String>): T? = all.filter { k -> k.ids.any { it in ids } }.maxByOrNull { it.at }
 
     /** [one] in place of what the same title had; every id either of them knew stays known. */
@@ -51,7 +51,7 @@ class NuvioCShelf<T : NuvioCKept>(private val named: (T, Set<String>) -> T, priv
 
     private fun trim(all: List<T>): List<T> {
         val (live, gone) = all.sortedWith(compareByDescending<T> { it.at }.thenBy { it.owner }).partition { it.live }
-        return live.take(TITLES) + gone.take(CLEARED)
+        return live.take(titles) + gone.take(CLEARED)
     }
 
     fun encode(all: List<T>): String = all.joinToString(BLOCK) { write(it) }
@@ -60,6 +60,8 @@ class NuvioCShelf<T : NuvioCKept>(private val named: (T, Set<String>) -> T, priv
     companion object {
         /** Titles that can have one at a time; the one changed longest ago gives way. */
         const val TITLES = 10
+        /** Round 138: Auto skip intro is a few letters per show, so many more stay. */
+        const val INTROS = 100
         private const val CLEARED = 20
         internal const val BLOCK = "\u001E"
     }
@@ -75,7 +77,7 @@ object NuvioCQueueRules {
     private fun names(part: String?) = part?.split(' ')?.filter { it.isNotEmpty() }?.toSet().orEmpty()
 
     val queues = NuvioCShelf<NuvioCQueueSaved>({ q, n -> q.copy(names = n) }, { encode(it) }, { decode(it) })
-    val intros = NuvioCShelf<NuvioCIntroSaved>({ i, n -> i.copy(names = n) }, { encodeIntro(it) }, { decodeIntro(it) })
+    val intros = NuvioCShelf<NuvioCIntroSaved>({ i, n -> i.copy(names = n) }, { encodeIntro(it) }, { decodeIntro(it) }, if (com.nuvio.tv.NuvioCFeatures.AUTO_SKIP_SURE_138) NuvioCShelf.INTROS else NuvioCShelf.TITLES)
 
     fun encode(q: NuvioCQueueSaved?): String = if (q == null) "" else
         (listOf((listOf("1", q.at.toString(), clean(q.owner)) + names(q.names)).joinToString(F)) +

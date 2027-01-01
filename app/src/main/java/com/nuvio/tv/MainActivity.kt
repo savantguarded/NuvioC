@@ -486,7 +486,9 @@ open class MainActivity : ComponentActivity() {
             intentFlags = intent?.flags ?: 0
         )
         val launchContentId = intent?.getStringExtra("contentId")?.takeIf { isFreshLaunch }
-        if (isFreshLaunch && launchContentId == null && animationRes != 0 &&
+        if (com.nuvio.tv.NuvioCFeatures.STARTUP_PLAIN_138) {
+            splashScreen.setOnExitAnimationListener { it.remove() } // [fork] round 138: black to black, no logo and no animation before the profiles
+        } else if (isFreshLaunch && launchContentId == null && animationRes != 0 &&
             intent?.action != Intent.ACTION_VIEW && intent?.data == null
         ) {
             launchAnimation = LaunchAnimationState(animationRes, iconRes)

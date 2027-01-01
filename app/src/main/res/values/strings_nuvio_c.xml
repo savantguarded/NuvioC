@@ -212,9 +212,9 @@
     <string name="nuvio_c_osd_crew">Crew</string>
     <string name="nuvio_c_osd_more">More</string>
     <string name="nuvio_c_osd_style">Player controls style</string>
-    <string name="nuvio_c_osd_style_sub">How the controls look while a title plays.</string>
-    <string name="nuvio_c_osd_style_nuvio_c_desc">Round buttons in one row, extras behind the More arrow.</string>
-    <string name="nuvio_c_osd_style_clean_desc">Subtitles and Audio left, playback in the middle, Sources and Details right, everything else behind the gear.</string>
+    <string name="nuvio_c_osd_style_sub">How the controls look while a title plays</string>
+    <string name="nuvio_c_osd_style_nuvio_c_desc">Round buttons in one row, extras behind the More arrow</string>
+    <string name="nuvio_c_osd_style_clean_desc">Subtitles and Audio left, playback in the middle, Sources and Details right, everything else behind the gear</string>
     <string name="nuvio_c_osd_style_nuvio_c">Default</string>
     <string name="nuvio_c_osd_style_clean">Modern</string>
     <string name="nuvio_c_more_playback">Playback</string>
@@ -472,9 +472,9 @@
     <string name="nuvio_c_trailer_idle_sub">With focus on Play and no button pressed. OK pauses, Left and Right seek, Back returns to the page.</string>
     <string name="nuvio_c_trailer_idle_off">Off</string>
     <string name="nuvio_c_trailer_idle_after">After %1$d seconds</string>
-    <string name="nuvio_c_sidebar_classic_desc">The original side menu.</string>
-    <string name="nuvio_c_sidebar_modern_desc">Glass menu with profile switching.</string>
-    <string name="nuvio_c_sidebar_fade_desc">A dark fade from the left, no box.</string>
+    <string name="nuvio_c_sidebar_classic_desc">The original side menu</string>
+    <string name="nuvio_c_sidebar_modern_desc">Glass menu with profile switching</string>
+    <string name="nuvio_c_sidebar_fade_desc">A dark fade from the left, no box</string>
 
     <!-- [fork] round 109 Concierge -->
     <string name="nuvio_c_concierge">Concierge</string>
@@ -559,9 +559,9 @@
     <string name="nuvio_c_find113_summary">%1$d seasons · %2$d episodes</string>
     <string name="nuvio_c_find113_watched">Watched</string>
     <string name="nuvio_c_skip113_title">Skip sources</string>
-    <string name="nuvio_c_skip113_sub">Where skip times come from, and who is asked first.</string>
+    <string name="nuvio_c_skip113_sub">Where skip times come from, and who is asked first</string>
     <string name="nuvio_c_skip113_major">Go with the majority</string>
-    <string name="nuvio_c_skip113_major_sub">When two sources agree on a time, use it, even if a higher one says something else.</string>
+    <string name="nuvio_c_skip113_major_sub">When two sources agree on a time, use it, even if a higher one says something else</string>
     <string name="nuvio_c_skip113_note">Chapters inside the file always come first. Then the highest source here that knows the episode.</string>
     <string name="nuvio_c_skip113_skipdb">Shows and films, no key needed</string>
     <string name="nuvio_c_skip113_theintrodb">Shows and films, no key needed</string>
@@ -630,4 +630,8 @@
     <string name="nuvio_c_sidebar124_always">Always shown</string>
     <string name="nuvio_c_sidebar124_move">Move %1$s</string>
     <string name="nuvio_c_sports132">Sports</string>
+    <string name="nuvio_c_skipped_intro">Intro skipped</string>
+    <string name="nuvio_c_skipped_recap">Recap skipped</string>
+    <string name="nuvio_c_skipped_ending">Ending skipped</string>
+    <string name="nuvio_c_skipped_credits">Credits skipped</string>
 </resources>

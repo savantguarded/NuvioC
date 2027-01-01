@@ -693,10 +693,11 @@ private fun ExploreStage(
                 if (NuvioCFeatures.EXPLORE_MATCHED_LINE) ExploreMatchedLine(ui.spunWith ?: ui.filters, ui.type, pick.title)
                 val nuvioCPill = com.nuvio.tv.ui.screens.detail.NuvioCHeroRow65.pillGap
                 Row(Modifier.padding(top = 6.dp).wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = Arrangement.spacedBy(nuvioCPill), verticalAlignment = Alignment.Top) {
+                    if (NuvioCFeatures.EXPLORE_AGAIN_FIRST_138) ExplorePill(stringResource(R.string.nuvio_c_shuffle_again), onClick = { if (landed) vm.shuffle() }, icon = painterResource(R.drawable.nuvio_c_ic_shuffle), sidePadding = 18.dp, dot = ui.changed, modifier = Modifier.focusRequester(playFocus)) // [fork] round 138
                     // [fork] round 86b: films say Play; shows keep Play episode (S1 E1)
-                    ExplorePill(stringResource(if (item.isShow) R.string.nuvio_c_episode_play else R.string.nuvio_c_explore_play), onClick = { if (landed) onPlay() }, iconVector = Icons.Default.PlayArrow, sidePadding = 18.dp, modifier = Modifier.focusRequester(playFocus))
+                    ExplorePill(stringResource(if (item.isShow) R.string.nuvio_c_episode_play else R.string.nuvio_c_explore_play), onClick = { if (landed) onPlay() }, iconVector = Icons.Default.PlayArrow, sidePadding = 18.dp, modifier = if (NuvioCFeatures.EXPLORE_AGAIN_FIRST_138) Modifier else Modifier.focusRequester(playFocus))
                     ExplorePill(stringResource(R.string.nuvio_c_random_open), onClick = { if (landed) onOpen() }, iconVector = Icons.Default.Info, sidePadding = 18.dp)
-                    ExplorePill(stringResource(R.string.nuvio_c_shuffle_again), onClick = { if (landed) vm.shuffle() }, icon = painterResource(R.drawable.nuvio_c_ic_shuffle), sidePadding = 18.dp, dot = ui.changed)
+                    if (!NuvioCFeatures.EXPLORE_AGAIN_FIRST_138) ExplorePill(stringResource(R.string.nuvio_c_shuffle_again), onClick = { if (landed) vm.shuffle() }, icon = painterResource(R.drawable.nuvio_c_ic_shuffle), sidePadding = 18.dp, dot = ui.changed)
                     val n = ui.count
                     if (NuvioCFeatures.EXPLORE_RESULTS_GRID && n != null && n > 0) ExplorePill(if (NuvioCFeatures.EXPLORE_START_TIGHT) stringResource(R.string.nuvio_c_explore_see_all) else stringResource(R.string.nuvio_c_explore_see_all_n, exploreNumber(n)), onClick = { if (landed) vm.openGrid() }, iconVector = Icons.Default.ViewModule, sidePadding = 18.dp)
                     if (item.tmdbId != null) ExploreRoundButton(stringResource(R.string.nuvio_c_spin_similar), painterResource(R.drawable.nuvio_c_ic_spin_similar)) { if (landed) vm.spinSimilar() }

@@ -128,6 +128,9 @@ internal fun reviewRatingColor(rating: Int): Color = when (NuvioCRound70Rules.ra
     NuvioCRound70Rules.RatingBand.RED -> Color(0xFFA3302A)
 }
 
+/** [fork] round 138 REVIEWS_FOCUS_138: counts up each time an episode's menu opened the reviews. */
+internal object NuvioCReviewsEntry138 { val asked = androidx.compose.runtime.mutableIntStateOf(0) }
+
 @Composable
 internal fun NuvioCReviews70Row(
     meta: Meta,
@@ -206,6 +209,27 @@ internal fun NuvioCReviews70Row(
         repeat(6) { if (cardReqs[id]?.let { r -> runCatching { r.requestFocus(); true }.getOrDefault(false) } == true) return@LaunchedEffect; withFrameNanos { } }
     }
 
+    // [fork] round 138 REVIEWS_FOCUS_138: opened from an episode's menu, the highlight waits on the open tab and goes onto the
+    // first review once that episode's are in; any key pressed meanwhile keeps it where it is
+    val asked138 = NuvioCReviewsEntry138.asked.intValue
+    var wait138 by remember { mutableStateOf<Pair<Int, Long?>?>(null) }
+    val seen138 = remember { intArrayOf(asked138) }
+    LaunchedEffect(asked138) {
+        if (asked138 == seen138[0]) return@LaunchedEffect
+        seen138[0] = asked138
+        if (commentsMode == CommentsMode.EPISODE && canToggleEpisodeComments) runCatching { episodeReq.requestFocus() } // stays there whichever sources answer
+        wait138 = asked138 to list.firstOrNull()?.id
+    }
+    LaunchedEffect(wait138, st.loading, settled122, list.firstOrNull()?.id) {
+        val wait = wait138 ?: return@LaunchedEffect
+        val id = list.firstOrNull()?.id ?: return@LaunchedEffect
+        if (!settled122 || (st.loading && id == wait.second)) return@LaunchedEffect // still the reviews of before
+        if (!rowHasFocus) { wait138 = null; return@LaunchedEffect }
+        runCatching { listState.scrollToItem(0) }
+        repeat(6) { if (cardReqs[id]?.let { r -> runCatching { r.requestFocus(); true }.getOrDefault(false) } == true) { wait138 = null; return@LaunchedEffect }; withFrameNanos { } }
+        wait138 = null
+    }
+
     // [fork] round 76 REVIEWS_TAB_START_76: a new tab shows its first review (the row kept the old tab's scroll) and Down lands there
     LaunchedEffect(shownSource) {
         if (!com.nuvio.tv.NuvioCFeatures.REVIEWS_TAB_START_76) return@LaunchedEffect
@@ -232,6 +256,7 @@ internal fun NuvioCReviews70Row(
 
     Column(
         Modifier.fillMaxWidth().padding(top = 20.dp, bottom = NuvioTheme.spacing.sm)
+            .onPreviewKeyEvent { e -> if (wait138 != null && e.type == KeyEventType.KeyDown) wait138 = null; false } // [fork] round 138
             .onFocusChanged { rowHasFocus = it.hasFocus; if (it.hasFocus) picked = true } // [fork] round 121: nothing changes under you
     ) {
         Text("Reviews", style = nuvioCRowTitle123(), color = NuvioTheme.colors.TextPrimary,

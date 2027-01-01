@@ -2707,6 +2707,11 @@ private fun MetaDetailsContent(
     LaunchedEffect(commentsEntryFocusToken, shouldShowCommentsSection, commentsItemIndex) {
         if (commentsEntryFocusToken <= 0 || !shouldShowCommentsSection) return@LaunchedEffect
         listState.animateScrollToItem(commentsItemIndex)
+        if (com.nuvio.tv.NuvioCFeatures.REVIEWS_FOCUS_138 && com.nuvio.tv.NuvioCFeatures.REVIEWS_V70) { // [fork] round 138: official's section took the focus itself
+            commentsRowEntryFocusRequester.requestFocusAfterFrames()
+            NuvioCReviewsEntry138.asked.intValue++
+            commentsEntryFocusToken = 0
+        }
     }
 
     LaunchedEffect(
