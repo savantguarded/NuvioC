@@ -7,7 +7,7 @@ import kotlin.math.ceil
 object NuvioCRound138Rules {
     // ---- auto skip ----
 
-    /** Skip this part by itself? [chosen] = the player's own choice for this show (intros only), null = as set in Settings. */
+    /** Skip this part by itself? [chosen] = the player's own choice for this show (intros, and recaps since round 139), null = as set in Settings. */
     fun skipsItself(intro: Boolean, chosen: Boolean?, inSettings: Boolean): Boolean = if (intro && chosen != null) chosen else inSettings
 
     /** The jump's target: never a hair before the part's end, or the part would count as playing again. */

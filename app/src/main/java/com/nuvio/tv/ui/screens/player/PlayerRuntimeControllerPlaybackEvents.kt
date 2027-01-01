@@ -317,6 +317,15 @@ internal fun PlayerRuntimeController.resetPostPlayStateAfterPlaybackEnded() {
     val autoPlayEligible = streamAutoPlayNextEpisodeEnabledSetting &&
         state.nextEpisode?.hasAired == true &&
         nextEpisodeVideo != null
+    if (com.nuvio.tv.NuvioCFeatures.ENDING_MARKS_139 && autoPlayEligible && !state.postPlayDismissedForCurrentEpisode && state.postPlayMode == null &&
+        shouldEnterStillWatchingPrompt(
+            stillWatchingEnabled = stillWatchingEnabledSetting, autoPlayNextEpisodeEnabled = streamAutoPlayNextEpisodeEnabledSetting,
+            nextEpisodeHasAired = true, consecutiveAutoPlayCount = consecutiveAutoPlayCount, threshold = stillWatchingEpisodeThresholdSetting
+        )
+    ) { // [fork] round 139: with the threshold at 100% nothing asked before the end
+        enterStillWatchingPromptMode()
+        return
+    }
     if (autoPlayEligible && (state.postPlayDismissedForCurrentEpisode || state.postPlayMode == null)) {
         playNextEpisode()
         return

@@ -3,7 +3,7 @@
 What Nuvio C does differently from official NuvioTV, by area, as it stands now. One short bullet per feature: what you see, switch family, main files.
 Per-switch detail: the comments in `app/src/main/java/com/nuvio/tv/NuvioCFeatures.kt` (grouped by round). History: git log. Paths are relative to `app/src/main/java/com/nuvio/tv/` unless they start with `app/`, `.github/` or `scripts/`.
 
-Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 1006 switches, 0 off. Check: `git diff --stat 1.2.0-beta.11 HEAD`.
+Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Calendar, Library layout, player look. Our Calendar and details hero stay (`*_B7` switches). 1009 switches, 0 off. Check: `git diff --stat 1.2.0-beta.11 HEAD`.
 
 ## Build and distribution
 - App "Nuvio C", package `com.nuvio.tv.c`, `armeabi-v7a` only, beside official. Branding: CI (`.github/workflows/nuvio-c.yml`).
@@ -40,8 +40,9 @@ Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Cale
 ## Loading, pause, playback flow
 - Loading screen: breathing logo, and the file name fading in along the bottom (`LOADING_FILE_122`, `player/NuvioCLoadingLeft106.kt`, `NuvioCOsd122.kt`). Pause screen after 8 s, dark shade, accent progress line (`PAUSE_*`, `player/NuvioCPauseScreen.kt`).
 - Next: one loading page from the press to the picture (`NEXT_FADE_121`, `NEXT_ONE_PAGE_138`, `player/NuvioCNext121.kt`), no countdown, last-played stream marked and jumped to (`ui/components/NuvioCStreamMarkTab80.kt`), next episode's sources searched and unlocked ~1 min into playback (`NEXT_*`, `player/NuvioCNextUp76.kt`).
-- Parental guide: 10 s in severity colours on a soft corner shade, hidden while the controls are open, waits 5 s on HDR for the TV's badge (`PARENTAL_*`, `player/NuvioCParentalGuide105.kt`).
-- Skip times from SkipDB, TheIntroDB, IntroDB, IntroHater (its own only) and AniSkip in your order, two that agree win; asked again once the length is known, under any id (`SKIP_SOURCES_113`, `SKIP_ANY_ID_138`, `data/nuvioc/NuvioCSkipSources113.kt`). Auto skip follows the player's button, kept per show; "Intro skipped" in its place (`AUTO_SKIP_SURE_138`, `SKIPPED_NOTE_138`, `player/NuvioCAutoSkip138.kt`).
+- Parental guide: 6 s in severity colours, hidden under the controls, then 2 s more at most; waits 5 s on HDR (`PARENTAL_*`, `player/NuvioCParentalGuide105.kt`).
+- Skip times from SkipDB, TheIntroDB, IntroDB, IntroHater and AniSkip in your order, two that agree win; under any id (`SKIP_SOURCES_113`, `SKIP_ANY_ID_138`, `data/nuvioc/NuvioCSkipSources113.kt`). Auto skip follows the player's button, intros and recaps, per show; a note in its place (`AUTO_SKIP_*`, `SKIPPED_NOTE_138`, `player/NuvioCAutoSkip138.kt`).
+- Ending markers decide nothing: thresholds do (`ENDING_MARKS_139`, `player/NuvioCEndings139.kt`).
 - Frame rate matching: known rates kept, the next episode's read ahead, 1 MB of an MKV first (`RATE_*_138`, `player/NuvioCRate138.kt`).
 
 ## Details page

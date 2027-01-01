@@ -51,7 +51,9 @@ internal data class NuvioCSkipped138(val type: AutoSkipSegmentType, val seq: Lon
 internal fun PlayerRuntimeController.nuvioCAutoSkip138(active: SkipInterval): Boolean {
     if (!NuvioCFeatures.AUTO_SKIP_SURE_138 || isPartyControlLocked) return false
     val type = AutoSkipSegmentType.fromSkipIntervalType(active.type) ?: return false
-    if (!NuvioCRound138Rules.skipsItself(type == AutoSkipSegmentType.INTRO, nuvioCAutoIntro113.value, type in autoSkipSegmentTypes)) return false
+    if (NuvioCFeatures.ENDING_MARKS_139 && (type == AutoSkipSegmentType.OUTRO || type == AutoSkipSegmentType.MOVIE_CREDITS)) return false // round 139: only the button skips an ending
+    val covered = type == AutoSkipSegmentType.INTRO || (NuvioCFeatures.AUTO_SKIP_RECAP_139 && type == AutoSkipSegmentType.RECAP)
+    if (!NuvioCRound138Rules.skipsItself(covered, nuvioCAutoIntro113.value, type in autoSkipSegmentTypes)) return false
     val key = active.autoSkipKey()
     if (key in autoSkippedIntervalKeys) return false
     val last = nuvioCSkipTry138?.takeIf { it.key == key && it.url == currentStreamUrl }

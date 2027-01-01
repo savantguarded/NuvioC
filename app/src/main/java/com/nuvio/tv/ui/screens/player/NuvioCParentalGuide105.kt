@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
+import com.nuvio.tv.core.nuvioc.NuvioCRound139Rules
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.theme.accentBrush
 import kotlinx.coroutines.flow.first
@@ -86,16 +87,19 @@ internal fun NuvioCParentalGuide105(
                 onScreen?.value = true
                 clock.animateTo(totalMs, tween(totalMs.toInt(), easing = LinearEasing))
                 val holdFrom108 = android.os.SystemClock.uptimeMillis()
-                var opened = withTimeoutOrNull(HOLD_MS) { snapshotFlow { controls }.first { it } } == true
+                val short = com.nuvio.tv.NuvioCFeatures.PARENTAL_SHORT_139 // [fork] round 139
+                val hold = if (short) (NuvioCRound139Rules.WARNINGS_MS - totalMs.toLong()).coerceAtLeast(NuvioCRound139Rules.WARNINGS_BACK_MS) else HOLD_MS
+                var opened = withTimeoutOrNull(hold) { snapshotFlow { controls }.first { it } } == true
                 if (com.nuvio.tv.NuvioCFeatures.PARENTAL_RETURN_108) {
                     // [fork] round 108 PARENTAL_RETURN_108: hidden while something is over the picture, then simply back for the
                     // time that was left (three seconds at least, so it can be read)
-                    var left = HOLD_MS
+                    var left = hold
                     var since = holdFrom108
                     while (opened) {
-                        left = (left - (android.os.SystemClock.uptimeMillis() - since)).coerceAtLeast(BACK_MIN_MS_108)
+                        left = (left - (android.os.SystemClock.uptimeMillis() - since)).let { if (short) NuvioCRound139Rules.warningsBack(it) else it.coerceAtLeast(BACK_MIN_MS_108) }
                         gone.animateTo(0f, tween(QUICK_MS))
                         onScreen?.value = false
+                        if (short && left == 0L) break // as good as read
                         snapshotFlow { controls }.first { !it }
                         onScreen?.value = true
                         gone.animateTo(1f, tween(QUICK_MS))

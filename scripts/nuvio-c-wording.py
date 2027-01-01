@@ -28,6 +28,13 @@ OUT = "app/src/full/res/values/nuvio_c_wording.xml"
 SHOWS = {
     "type_series": "Show", "type_series_plural": "Shows", "nav_series": "Shows", "search_placeholder": "Search movies &amp; shows",
 }
+# Round 139: no ending marker decides any more.
+TEXTS = {
+    "autoplay_threshold_pct_sub": "When the next episode is offered",
+    "autoplay_threshold_min_sub": "When the next episode is offered",
+    "autoplay_threshold_pct_desc": "By how much of the episode has played",
+    "autoplay_threshold_min_desc": "By the minutes left in the episode",
+}
 PHRASES = {
     "autoplay_post_play_recommendations_sub": ("movies and series", "movies and shows"),
     "layout_catalog_type_sub": ("Movie/Series", "Movie/Show"),
@@ -44,7 +51,7 @@ for name, attrs, value in re.findall(r'<string name="([^"]+)"([^>]*)>(.*?)</stri
         if no_stop(name, value) != value:
             rows.append(f'    <string name="{name}"{attrs}>{no_stop(name, value)}</string>')
         continue
-    new = SHOWS.get(name, value)
+    new = TEXTS.get(name) or SHOWS.get(name, value)
     if name in PHRASES:
         new = new.replace(*PHRASES[name])
     new = re.sub(r"\b([Aa])ddon(s?)\b(?![/_]|\.\w)", r"\1dd-on\2", new)

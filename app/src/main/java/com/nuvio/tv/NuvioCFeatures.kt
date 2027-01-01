@@ -2308,4 +2308,12 @@ object NuvioCFeatures {
     const val INTEGRATIONS_BACK_138 = true
     /** Explore result: Shuffle again stands first and has the highlight. */
     const val EXPLORE_AGAIN_FIRST_138 = true
+
+    // ---- round 139 (project doc round139-plan) ----
+    /** Content warnings: gone after 6 s in all; once the controls have been over them, 2 s more at most. Off = 10 s, and back for the time left. */
+    const val PARENTAL_SHORT_139 = true
+    /** The player's Auto skip covers recaps as well as intros, for that show. */
+    const val AUTO_SKIP_RECAP_139 = true
+    /** Ending markers decide nothing: never skipped by themselves, and the next episode, the queue and the recommendations go by the thresholds in Settings. A known scene after the credits can only hold them back. */
+    const val ENDING_MARKS_139 = true
 }

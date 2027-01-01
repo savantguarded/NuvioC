@@ -110,6 +110,7 @@ internal fun PlaybackSkipSegmentsSection(
         enabled = autoSkipEnabled,
         onUpdate = onUpdate
     )
+    if (!com.nuvio.tv.NuvioCFeatures.ENDING_MARKS_139) { // [fork] round 139: endings are never skipped by themselves
     AutoSkipToggle(
         segment = AutoSkipSegmentType.OUTRO,
         title = stringResource(R.string.auto_skip_outro),
@@ -126,6 +127,7 @@ internal fun PlaybackSkipSegmentsSection(
         enabled = autoSkipEnabled,
         onUpdate = onUpdate
     )
+    }
 }
 
 @Composable

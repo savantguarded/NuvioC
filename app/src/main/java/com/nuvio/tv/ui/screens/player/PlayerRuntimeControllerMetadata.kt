@@ -374,7 +374,7 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
         if (!PlayerNextEpisodeRules.isAwayFromEnd(
                 positionMs = positionMs,
                 durationMs = effectiveDurationEarly,
-                skipIntervals = skipIntervals,
+                skipIntervals = nuvioCEndMarks139(skipIntervals), // [fork] round 139
                 thresholdMode = nextEpisodeThresholdModeSetting,
                 thresholdPercent = nextEpisodeThresholdPercentSetting,
                 thresholdMinutesBeforeEnd = nextEpisodeThresholdMinutesBeforeEndSetting
@@ -403,7 +403,7 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
     if (preloadNextEpisodeSourcesSetting && !nextEpisodePreloadTriggered && state.nextEpisode != null) {
         val preloadLeadMs = maxOf(streamAutoPlayTimeoutSecondsSetting.toLong() * 1_000L, 10_000L)
             .coerceAtMost(30_000L)
-        val shouldPreloadByCard = PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
+        val shouldPreloadByCard = nuvioCNextCard139( /* [fork] round 139 */
             positionMs = positionMs + preloadLeadMs,
             durationMs = effectiveDuration,
             skipIntervals = skipIntervals,
@@ -424,7 +424,7 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
         }
     }
 
-    val shouldShow = PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
+    val shouldShow = nuvioCNextCard139( /* [fork] round 139 */
         positionMs = positionMs,
         durationMs = effectiveDuration,
         skipIntervals = skipIntervals,

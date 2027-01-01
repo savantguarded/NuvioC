@@ -168,9 +168,9 @@
     <string name="nuvio_c_key_refused">That key wasn\'t accepted. Check it and try again</string>
     <string name="nuvio_c_key_unreachable">Couldn\'t reach the service. Check the connection and try again</string>
     <!-- round 39 -->
-    <string name="nuvio_c_auto_skip_intro">Auto skip intro</string>
-    <string name="nuvio_c_auto_skip_intro_on">Auto skip intro · On</string>
-    <string name="nuvio_c_auto_skip_intro_off">Auto skip intro · Off</string>
+    <string name="nuvio_c_auto_skip_intro">Auto skip</string>
+    <string name="nuvio_c_auto_skip_intro_on">Auto skip · On</string>
+    <string name="nuvio_c_auto_skip_intro_off">Auto skip · Off</string>
     <string name="nuvio_c_refine_clear_all">Clear all</string>
     <string name="nuvio_c_region_us">Hollywood</string>
     <string name="nuvio_c_region_gb">British</string>

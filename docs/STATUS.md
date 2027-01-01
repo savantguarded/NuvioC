@@ -2,14 +2,14 @@
 
 Rewrite this file at the end of every build session (do not append, keep it short). History lives in git log.
 
-Updated: 2027-01-01. Round 138 is the newest build. The full suite has 12 failures in official's own tests; the publishing tests (NuvioC, Calendar, Search) are the gate.
+Updated: 2027-01-01. Round 139 is the newest build. The full suite has 12 failures in official's own tests; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
+- Round 139 (project doc `round139-plan`; `_139`, `NuvioCRound139Test.kt`). Owner uses threshold 100% and wants no ending marker to skip or start anything (can be wrong, or a scene follows); the Skip Ending button stays.
 - Round 138 (project docs `round138-plan`, `subtitle-sync-speed-plan`): 15 switches ending in `_138`, tests `NuvioCRound138Test.kt`, `NuvioCSync138Test.kt`, `NuvioCSyncRetry138Test.kt`. Owner: auto skip failed while the Skip Intro button showed; which fault he met is not proven. The player's switch is per show on purpose, Settings is for all shows. Loading the film WHILE the frame rate is read was left for later: needs timings from the TV.
-- Round 137 (switches ending in `_137`, tests `NuvioCRound137Test.kt`). Continue Watching left scrolled after playback: cause not found by reading, `CW_FIRST_137` corrects the row whatever the cause.
 - Round 136 (`SEEKR_136`, project doc `seek-pictures-ahead-plan`): seek pictures from Seekr, own key under Integrations, per profile. Used within 2 s of the film's length; where the TV can make none, up to 10 s.
 - Round 134: the owner did not like the Settings and pop-up overhaul of rounds 131 to 133. Settings files, wording and reorder lists are those of commit `5b50bf4`, the code of the overhaul is gone (in git before this round). Don't bring it back unasked.
-- Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): switches ending in `_133`, tests `NuvioCRound133Test.kt`. Owner disliked the Sports page of its own: off behind `LIVE_TABS_133`. Owner's rule: Diagnostics shows official's lines only, add none.
+- Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): switches ending in `_133`, tests `NuvioCRound133Test.kt`. Owner's rule: Diagnostics shows official's lines only, add none.
 - Round 131: beta.11 merged. The library mark looks at every connected list on the details page only.
 - Rounds 129 to 132: `_129`, `_131`, `_132`. Live TV's decoder is kept over a stall (`setForegroundMode`). NEVER copy the video picture (PixelCopy): it froze this TV in round 82.
 - Round 128 (canvas "Nuvio C: Round 128"): 6 switches ending in `_128`, tests `NuvioCRound128Test.kt`. Owner's rule for the queue, new: playing something else never clears it; every title keeps its own (ten at most), synced under `queues_128` / `auto_intros_128`. A title is found under any of its ids, IMDb and TMDB looked up once in the player: that a changed id lost queues after a restart is reasoned, not seen.
@@ -19,8 +19,8 @@ Updated: 2027-01-01. Round 138 is the newest build. The full suite has 12 failur
 - Poster ring 3 wide (`POSTER_RING_134`); a dark line inside it was tried and disliked.
 - Largest screen function 9,493 of Android's 10,000 (details package): new code there goes in its own part.
 - Round 116, causes NOT PROVEN: the skipped first source, the pause after a few seconds.
-- Releases are made on official `1.2.0` (= beta.11, new number only). `sort -V` puts it BEFORE its betas: look for it by name. Branch `nuvio-c` = `1.2.0-beta.11` + every fork round through 138.
-- Older rounds: switches end in the round's number, each with what it does in `NuvioCFeatures.kt`; rules and tests `NuvioCRound<number>*`.
+- Releases are made on official `1.2.0` (= beta.11, new number only). `sort -V` puts it BEFORE its betas: look for it by name. Branch `nuvio-c` = `1.2.0-beta.11` + every fork round through 139.
+- Older rounds: switches end in the round's number (`NuvioCFeatures.kt`); rules and tests `NuvioCRound<number>*`.
 - Prism is called Modern on screen; official's Modern sidebar code stays, unreachable.
 - Tests that fail by chance on a slow runner, not from a fork change: `CalendarRefresherTest.aShowGone...` (reads the saved file before it is written) and two in `SearchDiscoverModernTest`. Rerun.
 - CI: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f force=true` (pushing does not start it). Test-only: add `-f publish=false -f all_tests=true`.
@@ -30,6 +30,9 @@ Updated: 2027-01-01. Round 138 is the newest build. The full suite has 12 failur
 - Home Upcoming cards use the Continue Watching placeholder for missing art; collection covers reload on a slow cold start.
 - Awards from Wikidata only; sync memory covers ExoPlayer add-on subtitles only.
 - Search lacks upstream's in-memory MDBList ratings shortcut.
+
+## Still to check on the TV (round 139)
+- Episode with an ending marker, 100%: plays to its last second, then the next; "Still watching" still asks. Recap skips with the intro. Warnings 6 s, 2 s after the controls.
 
 ## Still to check on the TV (round 138)
 - Opening: black, profiles fade in, nothing flashes; logo after the pick. One profile without a PIN: logo while Home loads.
@@ -49,10 +52,9 @@ Updated: 2027-01-01. Round 138 is the newest build. The full suite has 12 failur
 - Sports on Fixed: the highlighted row stands still down to the last one, also with a held key, nothing cut above it; on Gliding the ring travels.
 - Live TV: tabs only on OK, Today / Filter between them and Multiview, Left to the sidebar, Back; Open on; the player's Guide button.
 - Held keys in Channels, Guide, Sports, the player's lists, Fixed and Gliding. Sports: nothing jumps; each new sport; Filter.
-- Rounds 131 and 132, still open: beta.11 details colours and glass, first add-on subtitle, HDR dim, player's More / Info / Queue and focus after, seek bar, ratings on bright pictures.
 
 ## Still to check on the TV (earlier builds: see this file at the commit)
-- Round 132: `0e057d7`. Round 130: `b6e4f7c`. Rounds 128 and 129: `d5a427b`. Rounds 125 and 126: `86f6715`. Round 124: `012b795`. Round 123: `28645b1`. Round 122: `65cd0e0`. Round 121: `34fde22`. Round 120: `1eea0e7`. Round 119, beta.10: `7ad0cbb`. Rounds 112 to 118: `4c851cd`.
+- Rounds 131, 136: `47742cd`. Round 132: `0e057d7`. Round 130: `b6e4f7c`. Rounds 128 and 129: `d5a427b`. Rounds 125 and 126: `86f6715`. Round 124: `012b795`. Round 123: `28645b1`. Round 122: `65cd0e0`. Round 121: `34fde22`. Round 120: `1eea0e7`. Round 119, beta.10: `7ad0cbb`. Rounds 112 to 118: `4c851cd`.
 - Rounds 104 to 106 and beta.9: see this file at commit `d5b60db`. DV Profile 7 remuxes on Auto are the riskiest.
 
 ## Open ideas (not approved)

@@ -302,7 +302,7 @@ internal class PostPlayRecommendationController(
                     contentType = snapshot.contentType,
                     movieThresholdPercent = snapshot.postPlayMovieThresholdPercent,
                     durationMs = effectiveDuration,
-                    skipIntervals = playbackController.skipIntervals,
+                    skipIntervals = nuvioCEndMarks139(playbackController.skipIntervals), // [fork] round 139
                     episodeThresholdMode = playbackController.nextEpisodeThresholdModeSetting,
                     episodeThresholdPercent = playbackController.nextEpisodeThresholdPercentSetting,
                     episodeThresholdMinutesBeforeEnd = playbackController.nextEpisodeThresholdMinutesBeforeEndSetting
@@ -318,12 +318,12 @@ internal class PostPlayRecommendationController(
             contentType = snapshot.contentType,
             positionMs = snapshot.positionMs,
             durationMs = effectiveDuration,
-            skipIntervals = playbackController.skipIntervals,
+            skipIntervals = nuvioCEndMarks139(playbackController.skipIntervals), // [fork] round 139
             movieThresholdPercent = snapshot.postPlayMovieThresholdPercent,
             episodeThresholdMode = playbackController.nextEpisodeThresholdModeSetting,
             episodeThresholdPercent = playbackController.nextEpisodeThresholdPercentSetting,
             episodeThresholdMinutesBeforeEnd = playbackController.nextEpisodeThresholdMinutesBeforeEndSetting
-        ) || snapshot.playbackEnded
+        ) && nuvioCSceneOver139(playbackController.skipIntervals, snapshot.positionMs, effectiveDuration) || snapshot.playbackEnded
 
         if (!shouldShow) return
         if (!state.isVisible && snapshot.hasBlockingInteraction) return

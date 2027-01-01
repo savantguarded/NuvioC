@@ -167,7 +167,7 @@ internal fun PlayerRuntimeController.nuvioCQueueTick120(positionMs: Long, durati
     val next = if (w.notNow || NuvioCQueue.empty(context) || party.state.value.party != null) null
         else NuvioCQueue.items(context, w.names(now) { nuvioCTitleIds120() }).firstOrNull()
     if (next == null) { nuvioCQueueEnd120.value = NuvioCQueueEnd120(); return false }
-    val creditsAt = if (skipIntervals.any { it.type == "post-credits" }) null else skipIntervals.filter { it.type in CREDITS }.minOfOrNull { (it.startTime * 1000).toLong() }
+    val creditsAt = if (NuvioCFeatures.ENDING_MARKS_139 || skipIntervals.any { it.type == "post-credits" }) null else skipIntervals.filter { it.type in CREDITS }.minOfOrNull { (it.startTime * 1000).toLong() }
     val left = durationMs - positionMs
     if (durationMs > 0L && w.lookedUp != next.key && w.played >= 5_000L && (left <= LOOK_UP_MS || (creditsAt != null && creditsAt - positionMs <= LOOK_UP_MS))) {
         w.lookedUp = next.key
@@ -175,7 +175,7 @@ internal fun PlayerRuntimeController.nuvioCQueueTick120(positionMs: Long, durati
     }
     val series = resolvePostPlayContentType(contentType) == com.nuvio.tv.domain.model.ContentType.SERIES
     val over = NuvioCQueueRules.over(positionMs, durationMs, creditsAt.takeIf { endDetectionArmed && !series }, NUVIO_C_QUEUE_COUNT_120) ||
-        (series && endDetectionArmed && PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
+        (series && endDetectionArmed && nuvioCNextCard139(
             positionMs = positionMs, durationMs = durationMs, skipIntervals = skipIntervals, thresholdMode = nextEpisodeThresholdModeSetting,
             thresholdPercent = nextEpisodeThresholdPercentSetting, thresholdMinutesBeforeEnd = nextEpisodeThresholdMinutesBeforeEndSetting
         ))
