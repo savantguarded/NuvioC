@@ -45,7 +45,7 @@ Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Cale
 - Frame rate matching: known rates kept, the next episode's read ahead, 1 MB of an MKV first (`RATE_*_138`, `player/NuvioCRate138.kt`).
 
 ## Details page
-- Hero (`DETAILS_HERO_123`, `ui/screens/detail/NuvioCHero123.kt`, buttons in `HeroSection.kt`): logo, tagline, facts and badges on one line, genre pills, 4-line synopsis, then 36 dp buttons with the ratings on their right. On = solid icon on an accent tint; the name says the state. Small arrow, soft foot (`DETAILS_ARROW_123`, `DETAILS_FOOT_FADE_123`); with a background colour, a shade behind the ratings (`RATINGS_SHADE_132`).
+- Hero (`DETAILS_HERO_123`, `ui/screens/detail/NuvioCHero123.kt`, buttons in `HeroSection.kt`): logo, tagline, facts and badges on one line, genre pills, 4-line synopsis, then 36 dp buttons with the ratings on their right. On = solid icon on an accent tint. Small arrow, soft foot (`DETAILS_ARROW_123`, `DETAILS_FOOT_FADE_123`); with a background colour, a shade behind the ratings (`RATINGS_SHADE_132`).
 - Quality badges: from one real release (Torrentio, QualiCache fallback), editions, NOT YET ON DIGITAL gate, cached on the TV (`QUALITY_*`, `EDITIONS_*`, `data/quality/`, `ui/screens/detail/NuvioCQualityLine.kt`).
 - First opening: the round buttons fade in together, a later one slides in (`BUTTONS_CALM_130`, `ui/screens/detail/NuvioCButtons130.kt`).
 - Late data redraws only its own row (`DETAILS_PARTS_119`); Information and late rows hold their height with a moving light (`INFO_WAIT_119`, `LATE_ROWS_119`, `WAIT_SHIMMER_119`), then fade in once (`DETAILS_FADE_122`).
@@ -90,7 +90,7 @@ Base: official `1.2.0-beta.11` (merged 2026-12-29). Ours kept: episode row, Cale
 - One page, tabs Sports, Channels, Guide that only OK switches (`LIVE_TABS_133`, `ui/screens/livetv/NuvioCLiveHead132.kt`); Multiview; Xtream, M3U, Stalker. Providers per TV, encrypted, never synced or logged. Playlist button (`LIVE_PLAYLISTS_116`), favourites in your order (`LIVE_FAV_ORDER_125`).
 - Sports: the highlighted game on top in team colours, score cards four across; OK lists its channels, hold OK plays the first or sets the reminder (`SPORTS_MATCH_131`, `SPORTS_OK_132`, `ui/screens/livetv/NuvioCLiveMatch131.kt`).
 - One message while things load (`LIVE_NOTICE_119`), Fixed or Gliding also with a held key (`LIVE_MOTION_133`, `ui/screens/livetv/NuvioCLiveMotion133.kt`); on Fixed every row of Sports stands at one height (`SPORTS_FIXED_134`).
-- Sports opens with the games last seen (`SPORTS_BOARD_133`), on the first (`LIVE_FIRST_GAME_129`); cricket, rugby, tennis, golf, darts, women's football (`SPORTS_MORE_133`); the Guide has a day button (`LIVE_GUIDE_DAY_129`); a dropped stream keeps its last picture (`LIVE_HOLD_129`); clock and Stream info while watching.
+- Sports opens with the games last seen (`SPORTS_BOARD_133`), on the first (`LIVE_FIRST_GAME_129`); cricket, rugby, tennis, golf, darts, women's football (`SPORTS_MORE_133`); the Guide has a day button (`LIVE_GUIDE_DAY_129`); a dropped stream keeps its last picture (`LIVE_HOLD_129`); clock, Stream info.
 - OK on a reminder opens its channel, not over a film (`LIVE_BELL_OPEN_129`, `ui/screens/livetv/NuvioCLiveBell129.kt`); quiet updates (`LIVE_FRESH_129`).
 
 ## Concierge
