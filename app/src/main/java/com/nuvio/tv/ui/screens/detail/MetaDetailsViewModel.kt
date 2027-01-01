@@ -1194,11 +1194,13 @@ class MetaDetailsViewModel @Inject constructor(
                 .map { it.season ?: 0 }
                 .distinct()
                 .sorted()
+                .let { com.nuvio.tv.core.nuvioc.NuvioCRound140Rules.seasons(it, com.nuvio.tv.core.nuvioc.NuvioCPrefs.showSpecials(context)) } // [fork] round 140
         } else {
             meta.videos
                 .mapNotNull { it.season }
                 .distinct()
                 .sorted()
+                .let { com.nuvio.tv.core.nuvioc.NuvioCRound140Rules.seasons(it, com.nuvio.tv.core.nuvioc.NuvioCPrefs.showSpecials(context)) } // [fork] round 140
                 .ifEmpty {
                     // For "other" type content videos lack season/episode numbers.
                     // Treat them as a single virtual season so the episodes UI can display them.

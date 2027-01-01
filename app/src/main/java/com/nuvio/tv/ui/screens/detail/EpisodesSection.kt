@@ -558,7 +558,8 @@ fun EpisodesRow(
      * False while this row is animating out after a season change. Its cards stay focusable so the
      * focused card keeps focus until the new row takes it, but it no longer triggers season switches.
      */
-    isInteractive: Boolean = true
+    isInteractive: Boolean = true,
+    nuvioCSeasonWatched: ((Int) -> Boolean)? = null // [fork] round 140: matches from several seasons; each card names its own
 ) {
     val dedupedEpisodes = remember(episodes) { episodes.distinctBy { it.id } }
     var focusedEpisodeId by remember { mutableStateOf<String?>(null) }
@@ -848,6 +849,7 @@ fun EpisodesRow(
                 if (isRestoreTarget) onRestoreFocusHandled else null
             }
             EpisodeCard(
+                nuvioCWithSeason = nuvioCSeasonWatched != null, // [fork] round 140
                 episode = episode,
                 watchProgress = progress,
                 imdbRating = imdbRating,
@@ -884,7 +886,7 @@ fun EpisodesRow(
         } ?: false
         val isPending = episodeWatchedPendingKeys.contains(episodePendingKey(selectedEpisode))
         val firstEpisodeInSeason = dedupedEpisodes.minByOrNull { it.episode ?: Int.MAX_VALUE }
-        val hasPreviousEpisodes = selectedEpisode.episode != null &&
+        val hasPreviousEpisodes = if (nuvioCSeasonWatched != null) (selectedEpisode.episode ?: 0) > 1 else selectedEpisode.episode != null && // [fork] round 140
             firstEpisodeInSeason?.episode != null &&
             selectedEpisode.episode > firstEpisodeInSeason.episode
 
@@ -901,7 +903,7 @@ fun EpisodesRow(
             blurUnwatchedEpisodes = blurUnwatchedEpisodes,
             style = episodeOptionsOverlayStyle,
             isPending = isPending,
-            isSeasonFullyWatched = isSeasonFullyWatched,
+            isSeasonFullyWatched = nuvioCSeasonWatched?.invoke(selectedEpisode.season ?: selectedSeason) ?: isSeasonFullyWatched, // [fork] round 140
             hasPreviousEpisodes = hasPreviousEpisodes,
             hasProgress = selectedEpisode.season?.let { season ->
                 selectedEpisode.episode?.let { episode ->
@@ -946,11 +948,11 @@ fun EpisodesRow(
                 optionsEpisode = null
             },
             onMarkSeasonWatched = {
-                onMarkSeasonWatched(selectedSeason)
+                onMarkSeasonWatched(if (nuvioCSeasonWatched != null) selectedEpisode.season ?: selectedSeason else selectedSeason)
                 optionsEpisode = null
             },
             onMarkSeasonUnwatched = {
-                onMarkSeasonUnwatched(selectedSeason)
+                onMarkSeasonUnwatched(if (nuvioCSeasonWatched != null) selectedEpisode.season ?: selectedSeason else selectedSeason)
                 optionsEpisode = null
             },
             onMarkPreviousEpisodesWatched = {
@@ -992,6 +994,7 @@ private fun createEpisodeCardScrim(heightPx: Int): ImageBitmap {
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun EpisodeCard(
+    nuvioCWithSeason: Boolean = false, // [fork] round 140: a search match says its season too
     episode: Video,
     watchProgress: com.nuvio.tv.domain.model.WatchProgress? = null,
     imdbRating: Double? = null,
@@ -1170,7 +1173,8 @@ private fun EpisodeCard(
     }
     val strEpisode = stringResource(R.string.episodes_episode)
     val strUnavailable = stringResource(R.string.episodes_unavailable)
-    val episodeCode = remember(episode.episode, strEpisode) {
+    val nuvioCSpecials = if (nuvioCWithSeason && episode.season == 0) stringResource(R.string.episodes_specials).uppercase(Locale.getDefault()) else null // [fork] round 140
+    val episodeCode = if (nuvioCWithSeason && episode.season != null && episode.episode != null) nuvioCSpecials?.let { "$it ${episode.episode}" } ?: "S${episode.season} E${episode.episode}" else remember(episode.episode, strEpisode) {
         val prefix = strEpisode.uppercase(Locale.getDefault())
         episode.episode?.let { number -> "$prefix $number" } ?: prefix
     }

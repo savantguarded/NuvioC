@@ -1683,6 +1683,8 @@ private fun MetaDetailsContent(
     // [fork] round 61c: with RATINGS_MULTI the official pill state is unused (Nuvio C's score drives it); its lookup cost ~100 ms at open
     val titleRatingState: com.nuvio.tv.core.tracking.TrackingRatingState = if (com.nuvio.tv.NuvioCFeatures.RATINGS_MULTI && com.nuvio.tv.NuvioCFeatures.DETAIL_OPEN_FAST) remember { com.nuvio.tv.core.tracking.TrackingRatingState() } else rememberRatingState(titleRatingMedia).value
     var showSynopsisOverlay by rememberSaveable(meta.id) { mutableStateOf(false) }
+    val nuvioCFind = rememberNuvioCFind140(meta.id) // [fork] round 140 EPISODE_SEARCH_140
+    val nuvioCFindOn = remember(meta.videos, isSeries, seasons) { com.nuvio.tv.NuvioCFeatures.EPISODE_SEARCH_140 && isSeries && !(seasons.size == 1 && meta.apiType.equals("other", ignoreCase = true)) && meta.videos.count { it.season in seasons && it.episode != null } > 1 }
     var nuvioCShowGraph by rememberSaveable(meta.id) { mutableStateOf(false) } // [fork] round 65 series_graph
     var nuvioCGraphMenu by remember(meta.id) { mutableStateOf<Video?>(null) } // [fork] GRAPH_OK_MENU: episode menu over the graph
     var nuvioCGraphFocusEp by remember(meta.id) { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -1807,7 +1809,7 @@ private fun MetaDetailsContent(
             // before delegating to normal upward focus traversal.
             withFrameNanos { }
             withFrameNanos { }
-            if (lastDetailDpadKey != KeyEvent.KEYCODE_DPAD_UP) return@launch
+            if ((if (NuvioCDetailSmooth.enabled) tapScroll.lastKey else lastDetailDpadKey) != KeyEvent.KEYCODE_DPAD_UP) return@launch // [fork] round 140: the smooth page keeps the key in the holder, so a second Up was needed
             if (!focusManager.moveFocus(FocusDirection.Up)) {
                 listState.animateScrollToItem(0)
                 runCatching { heroPlayButtonFocusRequester.requestFocus() }
@@ -2167,7 +2169,7 @@ private fun MetaDetailsContent(
         selectedSeason,
         seasons
     ) {
-        if (pendingRestoreType != RestoreTarget.EPISODE) return@LaunchedEffect
+        if (pendingRestoreType != RestoreTarget.EPISODE || nuvioCFind.typed) return@LaunchedEffect // [fork] round 140: back to the match, the season stays
         val episodeId = pendingRestoreEpisodeId ?: return@LaunchedEffect
         val targetSeason = meta.videos
             .firstOrNull { it.id == episodeId }
@@ -2199,6 +2201,12 @@ private fun MetaDetailsContent(
         val request = detailReturnEpisodeFocusRequest
         if (request?.season == null || request.episode == null) {
             returnEpisodeRowPending = false
+            return@LaunchedEffect
+        }
+        if (nuvioCFind.typed && pendingRestoreType != RestoreTarget.HERO) { // [fork] round 140: played from the search: its match takes focus back
+            returnEpisodeRowPending = false
+            initialHeroFocusRequested = true
+            onDetailReturnEpisodeFocusConsumed()
             return@LaunchedEffect
         }
         // [fork] round 57c `DETAIL_HERO_RETURN`: Sources opened from the Play / Resume pill (Play manually included)
@@ -2371,8 +2379,7 @@ private fun MetaDetailsContent(
     val showStandardOverallRatings = overallRatingsVisibility
         .showStandardDetailRatings(isMdbListRatingsActive)
     // [fork] round 65 series_graph: the Ratings row leaves the page; a hero button opens the graph instead
-    val nuvioCGraphAvailable = com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH && isTvShow && (showEpisodeImdbRatings || (com.nuvio.tv.NuvioCFeatures.EPISODE_SEARCH_113 && meta.videos.any { it.season != null && it.episode != null })) // [fork] round 113: also for finding episodes
-    var nuvioCFind113 by remember(meta.id) { mutableStateOf(false) } // [fork] round 113: opened from a season's menu, straight into the field
+    val nuvioCGraphAvailable = com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH && isTvShow && showEpisodeImdbRatings // round 140: search left this page
     val hasRatingsSection = isTvShow && showEpisodeImdbRatings && !com.nuvio.tv.NuvioCFeatures.SERIES_GRAPH
     val strTabCast = stringResource(R.string.detail_tab_cast)
     val strTabRatings = stringResource(R.string.detail_tab_ratings)
@@ -2690,6 +2697,10 @@ private fun MetaDetailsContent(
             onEpisodeManualPlayClick(video)
         }
     }
+    if (nuvioCFindOn) NuvioCFindWork140(nuvioCFind, meta.videos, seasons, nuvioCEpisodeEntry) // [fork] round 140
+    androidx.activity.compose.BackHandler(enabled = nuvioCFindOn && (nuvioCFind.typed || nuvioCFind.editing) && !childOverlayVisible && selectedComment == null && !isTrailerPlaying && !isSharedTrailerOverlayVisible) {
+        if (nuvioCFind.typed) nuvioCFind.close() else nuvioCFind.focusField()
+    }
     val episodeCommentsClick = remember(
         onCommentsEpisodeSelected,
         shouldShowCommentsSection
@@ -3006,7 +3017,7 @@ private fun MetaDetailsContent(
                             val name = key as? String ?: return null
                             return when {
                                 name == "hero" -> heroPlayButtonFocusRequester
-                                name == "season_tabs" -> selectedSeasonFocusRequester
+                                name == "season_tabs" -> if (nuvioCFind.typed) nuvioCFind.field else selectedSeasonFocusRequester
                                 name.startsWith("episodes_") ->
                                     seasonDownFocusRequester ?: selectedSeasonFocusRequester
                                 name == "cast_more_like_tabs" -> activePeopleTabFocusRequester
@@ -3183,12 +3194,22 @@ private fun MetaDetailsContent(
                             .bringIntoViewResponder(detailRowBringIntoViewResponder)
                             .onPreviewKeyEvent { event ->
                                 val native = event.nativeKeyEvent
+                                !nuvioCFindOn && // [fork] round 140: the search field stands between
                                 native.keyCode == KeyEvent.KEYCODE_DPAD_UP &&
                                     native.action == KeyEvent.ACTION_DOWN &&
                                     native.repeatCount == 0 &&
                                     focusHeroFromOffscreen()
                             }
                     ) {
+                        NuvioCFindHead140(nuvioCFind, nuvioCFindOn, { // [fork] round 140
+                            NuvioCFindField140(
+                                nuvioCFind,
+                                enabled = pendingRestoreType != RestoreTarget.EPISODE && !awaitingEntryEpisodeFocus && !returnEpisodeRowPending,
+                                lastKey = { tapScroll.lastKey },
+                                onUp = { if (!focusHeroFromOffscreen()) runCatching { (heroPlayFocusRequester ?: heroPlayButtonFocusRequester).requestFocus() } },
+                                down = selectedSeasonFocusRequester
+                            )
+                        }) {
                         SeasonTabs(
                             seasons = seasons,
                             selectedSeason = selectedSeason,
@@ -3198,12 +3219,13 @@ private fun MetaDetailsContent(
                             },
                             onSeasonLongPress = { seasonOptionsDialogSeason = it },
                             selectedTabFocusRequester = selectedSeasonFocusRequester,
-                            upFocusRequester = heroPlayFocusRequester,
+                            upFocusRequester = if (nuvioCFindOn) nuvioCFind.field else heroPlayFocusRequester,
                             downFocusRequester = seasonDownFocusRequester,
                             isFocusEnabled = pendingRestoreType != RestoreTarget.EPISODE &&
                                 !awaitingEntryEpisodeFocus && !returnEpisodeRowPending,
                             posterStyle = seasonPosterStyle
                         )
+                        } // [fork] round 140 NuvioCFindHead140
                     }
                 }
             }
@@ -3352,6 +3374,51 @@ private fun MetaDetailsContent(
                         }
                     }
                     val seasonSlideRtl = isRtlLayout()
+                    // [fork] round 140 EPISODE_SEARCH_140: the matches, in the episodes' place, on the same cards
+                    val nuvioCMatches: @Composable () -> Unit = {
+                        Box(modifier = Modifier.onSizeChanged { episodesRowHeightPx = it.height }.bringIntoViewResponder(episodeRowStayVerticalResponder)) {
+                            NuvioCEpisodeEntry(nuvioCEpisodeEntry, candidates = { (listOfNotNull(nuvioCFind.at) + nuvioCFind.results.map { it.id }).mapNotNull { nuvioCFind.cards[it] } + nuvioCFind.field }) { nuvioCFind.field }
+                            NuvioCFindResults140(nuvioCFind, episodesRowHeightPx) {
+                                EpisodesRow(
+                                    episodes = nuvioCFind.results,
+                                    episodeProgressMap = episodeProgressMap,
+                                    episodeRatings = nuvioCRowRatings,
+                                    watchedEpisodes = watchedEpisodes,
+                                    rewatchedEpisodes = rewatchEpisodes,
+                                    episodeWatchedPendingKeys = episodeWatchedPendingKeys,
+                                    blurUnwatchedEpisodes = blurUnwatchedEpisodes,
+                                    episodeOptionsOverlayStyle = episodeOptionsOverlayStyle,
+                                    posterCardCornerRadiusDp = posterCardCornerRadiusDp,
+                                    onEpisodeClick = episodeClick,
+                                    canPlayEpisode = canPlayEpisode,
+                                    onEpisodeManualPlayClick = episodeManualClick,
+                                    onEpisodeStartFromBeginningClick = { video ->
+                                        if (canPlayEpisode(video)) markEpisodeRestore(video.id)
+                                        onEpisodeStartFromBeginningClick(video)
+                                    },
+                                    showManualPlayOption = showManualPlayOption,
+                                    onToggleEpisodeWatched = onToggleEpisodeWatched,
+                                    onMarkEpisodeRewatched = onMarkEpisodeRewatched,
+                                    onUnmarkEpisodeRewatched = onUnmarkEpisodeRewatched,
+                                    onMarkSeasonWatched = onMarkSeasonWatched,
+                                    onMarkSeasonUnwatched = onMarkSeasonUnwatched,
+                                    nuvioCSeasonWatched = isSeasonFullyWatched,
+                                    onOpenEpisodeComments = episodeCommentsClick,
+                                    showOpenEpisodeComments = shouldShowCommentsSection,
+                                    onMarkPreviousEpisodesWatched = onMarkPreviousEpisodesWatched,
+                                    upFocusRequester = nuvioCFind.field,
+                                    downFocusRequester = episodesDownFocusRequester,
+                                    episodeFocusRequesters = nuvioCFind.cards,
+                                    restoreEpisodeId = pendingRestoreEpisodeId.takeIf { pendingRestoreType == RestoreTarget.EPISODE },
+                                    restoreFocusToken = if (pendingRestoreType == RestoreTarget.EPISODE) restoreFocusToken else 0,
+                                    onRestoreFocusHandled = { clearPendingRestore() },
+                                    onEpisodeFocused = { nuvioCFind.at = it },
+                                    ratingMedia = { video -> meta.ratingReference(video) }
+                                )
+                            }
+                        }
+                    }
+                    NuvioCFindBody140(nuvioCFind, nuvioCFindOn, nuvioCMatches) {
                     if (com.nuvio.tv.NuvioCFeatures.EPISODE_ROW_V74) {
                         AnimatedContent(
                             targetState = SeasonEpisodes(selectedSeason, episodesForSeason),
@@ -3375,6 +3442,7 @@ private fun MetaDetailsContent(
                     } else {
                         nuvioCRow(selectedSeason, episodesForSeason, true)
                     }
+                    } // [fork] round 140 NuvioCFindBody140
             }
         }
 
@@ -3866,7 +3934,7 @@ private fun MetaDetailsContent(
                 isFullyWatched = isSeasonFullyWatched(season),
                 hasPreviousSeasons = hasPreviousSeasons,
                 onDismiss = { seasonOptionsDialogSeason = null },
-                nuvioCOnFind = if (com.nuvio.tv.NuvioCFeatures.EPISODE_SEARCH_113 && nuvioCGraphAvailable) ({ seasonOptionsDialogSeason = null; nuvioCFind113 = true; nuvioCLoadGraph(); nuvioCShowGraph = true }) else null, // [fork] round 113
+                nuvioCOnFind = if (nuvioCFindOn) ({ seasonOptionsDialogSeason = null; nuvioCFind.opened++ }) else null, // [fork] round 113
                 onMarkSeasonWatched = {
                     onMarkSeasonWatched(season)
                     seasonOptionsDialogSeason = null
@@ -4016,15 +4084,11 @@ private fun MetaDetailsContent(
                 mine = nuvioCMine,
                 isWatched = { key -> episodeProgressMap[key]?.isCompleted() == true || watchedEpisodes.contains(key) },
                 next = nextToWatch?.let { n -> n.nextSeason?.let { s -> n.nextEpisode?.let { e -> s to e } } },
-                onDismiss = { nuvioCShowGraph = false; if (nuvioCFind113) nuvioCFind113 = false else nuvioCGraphReturn++ }, // [fork] round 113: from a season's menu focus is still on that season
+                onDismiss = { nuvioCShowGraph = false; nuvioCGraphReturn++ },
                 // [fork] GRAPH_OK_MENU: OK on a cell opens the details episode menu (official EpisodeOptionsOverlay)
                 onEpisodeOk = { season, episode -> nuvioCGraphVideoFor(meta.videos, season, episode)?.let { nuvioCGraphMenu = it } },
                 focusEpisode = nuvioCGraphFocusEp,
-                focusToken = nuvioCGraphFocusToken,
-                startInSearch = nuvioCFind113, // [fork] round 113
-                still = { v -> v.thumbnail?.takeIf { !blurUnwatchedEpisodes || v.season?.let { s -> v.episode?.let { e -> episodeProgressMap[s to e]?.isCompleted() == true || watchedEpisodes.contains(s to e) } } == true } },
-                onPlay = { v -> nuvioCShowGraph = false; nuvioCFind113 = false; episodeClick(v) },
-                onHold = { v -> nuvioCGraphMenu = v }
+                focusToken = nuvioCGraphFocusToken
             )
             nuvioCGraphMenu?.takeIf { com.nuvio.tv.NuvioCFeatures.GRAPH_OK_MENU }?.let { ep ->
                 val key = ep.season?.let { s -> ep.episode?.let { e -> s to e } }
@@ -4035,7 +4099,7 @@ private fun MetaDetailsContent(
                     nuvioCGraphFocusToken += 1
                 }
                 // Play leaves the graph too: Back from the player lands on the details page at that episode
-                val leaveGraph: () -> Unit = { nuvioCGraphMenu = null; nuvioCShowGraph = false; nuvioCFind113 = false }
+                val leaveGraph: () -> Unit = { nuvioCGraphMenu = null; nuvioCShowGraph = false }
                 EpisodeOptionsOverlay(
                     episode = ep,
                     imdbRating = key?.let { visibleEpisodeImdbRatings[it] }, // IMDb even when the graph shows Mine
