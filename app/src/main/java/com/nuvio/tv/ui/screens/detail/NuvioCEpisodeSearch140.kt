@@ -124,9 +124,10 @@ internal class NuvioCFind140(query: String = "", tabs: Int = 0) {
 @Composable
 internal fun rememberNuvioCFind140(id: String): NuvioCFind140 = rememberSaveable(id, saver = NuvioCFind140.Saver) { NuvioCFind140() }
 
-/** The looking itself and where focus goes after it. [list]: the way into the episodes row. */
+/** The looking itself, where focus goes after it, and Back. [list]: the way into the episodes row; [covered]: something lies over the page. */
 @Composable
-internal fun NuvioCFindWork140(s: NuvioCFind140, videos: List<Video>, seasons: List<Int>, list: FocusRequester) {
+internal fun NuvioCFindWork140(s: NuvioCFind140, videos: List<Video>, seasons: List<Int>, list: FocusRequester, covered: Boolean) {
+    androidx.activity.compose.BackHandler(enabled = !covered && (s.typed || s.editing)) { if (s.typed) s.close() else s.focusField() }
     val all = remember(videos, seasons) {
         videos.mapIndexedNotNull { i, v -> val a = v.season; val b = v.episode; if (a == null || b == null || a !in seasons) null else NuvioCRound113Rules.Ep(i, a, b, v.title) }.distinctBy { it.season to it.episode }
     }

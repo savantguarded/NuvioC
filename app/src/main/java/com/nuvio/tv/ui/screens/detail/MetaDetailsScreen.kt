@@ -2697,10 +2697,7 @@ private fun MetaDetailsContent(
             onEpisodeManualPlayClick(video)
         }
     }
-    if (nuvioCFindOn) NuvioCFindWork140(nuvioCFind, meta.videos, seasons, nuvioCEpisodeEntry) // [fork] round 140
-    androidx.activity.compose.BackHandler(enabled = nuvioCFindOn && (nuvioCFind.typed || nuvioCFind.editing) && !childOverlayVisible && selectedComment == null && !isTrailerPlaying && !isSharedTrailerOverlayVisible) {
-        if (nuvioCFind.typed) nuvioCFind.close() else nuvioCFind.focusField()
-    }
+    if (nuvioCFindOn) NuvioCFindWork140(nuvioCFind, meta.videos, seasons, nuvioCEpisodeEntry, covered = childOverlayVisible || selectedComment != null || isTrailerPlaying || isSharedTrailerOverlayVisible) // [fork] round 140
     val episodeCommentsClick = remember(
         onCommentsEpisodeSelected,
         shouldShowCommentsSection
