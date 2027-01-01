@@ -5,7 +5,7 @@ Rewrite this file at the end of every build session (do not append, keep it shor
 Updated: 2027-01-01. Round 141 is the newest build. The full suite has 12 failures in official's own tests; the publishing tests (NuvioC, Calendar, Search) are the gate.
 
 ## Where things stand
-- Round 141: fixes to 140 from TV screenshots. Full stops were ADDED while drawing (`SETTINGS_STOPS_106`, gone; the wording check now looks for such code). Concierge landing page: new ideas drawn, nothing chosen.
+- Round 141: fixes to 140 from TV screenshots. Full stops were ADDED while drawing (a round 106 rule, gone; the wording check now looks for such code). Concierge landing page: new ideas drawn, nothing chosen.
 - Round 140 (project doc `round140-plan`; `_140`, `NuvioCRound140Test.kt`). First subtitle add-on taken when it answers (the order counted add-ons without subtitles); cloud files numbered from their names; specials can be hidden; episode search above the seasons, off the ratings page; Concierge picks, page and bar. 545 switches only the fork's own files used are gone (script-made, no behaviour change meant): a new fault in something old may come from there, compare with the commit before.
 - Settings texts: `scripts/nuvio-c-wording.py --check` runs in CI and fails on a full stop. Run the script after every upstream merge.
 - Round 139 (project doc `round139-plan`; `_139`, `NuvioCRound139Test.kt`). Owner uses threshold 100% and wants no ending marker to skip or start anything (can be wrong, or a scene follows); the Skip Ending button stays.
