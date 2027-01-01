@@ -11,6 +11,7 @@ import androidx.media3.common.Player
 import androidx.media3.datasource.HttpDataSource
 import com.nuvio.tv.NuvioCFeatures
 import com.nuvio.tv.core.nuvioc.NuvioCRound116Rules
+import com.nuvio.tv.core.nuvioc.NuvioCSync138Rules
 import com.nuvio.tv.core.util.findCause
 import com.nuvio.tv.ui.components.NuvioCMessage112
 import kotlinx.coroutines.delay
@@ -58,14 +59,20 @@ internal fun PlayerRuntimeController.nuvioCSkipped116(message: String) {
     NuvioCMessage112.makeText(context, "Source skipped: $why", Toast.LENGTH_LONG).show()
 }
 
-/** Returns once the video has a good stretch loaded, has all it wants, or has had long enough. */
+/** Returns once the video has a good stretch loaded (round 138: its picture is up and a few seconds are loaded), has all it wants, or has had long enough. */
 internal suspend fun PlayerRuntimeController.nuvioCAwaitCalm116() {
     if (!NuvioCFeatures.START_CALM_116 || isUsingMpvEngine()) return
     val url = currentStreamUrl
     val from = SystemClock.elapsedRealtime()
     while (currentStreamUrl == url) {
         val p = _exoPlayer // null while the player is being made
-        if (NuvioCRound116Rules.calm(p?.playbackState == Player.STATE_READY, p?.totalBufferedDuration ?: 0L, p?.isLoading ?: true, SystemClock.elapsedRealtime() - from)) break
+        val ready = p?.playbackState == Player.STATE_READY
+        val ahead = p?.totalBufferedDuration ?: 0L
+        val loading = p?.isLoading ?: true
+        val waited = SystemClock.elapsedRealtime() - from
+        // [fork] round 138 SYNC_SOON_138: the picture is up and a few seconds are loaded
+        if (if (NuvioCFeatures.SYNC_SOON_138) NuvioCSync138Rules.mayStart(hasRenderedFirstFrame || tunneledFirstFrameAssumed, ready, ahead, loading, waited)
+            else NuvioCRound116Rules.calm(ready, ahead, loading, waited)) break
         delay(250)
     }
     Log.d(PlayerRuntimeController.TAG, "START_CALM waited ${SystemClock.elapsedRealtime() - from} ms, ${_exoPlayer?.totalBufferedDuration ?: 0} ms loaded")

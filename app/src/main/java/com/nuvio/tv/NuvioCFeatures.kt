@@ -2274,4 +2274,14 @@ object NuvioCFeatures {
     const val SEEK_SIZE_137 = true
     /** Continue Watching: while the first card has the focus the row stands at its beginning, also when playback just moved the card there. */
     const val CW_FIRST_137 = true
+
+    // ---- round 138: subtitle sync ----
+    /** Default source Add-on: the built-in subtitle really shows until the add-on one is synced; its lines were thrown away from the moment the add-on one was picked. */
+    const val SUB_HOLD_SHOWN_138 = true
+    /** Subtitle matching starts once the picture is up and about 4 s of the film are loaded, instead of 15 s. Off = START_CALM_116 as before. */
+    const val SYNC_SOON_138 = true
+    /** The file's subtitle index can't be read: one more try, then straight to audio sync. Off = 12 s of waiting for lines that can't come in time. */
+    const val SYNC_RETRY_138 = true
+    /** The next episode's subtitle index is read ahead, with the link that is already readied (NEXT_EARLY_76), while this episode has plenty loaded. */
+    const val SYNC_NEXT_138 = true
 }

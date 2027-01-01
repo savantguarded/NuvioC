@@ -211,6 +211,18 @@ internal object EmbeddedSubtitleTimelineLoader {
         }
     }
 
+    /** [fork] round 138 SYNC_RETRY_138: [load] once more, also when a failed read was noted a moment ago. */
+    suspend fun loadAgain(
+        sourceUrl: String,
+        sourceHeaders: Map<String, String> = emptyMap(),
+    ): IndexedEmbeddedTimeline? {
+        val cacheKey = "$sourceUrl#${sourceHeaders.hashCode()}"
+        synchronized(cacheLock) {
+            if (cache[cacheKey]?.timeline == null) cache.remove(cacheKey)
+        }
+        return load(sourceUrl, sourceHeaders)
+    }
+
     private suspend fun loadAndCache(
         cacheKey: String,
         sourceUrl: String,

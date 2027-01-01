@@ -134,8 +134,9 @@ private fun PlayerRuntimeController.nuvioCNextWarm(st: NuvioCNextState, nextVide
         if (pick.isUsenet() || pick.isExternal()) return@launch
         runCatching {
             if (directDebridResolver.shouldResolveToPlayableStream(pick)) {
-                directDebridResolver.resolveToPlayableStream(pick, nextVideo.season, nextVideo.episode)
+                val unlocked = directDebridResolver.resolveToPlayableStream(pick, nextVideo.season, nextVideo.episode)
                 Log.i("NuvioCNextUp", "Unlocked the next pick ahead (debrid)")
+                (unlocked as? com.nuvio.tv.core.debrid.DirectDebridPlayableResult.Success)?.let { nuvioCNextIndex138(it.stream) } // [fork] round 138
             } else {
                 val url = pick.getStreamUrl()?.takeIf { it.startsWith("https://") || it.startsWith("http://") } ?: return@runCatching
                 withContext(Dispatchers.IO) {
@@ -144,6 +145,7 @@ private fun PlayerRuntimeController.nuvioCNextWarm(st: NuvioCNextState, nextVide
                     warmClient.newCall(req.build()).execute().close()
                 }
                 Log.i("NuvioCNextUp", "Unlocked the next pick ahead (add-on link)")
+                nuvioCNextIndex138(pick) // [fork] round 138
             }
         }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
     }

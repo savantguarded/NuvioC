@@ -4,7 +4,7 @@ Read this first every session: it says where things are, so you open only the fi
 Fork-specific behaviour (what each tweak does, its switch, its screen) lives in `docs/FORK_CHANGES.md`.
 Current state, last build and open issues live in `docs/STATUS.md`.
 
-Last verified against: branch `nuvio-c` (rounds 114 to 137, on official `1.2.0-beta.11`), 2026-12-31.
+Last verified against: branch `nuvio-c` (through round 138, official `1.2.0-beta.11`), 2027-01-01.
 
 ## 1. What this is
 
@@ -132,14 +132,14 @@ Start: `gh workflow run nuvio-c.yml -R savantguarded/NuvioC --ref nuvio-c -f for
 
 ## 9. Where to look first
 
-Paths are under `src/` unless they start with `app/` or `.github/`.
+Paths are under `src/` unless they start with `app/`.
 
 | Task | Open first |
 |---|---|
 | Player controls (OSD), badges, buttons | `ui/screens/player/NuvioCOsd*.kt`, `PlayerScreen.kt` (`PlayerControlsOverlay`) |
 | Modern player panels | `player/NuvioCPanels70.kt`, `SubtitleSelectionOverlay.kt`, `NuvioCOsdCast.kt`, `NuvioCOsdAbout.kt`, `ui/screens/party/NuvioCParty89.kt` |
 | Subtitles | `player/NuvioCSubtitle*.kt`, `NuvioCSdh.kt`, `NuvioCSubRows74.kt`, `PlayerRuntimeControllerTracks.kt`, mpv styling `NuvioMpvSurfaceView.kt` |
-| Subtitle sync | `player/autosync/`, `player/audiosync/`, `NuvioCSyncPanelB7.kt`, `NuvioCSyncMemory.kt`, `PlayerRuntimeControllerAutomaticSubtitleSync.kt` |
+| Subtitle sync | `player/autosync/`, `player/audiosync/`, `NuvioCSyncPanelB7.kt`, `NuvioCSyncMemory.kt`, `NuvioCSync138.kt`, `PlayerRuntimeControllerAutomaticSubtitleSync.kt` |
 | Audio, passthrough, night mode | `player/NuvioCPassthrough.kt`, `NuvioCNightMode.kt`, `AudioSelectionOverlay.kt` |
 | HDR / Dolby Vision dim | `player/NuvioCHdrDim.kt`, `NuvioCDecodedColor.kt`, `NuvioCSpsColor.kt` |
 | Next episode ready early, its loading page | `player/NuvioCNextUp76.kt`, `player/NuvioCNext121.kt`, hooks in `PlayerRuntimeControllerStreams.kt` |

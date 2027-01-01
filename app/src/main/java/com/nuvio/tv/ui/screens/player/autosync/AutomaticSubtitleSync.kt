@@ -395,7 +395,13 @@ internal object AutomaticSubtitleSync {
                 EmbeddedSubtitleTimelineLoader.load(
                     sourceUrl = sourceKey,
                     sourceHeaders = sourceHeaders,
-                )
+                ) ?: if (com.nuvio.tv.NuvioCFeatures.SYNC_RETRY_138 && allowLiveReference && !BdavAutoSyncSources.contains(sourceKey)) {
+                    // [fork] round 138: once more, in place of the long wait below
+                    delay(com.nuvio.tv.core.nuvioc.NuvioCSync138Rules.RETRY_AFTER_MS)
+                    EmbeddedSubtitleTimelineLoader.loadAgain(sourceKey, sourceHeaders)
+                } else {
+                    null
+                }
             }
 
             fun candidateKey(candidate: AutoSyncSubtitleCandidate): AutoSyncSubtitleKey =
@@ -663,6 +669,8 @@ internal object AutomaticSubtitleSync {
                         // A Blu-ray clip has no subtitle index: its embedded lines never make a
                         // near-complete reference, so the audio fallback starts at once.
                         BdavAutoSyncSources.contains(sourceKey) -> 0L
+                        // [fork] round 138: lines already collected are used, but 12 s more never add up to most of a film
+                        com.nuvio.tv.NuvioCFeatures.SYNC_RETRY_138 -> 0L
                         else -> LIVE_REFERENCE_WAIT_MS
                     },
                     allowSparseLiveReference = useSparseLiveReference,

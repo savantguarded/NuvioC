@@ -987,12 +987,15 @@ internal fun PlayerRuntimeController.initializePlayer(
                     currentPlayerSettingsForReport.subtitleStyle.stripSdh
                 },
                 isBuiltInSubtitleProvider = {
-                    _uiState.value.selectedAddonSubtitle == null
+                    _uiState.value.selectedAddonSubtitle == null || nuvioCHeldTrack138() != null // [fork] round 138
                 },
                 subtitleTrackKeyProvider = {
                     val state = _uiState.value
                     val addonUrl = state.selectedAddonSubtitle?.url
-                    if (addonUrl != null) {
+                    val held138 = nuvioCHeldTrack138() // [fork] round 138: the built-in one is still on screen
+                    if (held138 != null) {
+                        "internal:${state.currentStreamUrl.orEmpty()}:held:$held138"
+                    } else if (addonUrl != null) {
                         "addon:$addonUrl"
                     } else {
                         val track = state.subtitleTracks.getOrNull(state.selectedSubtitleTrackIndex)
@@ -1000,7 +1003,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                     }
                 },
                 isSidecarAddonSubtitleActiveProvider = {
-                    isSidecarAddonSubtitleActive()
+                    nuvioCAddonDrawn138() // [fork] round 138 SUB_HOLD_SHOWN_138: was isSidecarAddonSubtitleActive()
                 },
                 videoBoundsFractionProvider = {
                     val pv = exoPlayerView
