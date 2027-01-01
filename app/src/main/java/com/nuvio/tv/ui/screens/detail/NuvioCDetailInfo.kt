@@ -322,9 +322,7 @@ class NuvioCDetailInfoViewModel @Inject constructor(
                 add(NuvioCInfoRow(R.string.nuvio_c_info_seasons, when {
                     // [fork] round 39 detail_info_polish: "3 seasons · 30 episodes", spelled out like the other values
                     episodes != null -> "$seasons ${if (seasons == 1) "season" else "seasons"} · $episodes ${if (episodes == 1) "episode" else "episodes"}"
-                    true -> "$seasons ${if (seasons == 1) "season" else "seasons"}"
-                    episodes != null -> "$seasons · $episodes episodes"
-                    else -> "$seasons"
+                    else -> "$seasons ${if (seasons == 1) "season" else "seasons"}"
                 }))
             }
             (o.str("original_language") ?: meta.language)?.let(::languageName)?.let { add(NuvioCInfoRow(R.string.nuvio_c_info_language, it)) }

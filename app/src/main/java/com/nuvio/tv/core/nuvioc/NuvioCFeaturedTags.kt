@@ -210,8 +210,4 @@ internal object NuvioCFeaturedTagRules {
 
 
 /** [fork] round 53 featured_rating_plain: "YOUR RATING 8/10" (no star, which sat off the text line). */
-internal fun nuvioCYourRating(r: Any): String = when {
-    true -> "YOU RATED THIS $r/10" // [fork] round 65
-    true -> "YOUR RATING $r/10"
-    else -> "YOUR RATING ★ $r"
-}
+internal fun nuvioCYourRating(r: Any): String = "YOU RATED THIS $r/10" // [fork] round 65

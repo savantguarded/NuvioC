@@ -307,11 +307,7 @@ internal fun NuvioCQualityLine(
         letterSpacing = 0.2.sp, color = color
     )
     val quality: List<String>? = when (state) {
-        is QualityLineState.Found -> when {
-            true -> nuvioCLabels64(state.labels)
-            NuvioCFeatures.QUALITY_LINE_V62 -> nuvioCLabels62(state.labels)
-            else -> state.labels
-        }
+        is QualityLineState.Found -> nuvioCLabels64(state.labels)
         is QualityLineState.Dim -> if (state.label == QualityLineState.UNAVAILABLE) null else listOf(state.label)
         else -> null
     }

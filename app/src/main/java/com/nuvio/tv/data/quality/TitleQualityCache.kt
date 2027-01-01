@@ -22,13 +22,8 @@ data class CachedQuality(val kind: CachedKind, val quality: TitleQuality?, val f
     ).let { it + EDITIONS_MARK }.joinToString("|") // round 65: version mark
 
     companion object {
-        private const val EDITIONS_V65 = "e65"
         /** [fork] round 66: new edition rules, older entries are read again once. */
-        private val EDITIONS_MARK get() = when {
-            true -> "e69" // [fork] round 69: series pick order changed, older entries read again once
-            true -> "e66"
-            else -> EDITIONS_V65
-        }
+        private val EDITIONS_MARK get() = "e69" // [fork] round 69: series pick order changed, older entries read again once
         const val STALE_GRACE_MS = 30L * 24 * 60 * 60_000L
 
         fun decode(raw: String?): CachedQuality? = runCatching {

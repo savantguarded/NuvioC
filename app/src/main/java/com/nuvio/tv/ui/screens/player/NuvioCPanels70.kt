@@ -58,14 +58,8 @@ internal object NuvioCPanels70 {
     val on: Boolean get() = NuvioCPanels69.active
 
     // [fork] round 73 PANEL_ROWS_DARK_73: rows a dark tint so they hold up over bright scenes (the card is unchanged)
-    private val TILE_LIGHT = Color.White.copy(alpha = 0.06f)
-    private val TILE_DARK = Color.Black.copy(alpha = 0.34f)
     private val TILE_DARK_74 = Color.Black.copy(alpha = 0.46f) // [fork] round 74 PANEL_READABLE_74 (option B)
-    val TILE: Color get() = when {
-        true -> TILE_DARK_74
-        true -> TILE_DARK
-        else -> TILE_LIGHT
-    }
+    val TILE: Color get() = TILE_DARK_74
     val TILE_RADIUS = 12.dp
     val TILE_SHAPE = RoundedCornerShape(TILE_RADIUS)
     val GAP: Dp get() = if (rows72) 8.dp else 4.dp // [fork] round 72 PANEL_ROWS_72: official's 8 dp

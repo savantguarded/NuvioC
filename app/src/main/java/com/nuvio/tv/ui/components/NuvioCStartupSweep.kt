@@ -92,11 +92,9 @@ internal fun nuvioCSmoothBitmap(resources: android.content.res.Resources, res: I
         bitmap
     }.getOrNull()
 
-private const val SETTLE_CAP_MS = 10_000L
 private const val SETTLE_SYNC_CAP_MS = 15_000L
 private const val SETTLE_MIN_MS = 600L
 // [fork] round 33 startup_settle_images: longer caps, a 1.2 s minimum and a 1.4 s steady window
-private const val SETTLE_IMAGES_CAP_MS = 14_000L
 private const val SETTLE_IMAGES_SYNC_CAP_MS = 20_000L
 private const val SETTLE_IMAGES_MIN_MS = 1_200L
 
@@ -126,9 +124,7 @@ fun rememberNuvioCStartupSettled(key: Any, ready: Boolean): Boolean {
             val images = NuvioCFeatures.STARTUP_SETTLE_IMAGES // [fork] round 33: also wait for the first rows' pictures
             val cap = when {
                 images -> SETTLE_IMAGES_SYNC_CAP_MS
-                images -> SETTLE_IMAGES_CAP_MS
-                true -> SETTLE_SYNC_CAP_MS
-                else -> SETTLE_CAP_MS
+                else -> SETTLE_SYNC_CAP_MS
             }
             val pictures = !images || com.nuvio.tv.core.nuvioc.NuvioCStartup.imagesQuiet()
             val steady = when {

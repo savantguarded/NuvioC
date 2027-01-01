@@ -78,11 +78,7 @@ private const val REEL_LAND_STEPS = 5
 /** Spinning posters are drawn at this brightness. */
 private const val REEL_DIM_ALPHA = 0.55f
 /** Tiny decode for the blur: 1/8 of the card (round 66 REEL_V66: 1/16). */
-private val REEL_BLUR_DIVISOR get() = when {
-    true -> 4 // [fork] round 67: 1/4 decode plus a one-off stack blur (no blocky pixels)
-    true -> 16
-    else -> 8
-}
+private val REEL_BLUR_DIVISOR = 4 // [fork] round 67: 1/4 decode plus a one-off stack blur (no blocky pixels)
 /** [fork] round 67 REEL_BLUR_V67: stack blur radius on the 1/4 bitmap, run once per poster by Coil off the main thread. */
 internal const val REEL_BLUR_RADIUS_67 = 6
 /** [fork] round 66: spinning posters at ~33% brightness, slightly desaturated. */
