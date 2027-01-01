@@ -61,7 +61,7 @@ internal fun NuvioCAboutCredit(modifier: Modifier = Modifier) {
                 color = NuvioTheme.colors.TextSecondary
             )
             Text(
-                text = "Modified build of Nuvio (GPL-3.0). Original credits below.",
+                text = "Modified build of Nuvio (GPL-3.0) · Original credits below",
                 style = MaterialTheme.typography.labelSmall,
                 color = NuvioTheme.colors.TextTertiary
             )

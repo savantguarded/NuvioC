@@ -6,12 +6,12 @@
     <string name="nuvio_c_calendar_start_in_sub">Which view the Calendar opens in</string>
     <string name="nuvio_c_calendar_start_last">Last used</string>
     <string name="nuvio_c_calendar_mdblist">Use my MDBList calendar</string>
-    <string name="nuvio_c_calendar_mdblist_sub">When signed in to MDBList, follows what your MDBList calendar shows (set under Preferences &gt; Calendar on mdblist.com) and uses its release dates.</string>
+    <string name="nuvio_c_calendar_mdblist_sub">When signed in to MDBList, follows what your MDBList calendar shows (set under Preferences &gt; Calendar on mdblist.com) and uses its release dates</string>
     <string name="nuvio_c_calendar_tmdb_soon">Show coming soon titles</string>
-    <string name="nuvio_c_calendar_tmdb_soon_sub">Adds films and shows coming in the next 30 days (from TMDB) to the Calendar. Not shown in the Upcoming row.</string>
+    <string name="nuvio_c_calendar_tmdb_soon_sub">Adds films and shows coming in the next 30 days (from TMDB) to the Calendar · Not shown in the Upcoming row</string>
     <!-- [fork] round 78 -->
     <string name="nuvio_c_calendar_extended">Extended calendar</string>
-    <string name="nuvio_c_calendar_extended_sub">Adds films, Coming Soon, the MDBList calendar and your own lists. Off: episodes of shows you follow.</string>
+    <string name="nuvio_c_calendar_extended_sub">Adds films, Coming Soon, the MDBList calendar and your own lists · Off: episodes of shows you follow</string>
     <string name="nuvio_c_calendar_films">Films</string>
     <string name="nuvio_c_calendar_films_sub">Release dates of films in your library and watchlists</string>
     <string name="nuvio_c_calendar_soon_78">Coming Soon</string>

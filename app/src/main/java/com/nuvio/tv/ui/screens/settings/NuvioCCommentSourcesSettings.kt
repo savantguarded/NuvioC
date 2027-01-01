@@ -56,7 +56,7 @@ internal fun NuvioCCommentSourcesRow(
     if (open) {
         SettingsMultiChoiceDialog(
             title = if (v70) (if (com.nuvio.tv.NuvioCFeatures.REVIEWS_V71) "Review Sources" else "Review sources") else "Comments sources", // round 71: "Review Sources"
-            subtitle = if (v70) "With none picked the Reviews row is hidden" else "Trakt needs Trakt signed in. With none picked the row is hidden",
+            subtitle = if (v70) "With none picked the Reviews row is hidden" else "Trakt needs Trakt signed in · With none picked the row is hidden",
             options = NuvioCCommentSourcesPref.ALL.map {
                 SettingsPickerOption(value = it, title = NuvioCCommentSourcesPref.label(it), description = if (v70 && it == "trakt" && !traktConnected) "Connect Trakt" else null)
             },

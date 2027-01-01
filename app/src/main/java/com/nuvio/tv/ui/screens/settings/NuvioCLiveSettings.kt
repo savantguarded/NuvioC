@@ -93,7 +93,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
         SettingsDetailHeader(title = stringResource(R.string.nuvio_c_live_tv), subtitle = stringResource(R.string.nuvio_c_live_tv_settings_sub))
-        SettingsGroupCard(title = "Provider", subtitle = "Shared by every profile on this TV. The login never leaves it") {
+        SettingsGroupCard(title = "Provider", subtitle = "Shared by every profile on this TV · The login never leaves it") {
             SettingsActionRow("Providers", busy ?: if (providers.isEmpty()) "None yet" else providers.joinToString("; ") { "${it.name}: ${about(it)}" }, onClick = { open = "providers" }, modifier = first)
             if (providers.isNotEmpty()) {
                 SettingsActionRow("Channel groups", "Only the groups you keep are shown and get a guide", kept, onClick = { open = "groups" })
@@ -108,8 +108,8 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             SettingsActionRow("Preferred quality", "Which version of a channel plays first", quality(config.prefer), onClick = { open = "quality" })
             SettingsActionRow("Buffer", "Large rides out a shaky stream, but channels start slower", if (config.bigBuffer) "Large" else "Normal", onClick = { open = "buffer" })
             SettingsToggleRow("Reverse Up and Down", "Up goes to the next channel instead of the one before", config.reverse, onToggle = { NuvioCLivePrefs.flag(context, "reverse", !config.reverse) })
-            SettingsToggleRow("Match frame rate", "Smoother sport on TVs that can switch. The screen goes black for a moment when a channel starts", config.matchRate, onToggle = { NuvioCLivePrefs.flag(context, "rate", !config.matchRate) })
-            SettingsActionRow("DNS", "Live TV only. Try another if channels do not open", remember(small) { dns(NuvioCLivePrefs.dns(context)) }, onClick = { open = "dns" })
+            SettingsToggleRow("Match frame rate", "Smoother sport on TVs that can switch · The screen goes black for a moment when a channel starts", config.matchRate, onToggle = { NuvioCLivePrefs.flag(context, "rate", !config.matchRate) })
+            SettingsActionRow("DNS", "Live TV only · Try another if channels do not open", remember(small) { dns(NuvioCLivePrefs.dns(context)) }, onClick = { open = "dns" })
         }
         SettingsGroupCard(title = "Sports", subtitle = "This profile only") {
             SettingsActionRow("Leagues", "Which games the Sports page shows", config.leagues.size.toString(), onClick = { open = "leagues" })
@@ -120,7 +120,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             SettingsActionRow("Forget channel fixes", "Clears every \"Wrong channel?\" choice", if (open == "forgot") "Done" else null, onClick = { NuvioCLivePrefs.clearNotes(context, "team"); open = "forgot" })
         }
         SettingsGroupCard(title = "Multiview") {
-            SettingsActionRow("Pictures at once", if (MemoryBudget.isLowRamTier) "Automatic is two on this TV. More may stutter with its memory" else "Automatic is four on this TV", remember(small) { NuvioCLivePrefs.panes(context).let { if (it == 0) "Automatic" else it.toString() } }, onClick = { open = "panes" })
+            SettingsActionRow("Pictures at once", if (MemoryBudget.isLowRamTier) "Automatic is two on this TV · More may stutter with its memory" else "Automatic is four on this TV", remember(small) { NuvioCLivePrefs.panes(context).let { if (it == 0) "Automatic" else it.toString() } }, onClick = { open = "panes" })
         }
     }
 
@@ -133,7 +133,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
         )
         "add" -> Whole(close) { f -> NuvioCLiveAddProvider(repo, f) { open = "groups" } }
         "groups" -> Whole(close) { f -> NuvioCLiveChooseGroups(repo, f) { open = "" } }
-        "extra" -> TextDialog("Extra guide link", "An XMLTV link, zipped or not. Leave it empty for none", NuvioCLivePrefs.extraGuide(context), close) { NuvioCLivePrefs.setExtraGuide(context, it); small++; repo.updateLater(guideOnly = true) }
+        "extra" -> TextDialog("Extra guide link", "An XMLTV link, zipped or not · Leave it empty for none", NuvioCLivePrefs.extraGuide(context), close) { NuvioCLivePrefs.setExtraGuide(context, it); small++; repo.updateLater(guideOnly = true) }
         "hidden" -> {
             var names by remember { mutableStateOf<List<SettingsPickerOption<String>>?>(null) }
             LaunchedEffect(Unit) { names = repo.byKeys(config.hidden.toList()).map { SettingsPickerOption(it.key, it.name, it.group) } }
@@ -154,7 +154,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             var names by remember(league) { mutableStateOf<List<String>?>(null) }
             LaunchedEffect(league) { names = repo.teams(league.orEmpty()) }
             names?.let { list ->
-                if (list.isEmpty()) NuvioDialog(onDismiss = { open = "teams" }, title = "Teams", subtitle = "That list did not load. Try again in a moment") { Done({ open = "teams" }) }
+                if (list.isEmpty()) NuvioDialog(onDismiss = { open = "teams" }, title = "Teams", subtitle = "That list did not load · Try again in a moment") { Done({ open = "teams" }) }
                 else SettingsMultiChoiceDialog("Teams", list.map { SettingsPickerOption(it, it) }, list.filter { it in config.teams }, { now -> NuvioCLivePrefs.list(context, "teams", (config.teams - list.toSet()) + now); saved("Teams saved") }, { open = "teams" })
             }
         }
@@ -177,7 +177,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
                 SettingsPickerOption("shift", "Guide time shift", "${shift(p.shiftMin)}. For a guide that runs early or late"),
                 if (p.kind == LiveKind.XTREAM) SettingsPickerOption("format", "Stream type", format(p.format)) else null,
                 if (p.kind != LiveKind.STALKER) SettingsPickerOption("epg", "Guide link", if (p.epgUrl.isEmpty()) "The provider's own" else "Your own link") else null,
-                if (p.kind != LiveKind.STALKER) SettingsPickerOption("backup", "Backup address", p.backup.ifEmpty { "None. Used by itself when the main address is down" }) else null,
+                if (p.kind != LiveKind.STALKER) SettingsPickerOption("backup", "Backup address", p.backup.ifEmpty { "None · Used by itself when the main address is down" }) else null,
                 SettingsPickerOption("agent", "Player name sent", p.userAgent.ifEmpty { "Automatic" }), SettingsPickerOption("remove", "Remove", "Its channels and login are deleted from this TV")
             ), "", { id -> if (id == "update") { repo.updateLater(p.id); close() } else open = "p-$id" }, { open = "providers" }, focusIndex = 0
         )
@@ -186,7 +186,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
         "p-format" -> SettingsSingleChoiceDialog("Stream type", listOf("auto", "ts", "hls").map { SettingsPickerOption(it, format(it)) }, p.format, { v -> edit { it.copy(format = v) }; open = "provider" }, { open = "provider" })
         "p-epg" -> TextDialog("Guide link", "Leave it empty for the provider's own", p.epgUrl, { open = "provider" }) { v -> edit { it.copy(epgUrl = v) }; repo.updateLater(p.id, guideOnly = true) }
         "p-backup" -> TextDialog("Backup address", "Only the server part, like http://example.com:8080", p.backup, { open = "provider" }) { v -> edit { it.copy(backup = v) } }
-        "p-agent" -> TextDialog("Player name sent", "Some providers accept only certain players. Leave it empty for automatic", p.userAgent, { open = "provider" }) { v -> edit { it.copy(userAgent = v) }; NuvioCLiveNet.forget(p.id) }
+        "p-agent" -> TextDialog("Player name sent", "Some providers accept only certain players · Leave it empty for automatic", p.userAgent, { open = "provider" }) { v -> edit { it.copy(userAgent = v) }; NuvioCLiveNet.forget(p.id) }
         "p-remove" -> SettingsSingleChoiceDialog("Remove ${p.name}?", listOf(SettingsPickerOption(false, "Keep it"), SettingsPickerOption(true, "Remove")), false, { yes -> close(); if (yes) scope.launch { repo.remove(p.id) } }, { open = "provider" })
     }
 }

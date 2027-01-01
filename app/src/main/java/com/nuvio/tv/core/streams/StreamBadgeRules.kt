@@ -177,7 +177,7 @@ internal object StreamBadgeRulesParser {
         }
 
         if (filters.isEmpty()) {
-            throw IllegalArgumentException("Badge import did not contain any usable filters.")
+            throw IllegalArgumentException("Badge import did not contain any usable filters")
         }
 
         val groups = decoded.groups.map { group ->

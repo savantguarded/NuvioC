@@ -485,5 +485,5 @@ class NuvioCLiveRepo @Inject constructor(@ApplicationContext private val context
 
     private suspend fun <T> io(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
 
-    private companion object { const val GUIDE_FAILED = "The guide could not be updated."; const val TAG = "NuvioCLive"; const val DAY = 86_400_000L }
+    private companion object { const val GUIDE_FAILED = "The guide could not be updated"; const val TAG = "NuvioCLive"; const val DAY = 86_400_000L }
 }

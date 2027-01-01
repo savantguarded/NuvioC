@@ -204,6 +204,6 @@ private fun Side(name: String, r: Report?) {
         }
         fun n(v: Double) = String.format(Locale.US, "%.1f", v)
         Text(stringResource(R.string.nuvio_c_concierge_set_test_loved, n(r.loved), n(r.plain), n(r.luck)), style = style, color = NuvioTheme.colors.TextPrimary)
-        Text(stringResource(R.string.nuvio_c_concierge_set_test_bad, n(r.disliked)) + " " + stringResource(R.string.nuvio_c_concierge_set_test_n, r.rated), style = style, color = NuvioTheme.colors.TextSecondary)
+        Text(stringResource(R.string.nuvio_c_concierge_set_test_bad, n(r.disliked)) + " \u00B7 " + stringResource(R.string.nuvio_c_concierge_set_test_n, r.rated), style = style, color = NuvioTheme.colors.TextSecondary)
     }
 }

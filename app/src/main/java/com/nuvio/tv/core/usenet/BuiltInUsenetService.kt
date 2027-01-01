@@ -606,7 +606,7 @@ class BuiltInUsenetService @Inject constructor(
                             text(R.string.usenet_indexer_search_paused, "%1\$s: indexer limit reached, paused until %2\$s.",
                                 indexer.name, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(cooldown.until)))
                         } else text(R.string.usenet_indexer_search_failed,
-                            "%1\$s: indexer search failed. Check the API URL, key and limits.", indexer.name)))
+                            "%1\$s: indexer search failed · Check the API URL, key and limits", indexer.name)))
                     } else {
                         releases += result.getOrThrow().map { it.copy(indexerId = indexer.id, indexerName = indexer.name) }
                         if (releases.any { it.packSeasons.isNotEmpty() }) seasonLookup?.start()

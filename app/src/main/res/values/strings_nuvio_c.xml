@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- [fork] Nuvio C strings (English only; other languages fall back to these). -->
 <resources>
-    <string name="nuvio_c_bg_trailer_muted_sub">Plays the trailer muted behind the page. Off: with sound, faded in</string>
+    <string name="nuvio_c_bg_trailer_muted_sub">Plays the trailer muted behind the page · Off: with sound, faded in</string>
     <string name="nuvio_c_start_over">Start over</string>
     <string name="nuvio_c_placeholder_stream">This source is a short placeholder clip, not the real video. Pick another source.</string>
     <string name="nuvio_c_subtitles_off">Off</string>
@@ -31,7 +31,7 @@
         <item>Masterpiece</item>
     </string-array>
     <string name="nuvio_c_prefer_imdb_trailers">Prefer IMDb trailers</string>
-    <string name="nuvio_c_prefer_imdb_trailers_sub">IMDb first for every trailer, YouTube only when IMDb has nothing in HD. IMDb trailers take a few seconds longer to start</string>
+    <string name="nuvio_c_prefer_imdb_trailers_sub">IMDb first for every trailer, YouTube only when IMDb has nothing in HD · IMDb trailers take a few seconds longer to start</string>
     <string name="nuvio_c_pause_watching">You\'re watching</string>
     <string name="nuvio_c_pause_paused">Paused</string>
     <string name="nuvio_c_library_watched">Watched</string>
@@ -81,17 +81,17 @@
     <string name="nuvio_c_offline_retry">Try again</string>
     <string name="nuvio_c_offline_notice">You\'re offline. Home refreshes by itself when you\'re back online.</string>
     <string name="nuvio_c_night_mode">Night mode</string>
-    <string name="nuvio_c_night_mode_help">Lifts quiet moments, loud ones stay as mixed. While on, the app plays the sound itself (no Atmos passthrough).</string>
+    <string name="nuvio_c_night_mode_help">Lifts quiet moments, loud ones stay as mixed · While on, the app plays the sound itself (no Atmos passthrough)</string>
     <string name="nuvio_c_night_off">Off</string>
     <string name="nuvio_c_night_light">Light</string>
     <string name="nuvio_c_night_medium">Medium</string>
     <string name="nuvio_c_night_strong">Strong</string>
-    <string name="nuvio_c_night_mode_toggle_sub">Shows Night mode in the player\'s Audio panel. Off leaves the sound path alone</string>
-    <string name="nuvio_c_night_mode_settings_sub">Lifts quiet moments so you can keep the volume down. Also in the player\'s Audio panel</string>
+    <string name="nuvio_c_night_mode_toggle_sub">Shows Night mode in the player\'s Audio panel · Off leaves the sound path alone</string>
+    <string name="nuvio_c_night_mode_settings_sub">Lifts quiet moments so you can keep the volume down · Also in the player\'s Audio panel</string>
     <string name="nuvio_c_previous_episode">Previous episode · S%1$d E%2$d</string>
     <string name="nuvio_c_osd_buttons">Player buttons</string>
     <string name="nuvio_c_osd_buttons_sub">Order of the player\'s buttons, and which ones sit behind More</string>
-    <string name="nuvio_c_osd_buttons_dialog_sub">OK on a name picks it up: move it with Up and Down, OK to drop it. Right switches it between the main row and More</string>
+    <string name="nuvio_c_osd_buttons_dialog_sub">OK on a name picks it up: move it with Up and Down, OK to drop it · Right switches it between the main row and More</string>
     <string name="nuvio_c_osd_buttons_main">Main row</string>
     <string name="nuvio_c_osd_buttons_more">More</string>
     <string name="nuvio_c_osd_buttons_reset">Reset to default</string>
@@ -102,7 +102,7 @@
     <!-- [fork] round 47 osd_clean_v2 -->
     <string name="nuvio_c_osd_audio">Audio</string>
     <string name="nuvio_c_osd_buttons_clean_sub">Modern controls: which side each button sits on, or More</string>
-    <string name="nuvio_c_osd_buttons_clean_dialog_sub">Modern controls. OK on a name picks it up: move it with Up and Down inside its group, OK to drop it. Right switches where it sits. Play is always in the centre</string>
+    <string name="nuvio_c_osd_buttons_clean_dialog_sub">Modern controls · OK on a name picks it up: move it with Up and Down inside its group, OK to drop it · Right switches where it sits · Play is always in the centre</string>
     <string name="nuvio_c_osd_zone_left">Left</string>
     <string name="nuvio_c_osd_zone_centre">Centre</string>
     <string name="nuvio_c_osd_zone_right">Right</string>
@@ -159,14 +159,14 @@
     <!-- [fork] round 37 API keys (Settings > Integrations) -->
     <string name="nuvio_c_tvdb_title">TheTVDB</string>
     <string name="nuvio_c_tvdb_hub_subtitle">Exact Calendar air times</string>
-    <string name="nuvio_c_tvdb_page_subtitle">Fills in Calendar air times TVmaze doesn\'t have. Your key is kept with this profile</string>
+    <string name="nuvio_c_tvdb_page_subtitle">Fills in Calendar air times TVmaze doesn\'t have · Your key is kept with this profile</string>
     <string name="nuvio_c_tvdb_key_subtitle">Free personal key from thetvdb.com (API Information)</string>
     <string name="nuvio_c_tvdb_dialog_title">TheTVDB API key</string>
-    <string name="nuvio_c_tvdb_dialog_subtitle">Type your key. Save checks it with TheTVDB first</string>
+    <string name="nuvio_c_tvdb_dialog_subtitle">Type your key · Save checks it with TheTVDB first</string>
     <string name="nuvio_c_key_row_title">API key</string>
     <string name="nuvio_c_key_placeholder">Your API key</string>
-    <string name="nuvio_c_key_refused">That key wasn\'t accepted. Check it and try again</string>
-    <string name="nuvio_c_key_unreachable">Couldn\'t reach the service. Check the connection and try again</string>
+    <string name="nuvio_c_key_refused">That key wasn\'t accepted · Check it and try again</string>
+    <string name="nuvio_c_key_unreachable">Couldn\'t reach the service · Check the connection and try again</string>
     <!-- round 39 -->
     <string name="nuvio_c_auto_skip_intro">Auto skip</string>
     <string name="nuvio_c_auto_skip_intro_on">Auto skip · On</string>
@@ -469,7 +469,7 @@
     <string name="nuvio_c_filmo_created">Created</string>
     <string name="nuvio_c_filmo_everything">Everything</string>
     <string name="nuvio_c_trailer_idle">Open full screen when idle</string>
-    <string name="nuvio_c_trailer_idle_sub">With focus on Play and no button pressed. OK pauses, Left and Right seek, Back returns to the page</string>
+    <string name="nuvio_c_trailer_idle_sub">With focus on Play and no button pressed · OK pauses, Left and Right seek, Back returns to the page</string>
     <string name="nuvio_c_trailer_idle_off">Off</string>
     <string name="nuvio_c_trailer_idle_after">After %1$d seconds</string>
     <string name="nuvio_c_sidebar_classic_desc">The original side menu</string>
@@ -519,16 +519,16 @@
     <string name="nuvio_c_concierge_set_out_none">None</string>
     <string name="nuvio_c_concierge_set_out_sub">Never picked on this profile</string>
     <string name="nuvio_c_concierge_set_reset">Reset what it has shown and hidden</string>
-    <string name="nuvio_c_concierge_set_reset_sub">Everything set aside or shown lately can be picked again. Your ratings stay</string>
-    <string name="nuvio_c_concierge_set_reset_done">Done. New picks are on the way</string>
+    <string name="nuvio_c_concierge_set_reset_sub">Everything set aside or shown lately can be picked again · Your ratings stay</string>
+    <string name="nuvio_c_concierge_set_reset_done">Done · New picks are on the way</string>
     <string name="nuvio_c_concierge_set_test">How well it knows you</string>
     <string name="nuvio_c_concierge_set_test_sub">Hides some of your ratings, picks without them, then checks</string>
     <string name="nuvio_c_concierge_set_test_busy">Checking your ratings\u2026</string>
     <string name="nuvio_c_concierge_set_test_films">Films</string>
     <string name="nuvio_c_concierge_set_test_shows">Shows</string>
-    <string name="nuvio_c_concierge_set_test_few">Needs at least 20 rated titles whose details it has read. Open Concierge first, then try again</string>
-    <string name="nuvio_c_concierge_set_test_loved">%1$s in 10 of its picks are ones you scored above your usual. The best-rated titles alone: %2$s in 10. Picking blind: %3$s in 10</string>
-    <string name="nuvio_c_concierge_set_test_bad">%1$s in 10 are ones you scored below your usual.</string>
+    <string name="nuvio_c_concierge_set_test_few">Needs at least 20 rated titles whose details it has read · Open Concierge first, then try again</string>
+    <string name="nuvio_c_concierge_set_test_loved">%1$s in 10 of its picks are ones you scored above your usual · The best-rated titles alone: %2$s in 10 · Picking blind: %3$s in 10</string>
+    <string name="nuvio_c_concierge_set_test_bad">%1$s in 10 are ones you scored below your usual</string>
     <string name="nuvio_c_concierge_set_test_n">Checked against %1$d of your ratings</string>
     <string name="nuvio_c_concierge_set_close">Close</string>
     <plurals name="nuvio_c_concierge_first_left">
@@ -557,7 +557,7 @@
     <string name="nuvio_c_skip113_sub">Where skip times come from, and who is asked first</string>
     <string name="nuvio_c_skip113_major">Go with the majority</string>
     <string name="nuvio_c_skip113_major_sub">When two sources agree on a time, use it, even if a higher one says something else</string>
-    <string name="nuvio_c_skip113_note">Chapters inside the file always come first. Then the highest source here that knows the episode</string>
+    <string name="nuvio_c_skip113_note">Chapters inside the file always come first · Then the highest source here that knows the episode</string>
     <string name="nuvio_c_skip113_skipdb">Shows and films, no key needed</string>
     <string name="nuvio_c_skip113_theintrodb">Shows and films, no key needed</string>
     <string name="nuvio_c_skip113_introdb">Shows and films, also knows post-credits scenes</string>
@@ -569,14 +569,14 @@
     <string name="nuvio_c_skip113_credit_theintrodb">Skip times for shows and films come in part from TheIntroDB (theintrodb.org), gathered by its community.</string>
     <string name="nuvio_c_skip113_move">Move</string>
     <string name="nuvio_c_seek115_title">Seek thumbnails</string>
-    <string name="nuvio_c_seek115_sub">Hold Left or Right to look through the film: OK plays from the picture, Back returns. Uses a little extra data. Not for live TV, torrents or Usenet</string>
-    <string name="nuvio_c_seek136_sub">Hold Left or Right to look through the film: OK plays from the picture, Back returns. Uses a little extra data. Not for live TV</string>
+    <string name="nuvio_c_seek115_sub">Hold Left or Right to look through the film: OK plays from the picture, Back returns · Uses a little extra data · Not for live TV, torrents or Usenet</string>
+    <string name="nuvio_c_seek136_sub">Hold Left or Right to look through the film: OK plays from the picture, Back returns · Uses a little extra data · Not for live TV</string>
     <string name="nuvio_c_seekr_title">Seekr</string>
     <string name="nuvio_c_seekr_hub_subtitle">Ready-made seek thumbnails</string>
-    <string name="nuvio_c_seekr_page_subtitle">Ready-made seek thumbnails. When Seekr has none for a title, this TV makes its own. Your key is kept with this profile</string>
+    <string name="nuvio_c_seekr_page_subtitle">Ready-made seek thumbnails · When Seekr has none for a title, this TV makes its own · Your key is kept with this profile</string>
     <string name="nuvio_c_seekr_key_subtitle">Free personal key from seekr.tv</string>
     <string name="nuvio_c_seekr_dialog_title">Seekr API key</string>
-    <string name="nuvio_c_seekr_dialog_subtitle">Type your key, or send it from your phone. It is checked with Seekr first</string>
+    <string name="nuvio_c_seekr_dialog_subtitle">Type your key, or send it from your phone · It is checked with Seekr first</string>
     <string name="nuvio_c_seekr_phone">Scan with your phone to paste the key</string>
     <string name="nuvio_c_seekr_credit">With your own key, pictures shown while seeking come from Seekr (seekr.tv). They are looked up with its library seekr-core, used under the Apache License 2.0</string>
     <string name="nuvio_c_seek115_credit">The pictures shown while seeking are made by the AIOStreams media engine by Viren070, used under the GNU Affero General Public License v3.0. Nuvio C\'s wrapper around it is in native/seekthumbs in its source code</string>
@@ -605,7 +605,7 @@
     <string name="nuvio_c_queue_not_now">Not now</string>
     <string name="nuvio_c_page_order">Page order</string>
     <string name="nuvio_c_page_order_sub">Move the menu\u2019s pages up or down</string>
-    <string name="nuvio_c_page_order_note">Home always comes first and Settings last. The same in every sidebar style</string>
+    <string name="nuvio_c_page_order_note">Home always comes first and Settings last · The same in every sidebar style</string>
     <string name="nuvio_c_page_order_hidden">Hidden</string>
     <string name="nuvio_c_page_order_reset">Reset order</string>
     <!-- [fork] round 123: the details buttons say how things stand -->
@@ -621,7 +621,7 @@
     <string name="nuvio_c_sidebar124_blur">Blur behind the menu</string>
     <string name="nuvio_c_sidebar124_blur_sub">Turn it off if the menu stutters</string>
     <string name="nuvio_c_sidebar124_pages">Pages</string>
-    <string name="nuvio_c_sidebar124_pages_sub">Home stays first, Settings last. The button on the right moves a page</string>
+    <string name="nuvio_c_sidebar124_pages_sub">Home stays first, Settings last · The button on the right moves a page</string>
     <string name="nuvio_c_sidebar124_always">Always shown</string>
     <string name="nuvio_c_sidebar124_move">Move %1$s</string>
     <string name="nuvio_c_sports132">Sports</string>
@@ -632,7 +632,7 @@
     <!-- round 140 -->
     <string name="nuvio_c_concierge_ev_subject">Shares a subject with %1$s: %2$s</string>
     <string name="nuvio_c_specials140">Show specials</string>
-    <string name="nuvio_c_specials140_sub">The Specials season on the details page, in episode search and in the player. Shows that only have specials keep them</string>
+    <string name="nuvio_c_specials140_sub">The Specials season on the details page, in episode search and in the player · Shows that only have specials keep them</string>
     <string name="nuvio_c_find140_hint">Search by name, number or plot</string>
     <string name="nuvio_c_find140_one">1 result</string>
     <string name="nuvio_c_find140_many">%1$d results</string>

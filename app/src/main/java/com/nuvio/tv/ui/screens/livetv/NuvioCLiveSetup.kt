@@ -105,7 +105,7 @@ internal fun LivePhoneCode(copying: List<LiveProvider>?, title: String, text: St
     val code = remember(address) { address?.ifEmpty { null }?.let { QrCodeGenerator.generate("http://$it", 380, 2).asImageBitmap() } }
     Column(Modifier.width(250.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (code != null) Image(code, contentDescription = title, modifier = Modifier.size(170.dp).clip(RoundedCornerShape(10.dp)))
-        else if (address == "") Text("Connect this TV to your network to use a phone.", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, textAlign = TextAlign.Center)
+        else if (address == "") Text("Connect this TV to your network to use a phone", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, textAlign = TextAlign.Center)
         Line(title, live(14, FontWeight.Medium), NuvioTheme.colors.TextPrimary, Modifier.padding(top = 12.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium.merge(live(12, line = 17)), color = NuvioTheme.colors.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
         address?.ifEmpty { null }?.let { Line(it, live(13, FontWeight.Medium), NuvioTheme.colors.Secondary, Modifier.padding(top = 6.dp)) }
@@ -140,21 +140,21 @@ internal fun NuvioCLiveAddProvider(repo: NuvioCLiveRepo, holder: FocusRequester,
             Column(Modifier.width(500.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 30.dp, start = 3.dp, end = 3.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 val k = kind
                 Text(when (k) { null -> "Add your TV provider"; LiveKind.XTREAM -> "Xtream login"; LiveKind.M3U -> "M3U link"; LiveKind.STALKER -> "Stalker portal" }, style = MaterialTheme.typography.bodyMedium.merge(live(21, FontWeight.SemiBold)), color = NuvioTheme.colors.TextPrimary)
-                Text(problem ?: "All profiles on this TV share it. Favourites stay separate. The login stays on this TV only.", style = MaterialTheme.typography.bodyMedium, color = if (problem != null) Color(0xFFFF8A80) else NuvioTheme.colors.TextSecondary)
+                Text(problem ?: "All profiles on this TV share it · Favourites stay separate · The login stays on this TV only", style = MaterialTheme.typography.bodyMedium, color = if (problem != null) Color(0xFFFF8A80) else NuvioTheme.colors.TextSecondary)
                 Spacer(Modifier.height(4.dp))
                 if (checking) {
                     LaunchedEffect(Unit) { holder.requestFocusAfterFrames() }
-                    Choice("Getting your channels", "A long list can take a minute.", onClick = {}, Modifier.fillMaxWidth().focusRequester(holder))
+                    Choice("Getting your channels", "A long list can take a minute", onClick = {}, Modifier.fillMaxWidth().focusRequester(holder))
                     LoadingIndicator(Modifier.size(28.dp))
                 } else if (k == null) {
                     LaunchedEffect(Unit) { holder.requestFocusAfterFrames() }
-                    Choice("Xtream login", "Server address, username and password. Best guide and stream limit.", { kind = LiveKind.XTREAM }, Modifier.fillMaxWidth().focusRequester(holder))
-                    Choice("M3U link", "One link, and a guide link if you have one. Films in it are skipped.", { kind = LiveKind.M3U }, Modifier.fillMaxWidth())
-                    Choice("Stalker portal", "Portal address and MAC address. Usually one stream at a time.", { kind = LiveKind.STALKER }, Modifier.fillMaxWidth())
+                    Choice("Xtream login", "Server address, username and password · Best guide and stream limit", { kind = LiveKind.XTREAM }, Modifier.fillMaxWidth().focusRequester(holder))
+                    Choice("M3U link", "One link, and a guide link if you have one · Films in it are skipped", { kind = LiveKind.M3U }, Modifier.fillMaxWidth())
+                    Choice("Stalker portal", "Portal address and MAC address · Usually one stream at a time", { kind = LiveKind.STALKER }, Modifier.fillMaxWidth())
                 } else Form(k, holder) { add(listOf(it)) }
             }
             Spacer(Modifier.weight(1f))
-            if (!checking) Box(Modifier.fillMaxHeight().padding(top = 26.dp)) { LivePhoneCode(null, "Or type it on your phone", "Scan this with your phone on the same Wi-Fi.") { add(it) } }
+            if (!checking) Box(Modifier.fillMaxHeight().padding(top = 26.dp)) { LivePhoneCode(null, "Or type it on your phone", "Scan this with your phone on the same Wi-Fi") { add(it) } }
         }
     }
 }
@@ -171,7 +171,7 @@ private fun Form(kind: LiveKind, holder: FocusRequester, onSave: (LiveProvider) 
     if (kind != LiveKind.M3U) { box(user, { user = it }, if (kind == LiveKind.STALKER) "Username, only if your portal asks" else "Username"); box(pass, { pass = it }, if (kind == LiveKind.STALKER) "Password, only if your portal asks" else "Password") }
     if (kind == LiveKind.M3U) box(epg, { epg = it }, "Guide link, if you have one")
     box(name, { name = it }, "Name, like My TV (optional)")
-    if (missing) Text("Something is missing or not written right.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFF8A80))
+    if (missing) Text("Something is missing or not written right", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFF8A80))
     Button(
         onClick = { NuvioCLiveSetupServer.provider(kind, name, url, user, pass, mac, epg)?.let(onSave) ?: run { missing = true } },
         colors = ButtonDefaults.colors(containerColor = NuvioTheme.colors.BackgroundCard, contentColor = NuvioTheme.colors.TextPrimary)
@@ -189,7 +189,7 @@ internal fun NuvioCLiveChooseGroups(repo: NuvioCLiveRepo, holder: FocusRequester
     val shown = remember(groups, find) { groups.filter { it.name.contains(find.trim(), true) } }
     Column(Modifier.fillMaxSize().background(NuvioTheme.colors.Background).padding(start = 37.dp, end = 37.dp, top = 21.dp).liveHeldLeftStops()) {
         Text("Choose your groups", Modifier.padding(start = 3.dp), style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary, fontWeight = FontWeight.SemiBold)
-        Text("Only the groups you tick are kept, so the list stays short and the guide loads quickly. Change it any time in Settings.", Modifier.padding(start = 3.dp, top = 5.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 2)
+        Text("Only the groups you tick are kept, so the list stays short and the guide loads quickly · Change it any time in Settings", Modifier.padding(start = 3.dp, top = 5.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary, maxLines = 2)
         Row(Modifier.fillMaxSize()) {
             LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(start = 3.dp, end = 3.dp, top = 3.dp, bottom = 40.dp)) {
                 itemsIndexed(shown, key = { _, g -> g.name }) { i, g ->

@@ -325,14 +325,14 @@ private fun DiskCacheControls(
     SettingsNote(
         text = buildString {
             append(rangeInfo)
-            append(" ")
+            append(" \u00B7 ")
             append(autoInfo)
-            append(" ")
+            append(" \u00B7 ")
             append(headroomInfo)
             if (!autoMode) {
-                append(" ")
+                append(" \u00B7 ")
                 append(freeDiskInfo)
-                append(" ")
+                append(" \u00B7 ")
                 append(restartInfo)
             }
         }.removeSuffix(".") // [fork] round 138: no full stop at the end, as everywhere in Settings
