@@ -481,8 +481,8 @@ class LibraryViewModel @Inject constructor(
             backdrop = null,
             logo = null,
             videoId = "${info.item.stableKey}:${info.file.stableKey}",
-            season = 1,
-            episode = info.sequenceIndex + 1,
+            season = com.nuvio.tv.core.cloud.NuvioCCloudNames140.number(info.item, info.file)?.first, // [fork] round 140
+            episode = com.nuvio.tv.core.cloud.NuvioCCloudNames140.number(info.item, info.file)?.second,
             episodeTitle = filename,
             year = null,
             profileId = profileManager.activeProfileId.value

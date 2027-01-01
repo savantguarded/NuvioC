@@ -1788,7 +1788,7 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
             if (first131) {
                 val now131 = android.os.SystemClock.elapsedRealtime()
                 val since131 = nuvioCAddonWait131?.takeIf { it.first == currentStreamUrl }?.second ?: now131.also { nuvioCAddonWait131 = currentStreamUrl to it }
-                if (!com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.mayTake(pick.addonName, order131, state.isLoadingAddonSubtitles, now131 - since131)) {
+                if (!com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.mayTake(pick.addonName, order131, state.isLoadingAddonSubtitles, now131 - since131, nuvioCSubAnswered140)) {
                     val url131 = currentStreamUrl
                     if (now131 == since131) scope.launch {
                         kotlinx.coroutines.delay(com.nuvio.tv.core.nuvioc.NuvioCRound131Rules.FIRST_ADDON_WAIT_MS + 50)

@@ -1262,6 +1262,7 @@ internal fun PlayerRuntimeController.loadEpisodesIfNeeded() {
                     .mapNotNull { it.season }
                     .distinct()
                     .sorted()
+                    .let { com.nuvio.tv.core.nuvioc.NuvioCRound140Rules.seasons(it, com.nuvio.tv.core.nuvioc.NuvioCPrefs.showSpecials(context), currentSeason) } // [fork] round 140
 
                 val preferredSeason = when {
                     currentSeason != null && seasons.contains(currentSeason) -> currentSeason
@@ -1773,8 +1774,8 @@ internal fun PlayerRuntimeController.switchToEpisodeStream(
     hasRetriedCurrentStreamAfter416 = false
     resetErrorRetryState()
     currentVideoId = targetVideoId
-    currentSeason = targetVideo?.season ?: _uiState.value.episodeStreamsSeason ?: currentSeason
-    currentEpisode = targetVideo?.episode ?: _uiState.value.episodeStreamsEpisode ?: currentEpisode
+    currentSeason = targetVideo?.season ?: if (nuvioCPlainFile140(targetVideo)) null else _uiState.value.episodeStreamsSeason ?: currentSeason // [fork] round 140
+    currentEpisode = targetVideo?.episode ?: if (nuvioCPlainFile140(targetVideo)) null else _uiState.value.episodeStreamsEpisode ?: currentEpisode // [fork] round 140
     currentEpisodeTitle = if (com.nuvio.tv.NuvioCFeatures.NEXT_EP_TITLE && targetVideo != null) NuvioCEpisodeTitles.pick(targetVideo) else // [fork] details page names first, never the previous episode's
     targetVideo?.title ?: _uiState.value.episodeStreamsTitle ?: currentEpisodeTitle
     if (com.nuvio.tv.NuvioCFeatures.NEXT_EP_TITLE && NuvioCEpisodeTitles.isPlaceholder(currentEpisodeTitle)) nuvioCFillEpisodeTitles() // [fork] round 7: no name yet, look it up once
@@ -1905,8 +1906,8 @@ private fun PlayerRuntimeController.switchToEpisodeStreamCommon(
     hasRetriedCurrentStreamAfterMediaPeriodHolderCrash = false
 
     currentVideoId = targetVideo?.id ?: _uiState.value.episodeStreamsForVideoId ?: currentVideoId
-    currentSeason = targetVideo?.season ?: _uiState.value.episodeStreamsSeason ?: currentSeason
-    currentEpisode = targetVideo?.episode ?: _uiState.value.episodeStreamsEpisode ?: currentEpisode
+    currentSeason = targetVideo?.season ?: if (nuvioCPlainFile140(targetVideo)) null else _uiState.value.episodeStreamsSeason ?: currentSeason // [fork] round 140
+    currentEpisode = targetVideo?.episode ?: if (nuvioCPlainFile140(targetVideo)) null else _uiState.value.episodeStreamsEpisode ?: currentEpisode // [fork] round 140
     currentEpisodeTitle = if (com.nuvio.tv.NuvioCFeatures.NEXT_EP_TITLE && targetVideo != null) NuvioCEpisodeTitles.pick(targetVideo) else // [fork] details page names first, never the previous episode's
     targetVideo?.title ?: _uiState.value.episodeStreamsTitle ?: currentEpisodeTitle
     if (com.nuvio.tv.NuvioCFeatures.NEXT_EP_TITLE && NuvioCEpisodeTitles.isPlaceholder(currentEpisodeTitle)) nuvioCFillEpisodeTitles() // [fork] round 7: no name yet, look it up once

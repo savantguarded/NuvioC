@@ -2316,4 +2316,22 @@ object NuvioCFeatures {
     const val AUTO_SKIP_RECAP_139 = true
     /** Ending markers decide nothing: never skipped by themselves, and the next episode, the queue and the recommendations go by the thresholds in Settings. A known scene after the credits can only hold them back. */
     const val ENDING_MARKS_139 = true
+
+    // ---- round 140 (project doc round140-plan) ----
+    /** Default source Add-on: your first subtitle add-on is taken the moment it answers (the order counted add-ons without subtitles too), and one that fails or has none no longer holds the next one up. */
+    const val SUB_ORDER_140 = true
+    /** Subtitle sync: an unsure result keeps the chosen subtitle; the others are searched only when it can't be loaded or is proven not to fit. */
+    const val SYNC_UNSURE_140 = true
+    /** Cloud library: season and episode come from the file's name; a film shows none. Off = every file is S1 and its place in the folder. */
+    const val CLOUD_NUMBERS_140 = true
+    /** Settings > Layout > Details page: "Show specials". Off hides season 0 on details, in its search and in the player's Episodes and Queue. */
+    const val SPECIALS_140 = true
+    /** Details: a search field on its own line above the seasons; what it finds stands where the episodes were. Search leaves the ratings page. */
+    const val EPISODE_SEARCH_140 = true
+    /** Concierge, what is picked: a little more weight for recent taste, anime only for who watches it, one wildcard a day a side, one memory for everything shown, wider pool, more "Because" rows, patterns and blind spots. */
+    const val CONCIERGE_PICKS_140 = true
+    /** Concierge, the page: today's top picks in a row of their own, ways in as picture tiles, titles to rate last, no gap under the last row. */
+    const val CONCIERGE_PAGE_140 = true
+    /** Concierge's bar on Home: each pick's kind over its logo, a line under the lit one, Left and Right move between them. */
+    const val CONCIERGE_BAR_140 = true
 }

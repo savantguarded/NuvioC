@@ -44,8 +44,9 @@ internal fun PlayerRuntimeController.initializeCloudPlaybackSequence() {
     metaVideos = playbackContext.asVideos()
     val currentFile = playbackContext.currentFile ?: return
     currentVideoId = playbackContext.videoId(currentFile)
-    currentSeason = 1
-    currentEpisode = playbackContext.currentIndex + 1
+    val nuvioCNumber = com.nuvio.tv.core.cloud.NuvioCCloudNames140.number(playbackContext.item, currentFile) // [fork] round 140
+    currentSeason = nuvioCNumber?.first
+    currentEpisode = nuvioCNumber?.second
     currentEpisodeTitle = currentFile.name
     _uiState.update {
         it.copy(

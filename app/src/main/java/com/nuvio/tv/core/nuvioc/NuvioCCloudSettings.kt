@@ -207,6 +207,7 @@ class NuvioCCloudSettings @Inject constructor(
         mapOf("insights_menu" to JsonPrimitive(prefs.getBoolean("insights_menu", true))) + // [fork] round 124
         mapOf("skip_sources" to JsonPrimitive(prefs.getString("skip_sources", "") ?: "")) + // [fork] round 113: skip sources, their order and switches
         mapOf("seek_thumbs" to JsonPrimitive(prefs.getBoolean("seek_thumbs", true))) + // [fork] round 115
+        mapOf("show_specials" to JsonPrimitive(prefs.getBoolean("show_specials", true))) + // [fork] round 140
         mapOf(com.nuvio.tv.ui.components.NuvioCFocusMove106.KEY to JsonPrimitive(prefs.getBoolean(com.nuvio.tv.ui.components.NuvioCFocusMove106.KEY, false))) + // [fork] round 106
         (if (NuvioCFeatures.COMMENTS_V69B) mapOf("comment_sources" to JsonPrimitive(prefs.getString(com.nuvio.tv.ui.screens.settings.NuvioCCommentSourcesPref.KEY, null) ?: "trakt,imdb,tmdb")) else emptyMap()) // [fork] round 69b
 
@@ -333,6 +334,7 @@ class NuvioCCloudSettings @Inject constructor(
             v["insights_menu"]?.booleanOrNull.let { if (it == null) remove("insights_menu") else putBoolean("insights_menu", it) } // [fork] round 124
             v["skip_sources"]?.contentOrNull.let { if (it.isNullOrBlank()) remove("skip_sources") else putString("skip_sources", it) } // [fork] round 113
             v["seek_thumbs"]?.booleanOrNull.let { if (it == null) remove("seek_thumbs") else putBoolean("seek_thumbs", it) } // [fork] round 115
+            v["show_specials"]?.booleanOrNull.let { if (it == null) remove("show_specials") else putBoolean("show_specials", it) } // [fork] round 140
             com.nuvio.tv.ui.components.NuvioCFocusMove106.KEY.let { k -> v[k]?.booleanOrNull.let { if (it == null) remove(k) else putBoolean(k, it) } } // [fork] round 106
             if (NuvioCFeatures.SYNC_PILL_CLOUD_74) v["sub_sync_pill"]?.booleanOrNull?.let { putBoolean("sub_sync_pill", it) } // [fork] round 74
             if (NuvioCFeatures.SIDEBAR_FADE) v["sidebar_fade"]?.booleanOrNull?.let { putBoolean(com.nuvio.tv.ui.components.NuvioCSidebarStyle.KEY, it) } // [fork] round 69
@@ -435,6 +437,7 @@ class NuvioCCloudSettings @Inject constructor(
                 "sidebar_order" to JsonPrimitive(""), // [fork] round 122
                 "insights_menu" to JsonPrimitive(true), // [fork] round 124
                 "seek_thumbs" to JsonPrimitive(true), // [fork] round 115
+                "show_specials" to JsonPrimitive(true), // [fork] round 140
                 "trailer_idle_full" to JsonPrimitive(NuvioCPrefs.TRAILER_IDLE_DEFAULT),
                 "subtitle_font" to JsonPrimitive(""),
                 "calendar_start" to JsonPrimitive(NuvioCCalendarStart.LAST_USED.name),

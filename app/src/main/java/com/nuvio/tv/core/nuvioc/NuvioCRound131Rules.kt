@@ -39,8 +39,8 @@ object NuvioCRound131Rules {
     }
 
     /** May [pick]'s add-on be taken now? Yes once every add-on has answered, when it is the first one anyway, or after the wait. */
-    fun mayTake(pick: String, order: List<String>, loading: Boolean, waitedMs: Long): Boolean =
-        !loading || order.isEmpty() || pick == order.first() || waitedMs >= FIRST_ADDON_WAIT_MS
+    fun mayTake(pick: String, order: List<String>, loading: Boolean, waitedMs: Long, /** Round 140: add-ons that have answered, with or without a subtitle. */ answered: Set<String> = emptySet()): Boolean =
+        !loading || order.isEmpty() || waitedMs >= FIRST_ADDON_WAIT_MS || order.takeWhile { it != pick }.all { it in answered }
 
     // ---- HDR dim ----
 

@@ -15,32 +15,6 @@ object NuvioCRound113Rules {
 
     // ---- 2. finding an episode ----
 
-    enum class Zone { GRAPH, TOGGLE, FIELD, RESULTS }
-    enum class Way { UP, DOWN, LEFT, RIGHT }
-
-    /** Where the page opens: on the graph, or in the field when there are no ratings or it was opened to search. */
-    fun opens(graph: Boolean, search: Boolean): Zone = if (graph && !search) Zone.GRAPH else Zone.FIELD
-
-    /** Where a press leads from [z]. [top]: the graph's first row; [mine]: the IMDb / Mine switch is there; [results]: matches on screen. */
-    fun step(z: Zone, way: Way, top: Boolean, mine: Boolean, results: Boolean, graph: Boolean, typed: Boolean, search: Boolean = true): Zone = when (z) {
-        Zone.GRAPH -> if (way == Way.UP && top) (if (search) Zone.FIELD else if (mine) Zone.TOGGLE else z) else z
-        Zone.TOGGLE -> when (way) { Way.DOWN -> Zone.GRAPH; Way.UP -> if (search) Zone.FIELD else z; else -> z }
-        Zone.FIELD -> when {
-            way == Way.DOWN && results -> Zone.RESULTS
-            way == Way.DOWN && !typed && graph -> Zone.GRAPH
-            way == Way.LEFT && !typed && graph && mine -> Zone.TOGGLE
-            else -> z
-        }
-        Zone.RESULTS -> if (way == Way.UP && top) Zone.FIELD else z
-    }
-
-    /** Back: out of a search to the graph (or the empty field without one); null = the page closes. */
-    fun back(z: Zone, typed: Boolean, graph: Boolean): Zone? = when {
-        typed -> if (graph) Zone.GRAPH else Zone.FIELD
-        z == Zone.FIELD && graph -> Zone.GRAPH
-        else -> null
-    }
-
     data class Ep(val index: Int, val season: Int, val episode: Int, val name: String)
 
     /**
@@ -65,7 +39,7 @@ object NuvioCRound113Rules {
         return eps.filter { v -> fold(v.name).let { n -> words.all { it in n } } }.take(max)
     }
 
-    private fun fold(s: String): String = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+    fun fold(s: String): String = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 
     // ---- 4. whose skip time to use ----
 

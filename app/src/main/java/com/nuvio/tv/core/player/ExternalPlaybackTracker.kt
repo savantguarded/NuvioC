@@ -1164,17 +1164,14 @@ class ExternalPlaybackTracker @Inject constructor(
                 return@launch
             }
 
-            val nextEpisode = playbackContext.episodeNumber(nextFile) ?: run {
-                _autoNextOverlay.value = null
-                return@launch
-            }
+            val nextNumber = com.nuvio.tv.core.cloud.NuvioCCloudNames140.number(playbackContext.item, nextFile) // [fork] round 140
             val nextContext = playbackContext.advanceTo(nextFile)
             val filename = result.filename ?: nextFile.name
             _autoNextOverlay.value = _autoNextOverlay.value?.copy(title = filename)
             val nextMetadata = metadata.copy(
                 videoId = playbackContext.videoId(nextFile),
-                season = 1,
-                episode = nextEpisode,
+                season = nextNumber?.first,
+                episode = nextNumber?.second,
                 episodeTitle = filename
             )
 

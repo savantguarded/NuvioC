@@ -49,6 +49,7 @@ internal fun LayoutDetailPageSection(
         checked = uiState.detailSeasonPostersEnabled,
         onToggle = { onEvent(LayoutSettingsEvent.SetDetailSeasonPostersEnabled(!uiState.detailSeasonPostersEnabled)) }
     )
+    NuvioCSpecialsRow140() // [fork] round 140
     SettingsToggleRow(
         title = stringResource(R.string.layout_blur_unwatched),
         subtitle = stringResource(R.string.layout_blur_unwatched_sub),

@@ -24,6 +24,10 @@ object NuvioCPrefs {
     fun addonSubsFirst(context: Context): Boolean = prefs(context).getBoolean("addon_subs_first", false)
     fun setAddonSubsFirst(context: Context, value: Boolean) { prefs(context).edit { putBoolean("addon_subs_first", value) } }
 
+    /** [fork] round 140 SPECIALS_140: season 0 on the details page, in its search and in the player's lists (on by default). */
+    fun showSpecials(context: Context): Boolean = !com.nuvio.tv.NuvioCFeatures.SPECIALS_140 || prefs(context).getBoolean("show_specials", true)
+    fun setShowSpecials(context: Context, value: Boolean) { prefs(context).edit { putBoolean("show_specials", value) } }
+
     /** [fork] round 115 SEEK_THUMBS_115: pictures while Left / Right is held in the player (on by default). */
     fun seekThumbs(context: Context): Boolean = prefs(context).getBoolean("seek_thumbs", true)
     fun setSeekThumbs(context: Context, value: Boolean) { prefs(context).edit { putBoolean("seek_thumbs", value) } }

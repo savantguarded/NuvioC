@@ -98,9 +98,11 @@ internal class NuvioCQueueViewModel120 @Inject constructor(
                         NuvioCQueueEpisode121(item, v.thumbnail?.takeIf { watched || !hide }, listOfNotNull("S${v.season} E${v.episode}", length).joinToString(" \u00B7 "))
                     }
                 }
-                val seasons = rows.keys.filter { it > 0 }.sorted() + rows.keys.filter { it <= 0 }
+                val seasons = com.nuvio.tv.core.nuvioc.NuvioCRound140Rules.seasons( // round 140: specials when they are shown
+                    rows.keys.filter { it > 0 }.sorted() + rows.keys.filter { it <= 0 }, com.nuvio.tv.core.nuvioc.NuvioCPrefs.showSpecials(controller.context), if (own) controller.currentSeason else null
+                )
                 val last = out.lastOrNull { seen[(it.season ?: 0) to (it.episode ?: 0)] != null }?.season
-                val start = listOf(if (own) controller.currentSeason else last).firstOrNull { it in rows } ?: seasons.firstOrNull() ?: 1
+                val start = listOf(if (own) controller.currentSeason else last).firstOrNull { it in seasons } ?: seasons.firstOrNull() ?: 1
                 shows[show.id] = NuvioCQueueShow121(show, seasons, rows, start)
             } catch (e: CancellationException) {
                 throw e

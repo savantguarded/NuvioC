@@ -46,8 +46,10 @@ internal suspend fun PlayerRuntimeController.fetchAddonSubtitlesNow(
     val request = buildSubtitleFetchRequest() ?: return withStreamSidecarSubtitles(emptyList())
     val installedAddonOrder = addonRepository.getInstalledAddons().firstOrNull()
         ?.enabledAddons()
+        ?.filter { !com.nuvio.tv.NuvioCFeatures.SUB_ORDER_140 || nuvioCAsksSubtitles140(it, request.type, request.id) } // [fork] round 140
         ?.map { it.displayName }
         .orEmpty()
+    nuvioCSubAnswered140 = emptySet() // [fork] round 140
     _uiState.update { it.copy(installedSubtitleAddonOrder = installedAddonOrder) }
 
     // Compute hash lazily for providers that support OpenSubtitles-style matching.
@@ -140,6 +142,7 @@ internal fun PlayerRuntimeController.fetchAddonSubtitles() {
 
         try {
             val subtitles = fetchAddonSubtitlesNow(
+                onProgress = if (com.nuvio.tv.NuvioCFeatures.SUB_ORDER_140) ({ _, _, name -> nuvioCSubAnswered140(name) }) else null, // [fork] round 140
                 onSubtitlesEmitted = { currentList ->
                     com.nuvio.tv.ui.screens.player.audiosync.AudioSyncFallback.offerSubtitles(this@fetchAddonSubtitles, currentList)
                     _uiState.update { it.copy(addonSubtitles = currentList) }
@@ -647,8 +650,8 @@ private fun PlayerRuntimeController.loadCloudLibraryResumeProgress(): WatchProgr
         backdrop = null,
         logo = null,
         videoId = playbackContext.videoId(file),
-        season = 1,
-        episode = playbackContext.episodeNumber(file),
+        season = com.nuvio.tv.core.cloud.NuvioCCloudNames140.number(playbackContext.item, file)?.first, // [fork] round 140
+        episode = com.nuvio.tv.core.cloud.NuvioCCloudNames140.number(playbackContext.item, file)?.second,
         episodeTitle = file.name,
         position = saved.positionMs,
         duration = saved.durationMs,

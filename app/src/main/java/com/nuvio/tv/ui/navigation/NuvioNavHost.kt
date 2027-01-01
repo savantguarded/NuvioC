@@ -1449,8 +1449,8 @@ private fun PlaybackNavHost(
                             contentType = "cloud",
                             contentName = info.item.name,
                             videoId = "${info.item.stableKey}:${info.file.stableKey}",
-                            season = 1,
-                            episode = info.sequenceIndex + 1,
+                            season = com.nuvio.tv.core.cloud.NuvioCCloudNames140.number(info.item, info.file)?.first, // [fork] round 140
+                            episode = com.nuvio.tv.core.cloud.NuvioCCloudNames140.number(info.item, info.file)?.second,
                             episodeTitle = filename,
                             filename = filename,
                             videoSize = info.videoSizeBytes,

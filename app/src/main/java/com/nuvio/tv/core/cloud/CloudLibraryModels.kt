@@ -116,14 +116,15 @@ data class CloudLibraryPlaybackContext(
             .takeIf { it >= 0 }
             ?.plus(1)
 
-    fun asVideos(): List<Video> = item.playableFiles.mapIndexed { index, file ->
+    fun asVideos(): List<Video> = item.playableFiles.map { file ->
+        val number = NuvioCCloudNames140.number(item, file) // [fork] round 140: was season 1, episode = its place
         Video(
             id = videoId(file),
             title = file.name,
             released = null,
             thumbnail = null,
-            season = 1,
-            episode = index + 1,
+            season = number?.first,
+            episode = number?.second,
             overview = null,
             available = true
         )
