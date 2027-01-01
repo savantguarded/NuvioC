@@ -217,8 +217,8 @@ internal fun NuvioCButtonsEditor69Dialog(modern: Boolean, onDismiss: () -> Unit)
         Box(Modifier.fillMaxSize().background(Color(0xF20B0B0E))) {
             Column(Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 36.dp, end = 48.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(com.nuvio.tv.R.string.nuvio_c_osd_buttons), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                Text(if (modern) "Modern controls at real size. OK lifts a button · Left / Right move it in its group · Up / Down to another group · OK drops it · Back cancels."
-                    else "Default controls at real size. OK lifts a button · Left / Right move it · Down into More, Up back · OK drops it · Back cancels.",
+                Text(if (modern) "Modern controls at real size. OK lifts a button · Left / Right move it in its group · Up / Down to another group · OK drops it · Back cancels"
+                    else "Default controls at real size. OK lifts a button · Left / Right move it · Down into More, Up back · OK drops it · Back cancels",
                     fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
             }
             // what the focused button is, and where it sits (the row itself shows icons, as in the player)

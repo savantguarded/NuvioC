@@ -335,7 +335,7 @@ private fun DiskCacheControls(
                 append(" ")
                 append(restartInfo)
             }
-        }
+        }.removeSuffix(".") // [fork] round 138: no full stop at the end, as everywhere in Settings
     )
     SettingsNote(text = stringResource(R.string.playback_cache_write_warning), tone = SettingsNoteTone.Warning)
 }

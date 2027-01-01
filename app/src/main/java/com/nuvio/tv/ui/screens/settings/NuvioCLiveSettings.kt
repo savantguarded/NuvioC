@@ -93,34 +93,34 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)) {
         SettingsDetailHeader(title = stringResource(R.string.nuvio_c_live_tv), subtitle = stringResource(R.string.nuvio_c_live_tv_settings_sub))
-        SettingsGroupCard(title = "Provider", subtitle = "Shared by every profile on this TV. The login never leaves it.") {
+        SettingsGroupCard(title = "Provider", subtitle = "Shared by every profile on this TV. The login never leaves it") {
             SettingsActionRow("Providers", busy ?: if (providers.isEmpty()) "None yet" else providers.joinToString("; ") { "${it.name}: ${about(it)}" }, onClick = { open = "providers" }, modifier = first)
             if (providers.isNotEmpty()) {
-                SettingsActionRow("Channel groups", "Only the groups you keep are shown and get a guide.", kept, onClick = { open = "groups" })
-                SettingsActionRow("Extra guide link", "For channels your provider has no guide for.", remember(small) { if (NuvioCLivePrefs.extraGuide(context).isEmpty()) "None" else "On" }, onClick = { open = "extra" })
-                SettingsActionRow("Hidden channels", "Bring back anything you hid.", config.hidden.size.toString(), onClick = { open = "hidden" }, enabled = config.hidden.isNotEmpty())
-                SettingsActionRow("Copy setup to another TV", "From your phone, on the same Wi-Fi.", onClick = { open = "copy" })
+                SettingsActionRow("Channel groups", "Only the groups you keep are shown and get a guide", kept, onClick = { open = "groups" })
+                SettingsActionRow("Extra guide link", "For channels your provider has no guide for", remember(small) { if (NuvioCLivePrefs.extraGuide(context).isEmpty()) "None" else "On" }, onClick = { open = "extra" })
+                SettingsActionRow("Hidden channels", "Bring back anything you hid", config.hidden.size.toString(), onClick = { open = "hidden" }, enabled = config.hidden.isNotEmpty())
+                SettingsActionRow("Copy setup to another TV", "From your phone, on the same Wi-Fi", onClick = { open = "copy" })
             }
         }
         SettingsGroupCard(title = "Watching", subtitle = "This profile only, except DNS") {
-            SettingsActionRow("Open on", "What Live TV shows first.", if (config.openGuide) "Guide" else if (config.openSports) "Sports" else "Channels", onClick = { open = "first" })
-            SettingsToggleRow("Start with the last channel", "Plays it full screen when you open Live TV.", config.startLast, onToggle = { NuvioCLivePrefs.flag(context, "last", !config.startLast) })
-            SettingsActionRow("Preferred quality", "Which version of a channel plays first.", quality(config.prefer), onClick = { open = "quality" })
-            SettingsActionRow("Buffer", "Large rides out a shaky stream, but channels start slower.", if (config.bigBuffer) "Large" else "Normal", onClick = { open = "buffer" })
-            SettingsToggleRow("Reverse Up and Down", "Up goes to the next channel instead of the one before.", config.reverse, onToggle = { NuvioCLivePrefs.flag(context, "reverse", !config.reverse) })
-            SettingsToggleRow("Match frame rate", "Smoother sport on TVs that can switch. The screen goes black for a moment when a channel starts.", config.matchRate, onToggle = { NuvioCLivePrefs.flag(context, "rate", !config.matchRate) })
-            SettingsActionRow("DNS", "Live TV only. Try another if channels do not open.", remember(small) { dns(NuvioCLivePrefs.dns(context)) }, onClick = { open = "dns" })
+            SettingsActionRow("Open on", "What Live TV shows first", if (config.openGuide) "Guide" else if (config.openSports) "Sports" else "Channels", onClick = { open = "first" })
+            SettingsToggleRow("Start with the last channel", "Plays it full screen when you open Live TV", config.startLast, onToggle = { NuvioCLivePrefs.flag(context, "last", !config.startLast) })
+            SettingsActionRow("Preferred quality", "Which version of a channel plays first", quality(config.prefer), onClick = { open = "quality" })
+            SettingsActionRow("Buffer", "Large rides out a shaky stream, but channels start slower", if (config.bigBuffer) "Large" else "Normal", onClick = { open = "buffer" })
+            SettingsToggleRow("Reverse Up and Down", "Up goes to the next channel instead of the one before", config.reverse, onToggle = { NuvioCLivePrefs.flag(context, "reverse", !config.reverse) })
+            SettingsToggleRow("Match frame rate", "Smoother sport on TVs that can switch. The screen goes black for a moment when a channel starts", config.matchRate, onToggle = { NuvioCLivePrefs.flag(context, "rate", !config.matchRate) })
+            SettingsActionRow("DNS", "Live TV only. Try another if channels do not open", remember(small) { dns(NuvioCLivePrefs.dns(context)) }, onClick = { open = "dns" })
         }
         SettingsGroupCard(title = "Sports", subtitle = "This profile only") {
-            SettingsActionRow("Leagues", "Which games the Sports page shows.", config.leagues.size.toString(), onClick = { open = "leagues" })
-            SettingsActionRow("Teams", "They come first on the Sports page.", config.teams.size.toString(), onClick = { open = "teams" })
-            SettingsToggleRow("Hide scores", "Scores stay hidden on the Sports page.", config.hideScores, onToggle = { NuvioCLivePrefs.flag(context, "scores", !config.hideScores) })
-            SettingsActionRow("Remind me", "For games and programmes with a reminder, while Nuvio C is open.", if (config.remindEarly) "10 minutes before" else "When it starts", onClick = { open = "early" })
-            if (com.nuvio.tv.NuvioCFeatures.LIVE_TEAM_BELLS_125) SettingsToggleRow("Remind me of my teams", "Their games get a reminder by themselves.", config.teamBells, onToggle = { NuvioCLivePrefs.flag(context, "teambells", !config.teamBells) })
-            SettingsActionRow("Forget channel fixes", "Clears every \"Wrong channel?\" choice.", if (open == "forgot") "Done" else null, onClick = { NuvioCLivePrefs.clearNotes(context, "team"); open = "forgot" })
+            SettingsActionRow("Leagues", "Which games the Sports page shows", config.leagues.size.toString(), onClick = { open = "leagues" })
+            SettingsActionRow("Teams", "They come first on the Sports page", config.teams.size.toString(), onClick = { open = "teams" })
+            SettingsToggleRow("Hide scores", "Scores stay hidden on the Sports page", config.hideScores, onToggle = { NuvioCLivePrefs.flag(context, "scores", !config.hideScores) })
+            SettingsActionRow("Remind me", "For games and programmes with a reminder, while Nuvio C is open", if (config.remindEarly) "10 minutes before" else "When it starts", onClick = { open = "early" })
+            if (com.nuvio.tv.NuvioCFeatures.LIVE_TEAM_BELLS_125) SettingsToggleRow("Remind me of my teams", "Their games get a reminder by themselves", config.teamBells, onToggle = { NuvioCLivePrefs.flag(context, "teambells", !config.teamBells) })
+            SettingsActionRow("Forget channel fixes", "Clears every \"Wrong channel?\" choice", if (open == "forgot") "Done" else null, onClick = { NuvioCLivePrefs.clearNotes(context, "team"); open = "forgot" })
         }
         SettingsGroupCard(title = "Multiview") {
-            SettingsActionRow("Pictures at once", if (MemoryBudget.isLowRamTier) "Automatic is two on this TV. More may stutter with its memory." else "Automatic is four on this TV.", remember(small) { NuvioCLivePrefs.panes(context).let { if (it == 0) "Automatic" else it.toString() } }, onClick = { open = "panes" })
+            SettingsActionRow("Pictures at once", if (MemoryBudget.isLowRamTier) "Automatic is two on this TV. More may stutter with its memory" else "Automatic is four on this TV", remember(small) { NuvioCLivePrefs.panes(context).let { if (it == 0) "Automatic" else it.toString() } }, onClick = { open = "panes" })
         }
     }
 
@@ -133,14 +133,14 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
         )
         "add" -> Whole(close) { f -> NuvioCLiveAddProvider(repo, f) { open = "groups" } }
         "groups" -> Whole(close) { f -> NuvioCLiveChooseGroups(repo, f) { open = "" } }
-        "extra" -> TextDialog("Extra guide link", "An XMLTV link, zipped or not. Leave it empty for none.", NuvioCLivePrefs.extraGuide(context), close) { NuvioCLivePrefs.setExtraGuide(context, it); small++; repo.updateLater(guideOnly = true) }
+        "extra" -> TextDialog("Extra guide link", "An XMLTV link, zipped or not. Leave it empty for none", NuvioCLivePrefs.extraGuide(context), close) { NuvioCLivePrefs.setExtraGuide(context, it); small++; repo.updateLater(guideOnly = true) }
         "hidden" -> {
             var names by remember { mutableStateOf<List<SettingsPickerOption<String>>?>(null) }
             LaunchedEffect(Unit) { names = repo.byKeys(config.hidden.toList()).map { SettingsPickerOption(it.key, it.name, it.group) } }
-            names?.let { list -> SettingsMultiChoiceDialog("Hidden channels", list, list.map { it.value }, { NuvioCLivePrefs.list(context, "hidden", it); saved("Hidden channels saved") }, close, "Untick a channel to bring it back.") }
+            names?.let { list -> SettingsMultiChoiceDialog("Hidden channels", list, list.map { it.value }, { NuvioCLivePrefs.list(context, "hidden", it); saved("Hidden channels saved") }, close, "Untick a channel to bring it back") }
         }
         "copy" -> NuvioDialog(onDismiss = close, title = "Copy setup to another TV", subtitle = "Keep this open until your phone says it is done", width = 420.dp) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LivePhoneCode(providers, "Scan this with your phone", "Then type in the address shown on the other TV when you add a provider there.") {} }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LivePhoneCode(providers, "Scan this with your phone", "Then type in the address shown on the other TV when you add a provider there") {} }
             Done(close)
         }
         "quality" -> SettingsSingleChoiceDialog("Preferred quality", Prefer.entries.map { SettingsPickerOption(it, quality(it)) }, config.prefer, { NuvioCLivePrefs.prefer(context, it); close() }, close)
@@ -154,7 +154,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
             var names by remember(league) { mutableStateOf<List<String>?>(null) }
             LaunchedEffect(league) { names = repo.teams(league.orEmpty()) }
             names?.let { list ->
-                if (list.isEmpty()) NuvioDialog(onDismiss = { open = "teams" }, title = "Teams", subtitle = "That list did not load. Try again in a moment.") { Done({ open = "teams" }) }
+                if (list.isEmpty()) NuvioDialog(onDismiss = { open = "teams" }, title = "Teams", subtitle = "That list did not load. Try again in a moment") { Done({ open = "teams" }) }
                 else SettingsMultiChoiceDialog("Teams", list.map { SettingsPickerOption(it, it) }, list.filter { it in config.teams }, { now -> NuvioCLivePrefs.list(context, "teams", (config.teams - list.toSet()) + now); saved("Teams saved") }, { open = "teams" })
             }
         }
@@ -162,7 +162,7 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
         "first" -> if (com.nuvio.tv.NuvioCFeatures.LIVE_SPORTS_FIRST_126) SettingsSingleChoiceDialog("Open on", com.nuvio.tv.core.nuvioc.live.NuvioCLiveNav.TABS.map { SettingsPickerOption(it, it) }, if (config.openGuide) "Guide" else if (config.openSports) "Sports" else "Channels",
             { NuvioCLivePrefs.flag(context, "guide", it == "Guide"); NuvioCLivePrefs.flag(context, "opensports", it == "Sports"); close() }, close)
         else SettingsSingleChoiceDialog("Open on", listOf(SettingsPickerOption(false, "Channels"), SettingsPickerOption(true, "Guide")), config.openGuide, { NuvioCLivePrefs.flag(context, "guide", it); close() }, close)
-        "buffer" -> SettingsSingleChoiceDialog("Buffer", listOf(SettingsPickerOption(false, "Normal", "Channels start fastest."), SettingsPickerOption(true, "Large", "Rides out a shaky stream, but channels start slower.")), config.bigBuffer, { NuvioCLivePrefs.flag(context, "buffer", it); close() }, close)
+        "buffer" -> SettingsSingleChoiceDialog("Buffer", listOf(SettingsPickerOption(false, "Normal", "Channels start fastest"), SettingsPickerOption(true, "Large", "Rides out a shaky stream, but channels start slower")), config.bigBuffer, { NuvioCLivePrefs.flag(context, "buffer", it); close() }, close)
         "early" -> SettingsSingleChoiceDialog("Remind me", listOf(SettingsPickerOption(false, "When it starts"), SettingsPickerOption(true, "10 minutes before")), config.remindEarly, { NuvioCLivePrefs.flag(context, "early", it); close() }, close)
         "panes" -> SettingsSingleChoiceDialog("Pictures at once", listOf(0, 2, 3, 4).map { SettingsPickerOption(it, if (it == 0) "Automatic" else it.toString()) }, NuvioCLivePrefs.panes(context), { NuvioCLivePrefs.setPanes(context, it); small++; close() }, close)
     }
@@ -173,20 +173,20 @@ internal fun LiveTvSettingsContent(initialFocusRequester: FocusRequester? = null
     if (p != null) when (open) {
         "provider" -> SettingsSingleChoiceDialog(
             p.name, listOfNotNull(
-                SettingsPickerOption("name", "Name", p.name), SettingsPickerOption("update", "Update now", "Channels ${stamp(p.channelsMs)}. Guide ${stamp(p.guideMs)}."),
-                SettingsPickerOption("shift", "Guide time shift", "${shift(p.shiftMin)}. For a guide that runs early or late."),
+                SettingsPickerOption("name", "Name", p.name), SettingsPickerOption("update", "Update now", "Channels ${stamp(p.channelsMs)}. Guide ${stamp(p.guideMs)}"),
+                SettingsPickerOption("shift", "Guide time shift", "${shift(p.shiftMin)}. For a guide that runs early or late"),
                 if (p.kind == LiveKind.XTREAM) SettingsPickerOption("format", "Stream type", format(p.format)) else null,
                 if (p.kind != LiveKind.STALKER) SettingsPickerOption("epg", "Guide link", if (p.epgUrl.isEmpty()) "The provider's own" else "Your own link") else null,
-                if (p.kind != LiveKind.STALKER) SettingsPickerOption("backup", "Backup address", p.backup.ifEmpty { "None. Used by itself when the main address is down." }) else null,
-                SettingsPickerOption("agent", "Player name sent", p.userAgent.ifEmpty { "Automatic" }), SettingsPickerOption("remove", "Remove", "Its channels and login are deleted from this TV.")
+                if (p.kind != LiveKind.STALKER) SettingsPickerOption("backup", "Backup address", p.backup.ifEmpty { "None. Used by itself when the main address is down" }) else null,
+                SettingsPickerOption("agent", "Player name sent", p.userAgent.ifEmpty { "Automatic" }), SettingsPickerOption("remove", "Remove", "Its channels and login are deleted from this TV")
             ), "", { id -> if (id == "update") { repo.updateLater(p.id); close() } else open = "p-$id" }, { open = "providers" }, focusIndex = 0
         )
         "p-name" -> TextDialog("Name", null, p.name, { open = "provider" }) { v -> edit { it.copy(name = v.ifBlank { "My TV" }) } }
         "p-shift" -> SettingsSingleChoiceDialog("Guide time shift", SHIFTS.map { SettingsPickerOption(it, shift(it)) }, p.shiftMin, { v -> edit { it.copy(shiftMin = v) }; open = "provider" }, { open = "provider" })
         "p-format" -> SettingsSingleChoiceDialog("Stream type", listOf("auto", "ts", "hls").map { SettingsPickerOption(it, format(it)) }, p.format, { v -> edit { it.copy(format = v) }; open = "provider" }, { open = "provider" })
-        "p-epg" -> TextDialog("Guide link", "Leave it empty for the provider's own.", p.epgUrl, { open = "provider" }) { v -> edit { it.copy(epgUrl = v) }; repo.updateLater(p.id, guideOnly = true) }
-        "p-backup" -> TextDialog("Backup address", "Only the server part, like http://example.com:8080.", p.backup, { open = "provider" }) { v -> edit { it.copy(backup = v) } }
-        "p-agent" -> TextDialog("Player name sent", "Some providers accept only certain players. Leave it empty for automatic.", p.userAgent, { open = "provider" }) { v -> edit { it.copy(userAgent = v) }; NuvioCLiveNet.forget(p.id) }
+        "p-epg" -> TextDialog("Guide link", "Leave it empty for the provider's own", p.epgUrl, { open = "provider" }) { v -> edit { it.copy(epgUrl = v) }; repo.updateLater(p.id, guideOnly = true) }
+        "p-backup" -> TextDialog("Backup address", "Only the server part, like http://example.com:8080", p.backup, { open = "provider" }) { v -> edit { it.copy(backup = v) } }
+        "p-agent" -> TextDialog("Player name sent", "Some providers accept only certain players. Leave it empty for automatic", p.userAgent, { open = "provider" }) { v -> edit { it.copy(userAgent = v) }; NuvioCLiveNet.forget(p.id) }
         "p-remove" -> SettingsSingleChoiceDialog("Remove ${p.name}?", listOf(SettingsPickerOption(false, "Keep it"), SettingsPickerOption(true, "Remove")), false, { yes -> close(); if (yes) scope.launch { repo.remove(p.id) } }, { open = "provider" })
     }
 }

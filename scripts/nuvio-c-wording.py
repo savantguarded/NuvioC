@@ -9,15 +9,18 @@ import glob
 import re
 import sys
 
-# Round 138: in Settings a description of one sentence has no full stop; two or more sentences keep theirs.
-PAGES = ["settings", "addon", "plugin"]
-DESCRIPTION = re.compile(r"_(sub|subtitle|desc|description|hint|summary)(_|$)")
-MORE = re.compile(r"[.!?](\s|\\n)")
+# Settings texts have no full stop at their end (owner's rule, 2027-01-01: all of them, also of two sentences and messages).
+PAGES = ["settings", "addon", "plugin", "account"]
+ALSO = re.compile(r"(settings|collections|experience_mode|profile_copy_settings)_")
+# Left alone: licence texts, the sample subtitle, and parts that are joined to another sentence on screen.
+KEEP = re.compile(r"licenses_attributions_\w+_body$|sub_preview_text$|playback_cache_info_|nuvio_c_concierge_set_test_bad$|nuvio_c_skip113_credit_")
 
 
-def one_sentence(t):
+def no_stop(name, t):
+    if name not in in_settings and not ALSO.match(name) or KEEP.match(name):
+        return t
     t = t.rstrip()
-    return t.endswith(".") and not t.endswith("..") and not MORE.search(t[:-1])
+    return t[:-1] if t.endswith(".") and not t.endswith("..") else t
 
 
 SRC = "app/src/main/res/values/strings.xml"
@@ -38,13 +41,15 @@ in_settings = set(re.findall(r"R\.string\.(\w+)", code))
 rows = []
 for name, attrs, value in re.findall(r'<string name="([^"]+)"([^>]*)>(.*?)</string>', text, re.S):
     if "translatable" in attrs:
+        if no_stop(name, value) != value:
+            rows.append(f'    <string name="{name}"{attrs}>{no_stop(name, value)}</string>')
         continue
     new = SHOWS.get(name, value)
     if name in PHRASES:
         new = new.replace(*PHRASES[name])
     new = re.sub(r"\b([Aa])ddon(s?)\b(?![/_]|\.\w)", r"\1dd-on\2", new)
-    if name in in_settings and DESCRIPTION.search(name) and one_sentence(new):
-        new = new.rstrip()[:-1]
+    if new.rstrip().endswith("."):
+        new = no_stop(name, new)
     if new != value:
         rows.append(f'    <string name="{name}"{attrs}>{new}</string>')
 out = ('<?xml version="1.0" encoding="utf-8"?>\n<!-- Nuvio C: written by scripts/nuvio-c-wording.py, don\'t edit by hand -->\n'

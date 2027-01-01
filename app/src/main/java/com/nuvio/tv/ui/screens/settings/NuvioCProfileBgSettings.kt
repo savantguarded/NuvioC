@@ -173,7 +173,7 @@ private fun NuvioCWeatherCityDialog90(current: String, onSave: (String) -> Unit,
     com.nuvio.tv.ui.components.NuvioDialog(
         onDismiss = onDismiss,
         title = "Weather city",
-        subtitle = "A city name, e.g. Abuja. Leave empty to use the Calendar time zone's city.",
+        subtitle = "A city name, e.g. Abuja. Leave empty to use the Calendar time zone's city",
         width = 620.dp
     ) {
         androidx.tv.material3.Card(

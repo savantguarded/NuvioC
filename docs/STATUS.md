@@ -7,13 +7,14 @@ Updated: 2027-01-01. Round 138 is the newest build. The full suite has 12 failur
 ## Where things stand
 - Round 138 (project docs `round138-plan`, `subtitle-sync-speed-plan`): 15 switches ending in `_138`, tests `NuvioCRound138Test.kt`, `NuvioCSync138Test.kt`, `NuvioCSyncRetry138Test.kt`. Owner: auto skip failed while the Skip Intro button showed; which fault he met is not proven. The player's switch is per show on purpose, Settings is for all shows. Loading the film WHILE the frame rate is read was left for later: needs timings from the TV.
 - Round 137 (switches ending in `_137`, tests `NuvioCRound137Test.kt`). Continue Watching left scrolled after playback: cause not found by reading, `CW_FIRST_137` corrects the row whatever the cause.
-- Round 136 (`SEEKR_136`, project doc `seek-pictures-ahead-plan`): seek pictures from Seekr, own key under Integrations, per profile. Used within 2 s of the film's length; where the TV can make none, up to 10 s. Limit: nothing made while a film plays, playback never slowed.
+- Round 136 (`SEEKR_136`, project doc `seek-pictures-ahead-plan`): seek pictures from Seekr, own key under Integrations, per profile. Used within 2 s of the film's length; where the TV can make none, up to 10 s.
 - Round 134: the owner did not like the Settings and pop-up overhaul of rounds 131 to 133. Settings files, wording and reorder lists are those of commit `5b50bf4`, the code of the overhaul is gone (in git before this round). Don't bring it back unasked.
 - Round 133 (canvas "Nuvio C: Round 133", project doc `round133-plan`): switches ending in `_133`, tests `NuvioCRound133Test.kt`. Owner disliked the Sports page of its own: off behind `LIVE_TABS_133`. Owner's rule: Diagnostics shows official's lines only, add none.
 - Round 131: beta.11 merged. The library mark looks at every connected list on the details page only.
 - Rounds 129 to 132: `_129`, `_131`, `_132`. Live TV's decoder is kept over a stall (`setForegroundMode`). NEVER copy the video picture (PixelCopy): it froze this TV in round 82.
 - Round 128 (canvas "Nuvio C: Round 128"): 6 switches ending in `_128`, tests `NuvioCRound128Test.kt`. Owner's rule for the queue, new: playing something else never clears it; every title keeps its own (ten at most), synced under `queues_128` / `auto_intros_128`. A title is found under any of its ids, IMDb and TMDB looked up once in the player: that a changed id lost queues after a restart is reasoned, not seen.
 - Round 125 (canvas "Nuvio C: Round 125"): 15 switches ending in `_125`, tests `NuvioCRound125Test.kt`. The thicker " · " is drawn in the font files (`res/font`): a new font needs it again. IntroHater passes on other sources' times too: only `community` rows count, or a source would agree with itself.
+- Owner: NO settings text ends in a full stop, new ones too.
 - Keep `NOTICE.md` (credits the licences need).
 - Poster ring 3 wide (`POSTER_RING_134`); a dark line inside it was tried and disliked.
 - Largest screen function 9,493 of Android's 10,000 (details package): new code there goes in its own part.
