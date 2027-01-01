@@ -1878,8 +1878,6 @@ object NuvioCFeatures {
     // ---- Round 113 (2026-12-23) ----
     /** Continue Watching says how many episodes are new: "3 new", "New season \u00B7 4". One keeps "New Episode". */
     const val NEW_COUNT_113 = true
-    /** The ratings graph page also finds episodes; its button shows without ratings too, and a season's hold-OK menu opens it. */
-    const val EPISODE_SEARCH_113 = true
     /** Source badges with nearly square corners (2 dp), like the details page and the player. */
     const val SQUARE_BADGES_113 = true
     /** Skip times also from SkipDB and TheIntroDB, in your order. Off = IntroDB, AniSkip, Anime Skip as official. */

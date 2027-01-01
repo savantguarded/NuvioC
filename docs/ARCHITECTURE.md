@@ -102,7 +102,7 @@ Details then `ui/screens/stream/StreamScreen.kt` (`StreamRepositoryImpl` asks ad
 Ours, not official's: official's Calendar screens, repository and sync were left out at every merge (only `domain/model/CalendarModels.kt` stays, unused). `core/calendar/` (refresh, merge, reminders, TVDB / TVMaze / MDBList / TMDB sources) feeds `ui/screens/calendar/` and Home's Upcoming row (`ui/screens/home/HomeComingUp.kt`); official's premieres in Continue Watching read our Calendar (`NuvioCPremieres78.kt`). Trakt watched / dropped shows come from official's snapshot engine (`TraktSnapshotProjection.kt`).
 
 **Fork-only screens**
-Explore `ui/screens/explore/` + `data/nuvioc/NuvioCExplore*.kt`; Taste `ui/screens/taste/` + `data/nuvioc/NuvioCTaste*.kt`; Activity `ui/screens/activity/`; Concierge `ui/screens/concierge/` (Home's `ModernHomeContent` with its own rows). Sidebar pages keep their view model between visits; to reset one on a fresh sidebar entry, set a one-shot mark the screen reads when shown (Explore's `NuvioCExploreVisit`).
+Explore `ui/screens/explore/` + `data/nuvioc/NuvioCExplore*.kt`; Taste `ui/screens/taste/` + `data/nuvioc/NuvioCTaste*.kt`; Activity `ui/screens/activity/`; Concierge `ui/screens/concierge/`. Sidebar pages keep their view model between visits; to reset one on a fresh sidebar entry, set a one-shot mark the screen reads when shown (Explore's `NuvioCExploreVisit`).
 
 ## 7. Build, run, test
 
@@ -158,7 +158,8 @@ Paths are under `src/` unless they start with `app/`.
 | Quality badges, editions | `data/quality/`, `ui/screens/detail/NuvioCQualityLine.kt`, logos `res/drawable/nuvio_c_logo_*.xml` |
 | Award laurels, Where to watch | `ui/screens/detail/NuvioCLaurels.kt`, `core/nuvioc/NuvioCLaurelRules.kt`, `NuvioCDetailInfo.kt`, `NuvioCDetailExtras.kt` |
 | Reviews | `ui/screens/detail/NuvioCReviews70.kt`, `NuvioCComments69.kt`, `data/nuvioc/NuvioCCommentSources.kt` |
-| Series ratings graph, episode search | `ui/screens/detail/NuvioCSeriesGraph.kt`, `NuvioCEpisodeSearch113.kt`, rules `core/nuvioc/NuvioCRound113Rules.kt`, `data/repository/ImdbEpisodeRatingsRepository.kt` |
+| Series ratings graph | `ui/screens/detail/NuvioCSeriesGraph.kt`, `data/repository/ImdbEpisodeRatingsRepository.kt` |
+| Episode search above the seasons, hidden specials | `ui/screens/detail/NuvioCEpisodeSearch140.kt`, `core/nuvioc/NuvioCRound140Rules.kt` |
 | Background trailers | `ui/components/BackgroundTrailerLayer.kt`, `NuvioCTrailer*.kt`, `core/player/BackgroundTrailerController.kt`, `data/trailer/` |
 | Episode shuffle | `domain/model/NuvioCShufflePick.kt`, `data/local/EpisodeShuffleStore.kt`, `EpisodeShuffleDialog.kt`, `core/player/EpisodeShufflePlayback.kt` |
 | Ratings to trackers | `data/nuvioc/NuvioCRatingService.kt`, `core/tracking/TrackingRatings.kt` |
@@ -168,7 +169,7 @@ Paths are under `src/` unless they start with `app/`.
 | Activity | `ui/screens/activity/`, `data/nuvioc/NuvioCActivityRepository.kt`, `NuvioCActivityStore.kt` |
 | Live TV, watching | player and Multiview `ui/screens/livetv/NuvioCLivePlayerScreen.kt` + `NuvioCLiveEngine.kt`, Stream info / clock `NuvioCLiveInfo129.kt`, reminders `NuvioCLiveReminders.kt`, OK on one `NuvioCLiveBell129.kt` |
 | Live TV, page and data | page `ui/screens/livetv/NuvioCLiveScreen.kt`, looks `NuvioCLiveLook119.kt`, top line `NuvioCLiveHead132.kt`, motion `NuvioCLiveMotion133.kt`, Sports `NuvioCLiveMatch131.kt`, highlight rules `core/nuvioc/live/NuvioCLiveNav.kt` (one focus holder per page), names / retries `NuvioCLiveRules.kt`, readers `NuvioCLiveParsers.kt`, storage `data/nuvioc/live/NuvioCLiveDb.kt`, updates `NuvioCLiveRepo.kt`, games `NuvioCLiveSports.kt`, setup page `core/server/NuvioCLiveSetupServer.kt`; text in the Kotlin files |
-| Concierge | page `ui/screens/concierge/NuvioCConciergePage112.kt`, its rows and doors `data/nuvioc/NuvioCConciergeLines.kt`, all its wording `core/nuvioc/NuvioCConciergeWords112.kt`, Home bar `ui/screens/home/NuvioCConciergeHome109.kt`, choosing `core/nuvioc/NuvioCConciergeEngine.kt` (pure) and `NuvioCConciergeThemes.kt`, daily subjects `NuvioCConciergeRows119.kt`, how a row is mixed `NuvioCConciergeRows124.kt`, data `data/nuvioc/NuvioCConcierge.kt` (`Shelf` = one side's rows being made, `ahead` / `adopt` = tomorrow's page), settings `NuvioCConciergeSettings.kt` |
+| Concierge | page `ui/screens/concierge/NuvioCConciergePage112.kt`, its rows and doors `data/nuvioc/NuvioCConciergeLines.kt`, all its wording `core/nuvioc/NuvioCConciergeWords112.kt`, Home bar `ui/screens/home/NuvioCConciergeHome109.kt`, choosing `core/nuvioc/NuvioCConciergeEngine.kt` (pure), subjects `NuvioCConciergeRows119.kt`, row mix `NuvioCConciergeRows124.kt`, memory, anime, reasons `NuvioCConcierge140.kt`, data `data/nuvioc/NuvioCConcierge.kt` (`Shelf` = one side's rows being made, `ahead` / `adopt` = tomorrow's page), settings `NuvioCConciergeSettings.kt` |
 | Where focus goes when the sidebar closes | `ui/components/NuvioCReturn125.kt` (the focused node at opening), hooks in `NuvioCPrismScaffold.kt` and `MainActivity.kt` |
 | Settings | `ui/screens/settings/SettingsScreen.kt`, rows and dialogs `SettingsDesignSystem.kt`, sections `LayoutSettingsScreen.kt`, `PlaybackSettingsSections.kt`; official's texts in our words `scripts/nuvio-c-wording.py` |
 | Pop-ups | frame `ui/components/NuvioDialog.kt`, buttons that keep their width `ui/components/NuvioCPopup134.kt` (import `PopupButton134` as `Button` in a new dialog) |
